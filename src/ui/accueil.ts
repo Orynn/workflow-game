@@ -1,6 +1,7 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
-import { CARTES, cartesDe, sortsConseilles, sortsDeClasse, sortsMax } from '../moteur/cartes'
+import { CARTES, cartesDe, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
+import { lanceur, sortsMax } from '../moteur/classes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
 import type { Controle, Lecture } from '../import/feuille'
@@ -34,7 +35,7 @@ function heros(r: Reglages, f: Fiche) {
       <span class="vignette">${icone(i.icone)}</span>
       <strong>${esc(f.nom)}</strong>
       <span>${i.nom} de niveau ${f.niveau}</span>
-      <span class="chiffres">${f.pv}/${f.pvMax} PV, CA ${f.ca}${i.lanceur ? `, ${total} sort${total > 1 ? 's' : ''}` : ''}</span>
+      <span class="chiffres">${f.pv}/${f.pvMax} PV, CA ${f.ca}${lanceur(f.classe) ? `, ${total} sort${total > 1 ? 's' : ''}` : ''}</span>
       <span class="choix">${f.pv === 0 ? 'Hors de combat' : pris ? 'Dans le groupe' : complet ? 'Groupe complet' : 'Reste au camp'}</span>
     </button>
     <button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">Modifier la fiche</button>
@@ -105,7 +106,7 @@ function vueSorts(f: Fiche): string {
   // Un sort venu d'une feuille peut ne pas être dans la liste de la classe.
   const tous = [...liste, ...[...pris].filter((id) => !liste.some((c) => c.id === id)).map((id) => CARTES[id])]
   const niveaux = [...new Set(tous.map((c) => c.emplacement))].sort((a, b) => a - b)
-  const max = sortsMax(f.niveau)
+  const max = sortsMax(f.classe, f.niveau)
   return `<h3>Sorts du paquet</h3><p>Chaque sort coché devient une carte. <span id="compte-sorts" data-max="${max}">${pris.size} sur ${max} au plus</span>. Un paquet court revient plus vite en main.</p>
     ${niveaux.map((n) => {
       const sorts = tous.filter((c) => c.emplacement === n)
@@ -143,14 +144,14 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
       ${champ('pvMax', 'PV maximum', f.pvMax, 1, BORNES.pv)}
       ${champ('pv', 'PV actuels', f.pv, 0, BORNES.pv)}
       ${champ('ca', 'Classe d’armure', f.ca, BORNES.caMin, BORNES.caMax)}
-      ${choix('attaque', 'Attaque et sorts avec', f.attaque, CARACS.map((c) => [c, NOMS[c]]))}
+      ${choix('attaque', i.magie ? 'Attaque avec' : 'Attaque et sorts avec', f.attaque, CARACS.map((c) => [c, NOMS[c]]))}
     </div>
-    ${i.lanceur ? `<h3>Emplacements de sorts restants</h3>
+    ${lanceur(f.classe) ? `<h3>Emplacements de sorts restants</h3>
     <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, `Niveau ${k + 1} (sur ${m})`, f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
-    ${i.lanceur ? vueSorts(f) : ''}
+    ${lanceur(f.classe) ? vueSorts(f) : ''}
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
-    <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))}). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
+    <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))})${i.magie ? `, ${lanceur(f.classe) ? 'sorts' : 'DD'} avec ${NOMS[i.magie]}` : ''}.${f.niveau >= 3 ? ` Sous-classe : ${i.sousClasse.nom}.` : ''} Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
     ${o.lecture ? vueControles(o.lecture.controles) + liste('Laissé de côté', o.lecture.ignores) : ''}
     <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">Supprimer</button>` : ''}<button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">${o.nouvelle ? 'Ajouter le personnage' : 'Enregistrer'}</button></div>
   </form>`

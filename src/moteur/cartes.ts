@@ -1,4 +1,6 @@
-import { CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
+import { carteDuSort, CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
+import { BASES_ARMES, BASES_SORTS, CARTES_CLASSES, CONSEILS } from './cartes-classes'
+import { INFOS, sortMaximal } from './classes'
 import type { Carte, Classe } from './types'
 
 /** Valeur moyenne de n dés à f faces. */
@@ -77,48 +79,55 @@ const liste: Carte[] = [
   { id: 'eclat-soleil', nom: 'Éclat du soleil', classe: 'magicien', type: 'action', niveau: 15, emplacement: 8, copies: 1, icone: 'sun', cible: 'aucune', zone: 'tous', texte: 'Tous les ennemis : sauvegarde de Constitution ou dégâts et cécité, sinon demi-dégâts. Nouvel essai à chaque tour.', sauvegarde: { carac: 'con', des: d(12, 6), degats: 'radiant', moitie: true, effets: [{ etat: 'aveugle', duree: null, repete: 'con' }] } },
   { id: 'nuee-meteores', nom: 'Nuée de météores', classe: 'magicien', type: 'action', niveau: 17, emplacement: 9, copies: 1, icone: 'meteor-impact', cible: 'aucune', zone: 'tous', texte: 'Tous les ennemis : sauvegarde de Dextérité, moitié des dégâts si réussie. Compte comme contondant.', sauvegarde: { carac: 'dex', des: d(40, 6), degats: 'contondant', moitie: true } },
   { id: 'mot-mortel', nom: 'Mot de pouvoir mortel', classe: 'magicien', type: 'action', niveau: 17, emplacement: 9, copies: 1, icone: 'death-note', cible: 'ennemi', portee: 'distance', texte: 'Tue sans jet un ennemi à 100 PV ou moins. Sinon, dégâts psychiques.', auto: { des: d(12, 12), degats: 'psychique' }, special: 'mot-mortel' },
+
+  ...CARTES_CLASSES,
 ]
 
 /** Attaque de base de chaque classe, toujours disponible. */
+const sortDeBase = (classe: Classe): Carte => ({ ...CARTES_SORTS.find((c) => c.srd === BASES_SORTS[classe])!, id: `base-${classe}`, classe, copies: 0 })
 export const BASES: Record<Classe, Carte> = {
+  ...(BASES_ARMES as Record<'barbare' | 'moine' | 'paladin' | 'rodeur', Carte>), ...Object.fromEntries(Object.keys(BASES_SORTS).map((c) => [c, sortDeBase(c as Classe)])) as Record<'barde' | 'druide' | 'ensorceleur' | 'occultiste', Carte>,
   guerrier: { id: 'base-guerrier', nom: 'Épée longue', classe: 'guerrier', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'pointy-sword', cible: 'ennemi', portee: 'melee', texte: 'Attaque de mêlée.', attaque: { nombre: 1, des: d(1, 8), mod: true, genre: 'arme', degats: 'arme' } },
   roublard: { id: 'base-roublard', nom: 'Lame ou arc court', classe: 'roublard', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'plain-dagger', cible: 'ennemi', portee: 'souple', texte: 'Mêlée à l’avant, distance à l’arrière.', attaque: { nombre: 1, des: d(1, 6), mod: true, genre: 'arme', degats: 'arme' } },
-  clerc: { id: 'base-clerc', nom: 'Flamme sacrée', classe: 'clerc', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'small-fire', croissance: true, cible: 'ennemi', portee: 'distance', texte: 'Sauvegarde de Dextérité ou dégâts radiants.', sauvegarde: { carac: 'dex', des: d(1, 8), degats: 'radiant', moitie: false } },
-  magicien: { id: 'base-magicien', nom: 'Trait de feu', classe: 'magicien', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'fireball', croissance: true, cible: 'ennemi', portee: 'distance', texte: 'Attaque de sort.', attaque: { nombre: 1, des: d(1, 10), mod: false, genre: 'sort', degats: 'feu' } },
+  clerc: { id: 'base-clerc', srd: 'Sacred Flame', nom: 'Flamme sacrée', classe: 'clerc', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'small-fire', croissance: true, cible: 'ennemi', portee: 'distance', texte: 'Sauvegarde de Dextérité ou dégâts radiants.', sauvegarde: { carac: 'dex', des: d(1, 8), degats: 'radiant', moitie: false } },
+  magicien: { id: 'base-magicien', srd: 'Fire Bolt', nom: 'Trait de feu', classe: 'magicien', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'fireball', croissance: true, cible: 'ennemi', portee: 'distance', texte: 'Attaque de sort.', attaque: { nombre: 1, des: d(1, 10), mod: false, genre: 'sort', degats: 'feu' } },
 }
 
 const NOMS_SRD = new Map(Object.entries(REPRIS).map(([srd, id]) => [id, srd]))
 export const CARTES: Record<string, Carte> = Object.fromEntries([...liste, ...Object.values(BASES), ...CARTES_SORTS].map((c) => [c.id, NOMS_SRD.has(c.id) ? { ...c, srd: NOMS_SRD.get(c.id) } : c]))
 
 /** Lettre de chaque classe dans les listes de sorts du SRD. */
-const LISTES: Partial<Record<Classe, string>> = { clerc: 'C', magicien: 'M' }
+const LISTES: Partial<Record<Classe, string>> = { barde: 'B', clerc: 'C', druide: 'D', ensorceleur: 'S', magicien: 'M', occultiste: 'W', paladin: 'P', rodeur: 'R' }
+
+/** La classe a accès à ce sort : sa liste, celle de sa sous-classe, puis les secrets d'autres magies pour le barde. */
+function accessible(classe: Classe, niveau: number, c: Carte): boolean {
+  const { listes } = SORTS_SRD[c.srd!]
+  if (listes.includes(LISTES[classe] ?? '-') || (niveau >= 3 && INFOS[classe].sousClasse.sorts.includes(c.srd!))) return true
+  return classe === 'barde' && (niveau >= 10 || (niveau >= 6 && c.emplacement <= 3)) && /[CDM]/.test(listes)
+}
 
 /** Cartes conseillées à un niveau donné, avec leur nombre de copies. */
 const conseillees = (classe: Classe, niveau: number): Carte[] => liste.filter((c) => c.classe === classe && c.niveau <= niveau && niveau <= (c.fin ?? 20))
   .map((c) => (c.renfort && niveau >= c.renfort.niveau ? { ...c, copies: c.renfort.copies } : c)).map((c) => ({ ...CARTES[c.id], copies: c.copies }))
 
 /** Sorts que le jeu conseille à une classe. */
-export const sortsConseilles = (classe: Classe, niveau: number): string[] => conseillees(classe, niveau).filter((c) => c.srd).map((c) => c.id)
-
-/** Plus haut niveau de sort qu'une classe peut lancer. */
-export const sortMaximal = (niveau: number) => Math.min(9, Math.ceil(niveau / 2))
+export const sortsConseilles = (classe: Classe, niveau: number): string[] => [
+  ...conseillees(classe, niveau).filter((c) => c.srd).map((c) => c.id),
+  ...(CONSEILS[classe] ?? []).filter(([, debut, fin]) => debut <= niveau && niveau <= (fin ?? 20)).map(([srd]) => carteDuSort(srd)!),
+]
 
 /** Sorts jouables en combat qu'une classe peut choisir, du plus bas au plus haut niveau. L'attaque de base n'en fait pas partie. */
 export const sortsDeClasse = (classe: Classe, niveau: number): Carte[] => Object.values(CARTES)
-  .filter((c) => c.srd && c.copies && LISTES[classe] && SORTS_SRD[c.srd].listes.includes(LISTES[classe]) && c.emplacement <= sortMaximal(niveau))
+  .filter((c) => c.srd && c.copies && c.srd !== BASES[classe].srd && c.emplacement <= sortMaximal(classe, niveau) && accessible(classe, niveau, c))
   .sort((a, b) => a.emplacement - b.emplacement || a.nom.localeCompare(b.nom, 'fr'))
-
-/** Sorts préparés au plus : la table du SRD, puis les sorts mineurs. */
-const PREPARES = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]
-export const sortsMax = (niveau: number) => PREPARES[niveau - 1] + 4
 
 const PAQUET_MIN = 14
 
 /** Cartes du paquet, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
 export function cartesDe(classe: Classe, niveau: number, sorts?: string[]): Carte[] {
   const base = conseillees(classe, niveau)
-  if (!sorts) return base
-  const choisis = sorts.map((id) => ({ ...CARTES[id], copies: 1 }))
+  if (!sorts && !CONSEILS[classe]) return base
+  const choisis = (sorts ?? sortsConseilles(classe, niveau)).map((id) => ({ ...CARTES[id], copies: 1 }))
   const paquet = [...base.filter((c) => !c.srd), ...choisis]
   // Un petit choix de sorts est doublé, dans l'ordre, pour ne pas vider la pioche.
   let manque = PAQUET_MIN - paquet.reduce((s, c) => s + c.copies, 0)

@@ -36,10 +36,12 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
   ['Acid Splash', 'Aspersion d’acide', 'acid-blob', ou('dex', [], d(1, 6), 'acide'), { zone: 'rang', cibles: 2 }],
   ['Chill Touch', 'Contact glacial', 'evil-hand', attaque(d(1, 10), 'necrotique'), CONTACT],
   ['Eldritch Blast', 'Décharge occulte', 'bolt-spell-cast', attaque(d(1, 10), 'force'), { rayons: true }],
+  ['Fire Bolt', 'Trait de feu', 'fireball', attaque(d(1, 10), 'feu')],
   ['Poison Spray', 'Bouffée de poison', 'poison-gas', attaque(d(1, 12), 'poison')],
   ['Produce Flame', 'Flamme', 'flame', attaque(d(1, 8), 'feu'), { type: 'action' }],
   ['Resistance', 'Résistance', 'arrows-shield', pour('allie', e('peau', null, { valeur: 2 })), SIMPLE],
-  ['Shillelagh', 'Gourdin magique', 'wood-club', pour('soi', e('arme', null, { valeur: 2, degats: 'force' })), SIMPLE],
+  ['Sacred Flame', 'Flamme sacrée', 'small-fire', ou('dex', [], d(1, 8), 'radiant')],
+  ['Shillelagh', 'Gourdin magique', 'wood-club', attaque(d(1, 8), 'force', { mod: true }), CONTACT, { croissance: false, paliersDes: { 5: d(1, 10), 11: d(1, 12), 17: d(2, 6) } }, SIMPLE],
   ['Shocking Grasp', 'Poigne électrique', 'power-lightning', attaque(d(1, 8), 'foudre'), CONTACT, SIMPLE],
   ['Sorcerous Burst', 'Explosion ensorcelée', 'crowned-explosion', attaque(d(1, 8), 'elementaire'), SIMPLE],
   ['Spare the Dying', 'Stabilisation', 'heart-beats', { cible: 'allie', special: 'stabiliser' }],
@@ -211,7 +213,7 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
 
 /** Sorts qui avaient déjà leur carte : identifiant de la carte, ou de l'attaque de base. */
 export const REPRIS: Record<string, string> = {
-  'Sacred Flame': 'base-clerc', 'Fire Bolt': 'base-magicien', 'Ray of Frost': 'rayon-givre', 'Cure Wounds': 'soins', 'Healing Word': 'mot-guerison', Bless: 'benediction', 'Shield of Faith': 'bouclier-foi',
+  'Ray of Frost': 'rayon-givre', 'Cure Wounds': 'soins', 'Healing Word': 'mot-guerison', Bless: 'benediction', 'Shield of Faith': 'bouclier-foi',
   'Guiding Bolt': 'eclair-guidant', 'Spiritual Weapon': 'arme-spirituelle', 'Spirit Guardians': 'esprits-gardiens', 'Mass Healing Word': 'guerison-groupe', 'Guardian of Faith': 'gardien-foi', 'Flame Strike': 'colonne-flamme',
   'Mass Cure Wounds': 'soins-groupe', Heal: 'guerison', Harm: 'contamination', 'Fire Storm': 'tempete-feu', 'Holy Aura': 'aura-sacree', 'Mass Heal': 'guerison-totale', 'Magic Missile': 'projectile', 'Burning Hands': 'mains-brulantes',
   Sleep: 'sommeil', Shield: 'bouclier', 'Scorching Ray': 'rayon-ardent', Shatter: 'fracas', Web: 'toile', Fireball: 'boule-feu', 'Hypnotic Pattern': 'motif-hypnotique', Blight: 'fletrissement', 'Greater Invisibility': 'invisibilite',
@@ -265,7 +267,7 @@ export function decrire(c: Carte): string {
   if (c.soin) phrases.push(c.soin.temporaire ? 'Vous gagnez des PV temporaires' : `${c.soin.tous ? 'Tous les héros' : 'Un héros'} récupère${c.soin.tous ? 'nt' : ''} ${c.soin.des >= 999 ? 'tous ses PV'.replace('ses', c.soin.tous ? 'leurs' : 'ses') : c.soin.des === 1 ? '1 PV' : 'des PV'}${c.soin.max ? ', et leur maximum augmente' : ''}`)
   if (c.effets) phrases.push(`${c.effetsTous ? 'Héros debout' : c.cible === 'soi' ? 'Vous' : 'Un héros'} : ${etats(c.effets)}${c.effets.some((x) => x.suite) ? `, puis ${c.effets.flatMap((x) => (x.suite ? [etats(x.suite)] : [])).join(', ')}` : ''}`)
   if (c.purge) phrases.push(c.purge.length > 1 ? 'Libère un héros de ses entraves et maux' : 'Un héros n’est plus empoisonné')
-  if (c.reaction?.riposte) phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
+  if (c.reaction?.riposte && c.reaction.riposte !== 'arme') phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
   if (c.special === 'pas-brumeux') phrases.push('Change de rang sans attaque d’opportunité')
   if (c.special === 'ranimer') phrases.push('Ramène à 1 PV un héros mort pendant ce combat')
   if (c.special === 'stabiliser') phrases.push('Un héros à 0 PV est stable')

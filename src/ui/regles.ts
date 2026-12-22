@@ -14,7 +14,7 @@ export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <p>La mêlée part de l’avant et frappe l’avant adverse ; si l’avant est vide, elle atteint l’arrière. Tirer depuis l’avant face à un ennemi au contact donne un désavantage. Reculer expose à une attaque d’opportunité.</p>
 <h3>Sorts</h3>
 <p>Un sort dépense un emplacement de son niveau, ou d’un niveau supérieur. Quand un sort gagne à être lancé plus haut, choisissez son niveau au-dessus de vos cartes. Un seul sort de concentration à la fois ; une blessure peut le rompre. Un sort de zone touche la cible et ses voisins : la carte dit combien.</p>
-<p>Sur la fiche d’un clerc ou d’un magicien, choisissez les sorts qui deviennent des cartes. Certains sorts restent en main une fois lancés : tant que la concentration tient, ils se rejouent sans dépenser d’emplacement. D’autres recommencent seuls au début de chaque manche. Les PV temporaires encaissent les dégâts en premier et ne se cumulent pas.</p>
+<p>Sur la fiche d’un lanceur de sorts, choisissez les sorts qui deviennent des cartes. Certains sorts restent en main une fois lancés : tant que la concentration tient, ils se rejouent sans dépenser d’emplacement. D’autres recommencent seuls au début de chaque manche. Les PV temporaires encaissent les dégâts en premier et ne se cumulent pas.</p>
 <h3>Monstres légendaires</h3>
 <p>Dès le niveau 11, certains monstres frappent plusieurs fois par manche et peuvent refuser d’office un effet (sommeil, paralysie, etc.) quelques fois par combat. Touchez un monstre sans carte choisie pour voir ses attaques, ses résistances et ses volontés restantes.</p>
 <h3>À 0 PV</h3>

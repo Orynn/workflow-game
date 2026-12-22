@@ -76,12 +76,18 @@ describe('caractéristiques', () => {
 
 describe('classe et niveau', () => {
   it.each([
-    ['Barbarian 2', 'guerrier', 'Barbare'], ['Paladin 1', 'guerrier', 'Paladin'], ['Rôdeuse 2', 'roublard', 'Rôdeur'], ['Monk 4', 'roublard', 'Moine'],
-    ['Bard 2', 'clerc', 'Barde'], ['Druide 3', 'clerc', 'Druide'], ['Sorcerer 3', 'magicien', 'Ensorceleur'], ['Occultiste 1', 'magicien', 'Occultiste'],
-  ])('%s joue comme %s, et le dit', (texte, classe, nom) => {
-    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': texte })
-    expect(fiche.classe).toBe(classe)
-    expect(lecture.adaptations.join()).toContain(`${nom} n’existe pas encore`)
+    ['Barbarian 2', 'barbare', 'for'], ['Paladin 1', 'paladin', 'for'], ['Rôdeuse 2', 'rodeur', 'for'], ['Monk 4', 'moine', 'for'],
+    ['Bard 2', 'barde', 'cha'], ['Druide 3', 'druide', 'sag'], ['Sorcerer 3', 'ensorceleur', 'cha'], ['Occultiste 1', 'occultiste', 'cha'],
+  ])('%s joue avec sa propre classe', (texte, classe, attaque) => {
+    expect(orsola({ 'CLASS  LEVEL': texte }).fiche).toMatchObject({ classe, attaque })
+  })
+  it('un paladin garde ses sorts préparés', () => {
+    const { fiche } = orsola({ 'CLASS  LEVEL': 'Paladin 5', spellName0: 'Divine Smite', spellName1: 'Bless', spellName2: 'Aid', spellName3: 'Fireball' })
+    expect(fiche.emplacements).toEqual([4, 2])
+    expect(fiche.sorts!.map((id) => CARTES[id].srd)).toEqual(expect.arrayContaining(['Divine Smite', 'Bless', 'Aid']))
+  })
+  it('annonce la sous-classe du SRD', () => {
+    expect(orsola({}).lecture.adaptations.join()).toContain('Domaine de la vie')
   })
   it('garde le Charisme des lanceurs qui s’en servent', () => {
     expect(orsola({ 'CLASS  LEVEL': 'Warlock 2' }).fiche.attaque).toBe('cha')
@@ -121,7 +127,7 @@ describe('classe et niveau', () => {
     expect(fiche).toMatchObject({ classe: 'guerrier', attaque: 'for' })
     expect(lecture.adaptations.join()).toContain('comme vous l’avez choisi')
     expect(lecture.adaptations.join()).not.toMatch(/Emplacements|Sorts dans/)
-    expect(interpreter({ ...ORSOLA, 'CLASS  LEVEL': 'Bard 2' }, 'x.pdf', 'magicien').fiche.attaque).toBe('cha')
+    expect(interpreter({ ...ORSOLA, 'CLASS  LEVEL': 'Bard 2' }, 'x.pdf', 'magicien').fiche.attaque).toBe('int')
   })
   it('refait le compte rendu pour le niveau choisi par le joueur', () => {
     const champs = { ...ORSOLA, 'CLASS  LEVEL': 'Wizard 5', spellName1: 'Fireball' }

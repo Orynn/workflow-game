@@ -24,11 +24,12 @@ describe('noms du SRD', () => {
 })
 
 describe('valeurs du jeu et du SRD', () => {
-  it.each([['guerrier', 'Fighter'], ['roublard', 'Rogue'], ['clerc', 'Cleric'], ['magicien', 'Wizard']] as [Classe, string][])('%s : dé de vie, sauvegardes et sorts', (classe, nom) => {
+  it.each([['guerrier', 'Fighter'], ['roublard', 'Rogue'], ['clerc', 'Cleric'], ['magicien', 'Wizard'], ['barbare', 'Barbarian'], ['barde', 'Bard'], ['druide', 'Druid'], ['ensorceleur', 'Sorcerer'], ['moine', 'Monk'], ['occultiste', 'Warlock'], ['paladin', 'Paladin'], ['rodeur', 'Ranger']] as [Classe, string][])('%s : dé de vie, sauvegardes et sorts', (classe, nom) => {
     const c = classeSrd(nom)!
     expect(pvSelonConstitution(classe, 1, 0)).toBe(c.de)
     expect([...INFOS[classe].sauvegardes].sort()).toEqual([...c.sauvegardes].sort())
-    for (let n = 1; n <= 20; n++) expect(emplacementsMax(classe, n).filter(Boolean)).toHaveLength(sortMax(c, n))
+    expect(c.sousClasses).toContain(INFOS[classe].sousClasse.srd)
+    for (let n = 1; n <= 20; n++) expect(emplacementsMax(classe, n).findLastIndex(Boolean) + 1).toBe(sortMax(c, n))
   })
   it('chaque sort repris a le niveau, le temps et la concentration du SRD', () => {
     const ecarts = Object.entries(REPRIS).filter(([srd, id]) => {

@@ -9,6 +9,14 @@
 .roublard { --teinte: #6a48b8 }
 .clerc { --teinte: #8a6a06 }
 .magicien { --teinte: #1f69b3 }
+.barbare { --teinte: #9c2f4a }
+.barde { --teinte: #a83a7d }
+.druide { --teinte: #3f7a35 }
+.ensorceleur { --teinte: #b14a12 }
+.moine { --teinte: #14776f }
+.occultiste { --teinte: #54418f }
+.paladin { --teinte: #5c6670 }
+.rodeur { --teinte: #55701f }
 * { box-sizing: border-box; min-width: 0 }
 html { background: var(--fond) }
 body { margin: 0; background: var(--fond); color: var(--clair); font: 17px/1.45 var(--texte); overflow-x: clip }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BASES, CARTES, cartesDe } from '../src/moteur/cartes'
 import { agir, apercu, caActuelle, carteDe, ciblesDeZone, ciblesPossibles, niveauxPossibles, nouvellePartie, refus, reporter, resultatPour } from '../src/moteur/combat'
+import { CLASSES_DEPART } from '../src/moteur/classes'
 import { CLASSES, emplacementsMax, nouvelleFiche, normaliser, reposLong, suivreConseils } from '../src/moteur/fiches'
 import type { Classe, Heros, Partie } from '../src/moteur/types'
 
@@ -357,7 +358,7 @@ describe('chute, soin et fin', () => {
     const p = partie(['clerc', 'guerrier'], ['ogre'])
     const [uid] = donner(p, 'clerc', 'mot-guerison')
     h(p, 'guerrier').pv = 0
-    expect(h(agir(p, { type: 'carte', heros: 'clerc', uid, cible: 'guerrier' }), 'guerrier').pv).toBe(8)
+    expect(h(agir(p, { type: 'carte', heros: 'clerc', uid, cible: 'guerrier' }), 'guerrier').pv).toBe(8 + 3)
     h(p, 'guerrier').mort = true
     expect(refus(p, { type: 'carte', heros: 'clerc', uid, cible: 'guerrier' })).toBeTruthy()
   })
@@ -385,7 +386,7 @@ describe('chute, soin et fin', () => {
   it('reporte PV et emplacements sur les fiches', () => {
     const p = partie(['magicien'], ['ogre'])
     Object.assign(h(p, 'magicien'), { pv: 7, emplacements: [1, 0] })
-    const fiches = reporter(p, CLASSES.map((c) => nouvelleFiche(c)))
+    const fiches = reporter(p, CLASSES_DEPART.map((c) => nouvelleFiche(c)))
     expect(fiches.find((f) => f.classe === 'magicien')).toMatchObject({ pv: 7, emplacements: [1, 0] })
     expect(fiches.find((f) => f.classe === 'clerc')!.pv).toBe(24)
     expect(reposLong(fiches[3])).toMatchObject({ pv: 20, emplacements: emplacementsMax('magicien', 3) })
@@ -503,7 +504,7 @@ describe('niveaux 5 à 20', () => {
     h(p, 'guerrier').pv = 0
     h(p, 'clerc').pv = 10
     const q = lancer(p, 'clerc', 'soins-groupe')
-    expect([h(q, 'clerc').pv, h(q, 'guerrier').pv]).toEqual([37, 27])
+    expect([h(q, 'clerc').pv, h(q, 'guerrier').pv]).toEqual([37 + 7 + 7, 27 + 7])
   })
   it('Mot de pouvoir mortel tue à 100 PV ou moins', () => {
     const p = partie(['magicien'], ['balor', 'ogre'], {}, 17)
@@ -554,7 +555,7 @@ describe('niveaux 5 à 20', () => {
     for (const c of CLASSES) for (let n = 1; n <= 20; n++) {
       const taille = cartesDe(c, n).reduce((s, x) => s + x.copies, 0)
       expect(taille, `${c} ${n}`).toBeGreaterThanOrEqual(8)
-      expect(taille, `${c} ${n}`).toBeLessThanOrEqual(22)
+      expect(taille, `${c} ${n}`).toBeLessThanOrEqual(30)
       for (const x of cartesDe(c, n)) expect(x.emplacement, x.id).toBeLessThanOrEqual(emplacementsMax(c, n).length)
     }
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agir, nouvellePartie } from '../src/moteur/combat'
-import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
+import { CLASSES_DEPART as CLASSES } from '../src/moteur/classes'
+import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { appliquerReflexes, reactionAuto, seuilCarte, seuilSort } from '../src/moteur/reflexes'
 import type { Classe, Partie } from '../src/moteur/types'

@@ -1,5 +1,8 @@
-import { CARTES, sortMaximal, sortsMax } from './cartes'
+import { CARTES } from './cartes'
+import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
 import type { Carac, Classe, Fiche, Mods } from './types'
+
+export { CLASSES, emplacementsMax, INFOS, lanceur }
 
 export const NIVEAU_MAX = 20
 export const maitrise = (niveau: number) => 2 + Math.floor((niveau - 1) / 4)
@@ -7,46 +10,31 @@ export const maitrise = (niveau: number) => 2 + Math.floor((niveau - 1) / 4)
 export const BORNES = { pv: 999, caMin: 8, caMax: 30, modMin: -5, modMax: 10 }
 export const CARACS: Carac[] = ['for', 'dex', 'con', 'int', 'sag', 'cha']
 export const GROUPE_MAX = 4
-export const CLASSES: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
-
 export const NOMS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
-export const INFOS: Record<Classe, { nom: string; icone: string; attaque: Carac; sauvegardes: Carac[]; lanceur: boolean; rang: 'avant' | 'arriere'; ca: number; mods: Mods; exemple: string }> = {
-  guerrier: { nom: 'Guerrier', icone: 'visored-helm', attaque: 'for', sauvegardes: ['for', 'con'], lanceur: false, rang: 'avant', ca: 18, mods: { for: 3, dex: 1, con: 2, int: 0, sag: 1, cha: 0 }, exemple: 'Brunehaut' },
-  roublard: { nom: 'Roublard', icone: 'cowled', attaque: 'dex', sauvegardes: ['dex', 'int'], lanceur: false, rang: 'arriere', ca: 15, mods: { for: 0, dex: 3, con: 2, int: 1, sag: 1, cha: 0 }, exemple: 'Pipistrelle' },
-  clerc: { nom: 'Clerc', icone: 'pope-crown', attaque: 'sag', sauvegardes: ['sag', 'cha'], lanceur: true, rang: 'avant', ca: 18, mods: { for: 2, dex: 0, con: 2, int: 0, sag: 3, cha: 1 }, exemple: 'Anselme' },
-  magicien: { nom: 'Magicien', icone: 'wizard-face', attaque: 'int', sauvegardes: ['int', 'sag'], lanceur: true, rang: 'arriere', ca: 15, mods: { for: -1, dex: 2, con: 2, int: 3, sag: 1, cha: 0 }, exemple: 'Mélusine' },
-}
-
-/** Emplacements d'un lanceur à chaque niveau, à partir des sorts de niveau 1. */
-const EMPLACEMENTS = [
-  [2, 0], [3, 0], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
-  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
-]
-export const emplacementsMax = (classe: Classe, niveau: number): number[] => (INFOS[classe].lanceur ? [...EMPLACEMENTS[niveau - 1]] : [0, 0])
-
 /** Modificateurs d'un personnage type : la caractéristique d'attaque puis la Constitution montent avec le niveau. */
 function modsConseilles(classe: Classe, niveau: number): Mods {
-  const { mods, attaque } = INFOS[classe]
-  return { ...mods, [attaque]: mods[attaque] + Number(niveau >= 5) + Number(niveau >= 8), con: mods.con + Number(niveau >= 12) + Number(niveau >= 16) }
+  const { mods, attaque, magie } = INFOS[classe]
+  const seconde = magie && { [magie]: mods[magie] + Number(niveau >= 12) + Number(niveau >= 16) }
+  const conseil: Mods = { ...mods, [attaque]: mods[attaque] + Number(niveau >= 5) + Number(niveau >= 8), ...seconde, con: mods.con + Number(niveau >= 12) + Number(niveau >= 16) }
+  // Au niveau 20, le barbare et le moine gagnent 4 points dans deux caractéristiques.
+  for (const c of niveau < 20 ? [] : classe === 'barbare' ? ['for', 'con'] as const : classe === 'moine' ? ['dex', 'sag'] as const : []) conseil[c] += 2
+  return conseil
 }
 
 /** Classe d'armure d'un personnage type, avec un meilleur équipement à haut niveau. */
 const caConseillee = (classe: Classe, niveau: number) => INFOS[classe].ca + Number(niveau >= 9) + Number(niveau >= 14) + Number(niveau >= 18)
 
-/** PV du premier niveau puis de chaque niveau suivant, hors Constitution. */
-const DES_DE_VIE: Record<Classe, [number, number]> = { guerrier: [10, 6], roublard: [8, 5], clerc: [8, 5], magicien: [6, 4] }
-
 /** PV maximum d'une classe pour une Constitution donnée, avec les valeurs moyennes. */
 export function pvSelonConstitution(classe: Classe, niveau: number, con: number): number {
-  const [premier, suivant] = DES_DE_VIE[classe]
+  const [premier, suivant] = INFOS[classe].vie
   return Math.max(1, premier + con) + (niveau - 1) * Math.max(1, suivant + con)
 }
 
 export function nouvelleFiche(classe: Classe, niveau = 3): Fiche {
   const i = INFOS[classe]
   const mods = modsConseilles(classe, niveau)
-  const pv = pvSelonConstitution(classe, niveau, mods.con)
+  // Résistance draconique : 1 PV de plus par niveau.
+  const pv = pvSelonConstitution(classe, niveau, mods.con) + (classe === 'ensorceleur' && niveau >= 3 ? niveau : 0)
   return { id: classe, classe, nom: i.exemple, niveau, pvMax: pv, pv, ca: caConseillee(classe, niveau), mods, attaque: i.attaque, emplacements: emplacementsMax(classe, niveau) }
 }
 
@@ -56,8 +44,8 @@ const borne = (v: unknown, min: number, max: number, defaut: number) => {
 }
 
 /** Sorts connus du jeu, sans doublon, que le niveau permet de lancer. */
-const sortsValides = (sorts: unknown[], niveau: number): string[] =>
-  [...new Set(sorts)].filter((id): id is string => typeof id === 'string' && Object.hasOwn(CARTES, id) && !!CARTES[id].srd && CARTES[id].copies > 0 && CARTES[id].emplacement <= sortMaximal(niveau)).slice(0, sortsMax(niveau))
+const sortsValides = (sorts: unknown[], classe: Classe, niveau: number): string[] =>
+  [...new Set(sorts)].filter((id): id is string => typeof id === 'string' && Object.hasOwn(CARTES, id) && !!CARTES[id].srd && CARTES[id].copies > 0 && CARTES[id].emplacement <= sortMaximal(classe, niveau)).slice(0, sortsMax(classe, niveau))
 
 /** Ramène une fiche saisie ou relue du stockage dans les bornes du jeu. */
 export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
@@ -76,7 +64,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], BORNES.modMin, BORNES.modMax, base.mods[c])])) as Mods,
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
     emplacements: max.map((m, i) => borne(f.emplacements?.[i], 0, m, m)),
-    ...(INFOS[f.classe].lanceur && Array.isArray(f.sorts) && { sorts: sortsValides(f.sorts, niveau) }),
+    ...(lanceur(f.classe) && Array.isArray(f.sorts) && { sorts: sortsValides(f.sorts, f.classe, niveau) }),
   }
 }
 

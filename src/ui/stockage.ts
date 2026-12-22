@@ -1,5 +1,6 @@
 import { CARTES } from '../moteur/cartes'
-import { CLASSES, GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
+import { CLASSES_DEPART } from '../moteur/classes'
+import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import type { Fiche, Partie } from '../moteur/types'
 
@@ -28,7 +29,7 @@ function lireFiches(lues: unknown): Fiche[] {
   const vues = new Set<string>()
   const fiches = (Array.isArray(lues) ? lues : []).filter((f) => f && Object.hasOwn(INFOS, f.classe)).map(normaliser)
     .filter((f) => !vues.has(f.id) && vues.add(f.id)).slice(0, FICHES_MAX)
-  return fiches.length ? fiches : CLASSES.map((c) => nouvelleFiche(c))
+  return fiches.length ? fiches : CLASSES_DEPART.map((c) => nouvelleFiche(c))
 }
 
 /** Relit la sauvegarde du navigateur ; tout champ absent ou abîmé reprend sa valeur par défaut. */

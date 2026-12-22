@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const { icons } = JSON.parse(readFileSync(new URL('../node_modules/@iconify-json/game-icons/icons.json', import.meta.url)))
 const lire = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
-const source = ['moteur/cartes.ts', 'moteur/monstres.ts', 'moteur/fiches.ts', 'moteur/sorts.ts'].map(lire).join('\n')
+const source = ['moteur/cartes.ts', 'moteur/cartes-classes.ts', 'moteur/classes.ts', 'moteur/monstres.ts', 'moteur/fiches.ts', 'moteur/sorts.ts'].map(lire).join('\n')
 const noms = new Set([...source.matchAll(/icone: '([a-z0-9-]+)'/g)].map((m) => m[1]))
 for (const n of ['round-shield', 'death-skull', 'card-draw', 'run']) noms.add(n)
 

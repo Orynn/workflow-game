@@ -1,7 +1,8 @@
 // Fait jouer le joueur automatique et affiche le taux de victoire de chaque rencontre.
-// Usage : npm run equilibrage [parties] [nombre de héros : 3 ou 4] [niveaux séparés par des virgules] [difficultés]
+// Usage : npm run equilibrage [parties] [classes séparées par des virgules, ou 3 ou 4] [niveaux séparés par des virgules] [difficultés]
 import { agir, nouvellePartie } from '../src/moteur/combat'
-import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
+import { CLASSES_DEPART } from '../src/moteur/classes'
+import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { composer, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
 import type { Classe } from '../src/moteur/types'
@@ -9,7 +10,7 @@ import type { Classe } from '../src/moteur/types'
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
-const groupe: Classe[] = process.argv[3] === '4' ? CLASSES : ['guerrier', 'clerc', 'magicien']
+const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
 for (const voulue of DIFFICULTES) {
   for (const niveau of NIVEAUX) {
     for (const r of RENCONTRES) {
@@ -23,7 +24,7 @@ for (const voulue of DIFFICULTES) {
         pv += p.heros.reduce((s, h) => s + h.pv, 0) / p.heros.reduce((s, h) => s + h.pvMax, 0)
       }
       const pc = (x: number) => `${Math.round((x / PARTIES) * 100)} %`.padStart(5)
-      console.log(`${groupe.length} héros niv. ${String(niveau).padStart(2)} | ${voulue} | ${r.id.padEnd(9)} | victoires ${pc(victoires)} | manches ${(manches / PARTIES).toFixed(1)} | PV restants ${pc(pv)} | ${monstres.join(', ')}`)
+      console.log(`${process.argv[3] ?? '3'} niv. ${String(niveau).padStart(2)} | ${voulue} | ${r.id.padEnd(9)} | victoires ${pc(victoires)} | manches ${(manches / PARTIES).toFixed(1)} | PV restants ${pc(pv)} | ${monstres.join(', ')}`)
     }
   }
 }

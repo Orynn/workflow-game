@@ -1,5 +1,6 @@
-import { CARACS, INFOS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
-import { CARTES, sortMaximal, sortsConseilles, sortsMax } from '../moteur/cartes'
+import { CARACS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
+import { BASES, CARTES, sortsConseilles } from '../moteur/cartes'
+import { INFOS, lanceur, sortMaximal, sortsMax } from '../moteur/classes'
 import type { Carac, Carte, Classe, Fiche, Mods } from '../moteur/types'
 import { classeSrd, cle, donConnu, especeConnue, historiqueConnu, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
@@ -57,14 +58,14 @@ declarer(['fighter', 'guerrier', 'guerriere'], { nom: 'Guerrier', jouee: 'guerri
 declarer(['rogue', 'roublard', 'roublarde'], { nom: 'Roublard', jouee: 'roublard' })
 declarer(['cleric', 'clerc', 'clercque'], { nom: 'Clerc', jouee: 'clerc' })
 declarer(['wizard', 'magicien', 'magicienne'], { nom: 'Magicien', jouee: 'magicien' })
-declarer(['barbarian', 'barbare'], { nom: 'Barbare', jouee: 'guerrier' })
-declarer(['paladin', 'paladine'], { nom: 'Paladin', jouee: 'guerrier' })
-declarer(['ranger', 'rodeur', 'rodeuse'], { nom: 'Rôdeur', jouee: 'roublard' })
-declarer(['monk', 'moine', 'moniale'], { nom: 'Moine', jouee: 'roublard' })
-declarer(['bard', 'barde'], { nom: 'Barde', jouee: 'clerc', attaque: 'cha' })
-declarer(['druid', 'druide', 'druidesse'], { nom: 'Druide', jouee: 'clerc' })
-declarer(['sorcerer', 'ensorceleur', 'ensorceleuse'], { nom: 'Ensorceleur', jouee: 'magicien', attaque: 'cha' })
-declarer(['warlock', 'occultiste'], { nom: 'Occultiste', jouee: 'magicien', attaque: 'cha' })
+declarer(['barbarian', 'barbare'], { nom: 'Barbare', jouee: 'barbare' })
+declarer(['paladin', 'paladine'], { nom: 'Paladin', jouee: 'paladin' })
+declarer(['ranger', 'rodeur', 'rodeuse'], { nom: 'Rôdeur', jouee: 'rodeur' })
+declarer(['monk', 'moine', 'moniale'], { nom: 'Moine', jouee: 'moine' })
+declarer(['bard', 'barde'], { nom: 'Barde', jouee: 'barde' })
+declarer(['druid', 'druide', 'druidesse'], { nom: 'Druide', jouee: 'druide' })
+declarer(['sorcerer', 'ensorceleur', 'ensorceleuse'], { nom: 'Ensorceleur', jouee: 'ensorceleur' })
+declarer(['warlock', 'occultiste'], { nom: 'Occultiste', jouee: 'occultiste' })
 
 /** Noms français des sorts sur les feuilles, quand ils diffèrent de celui de la carte. */
 const AUTRES_NOMS: Record<string, string> = {}
@@ -234,8 +235,6 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     if (texteClasse) adaptations.push(`Classe « ${texteClasse.slice(0, 40)} » inconnue : choisissez la plus proche.`)
   } else if (classe !== proche) {
     adaptations.push(`${principale.nom} sur la feuille : le personnage joue avec les cartes de ${INFOS[classe].nom.toLowerCase()}, comme vous l’avez choisi.`)
-  } else if (principale.nom !== INFOS[classe].nom) {
-    adaptations.push(`${principale.nom} n’existe pas encore dans le jeu : le personnage joue avec les cartes de ${INFOS[classe].nom.toLowerCase()}. Vous pouvez choisir une autre classe.`)
   }
   if (principale && classes.length > 1) {
     const ecartees = classes.filter((c) => c !== principale).map((c) => c.nom)
@@ -244,10 +243,11 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   if (niveauLu === undefined) manquants.push('niveau')
 
   // Une classe d'armes légères se bat avec la meilleure de Force et Dextérité ; un lanceur garde sa caractéristique.
-  const armes = classe === 'guerrier' || classe === 'roublard'
-  const habituelle = (INFOS[classe].lanceur && principale?.lue?.attaque) || INFOS[classe].attaque
+  const { armes, attaque: habituelle, sousClasse } = INFOS[classe]
   const autre: Carac = habituelle === 'for' ? 'dex' : 'for'
   const attaque = armes && (mods[autre] ?? -9) > (mods[habituelle] ?? 9) ? autre : habituelle
+
+  if (niveau >= 3) adaptations.push(`Sous-classe : le jeu n’a que celle du SRD, « ${sousClasse.nom} » pour ${INFOS[classe].nom.toLowerCase()}.`)
 
   // Points de vie
   let pvMax = pvLus
@@ -276,25 +276,25 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   if (pvMax !== fiche.pvMax) adaptations.push(`PV maximum : ${pvMax} ramené à ${fiche.pvMax}.`)
   if (pv !== undefined && pv !== fiche.pv) adaptations.push(`PV actuels : ${pv} ramené à ${fiche.pv}.`)
   if (nom && nom.trim() !== fiche.nom) adaptations.push(`Nom raccourci : « ${fiche.nom} ».`)
-  if (INFOS[classe].lanceur) adaptations.push('Emplacements de sorts : tous disponibles. Baissez-les si le personnage en a déjà dépensé.')
+  if (lanceur(classe)) adaptations.push('Emplacements de sorts : tous disponibles. Baissez-les si le personnage en a déjà dépensé.')
 
   // Ce que le jeu ne reprend pas
   const valeurs = (motif: RegExp) => [...new Set([...parCle].filter(([k]) => motif.test(k)).map(([, v]) => v))]
   const sorts = valeurs(/^(spellname\d+|spells1\d{3,4}|sort\d+)$/).filter((s) => !/^=|^\d+$/.test(s))
   let choisis: string[] | undefined
-  if (INFOS[classe].lanceur && sorts.length) {
+  if (lanceur(classe) && sorts.length) {
     const prepares = new Set([...parCle].filter(([k, v]) => /^spellprepared\d+$/.test(k) && v.toUpperCase() === 'P').map(([k]) => parCle.get(k.replace('prepared', 'name'))))
     const lus = sorts.map((s) => ({ nom: sansNote(s).trim(), carte: carteDuNom(s), pret: !prepares.size || prepares.has(s) || niveauDuSort(s) === 0 }))
-    const jouables = lus.filter((s) => s.carte?.copies && s.carte.emplacement <= sortMaximal(niveau))
+    const jouables = lus.filter((s) => s.carte && s.carte.srd !== BASES[classe].srd && s.carte.emplacement <= sortMaximal(classe, niveau))
     const prets = [...new Set(jouables.filter((s) => s.pret).map((s) => s.carte!.id))]
     // Avec trop peu de sorts préparés, on ajoute ceux que le jeu conseille parmi les autres sorts de la feuille.
     const autres = new Set(jouables.map((s) => s.carte!.id))
     const ajouts = prets.length < SORTS_MIN ? sortsConseilles(classe, niveau).filter((id) => autres.has(id) && !prets.includes(id)) : []
     // Au-delà de la limite, les sorts les plus hauts passent d'abord.
-    const max = sortsMax(niveau)
+    const max = sortsMax(classe, niveau)
     choisis = (prets.length > max ? prets.sort((a, b) => CARTES[b].emplacement - CARTES[a].emplacement) : [...prets, ...ajouts]).slice(0, max)
     const noms = (l: string[]) => court(l.map((id) => CARTES[id].nom), 25)
-    const base = lus.filter((s) => s.carte?.id === `base-${classe}`).map((s) => s.carte!.id)
+    const base = lus.filter((s) => s.carte && s.carte.srd === BASES[classe].srd).map(() => BASES[classe].id)
     if (choisis.length) adaptations.push(`${DANS_PAQUET}${noms([...base, ...choisis])}. Vous pouvez en changer plus bas.`)
     else {
       choisis = undefined
@@ -304,7 +304,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     if (ajouts.length) adaptations.push(`La feuille n’a que ${prets.length} sort${prets.length > 1 ? 's' : ''} de combat préparé${prets.length > 1 ? 's' : ''} : le jeu a ajouté ${noms(ajouts)}, qui y figurent aussi.`)
     const reste = [...autres].filter((id) => !choisis?.includes(id))
     if (reste.length) ignores.push(`Sorts jouables mais pas dans le paquet : ${noms(reste)}.`)
-    const hauts = lus.filter((s) => s.carte && s.carte.emplacement > sortMaximal(niveau))
+    const hauts = lus.filter((s) => s.carte && s.carte.emplacement > sortMaximal(classe, niveau))
     if (hauts.length) ignores.push(`Sorts trop hauts pour le niveau ${niveau} : ${court(hauts.map((s) => s.nom))}.`)
     const sans = lus.filter((s) => !s.carte)
     if (sans.length) ignores.push(`Sorts sans effet dans un combat du jeu, ou hors du SRD : ${court(sans.map((s) => s.nom))}.`)

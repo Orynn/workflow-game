@@ -21,7 +21,8 @@ export function reactionAuto(p: Partie, auto: string[]): Action | null {
     const { degats } = issueReaction(p, x, h, carte)
     const sauve = x.degats >= pv && degats < pv
     const surcout = carte.emplacement > 0 && emplacementUtilise(h, carte) !== carte.emplacement - 1
-    const vaut = sauve || (!surcout && x.degats - degats >= (carte.emplacement ? seuilSort(pvMax) : seuilCarte(pvMax)))
+    // Une riposte gratuite n'épargne rien mais ne coûte que la carte : jouée à défaut de mieux.
+    const vaut = sauve || (!!carte.reaction?.riposte && !carte.emplacement) || (!surcout && x.degats - degats >= (carte.emplacement ? seuilSort(pvMax) : seuilCarte(pvMax)))
     return { o, degats, sauve, vaut, cout: carte.emplacement }
   }).filter((c) => c.vaut)
   // D'abord éviter la chute, puis ne pas dépenser de sort, puis réduire le plus les dégâts.

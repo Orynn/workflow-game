@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agir, MAIN_MAX, nouvellePartie } from '../src/moteur/combat'
-import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
+import { CLASSES_DEPART } from '../src/moteur/classes'
+import { nouvelleFiche } from '../src/moteur/fiches'
 import { alea } from '../src/moteur/hasard'
 import { choisir } from '../src/moteur/ia'
 import { composer, difficulte, MONSTRES_MAX, palierDe, RENCONTRES } from '../src/moteur/monstres'
@@ -56,7 +57,7 @@ function auHasard(graine: number) {
 }
 
 describe('parties complètes', () => {
-  const groupes: Classe[][] = [['guerrier'], ['magicien'], ['guerrier', 'clerc', 'magicien'], CLASSES]
+  const groupes: Classe[][] = [['guerrier'], ['magicien'], ['guerrier', 'clerc', 'magicien', 'roublard'], ['barbare', 'barde', 'druide', 'ensorceleur'], ['moine', 'occultiste', 'paladin', 'rodeur']]
   describe.each(RENCONTRES)('$id', (r) => {
     it.each([1, 2, 3, 4, 5, 8, 11, 15, 17, 20])('niveau %i : se termine et respecte les invariants', (niveau) => {
       for (const [i, groupe] of groupes.entries()) {
@@ -70,8 +71,14 @@ describe('parties complètes', () => {
     })
   })
 
+  it('une main pleine de cartes injouables ne bloque pas le joueur automatique', () => {
+    const p = nouvellePartie([nouvelleFiche('magicien', 5)], ['geant-feu'], 1)
+    p.heros[0].main = Array.from({ length: 7 }, (_, i) => ({ uid: `x${i}`, carte: 'boule-feu' }))
+    expect(choisir(p)).toMatchObject({ type: 'base', effort: ['x0', 'x1'] })
+  })
+
   it('même graine et mêmes actions : même partie', () => {
-    const jouer = (g: number) => derouler(nouvellePartie(CLASSES.map((c) => nouvelleFiche(c)), ['ogre', 'gobelin', 'loup'], g), choisir)
+    const jouer = (g: number) => derouler(nouvellePartie(CLASSES_DEPART.map((c) => nouvelleFiche(c)), ['ogre', 'gobelin', 'loup'], g), choisir)
     expect(jouer(42)).toEqual(jouer(42))
     expect(jouer(42).journal).not.toEqual(jouer(43).journal)
   })

@@ -1,5 +1,6 @@
 import { BASES, CARTES } from './cartes'
-import { accepteEffort, apercu, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
+import { accepteEffort, apercu, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
+import { INFOS } from './classes'
 import type { Action, Carte, Heros, Partie } from './types'
 
 /** Valeur approchée d'une carte contre une cible : dégâts attendus, avec une prime si elle achève. */
@@ -27,22 +28,23 @@ export function choisir(p: Partie): Action {
     if (v > (mieux?.v ?? 0) && !refus(p, a)) mieux = { a, v }
   }
   for (const h of p.heros.filter(debout)) {
-    if (h.classe === 'guerrier' && h.rang === 'arriere' && h.mouvement) proposer({ type: 'rang', heros: h.id }, 50)
+    if (INFOS[h.classe].armes && INFOS[h.classe].rang === 'avant' && h.rang === 'arriere' && h.mouvement) proposer({ type: 'rang', heros: h.id }, 50)
     for (const c of h.main) {
       const carte = CARTES[c.carte]
       if (refusCarte(p, h, carte)) continue
       const jouer = (cible?: string, emplacement?: number): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }), ...(emplacement !== undefined && { emplacement }) })
       const niveaux = carte.surclasse ? niveauxPossibles(h, carte) : [undefined]
-      if (carte.soin?.temporaire) proposer(jouer(), h.temporaires ? 0 : 4)
+      if (carte.soin?.temporaire && !carte.attaque) proposer(jouer(), h.temporaires ? 0 : 4)
       else if (carte.soin?.tous) {
         const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
         proposer(jouer(), blesses.length * 12 + blesses.filter((x) => x.pv === 0).length * 18)
-      } else if (carte.soin) {
+      } else if (carte.soin && carte.cible !== 'ennemi') {
         const cibles = carte.cible === 'soi' ? [h] : p.heros.filter((x) => !x.mort)
         for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0)
       } else if (carte.special === 'benediction') proposer(jouer(), h.concentration ? 0 : 8)
       else if (carte.special === 'aura') proposer(jouer(), h.concentration ? 0 : 40)
-      else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || carte.id === 'elan-heroique') proposer(jouer(), h.action ? 20 : 0)
+      else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || ['avantage', 'temeraire', 'inspire', 'intensifie', 'surcharge'].includes(carte.effets?.[0].etat ?? '')) proposer(jouer(carte.cible === 'allie' ? h.id : undefined), h.action && !h.etats[carte.effets?.[0].etat ?? 'avantage'] ? 20 : 0)
+      else if (carte.special === 'foulee') continue
       else if (carte.special === 'fougue' || carte.special === 'recharge') proposer(jouer(), 6)
       else if (carte.id === 'renvoi') proposer(jouer(), 4 * p.monstres.filter((m) => debout(m) && profilDe(m).type === 'mort-vivant').length)
       else if (carte.effets && carte.cible === 'allie') proposer(jouer(enMelee(p.heros)[0].id), h.concentration ? 0 : 3)
@@ -63,5 +65,11 @@ export function choisir(p: Partie): Action {
     }
     if (h.action) for (const t of ciblesPossibles(p, h, BASES[h.classe])) proposer({ type: 'base', heros: h.id, cible: t }, valeur(p, h, BASES[h.classe], t))
   }
-  return (mieux as { a: Action } | null)?.a ?? { type: 'fin' }
+  if (mieux) return (mieux as { a: Action }).a
+  // Main pleine de cartes injouables : les défausser en effort, sinon plus rien n'est pioché.
+  for (const h of p.heros.filter((x) => debout(x) && x.action && x.main.length >= MAIN_MAX)) for (const cible of ciblesPossibles(p, h, BASES[h.classe])) {
+    const a: Action = { type: 'base', heros: h.id, cible, effort: h.main.slice(0, 2).map((c) => c.uid) }
+    if (!refus(p, a)) return a
+  }
+  return { type: 'fin' }
 }

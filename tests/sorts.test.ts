@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CARTES, cartesDe, sortsConseilles, sortsDeClasse, sortsMax } from '../src/moteur/cartes'
+import { CARTES, cartesDe, sortsConseilles, sortsDeClasse } from '../src/moteur/cartes'
+import { sortsMax } from '../src/moteur/classes'
 import { agir, apercu, caActuelle, carteDe, ciblesPossibles, enMelee, niveauxPossibles, nouvellePartie, refusCarte } from '../src/moteur/combat'
 import { normaliser, nouvelleFiche } from '../src/moteur/fiches'
 import { alea } from '../src/moteur/hasard'
@@ -33,7 +34,7 @@ describe('liste des sorts', () => {
       expect(!!c.concentration).toBe(!!SORTS_SRD[c.srd!].concentration)
       expect(c.texte).not.toMatch(/undefined|NaN|^\.$/)
     }
-    expect(new Set(Object.values(CARTES).map((c) => c.nom)).size).toBe(Object.keys(CARTES).length)
+    expect(new Set(CARTES_SORTS.map((c) => c.nom)).size).toBe(CARTES_SORTS.length)
   })
   it('propose à chaque classe ses sorts, dans la limite de son niveau', () => {
     const noms = (c: 'clerc' | 'magicien', n: number) => sortsDeClasse(c, n).map((x) => x.srd)
@@ -53,7 +54,7 @@ describe('paquet choisi', () => {
   it('nettoie une fiche : inconnus, doublons, sorts trop hauts, excès', () => {
     const f = normaliser({ ...nouvelleFiche('clerc', 3), sorts: ['soins', 'soins', 'inconnu', 'frappe-lourde', id('Fireball'), 'base-clerc', 'constructor'] })
     expect(f.sorts).toEqual(['soins'])
-    expect(normaliser({ ...nouvelleFiche('magicien', 1), sorts: CARTES_SORTS.map((c) => c.id) }).sorts).toHaveLength(sortsMax(1))
+    expect(normaliser({ ...nouvelleFiche('magicien', 1), sorts: CARTES_SORTS.map((c) => c.id) }).sorts).toHaveLength(sortsMax('magicien', 1))
     expect(normaliser({ ...nouvelleFiche('guerrier', 3), sorts: ['soins'] }).sorts).toBeUndefined()
   })
   it('laisse le paquet conseillé tel quel', () => {

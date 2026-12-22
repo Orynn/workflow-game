@@ -6,7 +6,7 @@ Remplacer le système de combat d'un jeu de rôle compatible 5E (règles 5.5) pa
 Choix faits faute de précision, faciles à revoir :
 - jeu dans le navigateur, sans serveur ni compte ;
 - un écran partagé, le groupe contre des monstres joués par l'ordinateur ;
-- personnages de niveau 1 à 20, quatre classes, 35 profils de monstres.
+- personnages de niveau 1 à 20, les douze classes du SRD, 35 profils de monstres.
 
 ## Règles
 
@@ -17,12 +17,12 @@ On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV)
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
 
 Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui n'ont pas été trouvées, celles qui ont été adaptées et ce qui est laissé de côté :
-- une classe absente du jeu prend les cartes de la plus proche (barbare et paladin : guerrier ; rôdeur et moine : roublard ; barde et druide : clerc ; ensorceleur et occultiste : magicien), avec sa propre caractéristique d'attaque pour les lanceurs ;
+- chaque classe a la sous-classe du SRD, la seule qu'il contient ; une autre sous-classe est signalée et remplacée ;
 - un personnage multiclassé garde sa classe principale et son niveau total ;
 - un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
 - des PV actuels vides ou à 0 valent le maximum ;
 - les sorts marqués comme préparés sur la feuille deviennent les cartes du paquet ; s'il y en a moins de 6 qui servent au combat, le jeu ajoute parmi les autres sorts de la feuille ceux qu'il conseille à la classe. Le joueur peut changer ce choix ;
-- sous-classe, dons, compétences et objets ne sont pas repris.
+- dons, compétences et objets ne sont pas repris.
 
 La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
 - **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
@@ -64,6 +64,7 @@ Réglage par héros, désactivé au départ et modifiable à tout moment, y comp
 - joue une carte qui épargne au moins 5 % des PV maximum de la cible (3 PV au minimum), ou 8 % si elle dépense un sort (5 PV au minimum) ;
 - joue toujours une carte qui évite une chute à 0 PV ;
 - ne dépense un emplacement de niveau supérieur à celui du sort que pour éviter une chute ;
+- joue une riposte gratuite (Représailles) quand il n'a pas mieux ;
 - à choix égal, préfère la carte sans sort, puis celle qui réduit le plus les dégâts ;
 - sinon encaisse et garde sa carte.
 
@@ -94,7 +95,7 @@ Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supéri
 
 `destinee()` dans `sorts.ts` classe chaque sort ; un test vérifie ces nombres.
 
-Un clerc ou un magicien choisit ses sorts parmi ceux de sa classe, jusqu'au nombre de sorts préparés du SRD plus 4 (les sorts mineurs comptent). Les cartes qui ne sont pas des sorts restent toujours dans le paquet, doublé tant qu'il a moins de 14 cartes.
+Un lanceur choisit ses sorts parmi ceux de sa classe et de sa sous-classe, jusqu'au nombre de sorts préparés du SRD plus 4 (les sorts mineurs comptent). Les cartes qui ne sont pas des sorts restent toujours dans le paquet, doublé tant qu'il a moins de 14 cartes.
 
 Simplifications :
 - **invocations** : une attaque ou un effet qui recommence à chaque manche, sans créature à diriger ;
@@ -116,12 +117,40 @@ Le paquet suit le niveau : de nouvelles cartes arrivent, et certaines cartes de 
 - **Clerc** : Flamme sacrée renforcée (7), sorts jusqu'au niveau 9, Intervention divine (10).
 - **Magicien** : sorts renforcés par l'Intelligence (10), sorts jusqu'au niveau 9, Projectile magique gratuit (18).
 
+#### Classes et sous-classes
+Chaque classe suit à partir du niveau 3 la seule sous-classe du SRD 5.2.1. Les effets permanents s'appliquent seuls ; les autres sont des cartes.
+
+| Classe | Sous-classe | Effets permanents | Cartes propres |
+|---|---|---|---|
+| Barbare | Berserker | frénésie, sauvegardes de Dextérité, rage implacable | Rage, Attaque téméraire, coups brutaux, Représailles, Présence intimidante |
+| Barde | Savoir | secrets magiques (6 et 10) | Inspiration bardique, Mots cinglants, Talent sans égal |
+| Clerc | Vie | soins à emplacement renforcés (3, 6, 17) | Préservation de la vie, Renvoi, Intervention divine |
+| Druide | Terre | sorts mineurs renforcés (7), immunité au poison et protection contre les souffles (10) | Forme sauvage, Aide de la terre |
+| Ensorceleur | Draconique | feu renforcé et protection contre les souffles (6), PV et CA draconiques sur la fiche conseillée | Sorcellerie innée, métamagie, Compagnon draconique |
+| Guerrier | Champion | critiques élargis, PV regagnés (18) | Second souffle, Fougue, etc. |
+| Magicien | Évocation | sorts mineurs ratés : moitié (3), sorts renforcés (10) | Surcharge (14) |
+| Moine | Main ouverte | dé d'arts martiaux, esquive totale (7), sauvegardes (14) | Déluge de coups, Frappe étourdissante, Paume vibratoire |
+| Occultiste | Fiélon | Décharge occulte avec le Charisme, PV temporaires à chaque ennemi tombé, protection contre les souffles (10) | Ruse magique, Chance du Ténébreux, Traversée des enfers |
+| Paladin | Dévotion | aura de protection (6), frappes radiantes (11) | Imposition des mains, Arme sacrée, Abjuration, Nimbe sacré |
+| Rôdeur | Chasseur | tueur de colosses, proie supérieure (11), défenses (7) | Ennemi juré, Briseur de hordes, Défense du chasseur |
+| Roublard | Voleur | attaque sournoise, esquive totale (7) | Visée stable, Se cacher, Esquive instinctive, etc. |
+
+Simplifications :
+- **usages limités** : une capacité à usages limités est une carte qui ne sert qu'une fois par combat, en un ou plusieurs exemplaires (parfois moins que d'usages à haut niveau) ;
+- **résistance à un élément** (druide, ensorceleur, occultiste) : moitié des dégâts de tous les souffles, comme la carte du même effet ;
+- **points de concentration du moine et points de sorcellerie** ne sont pas comptés : c'est la pioche qui limite ces cartes ;
+- **Forme sauvage** : une griffe et des PV temporaires, sans changer de fiche ;
+- **Sort intensifié** : DD +4 au lieu d'un désavantage ; **Surcharge** et soins suprêmes : dés × 1,7 au lieu du maximum ;
+- **manifestations occultes** : seules celles de la Décharge occulte et le Pacte de la lame existent ;
+- **affinité draconique** : toujours le feu ;
+- **arcanes mystiques** : un emplacement du niveau 6, 7, 8 et 9, qui ne sert qu'aux sorts de ce niveau.
+
 ### Monstres de haut niveau
 Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
 
 - **Coups légendaires** : sauf s'il est empêché d'agir au début du tour des monstres, une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
 - **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
-- **Résistance à la magie** : avantage aux sauvegardes contre les cartes du clerc et du magicien.
+- **Résistance à la magie** : avantage aux sauvegardes contre les cartes des lanceurs de sorts.
 - **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
 
 Toucher un monstre montre tout cela. Simplifications : une paralysie infligée à un héros devient une entrave, pour ne jamais priver un joueur de son tour ; certaines attaques multiples sont ramenées à une moyenne.
@@ -151,6 +180,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
+- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune.
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
@@ -158,4 +188,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Sorts des monstres, classes restantes, sous-classes, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
+Sorts des monstres, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
