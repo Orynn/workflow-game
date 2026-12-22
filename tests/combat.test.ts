@@ -436,7 +436,7 @@ describe('fiches', () => {
   it('chaque carte a un texte, une icône et un effet', () => {
     for (const c of Object.values(CARTES)) {
       expect(c.texte && c.icone, c.id).toBeTruthy()
-      expect(c.attaque || c.sauvegarde || c.auto || c.soin || c.effets || c.reaction || c.special, c.id).toBeTruthy()
+      expect(c.attaque || c.sauvegarde || c.auto || c.soin || c.effets || c.impose || c.purge || c.reaction || c.special, c.id).toBeTruthy()
     }
   })
 })

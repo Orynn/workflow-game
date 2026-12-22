@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FeuilleIllisible, interpreter, type Champs } from '../src/import/feuille'
+import { CARTES } from '../src/moteur/cartes'
 import { lirePdf } from '../src/import/pdf'
 import { ORSOLA, pdfExemple } from './pdf-exemple'
 
@@ -30,9 +31,22 @@ describe('export D&D Beyond', () => {
   it('dit quels sorts ont une carte et ce qui est laissé', () => {
     const { adaptations, ignores } = orsola({}).lecture
     expect(adaptations.join()).toContain('Flamme sacrée, Soins, Bénédiction')
-    expect(ignores.join('\n')).toContain('à ce niveau : Augury.')
+    expect(ignores.join('\n')).toContain('hors du SRD : Augury.')
     expect(ignores.join('\n')).toContain('Armes : Mace.')
     expect(ignores.join('\n')).toContain('Dwarf, Sage')
+  })
+  it('prend les sorts préparés, et complète quand il y en a trop peu', () => {
+    const sorts = { spellName0: 'Sacred Flame', spellName1: 'Cure Wounds', spellName2: 'Bane', spellName3: 'Heat Metal', spellPrepared0: 'O', spellPrepared1: 'O', spellPrepared2: 'P', spellPrepared3: 'P' }
+    const { fiche, lecture } = orsola(sorts)
+    expect(fiche.sorts!.map((id) => CARTES[id].srd)).toEqual(['Bane', 'Heat Metal', 'Cure Wounds'])
+    expect(lecture.adaptations.join()).toContain('que 2 sorts de combat préparés : le jeu a ajouté Soins,')
+    const beaucoup = ['Bane', 'Command', 'Sanctuary', 'Aid', 'Bless', 'Hold Person'].map((n, i) => [[`spellName${i}`, n], [`spellPrepared${i}`, 'P']]).flat()
+    const pleine = orsola({ ...Object.fromEntries(beaucoup), spellName6: 'Cure Wounds', spellPrepared6: 'O' })
+    expect(pleine.fiche.sorts).toHaveLength(6)
+    expect(pleine.lecture.ignores.join()).toContain('pas dans le paquet : Soins.')
+    const rien = orsola({ spellName0: 'Augury', spellName1: 'Augury', spellName2: 'Augury' })
+    expect(rien.fiche.sorts).toBeUndefined()
+    expect(rien.lecture.adaptations.join()).toContain('Aucun sort de cette feuille')
   })
   it('prend le nom du joueur quand le personnage n’a pas été nommé', () => {
     expect(orsola({ CharacterName: 'Table 3’s Character' }).fiche.nom).toBe('Table 3')
@@ -89,10 +103,10 @@ describe('classe et niveau', () => {
     expect(lecture.adaptations.join()).toContain('Bénédiction, Esprits gardiens, Gardien de la foi')
   })
   it('ne promet pas une carte qui n’est pas dans le paquet à ce niveau', () => {
-    expect(orsola({ spellName4: 'Spirit Guardians' }).lecture.ignores.join('\n')).toContain('à ce niveau : Augury, Spirit Guardians.')
-    const { lecture } = orsola({ 'CLASS  LEVEL': 'Wizard 9', spellName0: 'Sleep', spellName1: 'Fireball' })
-    expect(lecture.adaptations.join()).toContain('leur carte dans le jeu : Boule de feu.')
-    expect(lecture.ignores.join()).toContain('Sleep')
+    expect(orsola({ spellName4: 'Spirit Guardians' }).lecture.ignores.join('\n')).toContain('trop hauts pour le niveau 3 : Spirit Guardians.')
+    const { lecture } = orsola({ 'CLASS  LEVEL': 'Wizard 9', spellName0: 'Knock', spellName1: 'Fireball', spellName2: '' })
+    expect(lecture.adaptations.join()).toContain('Sorts dans le paquet : Boule de feu.')
+    expect(lecture.ignores.join()).toContain('Knock')
   })
   it('ramène un niveau au-delà de 20, avec la même part de blessures', () => {
     const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Cleric 24', MaxHP: '200', CurrentHP: '100' })
@@ -106,7 +120,7 @@ describe('classe et niveau', () => {
     const { fiche, lecture } = interpreter(ORSOLA, 'x.pdf', 'guerrier')
     expect(fiche).toMatchObject({ classe: 'guerrier', attaque: 'for' })
     expect(lecture.adaptations.join()).toContain('comme vous l’avez choisi')
-    expect(lecture.adaptations.join()).not.toMatch(/Emplacements|leur carte/)
+    expect(lecture.adaptations.join()).not.toMatch(/Emplacements|Sorts dans/)
     expect(interpreter({ ...ORSOLA, 'CLASS  LEVEL': 'Bard 2' }, 'x.pdf', 'magicien').fiche.attaque).toBe('cha')
   })
   it('refait le compte rendu pour le niveau choisi par le joueur', () => {

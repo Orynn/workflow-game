@@ -1,7 +1,7 @@
 import { CARACS, INFOS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
-import { BASES, cartesDe } from '../moteur/cartes'
-import type { Carac, Classe, Fiche, Mods } from '../moteur/types'
-import { classeSrd, cle, donConnu, especeConnue, historiqueConnu, niveauDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
+import { CARTES, sortMaximal, sortsConseilles, sortsMax } from '../moteur/cartes'
+import type { Carac, Carte, Classe, Fiche, Mods } from '../moteur/types'
+import { classeSrd, cle, donConnu, especeConnue, historiqueConnu, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
 export type Champs = Record<string, string>
@@ -66,22 +66,56 @@ declarer(['druid', 'druide', 'druidesse'], { nom: 'Druide', jouee: 'clerc' })
 declarer(['sorcerer', 'ensorceleur', 'ensorceleuse'], { nom: 'Ensorceleur', jouee: 'magicien', attaque: 'cha' })
 declarer(['warlock', 'occultiste'], { nom: 'Occultiste', jouee: 'magicien', attaque: 'cha' })
 
-/** Sorts des feuilles qui existent comme cartes ou attaques de base. */
-export const SORTS: Record<string, [Classe, string]> = {}
-for (const [classe, carte, ...noms] of [
-  ['clerc', 'Soins', 'curewounds', 'soindesblessures', 'soins'], ['clerc', 'Mot de guérison', 'healingword', 'motdeguerison'], ['clerc', 'Bénédiction', 'bless', 'benediction'],
-  ['clerc', 'Bouclier de la foi', 'shieldoffaith', 'bouclierdelafoi'], ['clerc', 'Rayon guide', 'guidingbolt', 'eclairguidant', 'eclairtracant'], ['clerc', 'Arme spirituelle', 'spiritualweapon', 'armespirituelle'],
-  ['clerc', 'Flamme sacrée', 'sacredflame', 'flammesacree'], ['magicien', 'Trait de feu', 'firebolt', 'traitdefeu'], ['magicien', 'Rayon de givre', 'rayoffrost', 'rayondegivre'],
-  ['magicien', 'Projectile magique', 'magicmissile', 'projectilemagique'], ['magicien', 'Mains brûlantes', 'burninghands', 'mainsbrulantes'], ['magicien', 'Sommeil', 'sleep', 'sommeil'],
-  ['magicien', 'Bouclier', 'shield', 'bouclier'], ['magicien', 'Rayon ardent', 'scorchingray', 'rayonardent'], ['magicien', 'Fracas', 'shatter', 'fracassement', 'fracas'], ['magicien', 'Toile d’araignée', 'web', 'toiledaraignee'],
-  ['clerc', 'Esprits gardiens', 'spiritguardians', 'espritsgardiens'], ['clerc', 'Mot de guérison de groupe', 'masshealingword', 'motdeguerisondegroupe'], ['clerc', 'Gardien de la foi', 'guardianoffaith', 'gardiendelafoi'],
-  ['clerc', 'Colonne de flamme', 'flamestrike', 'colonnedeflamme'], ['clerc', 'Soins de groupe', 'masscurewounds', 'soinsdegroupe', 'soindegroupe'], ['clerc', 'Guérison', 'heal', 'guerison'], ['clerc', 'Contamination', 'harm', 'contamination'],
-  ['clerc', 'Tempête de feu', 'firestorm', 'tempetedefeu'], ['clerc', 'Aura sacrée', 'holyaura', 'aurasacree', 'aurasainte'], ['clerc', 'Guérison de groupe', 'massheal', 'guerisondegroupe'],
-  ['magicien', 'Boule de feu', 'fireball', 'bouledefeu'], ['magicien', 'Motif hypnotique', 'hypnoticpattern', 'motifhypnotique'], ['magicien', 'Flétrissement', 'blight', 'fletrissement'],
-  ['magicien', 'Invisibilité supérieure', 'greaterinvisibility', 'invisibilitesuperieure', 'invisibilitesupreme'], ['magicien', 'Cône de froid', 'coneofcold', 'conedefroid'], ['magicien', 'Immobilisation de monstre', 'holdmonster', 'immobilisationdemonstre', 'immobiliserunmonstre'],
-  ['magicien', 'Chaîne d’éclairs', 'chainlightning', 'chainedeclairs'], ['magicien', 'Désintégration', 'disintegrate', 'desintegration'], ['magicien', 'Doigt de mort', 'fingerofdeath', 'doigtdemort'],
-  ['magicien', 'Éclat du soleil', 'sunburst', 'eclatdusoleil', 'explosionsolaire'], ['magicien', 'Nuée de météores', 'meteorswarm', 'nueedemeteores'], ['magicien', 'Mot de pouvoir mortel', 'powerwordkill', 'motdepouvoirmortel'],
-] as [Classe, string, ...string[]][]) for (const n of noms) SORTS[n] = [classe, carte]
+/** Noms français des sorts sur les feuilles, quand ils diffèrent de celui de la carte. */
+const AUTRES_NOMS: Record<string, string> = {}
+for (const [carte, ...noms] of [
+  ['Soins', 'soindesblessures', 'soins'],
+  ['Mot de guérison', 'motdeguerison'],
+  ['Bénédiction', 'benediction'],
+  ['Bouclier de la foi', 'bouclierdelafoi'],
+  ['Rayon guide', 'eclairguidant', 'eclairtracant'],
+  ['Arme spirituelle', 'armespirituelle'],
+  ['Flamme sacrée', 'flammesacree'],
+  ['Trait de feu', 'traitdefeu'],
+  ['Rayon de givre', 'rayondegivre'],
+  ['Projectile magique', 'projectilemagique'],
+  ['Mains brûlantes', 'mainsbrulantes'],
+  ['Sommeil', 'sommeil'],
+  ['Bouclier', 'bouclier'],
+  ['Rayon ardent', 'rayonardent'],
+  ['Fracas', 'fracassement', 'fracas'],
+  ['Toile d’araignée', 'toiledaraignee'],
+  ['Esprits gardiens', 'espritsgardiens'],
+  ['Mot de guérison de groupe', 'motdeguerisondegroupe'],
+  ['Gardien de la foi', 'gardiendelafoi'],
+  ['Colonne de flamme', 'colonnedeflamme'],
+  ['Soins de groupe', 'soinsdegroupe', 'soindegroupe'],
+  ['Guérison', 'guerison'],
+  ['Contamination', 'contamination'],
+  ['Tempête de feu', 'tempetedefeu'],
+  ['Aura sacrée', 'aurasacree', 'aurasainte'],
+  ['Guérison de groupe', 'guerisondegroupe'],
+  ['Boule de feu', 'bouledefeu'],
+  ['Motif hypnotique', 'motifhypnotique'],
+  ['Flétrissement', 'fletrissement'],
+  ['Invisibilité supérieure', 'invisibilitesuperieure', 'invisibilitesupreme'],
+  ['Cône de froid', 'conedefroid'],
+  ['Immobilisation de monstre', 'immobilisationdemonstre', 'immobiliserunmonstre'],
+  ['Chaîne d’éclairs', 'chainedeclairs'],
+  ['Désintégration', 'desintegration'],
+  ['Doigt de mort', 'doigtdemort'],
+  ['Éclat du soleil', 'eclatdusoleil', 'explosionsolaire'],
+  ['Nuée de météores', 'nueedemeteores'],
+  ['Mot de pouvoir mortel', 'motdepouvoirmortel'],
+]) for (const n of noms) AUTRES_NOMS[n] = cle(carte)
+
+const PAR_NOM = new Map(Object.values(CARTES).filter((c) => c.srd).flatMap((c) => [[cle(c.nom), c], [cle(c.srd!), c]] as const))
+/** Carte d'un sort de la feuille, sous son nom français ou anglais. */
+export function carteDuNom(nom: string): Carte | undefined {
+  const n = cle(sansNote(nom))
+  const srd = nomDuSort(nom)
+  return PAR_NOM.get(AUTRES_NOMS[n] ?? n) ?? (srd ? PAR_NOM.get(cle(srd)) : undefined)
+}
 
 function nombre(texte: string | undefined): number | undefined {
   const m = texte?.replace(/[−–]/g, '-').match(/[+-]?\d+/)
@@ -136,6 +170,11 @@ function lireObjets(texte: string): string[] {
     // Ni les pièces ni les phrases.
     .filter((x) => x && x.length <= 50 && !/^(cp|sp|ep|gp|pp|pc|pa|pe|po)\b/i.test(x))
 }
+
+/** Début de la ligne du compte rendu qui liste les sorts retenus. */
+export const DANS_PAQUET = 'Sorts dans le paquet : '
+/** En dessous de ce nombre de sorts de combat préparés, le jeu complète le paquet. */
+const SORTS_MIN = 6
 
 const court = (l: string[], max = 12) => (l.length > max ? `${l.slice(0, max).join(', ')} et ${l.length - max} autres` : l.join(', '))
 
@@ -242,20 +281,37 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   // Ce que le jeu ne reprend pas
   const valeurs = (motif: RegExp) => [...new Set([...parCle].filter(([k]) => motif.test(k)).map(([, v]) => v))]
   const sorts = valeurs(/^(spellname\d+|spells1\d{3,4}|sort\d+)$/).filter((s) => !/^=|^\d+$/.test(s))
-  const cartes = new Set<string>()
-  // Certaines cartes quittent le paquet quand de meilleures les remplacent, d'autres n'y sont pas encore.
-  const paquet = new Set([BASES[classe], ...cartesDe(classe, niveau)].map((c) => c.nom))
-  const perdus = sorts.filter((s) => {
-    const c = SORTS[cle(sansNote(s))]
-    if (c?.[0] !== classe || !paquet.has(c[1])) return true
-    cartes.add(c[1])
-    return false
-  })
-  if (cartes.size) adaptations.push(`Sorts qui ont leur carte dans le jeu : ${court([...cartes])}.`)
-  if (perdus.length) ignores.push(`Sorts sans carte pour cette classe à ce niveau : ${court(perdus)}.`)
+  let choisis: string[] | undefined
+  if (INFOS[classe].lanceur && sorts.length) {
+    const prepares = new Set([...parCle].filter(([k, v]) => /^spellprepared\d+$/.test(k) && v.toUpperCase() === 'P').map(([k]) => parCle.get(k.replace('prepared', 'name'))))
+    const lus = sorts.map((s) => ({ nom: sansNote(s).trim(), carte: carteDuNom(s), pret: !prepares.size || prepares.has(s) || niveauDuSort(s) === 0 }))
+    const jouables = lus.filter((s) => s.carte?.copies && s.carte.emplacement <= sortMaximal(niveau))
+    const prets = [...new Set(jouables.filter((s) => s.pret).map((s) => s.carte!.id))]
+    // Avec trop peu de sorts préparés, on ajoute ceux que le jeu conseille parmi les autres sorts de la feuille.
+    const autres = new Set(jouables.map((s) => s.carte!.id))
+    const ajouts = prets.length < SORTS_MIN ? sortsConseilles(classe, niveau).filter((id) => autres.has(id) && !prets.includes(id)) : []
+    // Au-delà de la limite, les sorts les plus hauts passent d'abord.
+    const max = sortsMax(niveau)
+    choisis = (prets.length > max ? prets.sort((a, b) => CARTES[b].emplacement - CARTES[a].emplacement) : [...prets, ...ajouts]).slice(0, max)
+    const noms = (l: string[]) => court(l.map((id) => CARTES[id].nom), 25)
+    const base = lus.filter((s) => s.carte?.id === `base-${classe}`).map((s) => s.carte!.id)
+    if (choisis.length) adaptations.push(`${DANS_PAQUET}${noms([...base, ...choisis])}. Vous pouvez en changer plus bas.`)
+    else {
+      choisis = undefined
+      adaptations.push('Aucun sort de cette feuille n’a de carte à ce niveau : le paquet prend les sorts conseillés par le jeu.')
+    }
+    if (prets.length > max) adaptations.push(`Le paquet est limité à ${max} sorts au niveau ${niveau} : les plus hauts ont été gardés.`)
+    if (ajouts.length) adaptations.push(`La feuille n’a que ${prets.length} sort${prets.length > 1 ? 's' : ''} de combat préparé${prets.length > 1 ? 's' : ''} : le jeu a ajouté ${noms(ajouts)}, qui y figurent aussi.`)
+    const reste = [...autres].filter((id) => !choisis?.includes(id))
+    if (reste.length) ignores.push(`Sorts jouables mais pas dans le paquet : ${noms(reste)}.`)
+    const hauts = lus.filter((s) => s.carte && s.carte.emplacement > sortMaximal(niveau))
+    if (hauts.length) ignores.push(`Sorts trop hauts pour le niveau ${niveau} : ${court(hauts.map((s) => s.nom))}.`)
+    const sans = lus.filter((s) => !s.carte)
+    if (sans.length) ignores.push(`Sorts sans effet dans un combat du jeu, ou hors du SRD : ${court(sans.map((s) => s.nom))}.`)
+  } else if (sorts.length) ignores.push(`Sorts : les cartes de ${INFOS[classe].nom.toLowerCase()} n’en utilisent pas.`)
   const lesArmes = valeurs(/^(wpnname\d*|weaponname\d*|weapon\d+name|arme\d+|nomarme\d*)$/)
     // L'export range aussi les sorts d'attaque et les mains nues parmi les armes.
-    .filter((a) => !/unarmedstrike$/.test(cle(a)) && !SORTS[cle(a)] && !sorts.some((s) => cle(sansNote(s)) === cle(a)))
+    .filter((a) => !/unarmedstrike$/.test(cle(a)) && nomDuSort(a) === undefined && !sorts.some((s) => cle(sansNote(s)) === cle(a)))
   if (lesArmes.length) ignores.push(`Armes : ${court(lesArmes)}. Les dégâts viennent des cartes de la classe.`)
   const espece = lire(ALIAS.espece)
   const historique = lire(ALIAS.historique)
@@ -269,7 +325,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     ['Espèce', espece ? [espece] : [], especeConnue],
     ['Historique', historique ? [historique] : [], historiqueConnu],
     ['Dons', lireDons(cases(/^feature?s(and)?traits\d*$/).join('\n')), donConnu],
-    ['Sorts', sorts.map((s) => sansNote(s).trim()), (n) => niveauDuSort(n) !== undefined || cle(n) in SORTS],
+    ['Sorts', sorts.map((s) => sansNote(s).trim()), (n) => niveauDuSort(n) !== undefined || !!carteDuNom(n)],
     ['Objets', objets, objetConnu],
   ] as [string, string[], (nom: string) => boolean][]).filter(([, l]) => l.length)
     .map(([nom, l, connu]) => ({ nom, connus: l.filter(connu), absents: l.filter((x) => !connu(x)) }))
@@ -301,6 +357,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   }
   const origine = [espece, historique].filter((x) => x !== undefined)
   if (origine.length) ignores.push(`Espèce et historique : ${origine.join(', ')}.`)
-  ignores.push('Sous-classe, dons, compétences, objets et capacités spéciales : le paquet de cartes dépend seulement de la classe et du niveau.')
+  ignores.push('Sous-classe, dons, compétences, objets et capacités spéciales : les cartes viennent de la classe, du niveau et des sorts.')
+  if (choisis) fiche.sorts = choisis
   return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores } }
 }

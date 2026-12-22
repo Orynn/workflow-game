@@ -1,3 +1,4 @@
+import { CARTES, sortMaximal, sortsMax } from './cartes'
 import type { Carac, Classe, Fiche, Mods } from './types'
 
 export const NIVEAU_MAX = 20
@@ -54,6 +55,10 @@ const borne = (v: unknown, min: number, max: number, defaut: number) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : defaut
 }
 
+/** Sorts connus du jeu, sans doublon, que le niveau permet de lancer. */
+const sortsValides = (sorts: unknown[], niveau: number): string[] =>
+  [...new Set(sorts)].filter((id): id is string => typeof id === 'string' && Object.hasOwn(CARTES, id) && !!CARTES[id].srd && CARTES[id].copies > 0 && CARTES[id].emplacement <= sortMaximal(niveau)).slice(0, sortsMax(niveau))
+
 /** Ramène une fiche saisie ou relue du stockage dans les bornes du jeu. */
 export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const niveau = borne(f.niveau, 1, NIVEAU_MAX, 3)
@@ -71,6 +76,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], BORNES.modMin, BORNES.modMax, base.mods[c])])) as Mods,
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
     emplacements: max.map((m, i) => borne(f.emplacements?.[i], 0, m, m)),
+    ...(INFOS[f.classe].lanceur && Array.isArray(f.sorts) && { sorts: sortsValides(f.sorts, niveau) }),
   }
 }
 

@@ -1,5 +1,5 @@
-import { BASES, CARTES, cartesDe } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque } from '../moteur/combat'
+import { BASES, CARTES } from '../moteur/cartes'
+import { accepteEffort, agitPas, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import type { Carte, Combattant, Etat, Evenement, Heros, Monstre, Partie, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
@@ -56,13 +56,13 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const h = cibleReelle(p, c)
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
-    const fuit = agitPas(c)
-    bas = fuit ? '<span class="annonce">n’agira pas</span>' : `<span class="annonce">${icone(a.icone)}<span>${texteAttaque(a)} sur ${a.type === 'souffle' ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
+    const fuit = agitPas(c) || (c.etats.souleve && a.type === 'melee')
+    bas = fuit ? '<span class="annonce">n’agira pas</span>' : c.etats.domine ? '<span class="annonce">frappera les siens</span>' : `<span class="annonce">${icone(a.icone)}<span>${texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a)} sur ${a.type === 'souffle' ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${c.etats.confus ? ', une fois sur deux perdu' : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
   }
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${c.nom}, ${pv} PV sur ${c.pvMax}, classe d’armure ${caActuelle(c)}${cible ? ', cible possible' : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}</span></span>${bas}<span class="etats">${etats(c)}</span></span>
+    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c)}</span></span>
   </button>`
 }
 
@@ -78,7 +78,7 @@ function destin(nom: string, pioche: number[]) {
   return `<div class="pioche"><span>${nom} : ${reste} cartes, dont ${hautes} au-dessus de 10</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}" title="${i + 1}"></i>`).join('')}</span></div>`
 }
 
-const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique' }
+const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
 
 /** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes. */
 function particularites(m: Monstre): string[] {
@@ -144,11 +144,11 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte): string {
   const selection = carteChoisie(v)
   const sacrifiee = v.effort.includes(uid)
   const offre = uid !== BASE && !choisie && selection && accepteEffort(selection)
-  const cout = c.emplacement ? `Sort niv. ${c.emplacement}` : ''
+  const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? 'En cours' : `Sort niv. ${c.emplacement}`
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
-      <span class="ruban"><span>${TYPES[c.type]}</span><span>${cout}</span></span>
-      <span class="vignette">${icone(c.icone)}</span>
+      <span class="ruban"><span>${TYPES[typeDe(h, c)]}</span><span>${cout}</span></span>
+      <span class="vignette"${c.texte.length + c.nom.length > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
       <strong>${c.nom}</strong>
       <span class="texte">${c.texte}${c.concentration ? ' Concentration.' : ''}${c.unique ? ' Une fois par combat.' : ''}</span>
     </button>
@@ -186,7 +186,7 @@ function pupitre(v: VueCombat): string {
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" ${h.action ? '' : 'disabled'}>${icone('dodging')}Esquiver</button>
       <button class="secondaire" data-a="rang" data-cle="rang" ${h.mouvement ? '' : 'disabled'}>${icone('run')}${h.rang === 'avant' ? 'Reculer' : 'Avancer'}${risque && h.mouvement ? '<small>expose à un coup</small>' : ''}</button></div>
       <button class="principal fin" data-a="fin" data-cle="fin">Finir la manche</button></div>
-    <div class="etat-heros">${cartesDe(h.classe, h.niveau).some((c) => c.reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" aria-pressed="${v.auto.includes(h.id)}">Réactions auto : ${v.auto.includes(h.id) ? 'oui' : 'non'}</button>` : ''}${choixNiveau(v, h, selection) || `<p>Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.lanceur ? `. ${sortsRestants(h.emplacements)}` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p>`}</div>
+    <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" aria-pressed="${v.auto.includes(h.id)}">Réactions auto : ${v.auto.includes(h.id) ? 'oui' : 'non'}</button>` : ''}${choixNiveau(v, h, selection) || `<p>Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.lanceur ? `. ${sortsRestants(h.emplacements)}` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p>`}</div>
     ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, BASES[h.classe]) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte])).join('') : `<li class="vide">${esc(h.nom)} est à terre. Un soin peut le relever.</li>`}</ul>
   </section>`

@@ -1,6 +1,6 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
-import { cartesDe } from '../moteur/cartes'
+import { CARTES, cartesDe, sortsConseilles, sortsDeClasse, sortsMax } from '../moteur/cartes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
 import type { Controle, Lecture } from '../import/feuille'
@@ -98,6 +98,21 @@ export interface OptionsFiche {
 
 const liste = (titre: string, l: string[]) => (l.length ? `<h3>${titre}</h3><ul class="puces">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
 
+/** Choix des sorts qui entrent dans le paquet, un pli par niveau. */
+function vueSorts(f: Fiche): string {
+  const pris = new Set(f.sorts ?? sortsConseilles(f.classe, f.niveau))
+  const liste = sortsDeClasse(f.classe, f.niveau)
+  // Un sort venu d'une feuille peut ne pas être dans la liste de la classe.
+  const tous = [...liste, ...[...pris].filter((id) => !liste.some((c) => c.id === id)).map((id) => CARTES[id])]
+  const niveaux = [...new Set(tous.map((c) => c.emplacement))].sort((a, b) => a - b)
+  const max = sortsMax(f.niveau)
+  return `<h3>Sorts du paquet</h3><p>Chaque sort coché devient une carte. <span id="compte-sorts" data-max="${max}">${pris.size} sur ${max} au plus</span>. Un paquet court revient plus vite en main.</p>
+    ${niveaux.map((n) => {
+      const sorts = tous.filter((c) => c.emplacement === n)
+      return `<details class="sorts"><summary>${n ? `Niveau ${n}` : 'Sorts mineurs'} <small>${sorts.filter((c) => pris.has(c.id)).length} sur ${sorts.length}</small></summary>${sorts.map((c) => `<label class="sort"><input type="checkbox" name="sort" value="${c.id}" ${pris.has(c.id) ? 'checked' : pris.size >= max ? 'disabled' : ''}><span><strong>${c.nom}</strong><small>${c.texte}${c.concentration ? ' Concentration.' : ''}</small></span></label>`).join('')}</details>`
+    }).join('')}`
+}
+
 function vueControles(l: Controle[]): string {
   if (!l.length) return ''
   const ligne = ({ nom, connus, absents }: Controle) => {
@@ -116,7 +131,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
   const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${absent(id)}</label>`
   const choix = (id: string, nom: string, v: string, options: [string, string][]) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}">${options.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${absent(id)}</label>`
   const max = emplacementsMax(f.classe, f.niveau)
-  const paquet = cartesDe(f.classe, f.niveau)
+  const paquet = cartesDe(f.classe, f.niveau, f.sorts)
   return `<form id="form-fiche" novalidate data-id="${f.id}">
     <h2 id="titre-dialogue">${o.lecture ? 'Vérifier la feuille importée' : o.nouvelle ? 'Nouveau personnage' : `Fiche : ${esc(f.nom)}`}</h2>
     ${o.lecture ? `<p>Voici ce qui a été lu dans « ${esc(o.lecture.fichier)} ». Corrigez ce qu’il faut, puis ajoutez le personnage.</p>${liste('À vérifier', o.lecture.douteux)}${liste('Adapté au jeu', o.lecture.adaptations)}` : '<p>Recopiez les valeurs de votre feuille de personnage.</p>'}
@@ -132,6 +147,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
     </div>
     ${i.lanceur ? `<h3>Emplacements de sorts restants</h3>
     <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, `Niveau ${k + 1} (sur ${m})`, f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
+    ${i.lanceur ? vueSorts(f) : ''}
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
     <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))}). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>

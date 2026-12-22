@@ -2,7 +2,7 @@ export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha'
 export type Classe = 'guerrier' | 'roublard' | 'clerc' | 'magicien'
 export type Rang = 'avant' | 'arriere'
 export type TypeCarte = 'action' | 'bonus' | 'reaction' | 'libre'
-export type TypeDegats = 'arme' | 'contondant' | 'feu' | 'froid' | 'force' | 'radiant' | 'acide' | 'poison' | 'tonnerre' | 'foudre' | 'necrotique' | 'psychique'
+export type TypeDegats = 'arme' | 'contondant' | 'feu' | 'froid' | 'force' | 'radiant' | 'acide' | 'poison' | 'tonnerre' | 'foudre' | 'necrotique' | 'psychique' | 'elementaire'
 export type Mods = Record<Carac, number>
 
 export type Etat =
@@ -24,6 +24,40 @@ export type Etat =
   | 'invisible'
   | 'aura' // avantage aux sauvegardes, désavantage aux attaques subies
   | 'chance' // 20 garanti à sa prochaine attaque
+  // États donnés par les sorts aux ennemis
+  | 'interdit' // perd son tour
+  | 'etourdi' // n'agit pas, attaques contre lui avec avantage
+  | 'banni' // hors du combat
+  | 'domine' // frappe son propre camp
+  | 'confus' // agit au hasard
+  | 'souleve' // aucune attaque de mêlée
+  | 'ralenti' // une seule attaque, -2 CA et sauvegardes
+  | 'maudit' // -2 attaques et sauvegardes
+  | 'affaibli' // dégâts réduits de « valeur »
+  | 'illumine' // attaques contre lui avec avantage
+  | 'marque' // « valeur » de plus à chaque touche de l'auteur
+  | 'ronge' // « valeur » de dégâts à chaque manche
+  // États donnés par les sorts aux héros
+  | 'arme' // « valeur » de plus à chaque touche d'arme
+  | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme
+  | 'essaim' // « valeur » de plus à chaque attaque qui touche, arme ou sort
+  | 'chatiment' // « valeur » de plus à la prochaine touche d'arme
+  | 'armure' // CA d'au moins « valeur »
+  | 'hate' // +2 CA, une attaque d'arme de plus
+  | 'vol' // hors de portée de la mêlée tant qu'un autre héros ne l'est pas
+  | 'mirage' // « valeur » images qui prennent chacune un coup
+  | 'sanctuaire' // n'est pas pris pour cible
+  | 'epines' // « valeur » de dégâts à qui le touche en mêlée
+  | 'peau' // dégâts des coups réduits de « valeur »
+  | 'resistance' // moitié des dégâts de mêlée et de tir
+  | 'isole' // moitié des dégâts des souffles
+  | 'lien' // moitié des dégâts, l'auteur subit l'autre
+  | 'sursis' // reste à 1 PV la première fois qu'il tomberait
+  | 'heroisme' // PV temporaires à chaque manche
+  | 'auraVie' // relève les héros à 0 PV à chaque manche
+  | 'espoir' // soins plus forts, avantage aux sauvegardes
+  | 'rempart' // désavantage des attaques d'êtres surnaturels
+  | 'libre' // ne peut être ni entravé ni paralysé
 
 export interface EtatActif {
   /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
@@ -32,6 +66,14 @@ export interface EtatActif {
   source?: string
   /** Sauvegarde retentée à la fin de chaque tour du porteur. */
   sauvegarde?: { carac: Carac; dd: number; magie: boolean }
+  valeur?: number
+  degats?: TypeDegats
+  /** Héros qui a posé l'état, quand il ne dépend pas de sa concentration. */
+  auteur?: string
+  /** Disparaît quand le porteur attaque ou lance un sort. */
+  fragile?: boolean
+  /** Effets posés quand l'état se déclenche. */
+  suite?: Effet[]
 }
 
 export interface Effet {
@@ -42,6 +84,17 @@ export interface Effet {
   sauvegarde?: Carac
   /** La sauvegarde est retentée à chaque tour. */
   repete?: Carac
+  /** Puissance de l'état : un nombre, le modificateur du lanceur, ou l'armure du mage. */
+  valeur?: number | 'mod' | 'armure'
+  /** Puissance selon le niveau d'emplacement, à partir de celui du sort. */
+  paliers?: number[]
+  /** Dégâts gagnés par niveau d'emplacement au-dessus de celui du sort. */
+  parNiveau?: number
+  degats?: TypeDegats
+  fragile?: boolean
+  suite?: Effet[]
+  /** L'immunité à cet autre état protège aussi. */
+  comme?: Etat
 }
 
 export interface Attaque {
@@ -54,12 +107,19 @@ export interface Attaque {
   surTouche?: Effet[]
   /** Dégâts « dés » infligés à un deuxième ennemi du même rang en cas de touche. */
   enchaine?: number
+  /** Part des dégâts rendue en PV au lanceur. */
+  draine?: number
 }
 
 export interface Carte {
   id: string
   nom: string
-  classe: Classe
+  /** Classe des cartes qui ne sont pas des sorts. */
+  classe?: Classe
+  /** Nom anglais du sort dans le SRD. */
+  srd?: string
+  /** Effet du sort nettement simplifié. */
+  simplifie?: boolean
   type: TypeCarte
   /** Niveau de personnage requis. */
   niveau: number
@@ -71,6 +131,8 @@ export interface Carte {
   surclasse?: { des?: number; nombre?: number; cibles?: number }
   /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
   croissance?: boolean
+  /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */
+  rayons?: boolean
   copies: number
   /** Nombre de copies à partir d'un niveau. */
   renfort?: { niveau: number; copies: number }
@@ -86,12 +148,26 @@ export interface Carte {
   unique?: boolean
   concentration?: boolean
   attaque?: Attaque
-  sauvegarde?: { carac: Carac; des: number; degats: TypeDegats; moitie: boolean; effets?: Effet[]; seulement?: 'mort-vivant' }
+  sauvegarde?: { carac: Carac; des: number; degats: TypeDegats; moitie: boolean; effets?: Effet[] }
+  /** Types de créatures visées. */
+  seulement?: TypeMonstre[]
+  /** Effets posés sur les ennemis visés, sans sauvegarde. */
+  impose?: Effet[]
+  /** Au-dessus de ce nombre de PV, l'ennemi ne craint rien. */
+  seuil?: number
+  /** Recommence seul au début de chaque manche, contre l'ennemi le plus blessé. */
+  repete?: boolean
+  /** Reste en main tant que dure la concentration, et se rejoue sans emplacement avec cette ressource. */
+  maintien?: 'action' | 'bonus'
   auto?: { des: number; degats: TypeDegats }
-  soin?: { des: number; plus: 'mod' | 'niveau' | 'rien'; tous?: boolean }
+  soin?: { des: number; plus: 'mod' | 'niveau' | 'rien'; tous?: boolean; max?: boolean; temporaire?: boolean }
+  /** États retirés à la cible. */
+  purge?: Etat[]
   effets?: Effet[]
-  reaction?: { pour: 'soi' | 'allie'; ca?: number; reduction?: number; plus?: Carac | 'maitrise'; persiste?: boolean; moitie?: boolean }
-  special?: 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'arme-spirituelle' | 'aura' | 'mot-mortel' | 'chance'
+  /** Les effets vont à tous les héros debout. */
+  effetsTous?: boolean
+  reaction?: { pour: 'soi' | 'allie'; ca?: number; reduction?: number; plus?: Carac | 'maitrise'; persiste?: boolean; moitie?: boolean; riposte?: { carac: Carac; des: number; degats: TypeDegats } }
+  special?: 'pas-brumeux' | 'ranimer' | 'stabiliser' | 'arret-temps' | 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'aura' | 'mot-mortel' | 'chance'
 }
 
 export interface Fiche {
@@ -107,6 +183,8 @@ export interface Fiche {
   attaque: Carac
   /** Emplacements restants, à partir du niveau 1. */
   emplacements: number[]
+  /** Sorts choisis, par leur identifiant de carte. Absent : ceux que le jeu conseille. */
+  sorts?: string[]
 }
 
 export interface Combattant {
@@ -138,8 +216,15 @@ export interface Heros extends Combattant {
   /** Attaque sournoise déjà infligée cette manche. */
   sournoise: boolean
   concentration: string | null
+  /** Sorts sans concentration qui recommencent à chaque manche. */
+  presences: { carte: string; niveau: number }[]
+  temporaires: number
   /** Niveau d'emplacement dépensé pour le sort de concentration en cours. */
   concentrationNiveau: number
+  /** Rang où une zone qui recommence à chaque manche est posée. */
+  concentrationRang?: Rang
+  /** PV maximum gagnés par le sort Aide, qui ne s'ajoute pas à lui-même. */
+  aide?: number
   /** Sauvegardes ratées que le héros peut encore retirer (Inflexible). */
   inflexible: number
   succes: number
@@ -165,6 +250,8 @@ export interface AttaqueMonstre {
   poids: number
 }
 
+export type TypeMonstre = 'aberration' | 'artificiel' | 'bete' | 'celeste' | 'dragon' | 'elementaire' | 'fee' | 'fielon' | 'geant' | 'humanoide' | 'monstruosite' | 'mort-vivant' | 'plante' | 'vase'
+
 export interface ProfilMonstre {
   id: string
   nom: string
@@ -174,7 +261,7 @@ export interface ProfilMonstre {
   xp: number
   sauvegardes: Mods
   rang: Rang
-  type: 'fee' | 'mort-vivant' | 'bete' | 'geant' | 'dragon' | 'fielon' | 'artificiel'
+  type: TypeMonstre
   immunites: TypeDegats[]
   resistances?: TypeDegats[]
   vulnerabilites: TypeDegats[]

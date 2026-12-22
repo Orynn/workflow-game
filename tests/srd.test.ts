@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { SORTS } from '../src/import/feuille'
 import { classeSrd, donConnu, especeConnue, historiqueConnu, niveauDuSort, objetConnu, sortMax, SRD } from '../src/import/srd'
 import { CARTES } from '../src/moteur/cartes'
+import { REPRIS } from '../src/moteur/sorts'
 import { emplacementsMax, INFOS, pvSelonConstitution } from '../src/moteur/fiches'
 import type { Classe } from '../src/moteur/types'
 
@@ -30,10 +30,11 @@ describe('valeurs du jeu et du SRD', () => {
     expect([...INFOS[classe].sauvegardes].sort()).toEqual([...c.sauvegardes].sort())
     for (let n = 1; n <= 20; n++) expect(emplacementsMax(classe, n).filter(Boolean)).toHaveLength(sortMax(c, n))
   })
-  it('chaque carte de sort importée a le niveau du sort', () => {
-    const cartes = new Map(Object.values(CARTES).map((c) => [c.nom, c.emplacement]))
-    const ecarts = [...new Set(Object.values(SORTS).map(([, carte]) => carte))]
-      .filter((carte) => !Object.entries(SORTS).some(([n, [, c]]) => c === carte && niveauDuSort(n) === cartes.get(carte)))
+  it('chaque sort repris a le niveau, le temps et la concentration du SRD', () => {
+    const ecarts = Object.entries(REPRIS).filter(([srd, id]) => {
+      const [c, s] = [CARTES[id], SRD.sorts[srd]]
+      return c.emplacement !== s.niveau || c.type !== s.temps || !!c.concentration !== !!s.concentration
+    })
     expect(ecarts).toEqual([])
   })
   it('ne contient que des entrées nommées', () => {

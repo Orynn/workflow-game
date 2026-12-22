@@ -1,3 +1,4 @@
+import { CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
 import type { Carte, Classe } from './types'
 
 /** Valeur moyenne de n dés à f faces. */
@@ -40,9 +41,9 @@ const liste: Carte[] = [
   { id: 'benediction', nom: 'Bénédiction', classe: 'clerc', type: 'action', niveau: 1, emplacement: 1, copies: 1, icone: 'prayer', cible: 'aucune', concentration: true, texte: 'Tous les héros debout : +2 aux attaques et aux sauvegardes.', special: 'benediction' },
   { id: 'bouclier-foi', nom: 'Bouclier de la foi', classe: 'clerc', type: 'bonus', niveau: 1, emplacement: 1, copies: 1, icone: 'templar-shield', fin: 12, cible: 'allie', concentration: true, texte: 'Un héros gagne +2 à la CA.', effets: [{ etat: 'foi', duree: null }] },
   { id: 'etincelle', nom: 'Étincelle divine', classe: 'clerc', type: 'action', niveau: 2, fin: 12, emplacement: 0, copies: 1, icone: 'sun-radiations', cible: 'ennemi', portee: 'distance', unique: true, texte: 'Sauvegarde de Constitution : dégâts radiants, moitié si réussie.', sauvegarde: { carac: 'con', des: d(3, 8), degats: 'radiant', moitie: true } },
-  { id: 'renvoi', nom: 'Renvoi des morts-vivants', classe: 'clerc', type: 'action', niveau: 2, emplacement: 0, copies: 1, icone: 'holy-symbol', cible: 'aucune', unique: true, texte: 'Morts-vivants : sauvegarde de Sagesse ou fuir jusqu’à être blessé, 2 manches au plus.', sauvegarde: { carac: 'sag', des: 0, degats: 'radiant', moitie: false, seulement: 'mort-vivant', effets: [{ etat: 'effraye', duree: 1 }] } },
-  { id: 'arme-spirituelle', nom: 'Arme spirituelle', classe: 'clerc', type: 'bonus', niveau: 3, emplacement: 2, copies: 1, icone: 'winged-sword', surclasse: { des: d(1, 8) }, cible: 'ennemi', portee: 'distance', concentration: true, texte: 'Attaque de sort, puis nouvelle attaque au début de chaque manche contre l’ennemi le plus blessé.', attaque: { nombre: 1, des: d(1, 8), mod: true, genre: 'sort', degats: 'force' }, special: 'arme-spirituelle' },
-  { id: 'esprits-gardiens', nom: 'Esprits gardiens', classe: 'clerc', type: 'action', niveau: 5, emplacement: 3, surclasse: { des: d(1, 8) }, copies: 1, icone: 'angel-outfit', cible: 'aucune', zone: 'rang', concentration: true, texte: 'Ennemis au contact, à chaque manche : sauvegarde de Sagesse, moitié des dégâts si réussie.', sauvegarde: { carac: 'sag', des: d(3, 8), degats: 'radiant', moitie: true } },
+  { id: 'renvoi', nom: 'Renvoi des morts-vivants', classe: 'clerc', type: 'action', niveau: 2, emplacement: 0, copies: 1, icone: 'holy-symbol', cible: 'aucune', zone: 'tous', seulement: ['mort-vivant'], unique: true, texte: 'Morts-vivants : sauvegarde de Sagesse ou fuir jusqu’à être blessé, 2 manches au plus.', sauvegarde: { carac: 'sag', des: 0, degats: 'radiant', moitie: false, effets: [{ etat: 'effraye', duree: 1 }] } },
+  { id: 'arme-spirituelle', nom: 'Arme spirituelle', classe: 'clerc', type: 'bonus', niveau: 3, emplacement: 2, copies: 1, icone: 'winged-sword', surclasse: { des: d(1, 8) }, cible: 'ennemi', portee: 'distance', concentration: true, texte: 'Attaque de sort, puis nouvelle attaque au début de chaque manche contre l’ennemi le plus blessé.', attaque: { nombre: 1, des: d(1, 8), mod: true, genre: 'sort', degats: 'force' }, repete: true },
+  { id: 'esprits-gardiens', repete: true, nom: 'Esprits gardiens', classe: 'clerc', type: 'action', niveau: 5, emplacement: 3, surclasse: { des: d(1, 8) }, copies: 1, icone: 'angel-outfit', cible: 'aucune', zone: 'rang', concentration: true, texte: 'Ennemis au contact, à chaque manche : sauvegarde de Sagesse, moitié des dégâts si réussie.', sauvegarde: { carac: 'sag', des: d(3, 8), degats: 'radiant', moitie: true } },
   { id: 'guerison-groupe', nom: 'Mot de guérison de groupe', classe: 'clerc', type: 'bonus', niveau: 5, emplacement: 3, surclasse: { des: d(1, 4) }, copies: 1, icone: 'three-friends', cible: 'aucune', texte: 'Soigne tous les héros, même inconscients.', soin: { des: d(2, 4), plus: 'mod', tous: true } },
   { id: 'gardien-foi', nom: 'Gardien de la foi', classe: 'clerc', type: 'action', niveau: 7, fin: 12, emplacement: 4, copies: 1, icone: 'guarded-tower', cible: 'ennemi', portee: 'distance', zone: 'rang', cibles: 3, texte: 'Trois ennemis du même rang : sauvegarde de Dextérité, moitié des dégâts si réussie.', sauvegarde: { carac: 'dex', des: 20, degats: 'radiant', moitie: true } },
   { id: 'colonne-flamme', nom: 'Colonne de flamme', classe: 'clerc', type: 'action', niveau: 9, emplacement: 5, surclasse: { des: d(2, 6) }, copies: 1, icone: 'fire-silhouette', cible: 'ennemi', portee: 'distance', zone: 'voisins', texte: 'La cible et deux voisins du même rang : sauvegarde de Dextérité, moitié des dégâts si réussie.', sauvegarde: { carac: 'dex', des: d(10, 6), degats: 'radiant', moitie: true } },
@@ -86,8 +87,41 @@ export const BASES: Record<Classe, Carte> = {
   magicien: { id: 'base-magicien', nom: 'Trait de feu', classe: 'magicien', type: 'action', niveau: 1, emplacement: 0, copies: 0, icone: 'fireball', croissance: true, cible: 'ennemi', portee: 'distance', texte: 'Attaque de sort.', attaque: { nombre: 1, des: d(1, 10), mod: false, genre: 'sort', degats: 'feu' } },
 }
 
-export const CARTES: Record<string, Carte> = Object.fromEntries([...liste, ...Object.values(BASES)].map((c) => [c.id, c]))
+const NOMS_SRD = new Map(Object.entries(REPRIS).map(([srd, id]) => [id, srd]))
+export const CARTES: Record<string, Carte> = Object.fromEntries([...liste, ...Object.values(BASES), ...CARTES_SORTS].map((c) => [c.id, NOMS_SRD.has(c.id) ? { ...c, srd: NOMS_SRD.get(c.id) } : c]))
 
-/** Cartes du paquet d'une classe à un niveau donné, avec leur nombre de copies. */
-export const cartesDe = (classe: Classe, niveau: number): Carte[] => liste.filter((c) => c.classe === classe && c.niveau <= niveau && niveau <= (c.fin ?? 20))
-  .map((c) => (c.renfort && niveau >= c.renfort.niveau ? { ...c, copies: c.renfort.copies } : c))
+/** Lettre de chaque classe dans les listes de sorts du SRD. */
+const LISTES: Partial<Record<Classe, string>> = { clerc: 'C', magicien: 'M' }
+
+/** Cartes conseillées à un niveau donné, avec leur nombre de copies. */
+const conseillees = (classe: Classe, niveau: number): Carte[] => liste.filter((c) => c.classe === classe && c.niveau <= niveau && niveau <= (c.fin ?? 20))
+  .map((c) => (c.renfort && niveau >= c.renfort.niveau ? { ...c, copies: c.renfort.copies } : c)).map((c) => ({ ...CARTES[c.id], copies: c.copies }))
+
+/** Sorts que le jeu conseille à une classe. */
+export const sortsConseilles = (classe: Classe, niveau: number): string[] => conseillees(classe, niveau).filter((c) => c.srd).map((c) => c.id)
+
+/** Plus haut niveau de sort qu'une classe peut lancer. */
+export const sortMaximal = (niveau: number) => Math.min(9, Math.ceil(niveau / 2))
+
+/** Sorts jouables en combat qu'une classe peut choisir, du plus bas au plus haut niveau. L'attaque de base n'en fait pas partie. */
+export const sortsDeClasse = (classe: Classe, niveau: number): Carte[] => Object.values(CARTES)
+  .filter((c) => c.srd && c.copies && LISTES[classe] && SORTS_SRD[c.srd].listes.includes(LISTES[classe]) && c.emplacement <= sortMaximal(niveau))
+  .sort((a, b) => a.emplacement - b.emplacement || a.nom.localeCompare(b.nom, 'fr'))
+
+/** Sorts préparés au plus : la table du SRD, puis les sorts mineurs. */
+const PREPARES = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]
+export const sortsMax = (niveau: number) => PREPARES[niveau - 1] + 4
+
+const PAQUET_MIN = 14
+
+/** Cartes du paquet, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
+export function cartesDe(classe: Classe, niveau: number, sorts?: string[]): Carte[] {
+  const base = conseillees(classe, niveau)
+  if (!sorts) return base
+  const choisis = sorts.map((id) => ({ ...CARTES[id], copies: 1 }))
+  const paquet = [...base.filter((c) => !c.srd), ...choisis]
+  // Un petit choix de sorts est doublé, dans l'ordre, pour ne pas vider la pioche.
+  let manque = PAQUET_MIN - paquet.reduce((s, c) => s + c.copies, 0)
+  for (const c of choisis) if (manque-- > 0) c.copies++
+  return paquet
+}

@@ -1,0 +1,2854 @@
+{
+ "source": "System Reference Document 5.2.1, Wizards of the Coast LLC, CC BY 4.0. Fichier généré par scripts/srd.mjs.",
+ "classes": [
+  {
+   "nom": "Barbarian",
+   "de": 12,
+   "sauvegardes": [
+    "for",
+    "con"
+   ],
+   "sorts": null,
+   "sousClasses": [
+    "Berserker",
+    "Path of the Berserker"
+   ]
+  },
+  {
+   "nom": "Bard",
+   "de": 8,
+   "sauvegardes": [
+    "dex",
+    "cha"
+   ],
+   "sorts": "complet",
+   "sousClasses": [
+    "College of Lore",
+    "Lore"
+   ]
+  },
+  {
+   "nom": "Cleric",
+   "de": 8,
+   "sauvegardes": [
+    "sag",
+    "cha"
+   ],
+   "sorts": "complet",
+   "sousClasses": [
+    "Life",
+    "Life Domain"
+   ]
+  },
+  {
+   "nom": "Druid",
+   "de": 8,
+   "sauvegardes": [
+    "int",
+    "sag"
+   ],
+   "sorts": "complet",
+   "sousClasses": [
+    "Circle of the Land",
+    "Land"
+   ]
+  },
+  {
+   "nom": "Fighter",
+   "de": 10,
+   "sauvegardes": [
+    "for",
+    "con"
+   ],
+   "sorts": null,
+   "sousClasses": [
+    "Champion"
+   ]
+  },
+  {
+   "nom": "Monk",
+   "de": 8,
+   "sauvegardes": [
+    "for",
+    "dex"
+   ],
+   "sorts": null,
+   "sousClasses": [
+    "Open Hand",
+    "Warrior of the Open Hand"
+   ]
+  },
+  {
+   "nom": "Paladin",
+   "de": 10,
+   "sauvegardes": [
+    "sag",
+    "cha"
+   ],
+   "sorts": "demi",
+   "sousClasses": [
+    "Devotion",
+    "Oath of Devotion"
+   ]
+  },
+  {
+   "nom": "Ranger",
+   "de": 10,
+   "sauvegardes": [
+    "for",
+    "dex"
+   ],
+   "sorts": "demi",
+   "sousClasses": [
+    "Hunter"
+   ]
+  },
+  {
+   "nom": "Rogue",
+   "de": 8,
+   "sauvegardes": [
+    "dex",
+    "int"
+   ],
+   "sorts": null,
+   "sousClasses": [
+    "Thief"
+   ]
+  },
+  {
+   "nom": "Sorcerer",
+   "de": 6,
+   "sauvegardes": [
+    "con",
+    "cha"
+   ],
+   "sorts": "complet",
+   "sousClasses": [
+    "Draconic",
+    "Draconic Sorcery"
+   ]
+  },
+  {
+   "nom": "Warlock",
+   "de": 8,
+   "sauvegardes": [
+    "sag",
+    "cha"
+   ],
+   "sorts": "pacte",
+   "sousClasses": [
+    "Fiend",
+    "Fiend Patron"
+   ]
+  },
+  {
+   "nom": "Wizard",
+   "de": 6,
+   "sauvegardes": [
+    "int",
+    "sag"
+   ],
+   "sorts": "complet",
+   "sousClasses": [
+    "Evoker"
+   ]
+  }
+ ],
+ "especes": [
+  {
+   "nom": "Dragonborn",
+   "lignees": [
+    "Black",
+    "Blue",
+    "Brass",
+    "Bronze",
+    "Copper",
+    "Gold",
+    "Green",
+    "Red",
+    "Silver",
+    "White"
+   ]
+  },
+  {
+   "nom": "Dwarf",
+   "lignees": []
+  },
+  {
+   "nom": "Elf",
+   "lignees": [
+    "Drow",
+    "High Elf",
+    "Wood Elf"
+   ]
+  },
+  {
+   "nom": "Gnome",
+   "lignees": [
+    "Forest Gnome",
+    "Rock Gnome"
+   ]
+  },
+  {
+   "nom": "Goliath",
+   "lignees": [
+    "Cloud Giant",
+    "Fire Giant",
+    "Frost Giant",
+    "Hill Giant",
+    "Stone Giant",
+    "Storm Giant"
+   ]
+  },
+  {
+   "nom": "Halfling",
+   "lignees": []
+  },
+  {
+   "nom": "Human",
+   "lignees": []
+  },
+  {
+   "nom": "Orc",
+   "lignees": []
+  },
+  {
+   "nom": "Tiefling",
+   "lignees": [
+    "Abyssal",
+    "Chthonic",
+    "Infernal"
+   ]
+  }
+ ],
+ "historiques": [
+  "Acolyte",
+  "Criminal",
+  "Sage",
+  "Soldier"
+ ],
+ "dons": [
+  "Ability Score Improvement",
+  "Alert",
+  "Archery",
+  "Boon of Combat Prowess",
+  "Boon of Dimensional Travel",
+  "Boon of Fate",
+  "Boon of Irresistible Offense",
+  "Boon of Spell Recall",
+  "Boon of Truesight",
+  "Boon of the Night Spirit",
+  "Defense",
+  "Grappler",
+  "Great Weapon Fighting",
+  "Magic Initiate",
+  "Savage Attacker",
+  "Skilled",
+  "Two-Weapon Fighting"
+ ],
+ "sorts": {
+  "Acid Arrow": {
+   "niveau": 2,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Acid Splash": {
+   "niveau": 0,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Aid": {
+   "niveau": 2,
+   "listes": "BCDPR",
+   "temps": "action"
+  },
+  "Alarm": {
+   "niveau": 1,
+   "listes": "MR",
+   "temps": "long"
+  },
+  "Alter Self": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Animal Friendship": {
+   "niveau": 1,
+   "listes": "BDR",
+   "temps": "action"
+  },
+  "Animal Messenger": {
+   "niveau": 2,
+   "listes": "BDR",
+   "temps": "action"
+  },
+  "Animal Shapes": {
+   "niveau": 8,
+   "listes": "D",
+   "temps": "action"
+  },
+  "Animate Dead": {
+   "niveau": 3,
+   "listes": "CM",
+   "temps": "long"
+  },
+  "Animate Objects": {
+   "niveau": 5,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Antilife Shell": {
+   "niveau": 5,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Antimagic Field": {
+   "niveau": 8,
+   "listes": "CM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Antipathy/Sympathy": {
+   "niveau": 8,
+   "listes": "BDM",
+   "temps": "long"
+  },
+  "Arcane Eye": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Arcane Hand": {
+   "niveau": 5,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Arcane Lock": {
+   "niveau": 2,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Arcane Sword": {
+   "niveau": 7,
+   "listes": "BM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Arcanist's Magic Aura": {
+   "niveau": 2,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Astral Projection": {
+   "niveau": 9,
+   "listes": "CMW",
+   "temps": "long"
+  },
+  "Augury": {
+   "niveau": 2,
+   "listes": "CDM",
+   "temps": "long"
+  },
+  "Aura of Life": {
+   "niveau": 4,
+   "listes": "CP",
+   "temps": "action",
+   "concentration": true
+  },
+  "Awaken": {
+   "niveau": 5,
+   "listes": "BD",
+   "temps": "long"
+  },
+  "Bane": {
+   "niveau": 1,
+   "listes": "BCW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Banishment": {
+   "niveau": 4,
+   "listes": "CMPSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Barkskin": {
+   "niveau": 2,
+   "listes": "DR",
+   "temps": "bonus"
+  },
+  "Beacon of Hope": {
+   "niveau": 3,
+   "listes": "C",
+   "temps": "action",
+   "concentration": true
+  },
+  "Befuddlement": {
+   "niveau": 8,
+   "listes": "BDMW",
+   "temps": "action"
+  },
+  "Bestow Curse": {
+   "niveau": 3,
+   "listes": "BCM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Black Tentacles": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Blade Barrier": {
+   "niveau": 6,
+   "listes": "C",
+   "temps": "action",
+   "concentration": true
+  },
+  "Bless": {
+   "niveau": 1,
+   "listes": "CP",
+   "temps": "action",
+   "concentration": true
+  },
+  "Blight": {
+   "niveau": 4,
+   "listes": "DMSW",
+   "temps": "action"
+  },
+  "Blindness/Deafness": {
+   "niveau": 2,
+   "listes": "BCMS",
+   "temps": "action"
+  },
+  "Blink": {
+   "niveau": 3,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Blur": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Burning Hands": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Call Lightning": {
+   "niveau": 3,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Calm Emotions": {
+   "niveau": 2,
+   "listes": "BC",
+   "temps": "action",
+   "concentration": true
+  },
+  "Chain Lightning": {
+   "niveau": 6,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Charm Monster": {
+   "niveau": 4,
+   "listes": "BDMSW",
+   "temps": "action"
+  },
+  "Charm Person": {
+   "niveau": 1,
+   "listes": "BDMSW",
+   "temps": "action"
+  },
+  "Chill Touch": {
+   "niveau": 0,
+   "listes": "MSW",
+   "temps": "action"
+  },
+  "Chromatic Orb": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Circle of Death": {
+   "niveau": 6,
+   "listes": "MSW",
+   "temps": "action"
+  },
+  "Clairvoyance": {
+   "niveau": 3,
+   "listes": "BCMS",
+   "temps": "long",
+   "concentration": true
+  },
+  "Clone": {
+   "niveau": 8,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Cloudkill": {
+   "niveau": 5,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Color Spray": {
+   "niveau": 1,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Command": {
+   "niveau": 1,
+   "listes": "BCP",
+   "temps": "action"
+  },
+  "Commune": {
+   "niveau": 5,
+   "listes": "C",
+   "temps": "long"
+  },
+  "Commune with Nature": {
+   "niveau": 5,
+   "listes": "DR",
+   "temps": "long"
+  },
+  "Comprehend Languages": {
+   "niveau": 1,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Compulsion": {
+   "niveau": 4,
+   "listes": "B",
+   "temps": "action",
+   "concentration": true
+  },
+  "Cone of Cold": {
+   "niveau": 5,
+   "listes": "DMS",
+   "temps": "action"
+  },
+  "Confusion": {
+   "niveau": 4,
+   "listes": "BDMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Animals": {
+   "niveau": 3,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Celestial": {
+   "niveau": 7,
+   "listes": "C",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Elemental": {
+   "niveau": 5,
+   "listes": "DM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Fey": {
+   "niveau": 6,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Minor Elementals": {
+   "niveau": 4,
+   "listes": "DM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Conjure Woodland Beings": {
+   "niveau": 4,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Contact Other Plane": {
+   "niveau": 5,
+   "listes": "MW",
+   "temps": "long"
+  },
+  "Contagion": {
+   "niveau": 5,
+   "listes": "CD",
+   "temps": "action"
+  },
+  "Contingency": {
+   "niveau": 6,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Continual Flame": {
+   "niveau": 2,
+   "listes": "CDM",
+   "temps": "action"
+  },
+  "Control Water": {
+   "niveau": 4,
+   "listes": "CDM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Control Weather": {
+   "niveau": 8,
+   "listes": "CDM",
+   "temps": "long",
+   "concentration": true
+  },
+  "Counterspell": {
+   "niveau": 3,
+   "listes": "MSW",
+   "temps": "reaction"
+  },
+  "Create Food and Water": {
+   "niveau": 3,
+   "listes": "CP",
+   "temps": "action"
+  },
+  "Create Undead": {
+   "niveau": 6,
+   "listes": "CMW",
+   "temps": "long"
+  },
+  "Create or Destroy Water": {
+   "niveau": 1,
+   "listes": "CD",
+   "temps": "action"
+  },
+  "Creation": {
+   "niveau": 5,
+   "listes": "MS",
+   "temps": "long"
+  },
+  "Cure Wounds": {
+   "niveau": 1,
+   "listes": "BCDPR",
+   "temps": "action"
+  },
+  "Dancing Lights": {
+   "niveau": 0,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Darkness": {
+   "niveau": 2,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Darkvision": {
+   "niveau": 2,
+   "listes": "DMRS",
+   "temps": "action"
+  },
+  "Daylight": {
+   "niveau": 3,
+   "listes": "CDPRS",
+   "temps": "action"
+  },
+  "Death Ward": {
+   "niveau": 4,
+   "listes": "CP",
+   "temps": "action"
+  },
+  "Delayed Blast Fireball": {
+   "niveau": 7,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Demiplane": {
+   "niveau": 8,
+   "listes": "MSW",
+   "temps": "action"
+  },
+  "Detect Evil and Good": {
+   "niveau": 1,
+   "listes": "CP",
+   "temps": "action",
+   "concentration": true
+  },
+  "Detect Magic": {
+   "niveau": 1,
+   "listes": "BCDMPRSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Detect Poison and Disease": {
+   "niveau": 1,
+   "listes": "CDPR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Detect Thoughts": {
+   "niveau": 2,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Dimension Door": {
+   "niveau": 4,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Disguise Self": {
+   "niveau": 1,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Disintegrate": {
+   "niveau": 6,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Dispel Evil and Good": {
+   "niveau": 5,
+   "listes": "CP",
+   "temps": "action",
+   "concentration": true
+  },
+  "Dispel Magic": {
+   "niveau": 3,
+   "listes": "BCDMPRSW",
+   "temps": "action"
+  },
+  "Dissonant Whispers": {
+   "niveau": 1,
+   "listes": "B",
+   "temps": "action"
+  },
+  "Divination": {
+   "niveau": 4,
+   "listes": "CDM",
+   "temps": "action"
+  },
+  "Divine Favor": {
+   "niveau": 1,
+   "listes": "P",
+   "temps": "bonus"
+  },
+  "Divine Smite": {
+   "niveau": 1,
+   "listes": "P",
+   "temps": "bonus"
+  },
+  "Divine Word": {
+   "niveau": 7,
+   "listes": "C",
+   "temps": "bonus"
+  },
+  "Dominate Beast": {
+   "niveau": 4,
+   "listes": "DRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Dominate Monster": {
+   "niveau": 8,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Dominate Person": {
+   "niveau": 5,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Dragon's Breath": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Dream": {
+   "niveau": 5,
+   "listes": "BMW",
+   "temps": "long"
+  },
+  "Druidcraft": {
+   "niveau": 0,
+   "listes": "D",
+   "temps": "action"
+  },
+  "Earthquake": {
+   "niveau": 8,
+   "listes": "CDS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Eldritch Blast": {
+   "niveau": 0,
+   "listes": "W",
+   "temps": "action"
+  },
+  "Elementalism": {
+   "niveau": 0,
+   "listes": "DMS",
+   "temps": "action"
+  },
+  "Enhance Ability": {
+   "niveau": 2,
+   "listes": "BCDMRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Enlarge/Reduce": {
+   "niveau": 2,
+   "listes": "BDMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Ensnaring Strike": {
+   "niveau": 1,
+   "listes": "R",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Entangle": {
+   "niveau": 1,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Enthrall": {
+   "niveau": 2,
+   "listes": "BW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Etherealness": {
+   "niveau": 7,
+   "listes": "BCMSW",
+   "temps": "action"
+  },
+  "Expeditious Retreat": {
+   "niveau": 1,
+   "listes": "MSW",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Eyebite": {
+   "niveau": 6,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Fabricate": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Faerie Fire": {
+   "niveau": 1,
+   "listes": "BD",
+   "temps": "action",
+   "concentration": true
+  },
+  "Faithful Hound": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "action"
+  },
+  "False Life": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Fear": {
+   "niveau": 3,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Feather Fall": {
+   "niveau": 1,
+   "listes": "BMS",
+   "temps": "reaction"
+  },
+  "Find Familiar": {
+   "niveau": 1,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Find Steed": {
+   "niveau": 2,
+   "listes": "P",
+   "temps": "action"
+  },
+  "Find Traps": {
+   "niveau": 2,
+   "listes": "CDR",
+   "temps": "action"
+  },
+  "Find the Path": {
+   "niveau": 6,
+   "listes": "BCD",
+   "temps": "long",
+   "concentration": true
+  },
+  "Finger of Death": {
+   "niveau": 7,
+   "listes": "MSW",
+   "temps": "action"
+  },
+  "Fire Bolt": {
+   "niveau": 0,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Fire Shield": {
+   "niveau": 4,
+   "listes": "DMS",
+   "temps": "action"
+  },
+  "Fire Storm": {
+   "niveau": 7,
+   "listes": "CDS",
+   "temps": "action"
+  },
+  "Fireball": {
+   "niveau": 3,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Flame Blade": {
+   "niveau": 2,
+   "listes": "DS",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Flame Strike": {
+   "niveau": 5,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Flaming Sphere": {
+   "niveau": 2,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Flesh to Stone": {
+   "niveau": 6,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Floating Disk": {
+   "niveau": 1,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Fly": {
+   "niveau": 3,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Fog Cloud": {
+   "niveau": 1,
+   "listes": "DMRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Forbiddance": {
+   "niveau": 6,
+   "listes": "C",
+   "temps": "long"
+  },
+  "Forcecage": {
+   "niveau": 7,
+   "listes": "BMW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Foresight": {
+   "niveau": 9,
+   "listes": "BDMW",
+   "temps": "long"
+  },
+  "Freedom of Movement": {
+   "niveau": 4,
+   "listes": "BCDR",
+   "temps": "action"
+  },
+  "Freezing Sphere": {
+   "niveau": 6,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Gaseous Form": {
+   "niveau": 3,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Gate": {
+   "niveau": 9,
+   "listes": "CMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Geas": {
+   "niveau": 5,
+   "listes": "BCDMP",
+   "temps": "long"
+  },
+  "Gentle Repose": {
+   "niveau": 2,
+   "listes": "CMP",
+   "temps": "action"
+  },
+  "Giant Insect": {
+   "niveau": 4,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Glibness": {
+   "niveau": 8,
+   "listes": "BW",
+   "temps": "action"
+  },
+  "Globe of Invulnerability": {
+   "niveau": 6,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Glyph of Warding": {
+   "niveau": 3,
+   "listes": "BCM",
+   "temps": "long"
+  },
+  "Goodberry": {
+   "niveau": 1,
+   "listes": "DR",
+   "temps": "action"
+  },
+  "Grease": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Greater Invisibility": {
+   "niveau": 4,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Greater Restoration": {
+   "niveau": 5,
+   "listes": "BCDPR",
+   "temps": "action"
+  },
+  "Guardian of Faith": {
+   "niveau": 4,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Guards and Wards": {
+   "niveau": 6,
+   "listes": "BM",
+   "temps": "long"
+  },
+  "Guidance": {
+   "niveau": 0,
+   "listes": "CD",
+   "temps": "action",
+   "concentration": true
+  },
+  "Guiding Bolt": {
+   "niveau": 1,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Gust of Wind": {
+   "niveau": 2,
+   "listes": "DMRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hallow": {
+   "niveau": 5,
+   "listes": "C",
+   "temps": "long"
+  },
+  "Hallucinatory Terrain": {
+   "niveau": 4,
+   "listes": "BDMW",
+   "temps": "long"
+  },
+  "Harm": {
+   "niveau": 6,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Haste": {
+   "niveau": 3,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Heal": {
+   "niveau": 6,
+   "listes": "CD",
+   "temps": "action"
+  },
+  "Healing Word": {
+   "niveau": 1,
+   "listes": "BCD",
+   "temps": "bonus"
+  },
+  "Heat Metal": {
+   "niveau": 2,
+   "listes": "BD",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hellish Rebuke": {
+   "niveau": 1,
+   "listes": "W",
+   "temps": "reaction"
+  },
+  "Heroes' Feast": {
+   "niveau": 6,
+   "listes": "BCD",
+   "temps": "long"
+  },
+  "Heroism": {
+   "niveau": 1,
+   "listes": "BP",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hex": {
+   "niveau": 1,
+   "listes": "W",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Hideous Laughter": {
+   "niveau": 1,
+   "listes": "BMW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hold Monster": {
+   "niveau": 5,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hold Person": {
+   "niveau": 2,
+   "listes": "BCDMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Holy Aura": {
+   "niveau": 8,
+   "listes": "C",
+   "temps": "action",
+   "concentration": true
+  },
+  "Hunter's Mark": {
+   "niveau": 1,
+   "listes": "R",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Hypnotic Pattern": {
+   "niveau": 3,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Ice Knife": {
+   "niveau": 1,
+   "listes": "DMS",
+   "temps": "action"
+  },
+  "Ice Storm": {
+   "niveau": 4,
+   "listes": "DMS",
+   "temps": "action"
+  },
+  "Identify": {
+   "niveau": 1,
+   "listes": "BM",
+   "temps": "long"
+  },
+  "Illusory Script": {
+   "niveau": 1,
+   "listes": "BMW",
+   "temps": "long"
+  },
+  "Imprisonment": {
+   "niveau": 9,
+   "listes": "MW",
+   "temps": "long"
+  },
+  "Incendiary Cloud": {
+   "niveau": 8,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Inflict Wounds": {
+   "niveau": 1,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Insect Plague": {
+   "niveau": 5,
+   "listes": "CDS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Instant Summons": {
+   "niveau": 6,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Invisibility": {
+   "niveau": 2,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Irresistible Dance": {
+   "niveau": 6,
+   "listes": "BM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Jump": {
+   "niveau": 1,
+   "listes": "DMRS",
+   "temps": "bonus"
+  },
+  "Knock": {
+   "niveau": 2,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Legend Lore": {
+   "niveau": 5,
+   "listes": "BCM",
+   "temps": "long"
+  },
+  "Lesser Restoration": {
+   "niveau": 2,
+   "listes": "BCDPR",
+   "temps": "bonus"
+  },
+  "Levitate": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Light": {
+   "niveau": 0,
+   "listes": "BCMS",
+   "temps": "action"
+  },
+  "Lightning Bolt": {
+   "niveau": 3,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Locate Animals or Plants": {
+   "niveau": 2,
+   "listes": "BDR",
+   "temps": "action"
+  },
+  "Locate Creature": {
+   "niveau": 4,
+   "listes": "BCDMPR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Locate Object": {
+   "niveau": 2,
+   "listes": "BCDMPR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Longstrider": {
+   "niveau": 1,
+   "listes": "BDMR",
+   "temps": "action"
+  },
+  "Mage Armor": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Mage Hand": {
+   "niveau": 0,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Magic Circle": {
+   "niveau": 3,
+   "listes": "CMPW",
+   "temps": "long"
+  },
+  "Magic Jar": {
+   "niveau": 6,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Magic Missile": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Magic Mouth": {
+   "niveau": 2,
+   "listes": "BM",
+   "temps": "long"
+  },
+  "Magic Weapon": {
+   "niveau": 2,
+   "listes": "MPRS",
+   "temps": "bonus"
+  },
+  "Magnificent Mansion": {
+   "niveau": 7,
+   "listes": "BM",
+   "temps": "long"
+  },
+  "Major Image": {
+   "niveau": 3,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Mass Cure Wounds": {
+   "niveau": 5,
+   "listes": "BCD",
+   "temps": "action"
+  },
+  "Mass Heal": {
+   "niveau": 9,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Mass Healing Word": {
+   "niveau": 3,
+   "listes": "BC",
+   "temps": "bonus"
+  },
+  "Mass Suggestion": {
+   "niveau": 6,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Maze": {
+   "niveau": 8,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Meld into Stone": {
+   "niveau": 3,
+   "listes": "CDR",
+   "temps": "action"
+  },
+  "Mending": {
+   "niveau": 0,
+   "listes": "BCDMS",
+   "temps": "long"
+  },
+  "Message": {
+   "niveau": 0,
+   "listes": "BDMS",
+   "temps": "action"
+  },
+  "Meteor Swarm": {
+   "niveau": 9,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Mind Blank": {
+   "niveau": 8,
+   "listes": "BM",
+   "temps": "action"
+  },
+  "Mind Spike": {
+   "niveau": 2,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Minor Illusion": {
+   "niveau": 0,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Mirage Arcane": {
+   "niveau": 7,
+   "listes": "BDM",
+   "temps": "long"
+  },
+  "Mirror Image": {
+   "niveau": 2,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Mislead": {
+   "niveau": 5,
+   "listes": "BMW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Misty Step": {
+   "niveau": 2,
+   "listes": "MSW",
+   "temps": "bonus"
+  },
+  "Modify Memory": {
+   "niveau": 5,
+   "listes": "BM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Moonbeam": {
+   "niveau": 2,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Move Earth": {
+   "niveau": 6,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Nondetection": {
+   "niveau": 3,
+   "listes": "BMR",
+   "temps": "action"
+  },
+  "Pass without Trace": {
+   "niveau": 2,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Passwall": {
+   "niveau": 5,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Phantasmal Force": {
+   "niveau": 2,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Phantasmal Killer": {
+   "niveau": 4,
+   "listes": "BM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Phantom Steed": {
+   "niveau": 3,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Planar Ally": {
+   "niveau": 6,
+   "listes": "C",
+   "temps": "long"
+  },
+  "Planar Binding": {
+   "niveau": 5,
+   "listes": "BCDMW",
+   "temps": "long"
+  },
+  "Plane Shift": {
+   "niveau": 7,
+   "listes": "CDMSW",
+   "temps": "action"
+  },
+  "Plant Growth": {
+   "niveau": 3,
+   "listes": "BDR",
+   "temps": "action"
+  },
+  "Poison Spray": {
+   "niveau": 0,
+   "listes": "DMSW",
+   "temps": "action"
+  },
+  "Polymorph": {
+   "niveau": 4,
+   "listes": "BDMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Power Word Heal": {
+   "niveau": 9,
+   "listes": "BC",
+   "temps": "action"
+  },
+  "Power Word Kill": {
+   "niveau": 9,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Power Word Stun": {
+   "niveau": 8,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Prayer of Healing": {
+   "niveau": 2,
+   "listes": "CP",
+   "temps": "long"
+  },
+  "Prestidigitation": {
+   "niveau": 0,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Prismatic Spray": {
+   "niveau": 7,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Prismatic Wall": {
+   "niveau": 9,
+   "listes": "BM",
+   "temps": "action"
+  },
+  "Private Sanctum": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Produce Flame": {
+   "niveau": 0,
+   "listes": "D",
+   "temps": "bonus"
+  },
+  "Programmed Illusion": {
+   "niveau": 6,
+   "listes": "BM",
+   "temps": "action"
+  },
+  "Project Image": {
+   "niveau": 7,
+   "listes": "BM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Protection from Energy": {
+   "niveau": 3,
+   "listes": "CDMRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Protection from Evil and Good": {
+   "niveau": 1,
+   "listes": "CDMPW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Protection from Poison": {
+   "niveau": 2,
+   "listes": "CDPR",
+   "temps": "action"
+  },
+  "Purify Food and Drink": {
+   "niveau": 1,
+   "listes": "CDP",
+   "temps": "action"
+  },
+  "Raise Dead": {
+   "niveau": 5,
+   "listes": "BCP",
+   "temps": "long"
+  },
+  "Ray of Enfeeblement": {
+   "niveau": 2,
+   "listes": "MW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Ray of Frost": {
+   "niveau": 0,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Ray of Sickness": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Regenerate": {
+   "niveau": 7,
+   "listes": "BCD",
+   "temps": "long"
+  },
+  "Reincarnate": {
+   "niveau": 5,
+   "listes": "D",
+   "temps": "long"
+  },
+  "Remove Curse": {
+   "niveau": 3,
+   "listes": "CMPW",
+   "temps": "action"
+  },
+  "Resilient Sphere": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Resistance": {
+   "niveau": 0,
+   "listes": "CD",
+   "temps": "action",
+   "concentration": true
+  },
+  "Resurrection": {
+   "niveau": 7,
+   "listes": "BC",
+   "temps": "long"
+  },
+  "Reverse Gravity": {
+   "niveau": 7,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Revivify": {
+   "niveau": 3,
+   "listes": "CDPR",
+   "temps": "action"
+  },
+  "Rope Trick": {
+   "niveau": 2,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Sacred Flame": {
+   "niveau": 0,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Sanctuary": {
+   "niveau": 1,
+   "listes": "C",
+   "temps": "bonus"
+  },
+  "Scorching Ray": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Scrying": {
+   "niveau": 5,
+   "listes": "BCDMW",
+   "temps": "long",
+   "concentration": true
+  },
+  "Searing Smite": {
+   "niveau": 1,
+   "listes": "P",
+   "temps": "bonus"
+  },
+  "Secret Chest": {
+   "niveau": 4,
+   "listes": "M",
+   "temps": "action"
+  },
+  "See Invisibility": {
+   "niveau": 2,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Seeming": {
+   "niveau": 5,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Sending": {
+   "niveau": 3,
+   "listes": "BCM",
+   "temps": "action"
+  },
+  "Sequester": {
+   "niveau": 7,
+   "listes": "M",
+   "temps": "action"
+  },
+  "Shapechange": {
+   "niveau": 9,
+   "listes": "DM",
+   "temps": "action",
+   "concentration": true
+  },
+  "Shatter": {
+   "niveau": 2,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Shield": {
+   "niveau": 1,
+   "listes": "MS",
+   "temps": "reaction"
+  },
+  "Shield of Faith": {
+   "niveau": 1,
+   "listes": "CP",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Shillelagh": {
+   "niveau": 0,
+   "listes": "D",
+   "temps": "bonus"
+  },
+  "Shining Smite": {
+   "niveau": 2,
+   "listes": "P",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Shocking Grasp": {
+   "niveau": 0,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Silence": {
+   "niveau": 2,
+   "listes": "BCR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Silent Image": {
+   "niveau": 1,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Simulacrum": {
+   "niveau": 7,
+   "listes": "M",
+   "temps": "long"
+  },
+  "Sleep": {
+   "niveau": 1,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Sleet Storm": {
+   "niveau": 3,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Slow": {
+   "niveau": 3,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Sorcerous Burst": {
+   "niveau": 0,
+   "listes": "S",
+   "temps": "action"
+  },
+  "Spare the Dying": {
+   "niveau": 0,
+   "listes": "CD",
+   "temps": "action"
+  },
+  "Speak with Animals": {
+   "niveau": 1,
+   "listes": "BDRW",
+   "temps": "action"
+  },
+  "Speak with Dead": {
+   "niveau": 3,
+   "listes": "BCM",
+   "temps": "action"
+  },
+  "Speak with Plants": {
+   "niveau": 3,
+   "listes": "BDR",
+   "temps": "action"
+  },
+  "Spider Climb": {
+   "niveau": 2,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Spike Growth": {
+   "niveau": 2,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Spirit Guardians": {
+   "niveau": 3,
+   "listes": "C",
+   "temps": "action",
+   "concentration": true
+  },
+  "Spiritual Weapon": {
+   "niveau": 2,
+   "listes": "C",
+   "temps": "bonus",
+   "concentration": true
+  },
+  "Starry Wisp": {
+   "niveau": 0,
+   "listes": "BD",
+   "temps": "action"
+  },
+  "Stinking Cloud": {
+   "niveau": 3,
+   "listes": "BMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Stone Shape": {
+   "niveau": 4,
+   "listes": "CDM",
+   "temps": "action"
+  },
+  "Stoneskin": {
+   "niveau": 4,
+   "listes": "DMRS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Storm of Vengeance": {
+   "niveau": 9,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Suggestion": {
+   "niveau": 2,
+   "listes": "BMSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Summon Dragon": {
+   "niveau": 5,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Sunbeam": {
+   "niveau": 6,
+   "listes": "CDMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Sunburst": {
+   "niveau": 8,
+   "listes": "CDMS",
+   "temps": "action"
+  },
+  "Symbol": {
+   "niveau": 7,
+   "listes": "BCDM",
+   "temps": "long"
+  },
+  "Telekinesis": {
+   "niveau": 5,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Telepathic Bond": {
+   "niveau": 5,
+   "listes": "BM",
+   "temps": "action"
+  },
+  "Teleport": {
+   "niveau": 7,
+   "listes": "BMS",
+   "temps": "action"
+  },
+  "Teleportation Circle": {
+   "niveau": 5,
+   "listes": "BMSW",
+   "temps": "long"
+  },
+  "Thaumaturgy": {
+   "niveau": 0,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Thunderwave": {
+   "niveau": 1,
+   "listes": "BDMS",
+   "temps": "action"
+  },
+  "Time Stop": {
+   "niveau": 9,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Tiny Hut": {
+   "niveau": 3,
+   "listes": "BM",
+   "temps": "long"
+  },
+  "Tongues": {
+   "niveau": 3,
+   "listes": "BCMSW",
+   "temps": "action"
+  },
+  "Transport via Plants": {
+   "niveau": 6,
+   "listes": "D",
+   "temps": "action"
+  },
+  "Tree Stride": {
+   "niveau": 5,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "True Polymorph": {
+   "niveau": 9,
+   "listes": "BMW",
+   "temps": "action",
+   "concentration": true
+  },
+  "True Resurrection": {
+   "niveau": 9,
+   "listes": "CD",
+   "temps": "long"
+  },
+  "True Seeing": {
+   "niveau": 6,
+   "listes": "BCMSW",
+   "temps": "action"
+  },
+  "True Strike": {
+   "niveau": 0,
+   "listes": "BMSW",
+   "temps": "action"
+  },
+  "Tsunami": {
+   "niveau": 8,
+   "listes": "D",
+   "temps": "long",
+   "concentration": true
+  },
+  "Unseen Servant": {
+   "niveau": 1,
+   "listes": "BMW",
+   "temps": "action"
+  },
+  "Vampiric Touch": {
+   "niveau": 3,
+   "listes": "MSW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Vicious Mockery": {
+   "niveau": 0,
+   "listes": "B",
+   "temps": "action"
+  },
+  "Vitriolic Sphere": {
+   "niveau": 4,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Wall of Fire": {
+   "niveau": 4,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wall of Force": {
+   "niveau": 5,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wall of Ice": {
+   "niveau": 6,
+   "listes": "M",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wall of Stone": {
+   "niveau": 5,
+   "listes": "DMS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wall of Thorns": {
+   "niveau": 6,
+   "listes": "D",
+   "temps": "action",
+   "concentration": true
+  },
+  "Warding Bond": {
+   "niveau": 2,
+   "listes": "CP",
+   "temps": "action"
+  },
+  "Water Breathing": {
+   "niveau": 3,
+   "listes": "DMRS",
+   "temps": "action"
+  },
+  "Water Walk": {
+   "niveau": 3,
+   "listes": "CDRS",
+   "temps": "action"
+  },
+  "Web": {
+   "niveau": 2,
+   "listes": "MS",
+   "temps": "action",
+   "concentration": true
+  },
+  "Weird": {
+   "niveau": 9,
+   "listes": "MW",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wind Walk": {
+   "niveau": 6,
+   "listes": "D",
+   "temps": "long"
+  },
+  "Wind Wall": {
+   "niveau": 3,
+   "listes": "DR",
+   "temps": "action",
+   "concentration": true
+  },
+  "Wish": {
+   "niveau": 9,
+   "listes": "MS",
+   "temps": "action"
+  },
+  "Word of Recall": {
+   "niveau": 6,
+   "listes": "C",
+   "temps": "action"
+  },
+  "Zone of Truth": {
+   "niveau": 2,
+   "listes": "BCP",
+   "temps": "action"
+  }
+ },
+ "armes": [
+  "Arrow",
+  "Arrows (20)",
+  "Battleaxe",
+  "Blowgun",
+  "Bolt",
+  "Bolts (20)",
+  "Breastplate",
+  "Chain Mail",
+  "Chain Shirt",
+  "Club",
+  "Dagger",
+  "Dart",
+  "Flail",
+  "Glaive",
+  "Greataxe",
+  "Greatclub",
+  "Greatsword",
+  "Halberd",
+  "Half Plate Armor",
+  "Hand Crossbow",
+  "Handaxe",
+  "Heavy Crossbow",
+  "Hide Armor",
+  "Javelin",
+  "Lance",
+  "Leather Armor",
+  "Light Crossbow",
+  "Light Hammer",
+  "Longbow",
+  "Longsword",
+  "Mace",
+  "Maul",
+  "Morningstar",
+  "Musket",
+  "Needle",
+  "Needles (50)",
+  "Padded Armor",
+  "Pike",
+  "Pistol",
+  "Plate Armor",
+  "Quarterstaff",
+  "Rapier",
+  "Ring Mail",
+  "Scale Mail",
+  "Scimitar",
+  "Shield",
+  "Shortbow",
+  "Shortsword",
+  "Sickle",
+  "Sling",
+  "Sling Bullet",
+  "Sling Bullets (20)",
+  "Spear",
+  "Splint Armor",
+  "Studded Leather Armor",
+  "Trident",
+  "War Pick",
+  "Warhammer",
+  "Whip"
+ ],
+ "objets": [
+  "+1 Ammunition",
+  "+1 Armor",
+  "+1 Shield",
+  "+1 Wand of the War Mage",
+  "+1 Weapon",
+  "+2 Ammunition",
+  "+2 Armor",
+  "+2 Shield",
+  "+2 Wand of the War Mage",
+  "+2 Weapon",
+  "+3 Ammunition",
+  "+3 Armor",
+  "+3 Shield",
+  "+3 Wand of the War Mage",
+  "+3 Weapon",
+  "Acid",
+  "Adamantine Armor",
+  "Alchemist's Fire",
+  "Alchemist's Supplies",
+  "Ale (mug)",
+  "Ammunition of Slaying",
+  "Amulet",
+  "Amulet of Health",
+  "Amulet of Proof against Detection and Location",
+  "Amulet of the Planes",
+  "Animated Shield",
+  "Antitoxin",
+  "Apparatus of the Crab",
+  "Arcane Focus",
+  "Armor of Acid Resistance",
+  "Armor of Cold Resistance",
+  "Armor of Fire Resistance",
+  "Armor of Force Resistance",
+  "Armor of Invulnerability",
+  "Armor of Lightning Resistance",
+  "Armor of Necrotic Resistance",
+  "Armor of Poison Resistance",
+  "Armor of Psychic Resistance",
+  "Armor of Radiant Resistance",
+  "Armor of Resistance",
+  "Armor of Thunder Resistance",
+  "Armor of Vulnerability",
+  "Armor of Vulnerability (Bludgeoning)",
+  "Armor of Vulnerability (Piercing)",
+  "Armor of Vulnerability (Slashing)",
+  "Arrow",
+  "Arrow-Catching Shield",
+  "Arrows (20)",
+  "Artisan's Tools",
+  "Assassin's Blood",
+  "Backpack",
+  "Bag of Beans",
+  "Bag of Devouring",
+  "Bag of Holding",
+  "Bag of Tricks",
+  "Bag of Tricks, Gray",
+  "Bag of Tricks, Rust",
+  "Bag of Tricks, Tan",
+  "Bagpipes",
+  "Ball Bearings",
+  "Barrel",
+  "Basic Poison",
+  "Basket",
+  "Battleaxe",
+  "Bead of Force",
+  "Bead of Nourishment",
+  "Bedroll",
+  "Bell",
+  "Belt of Cloud Giant Strength",
+  "Belt of Dwarvenkind",
+  "Belt of Fire Giant Strength",
+  "Belt of Frost Giant Strength",
+  "Belt of Giant Strength",
+  "Belt of Hill Giant Strength",
+  "Belt of Stone Giant Strength",
+  "Belt of Storm Giant Strength",
+  "Berserker Axe",
+  "Black Dragon Scale Mail",
+  "Blanket",
+  "Block and Tackle",
+  "Blowgun",
+  "Blue Dragon Scale Mail",
+  "Bolt",
+  "Bolts (20)",
+  "Book",
+  "Boots of Elvenkind",
+  "Boots of Levitation",
+  "Boots of Speed",
+  "Boots of Striding and Springing",
+  "Boots of the Winterlands",
+  "Bowl of Commanding Water Elementals",
+  "Bracers of Archery",
+  "Bracers of Defense",
+  "Brass Dragon Scale Mail",
+  "Brazier of Commanding Fire Elementals",
+  "Bread (loaf)",
+  "Breastplate",
+  "Brewer's Supplies",
+  "Bronze Dragon Scale Mail",
+  "Brooch of Shielding",
+  "Broom of Flying",
+  "Bucket",
+  "Bullseye Lantern",
+  "Burglar's Pack",
+  "Burnt Othur Fumes",
+  "Calligrapher's Supplies",
+  "Caltrops",
+  "Camel",
+  "Candle",
+  "Candle of Invocation",
+  "Canvas (1 sq. yd.)",
+  "Cape of the Mountebank",
+  "Carpenter's Tools",
+  "Carpet of Flying",
+  "Carpet of Flying, 3 ft. × 5 ft.",
+  "Carpet of Flying, 4 ft. × 6 ft.",
+  "Carpet of Flying, 5 ft. × 7 ft.",
+  "Carpet of Flying, 6 ft. × 9 ft.",
+  "Carriage",
+  "Cart",
+  "Cartographer's Tools",
+  "Censer of Controlling Air Elementals",
+  "Chain",
+  "Chain Mail",
+  "Chain Shirt",
+  "Chariot",
+  "Cheese (wedge)",
+  "Chest",
+  "Chicken",
+  "Chime of Opening",
+  "Cinnamon",
+  "Circlet of Blasting",
+  "Climber's Kit",
+  "Cloak of Arachnida",
+  "Cloak of Displacement",
+  "Cloak of Elvenkind",
+  "Cloak of Invisibility",
+  "Cloak of Protection",
+  "Cloak of the Bat",
+  "Cloak of the Manta Ray",
+  "Cloves",
+  "Club",
+  "Cobbler's Tools",
+  "Common Wine (bottle)",
+  "Component Pouch",
+  "Cook's Utensils",
+  "Copper",
+  "Copper Dragon Scale Mail",
+  "Costume",
+  "Cotton Cloth (1 sq. yd.)",
+  "Cow",
+  "Crawler Mucus (Contact)",
+  "Crossbow Bolt Case",
+  "Crossbow Bolts",
+  "Crowbar",
+  "Crystal",
+  "Crystal Ball",
+  "Crystal Ball of Mind Reading",
+  "Crystal Ball of Telepathy",
+  "Crystal Ball of True Seeing",
+  "Cube of Force",
+  "Cubic Gate",
+  "Dagger",
+  "Dagger of Venom",
+  "Dancing Sword",
+  "Dart",
+  "Decanter of Endless Water",
+  "Deck of Illusions",
+  "Defender",
+  "Demon Armor",
+  "Dice Set",
+  "Dimensional Shackles",
+  "Diplomat's Pack",
+  "Disguise Kit",
+  "Draft Horse",
+  "Dragon Orb",
+  "Dragon Scale Mail",
+  "Dragon Slayer",
+  "Druidic Focus",
+  "Drum",
+  "Dulcimer",
+  "Dungeoneer's Pack",
+  "Dust of Disappearance",
+  "Dust of Dryness",
+  "Dust of Sneezing and Choking",
+  "Dwarven Plate",
+  "Dwarven Thrower",
+  "Efficient Quiver",
+  "Efreeti Bottle",
+  "Elemental Gem",
+  "Elemental Gem, Blue Sapphire",
+  "Elemental Gem, Emerald",
+  "Elemental Gem, Red Corundum",
+  "Elemental Gem, Yellow Diamond",
+  "Elephant",
+  "Elixir of Health",
+  "Elven Chain",
+  "Emblem",
+  "Energy Bow",
+  "Entertainer's Pack",
+  "Essence of Ether",
+  "Eversmoking Bottle",
+  "Exotic Saddle",
+  "Explorer's Pack",
+  "Eyes of Charming",
+  "Eyes of Minute Seeing",
+  "Eyes of the Eagle",
+  "Feather Token",
+  "Feather Token, Anchor",
+  "Feather Token, Bird",
+  "Feather Token, Fan",
+  "Feather Token, Swan Boat",
+  "Feather Token, Tree",
+  "Feather Token, Whip",
+  "Feed (per day)",
+  "Figurine of Wondrous Power",
+  "Figurine of Wondrous Power, Bronze Griffon",
+  "Figurine of Wondrous Power, Ebony Fly",
+  "Figurine of Wondrous Power, Golden Lions",
+  "Figurine of Wondrous Power, Ivory Goats",
+  "Figurine of Wondrous Power, Marble Elephant",
+  "Figurine of Wondrous Power, Obsidian Steed",
+  "Figurine of Wondrous Power, Onyx Dog",
+  "Figurine of Wondrous Power, Serpentine Owl",
+  "Figurine of Wondrous Power, Silver Raven",
+  "Fine Clothes",
+  "Fine Wine (bottle)",
+  "Flail",
+  "Flame Tongue",
+  "Flask",
+  "Flour",
+  "Flute",
+  "Folding Boat",
+  "Forgery Kit",
+  "Frost Brand",
+  "Galley",
+  "Gaming Set",
+  "Gauntlets of Ogre Power",
+  "Gem of Brightness",
+  "Gem of Seeing",
+  "Giant Slayer",
+  "Ginger",
+  "Glaive",
+  "Glamoured Studded Leather",
+  "Glass Bottle",
+  "Glassblower's Tools",
+  "Gloves of Missile Snaring",
+  "Gloves of Swimming and Climbing",
+  "Gloves of Thievery",
+  "Goat",
+  "Goggles of Night",
+  "Gold",
+  "Gold Dragon Scale Mail",
+  "Grappling Hook",
+  "Greataxe",
+  "Greatclub",
+  "Greatsword",
+  "Green Dragon Scale Mail",
+  "Halberd",
+  "Half Plate Armor",
+  "Hammer of Thunderbolts",
+  "Hand Crossbow",
+  "Handaxe",
+  "Handy Haversack",
+  "Hat of Disguise",
+  "Hat of Many Spells",
+  "Headband of Intellect",
+  "Healer's Kit",
+  "Heavy Crossbow",
+  "Helm of Brilliance",
+  "Helm of Comprehending Languages",
+  "Helm of Telepathy",
+  "Helm of Teleportation",
+  "Herbalism Kit",
+  "Hide Armor",
+  "Holy Avenger",
+  "Holy Symbol",
+  "Holy Water",
+  "Hooded Lantern",
+  "Horn",
+  "Horn of Blasting",
+  "Horn of Valhalla",
+  "Horn of Valhalla, Brass",
+  "Horn of Valhalla, Bronze",
+  "Horn of Valhalla, Iron",
+  "Horn of Valhalla, Silver",
+  "Horseshoes of Speed",
+  "Horseshoes of a Zephyr",
+  "Hunting Trap",
+  "Immovable Rod",
+  "Ink",
+  "Ink Pen",
+  "Instant Fortress",
+  "Ioun Stone",
+  "Ioun Stone, Absorption",
+  "Ioun Stone, Agility",
+  "Ioun Stone, Awareness",
+  "Ioun Stone, Fortitude",
+  "Ioun Stone, Greater Absorption",
+  "Ioun Stone, Insight",
+  "Ioun Stone, Intellect",
+  "Ioun Stone, Leadership",
+  "Ioun Stone, Mastery",
+  "Ioun Stone, Protection",
+  "Ioun Stone, Regeneration",
+  "Ioun Stone, Reserve",
+  "Ioun Stone, Strength",
+  "Ioun Stone, Sustenance",
+  "Iron",
+  "Iron Bands of Binding",
+  "Iron Flask",
+  "Iron Pot",
+  "Iron Spike",
+  "Iron Spikes",
+  "Javelin",
+  "Javelin of Lightning",
+  "Jeweler's Tools",
+  "Jug",
+  "Keelboat",
+  "Ladder",
+  "Lamp",
+  "Lance",
+  "Lantern of Revealing",
+  "Leather Armor",
+  "Leatherworker's Tools",
+  "Light Crossbow",
+  "Light Hammer",
+  "Linen (1 sq. yd.)",
+  "Lock",
+  "Longbow",
+  "Longship",
+  "Longsword",
+  "Luck Blade",
+  "Lute",
+  "Lyre",
+  "Mace",
+  "Mace of Disruption",
+  "Mace of Smiting",
+  "Mace of Terror",
+  "Magnifying Glass",
+  "Malice",
+  "Manacles",
+  "Mantle of Spell Resistance",
+  "Manual of Bodily Health",
+  "Manual of Clay Golems",
+  "Manual of Flesh Golems",
+  "Manual of Gainful Exercise",
+  "Manual of Golems",
+  "Manual of Iron Golems",
+  "Manual of Quickness of Action",
+  "Manual of Stone Golems",
+  "Map",
+  "Map or Scroll Case",
+  "Marvelous Pigments",
+  "Mason's Tools",
+  "Mastiff",
+  "Maul",
+  "Medallion of Thoughts",
+  "Midnight Tears",
+  "Military Saddle",
+  "Mirror",
+  "Mirror of Life Trapping",
+  "Mithral Armor",
+  "Morningstar",
+  "Mule",
+  "Musical Instrument",
+  "Musket",
+  "Mysterious Deck",
+  "Navigator's Tools",
+  "Necklace of Adaptation",
+  "Necklace of Fireballs",
+  "Necklace of Prayer Beads",
+  "Needle",
+  "Needles (50)",
+  "Net",
+  "Nine Lives Stealer",
+  "Oathbow",
+  "Oil",
+  "Oil of Etherealness",
+  "Oil of Sharpness",
+  "Oil of Slipperiness",
+  "Oil of Taggit",
+  "Orb",
+  "Ox",
+  "Padded Armor",
+  "Painter's Supplies",
+  "Pale Tincture",
+  "Pan Flute",
+  "Paper",
+  "Parchment",
+  "Pearl of Power",
+  "Pepper",
+  "Perfume",
+  "Periapt of Health",
+  "Periapt of Proof against Poison",
+  "Periapt of Wound Closure",
+  "Philter of Love",
+  "Pig",
+  "Pike",
+  "Pipes of Haunting",
+  "Pipes of the Sewers",
+  "Pistol",
+  "Plate Armor",
+  "Plate Armor of Etherealness",
+  "Platinum",
+  "Playing Cards",
+  "Poisoner's Kit",
+  "Pole",
+  "Pony",
+  "Portable Hole",
+  "Portable Ram",
+  "Potion of Acid Resistance",
+  "Potion of Animal Friendship",
+  "Potion of Clairvoyance",
+  "Potion of Climbing",
+  "Potion of Cloud Giant Strength",
+  "Potion of Cold Resistance",
+  "Potion of Diminution",
+  "Potion of Fire Giant Strength",
+  "Potion of Fire Resistance",
+  "Potion of Flying",
+  "Potion of Force Resistance",
+  "Potion of Frost Giant Strength",
+  "Potion of Gaseous Form",
+  "Potion of Giant Strength",
+  "Potion of Greater Healing",
+  "Potion of Growth",
+  "Potion of Healing",
+  "Potion of Heroism",
+  "Potion of Hill Giant Strength",
+  "Potion of Invisibility",
+  "Potion of Invulnerability",
+  "Potion of Lightning Resistance",
+  "Potion of Longevity",
+  "Potion of Mind Reading",
+  "Potion of Necrotic Resistance",
+  "Potion of Poison",
+  "Potion of Poison Resistance",
+  "Potion of Psychic Resistance",
+  "Potion of Radiant Resistance",
+  "Potion of Resistance",
+  "Potion of Speed",
+  "Potion of Stone Giant Strength",
+  "Potion of Storm Giant Strength",
+  "Potion of Superior Healing",
+  "Potion of Supreme Healing",
+  "Potion of Thunder Resistance",
+  "Potion of Vitality",
+  "Potion of Water Breathing",
+  "Potions of Healing",
+  "Potter's Tools",
+  "Pouch",
+  "Priest's Pack",
+  "Purple Worm Poison",
+  "Quarterstaff",
+  "Quarterstaff of the Acrobat",
+  "Quiver",
+  "Rapier",
+  "Rations",
+  "Red Dragon Scale Mail",
+  "Reliquary",
+  "Restorative Ointment",
+  "Riding Horse",
+  "Riding Saddle",
+  "Ring Mail",
+  "Ring of Acid Resistance",
+  "Ring of Animal Influence",
+  "Ring of Cold Resistance",
+  "Ring of Djinni Summoning",
+  "Ring of Elemental Command",
+  "Ring of Elemental Command (Air)",
+  "Ring of Elemental Command (Earth)",
+  "Ring of Elemental Command (Fire)",
+  "Ring of Elemental Command (Water)",
+  "Ring of Evasion",
+  "Ring of Feather Falling",
+  "Ring of Fire Resistance",
+  "Ring of Force Resistance",
+  "Ring of Free Action",
+  "Ring of Invisibility",
+  "Ring of Jumping",
+  "Ring of Lightning Resistance",
+  "Ring of Mind Shielding",
+  "Ring of Necrotic Resistance",
+  "Ring of Poison Resistance",
+  "Ring of Protection",
+  "Ring of Psychic Resistance",
+  "Ring of Radiant Resistance",
+  "Ring of Regeneration",
+  "Ring of Resistance",
+  "Ring of Shooting Stars",
+  "Ring of Spell Storing",
+  "Ring of Spell Turning",
+  "Ring of Swimming",
+  "Ring of Telekinesis",
+  "Ring of Three Wishes",
+  "Ring of Thunder Resistance",
+  "Ring of Warmth",
+  "Ring of Water Walking",
+  "Ring of X-ray Vision",
+  "Ring of the Ram",
+  "Robe",
+  "Robe of Eyes",
+  "Robe of Scintillating Colors",
+  "Robe of Stars",
+  "Robe of Useful Items",
+  "Robe of the Archmagi",
+  "Rod",
+  "Rod of Absorption",
+  "Rod of Alertness",
+  "Rod of Lordly Might",
+  "Rod of Resurrection",
+  "Rod of Rulership",
+  "Rod of Security",
+  "Rope",
+  "Rope of Climbing",
+  "Rope of Entanglement",
+  "Rowboat",
+  "Sack",
+  "Saffron",
+  "Sailing Ship",
+  "Salt",
+  "Scale Mail",
+  "Scarab of Protection",
+  "Scholar's Pack",
+  "Scimitar",
+  "Scimitar of Speed",
+  "Sending Stones",
+  "Sentinel Shield",
+  "Serpent Venom",
+  "Shawm",
+  "Sheep",
+  "Shield",
+  "Shield of Missile Attraction",
+  "Shield of the Cavalier",
+  "Shortbow",
+  "Shortsword",
+  "Shovel",
+  "Sickle",
+  "Signal Whistle",
+  "Silk",
+  "Silver",
+  "Silver Dragon Scale Mail",
+  "Sled",
+  "Sling",
+  "Sling Bullet",
+  "Sling Bullets (20)",
+  "Slippers of Spider Climbing",
+  "Smith's Tools",
+  "Sovereign Glue",
+  "Spear",
+  "Spell Scroll",
+  "Spell Scroll (Cantrip)",
+  "Spell Scroll (Level 1)",
+  "Spell Scroll (Level 2)",
+  "Spell Scroll (Level 3)",
+  "Spell Scroll (Level 4)",
+  "Spell Scroll (Level 5)",
+  "Spell Scroll (Level 6)",
+  "Spell Scroll (Level 7)",
+  "Spell Scroll (Level 8)",
+  "Spell Scroll (Level 9)",
+  "Spellbook",
+  "Spellguard Shield",
+  "Sphere of Annihilation",
+  "Splint Armor",
+  "Sprig of Mistletoe",
+  "Spyglass",
+  "Stabling (per day)",
+  "Staff",
+  "Staff of Charming",
+  "Staff of Fire",
+  "Staff of Frost",
+  "Staff of Healing",
+  "Staff of Power",
+  "Staff of Striking",
+  "Staff of Swarming Insects",
+  "Staff of Thunder and Lightning",
+  "Staff of Withering",
+  "Staff of the Magi",
+  "Staff of the Python",
+  "Staff of the Woodlands",
+  "Stone of Controlling Earth Elementals",
+  "Stone of Good Luck",
+  "String",
+  "Studded Leather Armor",
+  "Sun Blade",
+  "Sword of Life Stealing",
+  "Sword of Sharpness",
+  "Sword of Wounding",
+  "Talisman of Pure Good",
+  "Talisman of Ultimate Evil",
+  "Talisman of the Sphere",
+  "Tent",
+  "Thieves' Tools",
+  "Thunderous Greatclub",
+  "Tinderbox",
+  "Tinker's Tools",
+  "Tome of Clear Thought",
+  "Tome of Leadership and Influence",
+  "Tome of Understanding",
+  "Torch",
+  "Torpor",
+  "Traveler's Clothes",
+  "Trident",
+  "Trident of Fish Command",
+  "Truth Serum",
+  "Universal Solvent",
+  "Vial",
+  "Vicious Weapon",
+  "Viol",
+  "Vorpal Sword",
+  "Wagon",
+  "Wand",
+  "Wand of Binding",
+  "Wand of Enemy Detection",
+  "Wand of Fear",
+  "Wand of Fireballs",
+  "Wand of Lightning Bolts",
+  "Wand of Magic Detection",
+  "Wand of Magic Missiles",
+  "Wand of Paralysis",
+  "Wand of Polymorph",
+  "Wand of Secrets",
+  "Wand of Web",
+  "Wand of Wonder",
+  "Wand of the War Mage",
+  "War Pick",
+  "Warhammer",
+  "Warhorse",
+  "Warship",
+  "Waterskin",
+  "Weaver's Tools",
+  "Well of Many Worlds",
+  "Wheat",
+  "Whip",
+  "White Dragon Scale Mail",
+  "Wind Fan",
+  "Winged Boots",
+  "Wings of Flying",
+  "Woodcarver's Tools",
+  "Wooden Staff",
+  "Wyvern Poison",
+  "Yew Wand"
+ ],
+ "renommes": [
+  "Acid Arrow",
+  "Black Tentacles",
+  "Faithful Hound",
+  "Feather Token, Anchor",
+  "Feather Token, Bird",
+  "Feather Token, Fan",
+  "Feather Token, Swan Boat",
+  "Feather Token, Tree",
+  "Feather Token, Whip",
+  "Floating Disk",
+  "Freezing Sphere",
+  "Handy Haversack",
+  "Hideous Laughter",
+  "Instant Fortress",
+  "Instant Summons",
+  "Irresistible Dance",
+  "Magnificent Mansion",
+  "Marvelous Pigments",
+  "Private Sanctum",
+  "Resilient Sphere",
+  "Secret Chest",
+  "Telepathic Bond",
+  "Tiny Hut"
+ ],
+ "magie": [
+  "+1",
+  "+2",
+  "+3",
+  "Adamantine",
+  "Berserker",
+  "Dancing",
+  "Defender",
+  "Demon",
+  "Dragon Slayer",
+  "Dwarven",
+  "Elven",
+  "Energy",
+  "Flame Tongue",
+  "Frost Brand",
+  "Giant Slayer",
+  "Holy Avenger",
+  "Luck",
+  "Mithral",
+  "Nine Lives Stealer",
+  "Oath",
+  "Vicious",
+  "Vorpal",
+  "of Acid Resistance",
+  "of Cold Resistance",
+  "of Etherealness",
+  "of Fire Resistance",
+  "of Force Resistance",
+  "of Life Stealing",
+  "of Lightning Resistance",
+  "of Necrotic Resistance",
+  "of Poison Resistance",
+  "of Psychic Resistance",
+  "of Radiant Resistance",
+  "of Sharpness",
+  "of Slaying",
+  "of Thunder Resistance",
+  "of Thunderbolts",
+  "of Vulnerability (Bludgeoning)",
+  "of Vulnerability (Piercing)",
+  "of Vulnerability (Slashing)",
+  "of Wounding"
+ ]
+}

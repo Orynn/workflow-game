@@ -1,4 +1,4 @@
-// Écrit src/import/srd.json : les noms et valeurs du SRD 5.2.1 (CC BY 4.0) qui servent à vérifier les feuilles importées.
+// Écrit src/donnees/srd.json : les noms et valeurs du SRD 5.2.1 (CC BY 4.0) qui servent à vérifier les feuilles importées.
 // Usage : npm run srd -- <dossier « data » de 5etools>
 // 5etools contient aussi des livres qui ne sont pas sous licence libre : seules les entrées marquées `srd52` sont gardées,
 // sous le nom que leur donne le SRD, et sans leurs textes.
@@ -29,7 +29,15 @@ const especes = libres('races.json', 'race').map((e) => ({
 }))
 
 const sortsLibres = readdirSync(join(dossier, 'spells')).filter((f) => /^spells-.*\.json$/.test(f)).flatMap((f) => libres(`spells/${f}`, 'spell'))
-const sorts = Object.fromEntries(sortsLibres.map((s) => [nomSrd(s), s.level]).sort(([a], [b]) => (a < b ? -1 : 1)))
+const LISTES = { Bard: 'B', Cleric: 'C', Druid: 'D', Wizard: 'M', Paladin: 'P', Ranger: 'R', Sorcerer: 'S', Warlock: 'W' }
+const TEMPS = { action: 'action', bonus: 'bonus', reaction: 'reaction' }
+const sources = JSON.parse(readFileSync(join(dossier, 'spells/sources.json'), 'utf8'))
+const sorts = Object.fromEntries(sortsLibres.map((s) => [nomSrd(s), {
+  niveau: s.level,
+  listes: tri(sources[s.source][s.name].class.map((c) => LISTES[c.name]).filter(Boolean)).join(''),
+  temps: TEMPS[s.time[0].unit] ?? 'long',
+  ...(s.duration.some((d) => d.concentration) && { concentration: true }),
+}]).sort(([a], [b]) => (a < b ? -1 : 1)))
 
 const bases = libres('items-base.json', 'baseitem')
 // Marqué par 5etools, mais ce nom propre n'a pas pu être retrouvé dans le SRD.
@@ -59,5 +67,5 @@ const srd = {
   magie: tri(variantes.map((v) => (v.inherits.namePrefix ?? v.inherits.nameSuffix).trim())),
 }
 for (const [cle, l] of Object.entries(srd)) if (cle !== 'source' && !Object.keys(l).length) throw new Error(`Rien trouvé pour ${cle}`)
-writeFileSync(new URL('../src/import/srd.json', import.meta.url), `${JSON.stringify(srd, null, 1)}\n`)
+writeFileSync(new URL('../src/donnees/srd.json', import.meta.url), `${JSON.stringify(srd, null, 1)}\n`)
 console.log(Object.entries(srd).filter(([k]) => k !== 'source').map(([k, l]) => `${k} : ${Object.keys(l).length}`).join(', '))

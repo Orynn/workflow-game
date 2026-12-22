@@ -46,6 +46,9 @@ export function charger(): Reglages {
     // Ni, avant les niveaux 5 et plus, de quoi suivre les sorts et les pouvoirs de haut niveau.
     h.concentrationNiveau ??= h.concentration ? (CARTES[h.concentration]?.emplacement ?? 0) : 0
     h.inflexible ??= 0
+    // Ni, avant les sorts au choix, de sorts sans concentration ou de PV temporaires.
+    h.presences ??= []
+    h.temporaires ??= 0
   }
   if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
     m.volontes ??= 0

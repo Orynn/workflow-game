@@ -4,12 +4,13 @@ import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
 import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
-import { FeuilleIllisible, interpreter } from '../import/feuille'
+import { DANS_PAQUET, FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
 import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
+import { sortsConseilles } from '../moteur/cartes'
 import { esc } from './html'
 import { vueRegles } from './regles'
 import { charger, FICHES_MAX, sauver } from './stockage'
@@ -268,7 +269,11 @@ function placeLibre(): boolean {
   return false
 }
 
-function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire) {
+/** Sorts choisis mais trop hauts pour le niveau affiché : ils reviennent si le niveau remonte. */
+let enAttente: string[] = []
+
+function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts: string[] = []) {
+  enAttente = sorts.filter((id) => !fiche.sorts?.includes(id))
   ouverte = { fiche, options, relire }
   montrer(vueFiche(fiche, options))
 }
@@ -321,8 +326,13 @@ dialogue.addEventListener('close', () => {
 
 /** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
 function ficheSaisie(form: HTMLFormElement): Fiche {
-  const { nom, classe, niveau, pvMax, pv, ca, attaque, ...reste } = Object.fromEntries(new FormData(form)) as Record<string, string>
+  const donnees = new FormData(form)
+  const { nom, classe, niveau, pvMax, pv, ca, attaque, ...reste } = Object.fromEntries(donnees) as Record<string, string>
   const avant = ouverte!.fiche
+  const sorts = donnees.getAll('sort') as string[]
+  // Tant que le joueur ne touche à rien, les sorts conseillés suivent le niveau.
+  const conseils = sortsConseilles(avant.classe, avant.niveau)
+  const suivis = !avant.sorts && sorts.length === conseils.length && conseils.every((id) => sorts.includes(id))
   const nombre = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
   // Un changement de classe ou de niveau donne tous les emplacements correspondants.
   const memes = classe === avant.classe && Number(niveau) === avant.niveau
@@ -330,6 +340,7 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
     id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
+    sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
   return memes ? saisie : suivreConseils(avant, saisie)
@@ -337,6 +348,18 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
 
 dialogue.addEventListener('change', (e) => {
   const champ = e.target as HTMLInputElement
+  if (champ.name === 'sort') {
+    const compte = document.getElementById('compte-sorts')!
+    const max = Number(compte.dataset.max)
+    const cases = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=sort]')]
+    const pris = cases.filter((c) => c.checked).length
+    compte.textContent = `${pris} sur ${max} au plus`
+    for (const c of cases) c.disabled = !c.checked && pris >= max
+    const pli = champ.closest('details')!
+    const siens = [...pli.querySelectorAll<HTMLInputElement>('input')]
+    pli.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    return
+  }
   if (!ouverte || !['classe', 'niveau'].includes(champ.name)) return
   const { form, id } = champ
   const visee = ouverte
@@ -360,11 +383,18 @@ for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { 
 function changerClasseOuNiveau(form: HTMLFormElement) {
   const { fiche: avant, options, relire } = ouverte!
   const saisie = ficheSaisie(form)
-  if (!relire) return ouvrirFiche(saisie, options)
+  const coches = new FormData(form).getAll('sort') as string[]
+  const voulus = [...coches, ...enAttente]
+  if (!relire) return ouvrirFiche(saisie, options, undefined, saisie.sorts && voulus)
   // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
   const { fiche, lecture } = relire(saisie.classe, saisie.niveau)
-  if (saisie.classe === avant.classe) return ouvrirFiche(saisie, { ...options, lecture }, relire)
   const lue = relire(avant.classe, avant.niveau).fiche
+  if (saisie.classe === avant.classe) {
+    // Sans retouche du joueur, les sorts suivent la feuille ; sinon le compte rendu ne parle plus de ceux de la feuille.
+    const intacts = coches.length === (lue.sorts?.length ?? -1) && coches.every((id) => lue.sorts!.includes(id))
+    if (intacts || !saisie.sorts) return ouvrirFiche({ ...saisie, sorts: fiche.sorts }, { ...options, lecture }, relire)
+    return ouvrirFiche(saisie, { ...options, lecture: { ...lecture, adaptations: lecture.adaptations.filter((l) => !l.startsWith(DANS_PAQUET)) } }, relire, voulus)
+  }
   const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
     for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
   }

@@ -33,7 +33,8 @@ export function choisir(p: Partie): Action {
       if (refusCarte(p, h, carte)) continue
       const jouer = (cible?: string, emplacement?: number): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }), ...(emplacement !== undefined && { emplacement }) })
       const niveaux = carte.surclasse ? niveauxPossibles(h, carte) : [undefined]
-      if (carte.soin?.tous) {
+      if (carte.soin?.temporaire) proposer(jouer(), h.temporaires ? 0 : 4)
+      else if (carte.soin?.tous) {
         const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
         proposer(jouer(), blesses.length * 12 + blesses.filter((x) => x.pv === 0).length * 18)
       } else if (carte.soin) {
@@ -45,11 +46,18 @@ export function choisir(p: Partie): Action {
       else if (carte.special === 'fougue' || carte.special === 'recharge') proposer(jouer(), 6)
       else if (carte.id === 'renvoi') proposer(jouer(), 4 * p.monstres.filter((m) => debout(m) && profilDe(m).type === 'mort-vivant').length)
       else if (carte.effets && carte.cible === 'allie') proposer(jouer(enMelee(p.heros)[0].id), h.concentration ? 0 : 3)
+      else if (carte.special === 'pas-brumeux') continue
+      else if (carte.special === 'ranimer') { for (const x of p.heros) proposer(jouer(x.id), 25) }
+      else if (carte.special === 'stabiliser') { for (const x of p.heros) proposer(jouer(x.id), 10) }
+      else if (carte.special === 'arret-temps') proposer(jouer(), 30)
+      else if (carte.effetsTous || (carte.effets && carte.cible === 'soi')) proposer(jouer(), carte.concentration && h.concentration || carte.effets!.some((e) => h.etats[e.etat]) ? 0 : 7)
+      else if (carte.purge) { for (const x of p.heros) proposer(jouer(x.id), 5) }
+      else if (carte.impose && !carte.auto) { if (!carte.concentration || !h.concentration) for (const t of ciblesPossibles(p, h, carte)) proposer(jouer(t), Object.keys(p.monstres.find((m) => m.id === t)!.etats).length ? 0 : 7) }
       else if (carte.cible === 'aucune' && carte.sauvegarde) {
         if (!carte.concentration || !h.concentration) for (const n of niveaux) proposer(jouer(undefined, n), valeur(p, h, carte, undefined, n) * (carte.concentration ? 2 : 1))
       }
       else if (carte.cible === 'ennemi' && accepteEffort(carte) || carte.auto) {
-        if (carte.concentration && h.concentration) continue
+        if (carte.concentration && h.concentration && h.concentration !== carte.id) continue
         for (const t of ciblesPossibles(p, h, carte)) for (const n of niveaux) proposer(jouer(t, n), valeur(p, h, carte, t, n))
       }
     }

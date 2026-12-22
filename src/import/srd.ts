@@ -1,10 +1,11 @@
 import type { Carac } from '../moteur/types'
-import donnees from './srd.json'
+import type { SortSrd } from '../moteur/sorts'
+import donnees from '../donnees/srd.json'
 
 export interface ClasseSrd { nom: string; de: number; sauvegardes: Carac[]; sorts: 'complet' | 'demi' | 'pacte' | null; sousClasses: string[] }
 
 /** Noms et valeurs du SRD 5.2.1, en anglais comme sur les feuilles. Générés par `npm run srd`. */
-export const SRD = donnees as Omit<typeof donnees, 'classes' | 'sorts'> & { classes: ClasseSrd[]; sorts: Record<string, number> }
+export const SRD = donnees as unknown as Omit<typeof donnees, 'classes' | 'sorts'> & { classes: ClasseSrd[]; sorts: Record<string, SortSrd> }
 
 /** « CLASS  LEVEL », « Classe et niveau » : seuls comptent les lettres et les chiffres. */
 export const cle = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -27,7 +28,8 @@ const cleObjet = (s: string) => mots(s).join(' ')
 
 const parCle = <T>(l: T[], noms: (x: T) => string[]) => new Map(l.flatMap((x) => noms(x).map((n) => [cle(n), x] as const)))
 const CLASSES = parCle(SRD.classes, (c) => [c.nom])
-const NIVEAUX = new Map(Object.entries(SRD.sorts).map(([n, niveau]) => [cle(n), niveau]))
+const NIVEAUX = new Map(Object.entries(SRD.sorts).map(([n, s]) => [cle(n), s.niveau]))
+const NOMS = new Map(Object.keys(SRD.sorts).map((n) => [cle(n), n]))
 const DONS = new Set(SRD.dons.map(cle))
 const ARMES = new Set(SRD.armes.map(cleObjet))
 const OBJETS = new Set(SRD.objets.map(cleObjet))
@@ -49,6 +51,12 @@ export const especeConnue = (nom: string) => ESPECES.has(cleObjet(nom))
 export const historiqueConnu = (nom: string) => HISTORIQUES.has(cle(nom))
 export const sousClasseConnue = (classe: ClasseSrd, nom: string) => classe.sousClasses.some((s) => cle(s) === cle(nom))
 export const donConnu = (nom: string) => DONS.has(cle(nom)) || DONS.has(cle(sansParentheses(nom)))
+
+/** Nom qu'un sort porte dans le SRD ; `undefined` s'il n'y est pas. */
+export function nomDuSort(nom: string): string | undefined {
+  const n = sansParentheses(nom)
+  return NOMS.get(cle(sansNomPropre(n)))
+}
 
 /** Niveau d'un sort du SRD, 0 pour un sort mineur ; `undefined` s'il n'y est pas. */
 export const niveauDuSort = (nom: string): number | undefined => {

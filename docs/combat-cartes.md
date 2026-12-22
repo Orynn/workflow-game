@@ -21,7 +21,8 @@ Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui
 - un personnage multiclassé garde sa classe principale et son niveau total ;
 - un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
 - des PV actuels vides ou à 0 valent le maximum ;
-- sous-classe, dons, compétences, objets et sorts sans carte à ce niveau ne sont pas repris.
+- les sorts marqués comme préparés sur la feuille deviennent les cartes du paquet ; s'il y en a moins de 6 qui servent au combat, le jeu ajoute parmi les autres sorts de la feuille ceux qu'il conseille à la classe. Le joueur peut changer ce choix ;
+- sous-classe, dons, compétences et objets ne sont pas repris.
 
 La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
 - **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
@@ -82,6 +83,30 @@ Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, 
 
 Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supérieur. Quand le sort y gagne, le joueur choisit lui-même le niveau : l'aperçu en tient compte. Un seul sort de concentration à la fois ; chaque blessure demande une sauvegarde de Constitution (DD 10 ou moitié des dégâts).
 
+#### Les 339 sorts du SRD
+| Sort | Nombre | Dans le jeu |
+|---|---|---|
+| De combat, effet repris | 130 | une carte |
+| De combat, effet simplifié | 64 | une carte (voir plus bas) |
+| Trop long à lancer (1 minute ou plus) | 55 | pas de carte |
+| Contre la magie des adversaires | 8 | pas de carte tant que les monstres ne lancent pas de sorts |
+| Sans effet direct sur un combat | 82 | pas de carte |
+
+`destinee()` dans `sorts.ts` classe chaque sort ; un test vérifie ces nombres.
+
+Un clerc ou un magicien choisit ses sorts parmi ceux de sa classe, jusqu'au nombre de sorts préparés du SRD plus 4 (les sorts mineurs comptent). Les cartes qui ne sont pas des sorts restent toujours dans le paquet, doublé tant qu'il a moins de 14 cartes.
+
+Simplifications :
+- **invocations** : une attaque ou un effet qui recommence à chaque manche, sans créature à diriger ;
+- **zones qui durent** : l'effet recommence au début de chaque manche sur le même rang (ou l'autre quand il est vide), tant que dure la concentration ;
+- **sorts à relancer** (Appel de la foudre, Lame de feu, etc.) : la carte reste en main et se rejoue sans emplacement ;
+- **métamorphose** : la cible perd ses tours ; **pétrification** : elle est entravée ;
+- **bannissement** : la cible est hors du combat, et revient quand elle est le dernier ennemi ;
+- **même effet deux fois** : le plus long reste, et celui qu'un autre héros maintient n'est pas remplacé ;
+- **sorts réservés à un type** (humanoïdes, bêtes, etc.) : sans cible de ce type, la carte ne se joue pas ;
+- **dégâts au choix** : le jeu prend un élément auquel la cible ne résiste pas ;
+- un effet qui ferait perdre son tour à un héros ne lui est jamais infligé.
+
 ### Progression (niveaux 5 à 20)
 Le paquet suit le niveau : de nouvelles cartes arrivent, et certaines cartes de bas niveau partent quand une meilleure les remplace.
 
@@ -127,10 +152,10 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
-- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `srd.json`.
+- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Classes restantes, sous-classes, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
+Sorts des monstres, classes restantes, sous-classes, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
