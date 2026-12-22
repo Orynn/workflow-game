@@ -1,5 +1,6 @@
 import type { Carac } from '../moteur/types'
 import type { SortSrd } from '../moteur/sorts'
+import { DONS as DONS_JEU, ESPECES as ESPECES_JEU, HISTORIQUES as HISTORIQUES_JEU } from '../moteur/origines'
 import donnees from '../donnees/srd.json'
 
 export interface ClasseSrd { nom: string; de: number; sauvegardes: Carac[]; sorts: 'complet' | 'demi' | 'pacte' | null; sousClasses: string[] }
@@ -51,6 +52,34 @@ export const especeConnue = (nom: string) => ESPECES.has(cleObjet(nom))
 export const historiqueConnu = (nom: string) => HISTORIQUES.has(cle(nom))
 export const sousClasseConnue = (classe: ClasseSrd, nom: string) => classe.sousClasses.some((s) => cle(s) === cle(nom))
 export const donConnu = (nom: string) => DONS.has(cle(nom)) || DONS.has(cle(sansParentheses(nom)))
+
+/** Espèce du jeu qui correspond à celle de la feuille. `texte` : les capacités, où la lignée est parfois écrite. `sure` : la lignée a été trouvée, ou il n'y en a pas. */
+export function especeDuNom(nom: string, texte: string): { id: string; sure: boolean } | undefined {
+  const m = mots(nom)
+  const contient = (l: string[], x: string) => mots(x).every((y) => l.includes(y))
+  const fr = m.map((x) => ESPECES_FR[x]).find(Boolean)
+  const toutes = Object.entries(ESPECES_JEU).filter(([, x]) => x.srd === fr || contient(m, x.srd) || (x.lignee && contient(m, x.lignee)))
+  if (!toutes.length) return undefined
+  if (toutes.length === 1 && !toutes[0][1].lignee) return { id: toutes[0][0], sure: true }
+  const precise = toutes.find(([, x]) => contient(m, x.lignee!))
+  if (precise) return { id: precise[0], sure: true }
+  const suite = [...texte.matchAll(/(?:ancestry|lineage|legacy)([\s\S]{0,200})/gi)].map((x) => x[1]).join(' ')
+  const lues = toutes.filter(([, x]) => new RegExp(`\\b${x.lignee}\\b`, 'i').test(suite))
+  return lues.length === 1 ? { id: lues[0][0], sure: true } : { id: toutes[0][0], sure: false }
+}
+
+/** Historique du jeu qui porte ce nom. */
+export function historiqueDuNom(nom: string): string | undefined {
+  const srd = HISTORIQUES_FR[cle(nom)] ?? nom
+  return Object.keys(HISTORIQUES_JEU).find((id) => cle(HISTORIQUES_JEU[id].srd) === cle(srd))
+}
+
+/** Don du jeu qui porte ce nom. « Magic Initiate (Druid) » : la liste de sorts entre parenthèses décide, celle du clerc à défaut. */
+export function donDuNom(nom: string): string | undefined {
+  const l = Object.entries(DONS_JEU).filter(([, x]) => cle(x.srd) === cle(sansParentheses(nom)))
+  const liste = /druid/i.test(nom) ? 'initie-druide' : /wizard|magicien/i.test(nom) ? 'initie-magicien' : ''
+  return (l.find(([id]) => id === liste) ?? l[0])?.[0]
+}
 
 /** Nom qu'un sort porte dans le SRD ; `undefined` s'il n'y est pas. */
 export function nomDuSort(nom: string): string | undefined {

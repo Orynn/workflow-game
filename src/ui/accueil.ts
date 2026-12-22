@@ -1,6 +1,7 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
-import { CARTES, cartesDe, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
+import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
+import { CARTES, paquetDe, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
 import { lanceur, sortsMax } from '../moteur/classes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
@@ -114,6 +115,17 @@ function vueSorts(f: Fiche): string {
     }).join('')}`
 }
 
+/** Espèce, historique et dons. Celui de l'historique est coché d'office. */
+function vueOrigine(f: Fiche): string {
+  const choix = (id: string, nom: string, v: string | undefined, table: Record<string, { nom: string }>) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}"><option value="">Non précisé</option>${Object.entries(table).map(([k, x]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${x.nom}</option>`).join('')}</select></label>`
+  const pris = donsDe(f)
+  const donne = f.historique && HISTORIQUES[f.historique].don
+  const dons = Object.entries(DONS).filter(([, x]) => f.niveau >= NIVEAU_EPIQUE || !x.epique)
+  return `<h3>Origine</h3><div class="champs">${choix('espece', 'Espèce', f.espece, ESPECES)}${choix('historique', 'Historique', f.historique, HISTORIQUES)}</div>
+    ${f.espece ? `<p>${ESPECES[f.espece].texte}</p>` : ''}
+    <details class="sorts"><summary>Dons <small>${pris.length} sur ${dons.length}</small></summary>${dons.map(([k, x]) => `<label class="sort"><input type="checkbox" name="don" value="${k}" ${pris.includes(k) ? 'checked' : ''} ${k === donne ? 'disabled' : ''}><span><strong>${x.nom}</strong><small>${x.texte}${k === donne ? ' Donné par l’historique.' : ''}</small></span></label>`).join('')}</details>`
+}
+
 function vueControles(l: Controle[]): string {
   if (!l.length) return ''
   const ligne = ({ nom, connus, absents }: Controle) => {
@@ -132,7 +144,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
   const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${absent(id)}</label>`
   const choix = (id: string, nom: string, v: string, options: [string, string][]) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}">${options.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${absent(id)}</label>`
   const max = emplacementsMax(f.classe, f.niveau)
-  const paquet = cartesDe(f.classe, f.niveau, f.sorts)
+  const paquet = paquetDe(f)
   return `<form id="form-fiche" novalidate data-id="${f.id}">
     <h2 id="titre-dialogue">${o.lecture ? 'Vérifier la feuille importée' : o.nouvelle ? 'Nouveau personnage' : `Fiche : ${esc(f.nom)}`}</h2>
     ${o.lecture ? `<p>Voici ce qui a été lu dans « ${esc(o.lecture.fichier)} ». Corrigez ce qu’il faut, puis ajoutez le personnage.</p>${liste('À vérifier', o.lecture.douteux)}${liste('Adapté au jeu', o.lecture.adaptations)}` : '<p>Recopiez les valeurs de votre feuille de personnage.</p>'}
@@ -146,12 +158,13 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
       ${champ('ca', 'Classe d’armure', f.ca, BORNES.caMin, BORNES.caMax)}
       ${choix('attaque', i.magie ? 'Attaque avec' : 'Attaque et sorts avec', f.attaque, CARACS.map((c) => [c, NOMS[c]]))}
     </div>
+    ${vueOrigine(f)}
     ${lanceur(f.classe) ? `<h3>Emplacements de sorts restants</h3>
     <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, `Niveau ${k + 1} (sur ${m})`, f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
     ${lanceur(f.classe) ? vueSorts(f) : ''}
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
-    <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))})${i.magie ? `, ${lanceur(f.classe) ? 'sorts' : 'DD'} avec ${NOMS[i.magie]}` : ''}.${f.niveau >= 3 ? ` Sous-classe : ${i.sousClasse.nom}.` : ''} Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
+    <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))})${i.magie ? `, ${lanceur(f.classe) ? 'sorts' : 'DD'} avec ${NOMS[i.magie]}` : ''}.${f.niveau >= 3 ? ` Sous-classe : ${i.sousClasse.nom}.` : ''} Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes pour ${i.nom.toLowerCase()} de niveau ${f.niveau}.</p>
     ${o.lecture ? vueControles(o.lecture.controles) + liste('Laissé de côté', o.lecture.ignores) : ''}
     <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">Supprimer</button>` : ''}<button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">${o.nouvelle ? 'Ajouter le personnage' : 'Enregistrer'}</button></div>
   </form>`

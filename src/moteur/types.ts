@@ -66,6 +66,7 @@ export type Etat =
   | 'auraVie' // relève les héros à 0 PV à chaque manche
   | 'espoir' // soins plus forts, avantage aux sauvegardes
   | 'rempart' // désavantage des attaques d'êtres surnaturels
+  | 'geant' // dégâts et effets à la prochaine touche (goliath)
   | 'libre' // ne peut être ni entravé ni paralysé
 
 export interface EtatActif {
@@ -129,6 +130,10 @@ export interface Carte {
   classe?: Classe
   /** Nom anglais du sort dans le SRD. */
   srd?: string
+  /** Sort donné par une espèce ou un don : son nom dans le SRD. */
+  inne?: string
+  /** Caractéristique du DD et des attaques, si ce n'est pas celle de la classe. `mentale` : la meilleure de l'Intelligence, de la Sagesse et du Charisme. */
+  carac?: Carac | 'mentale'
   /** Effet du sort nettement simplifié. */
   simplifie?: boolean
   type: TypeCarte
@@ -180,7 +185,7 @@ export interface Carte {
   maintien?: 'action' | 'bonus'
   auto?: { des: number; degats: TypeDegats; plus?: 'mod+maitrise' }
   /** `partage` : une réserve répartie entre les héros sous la moitié de leurs PV. `plusBlesse` : va seul au héros le plus entamé. */
-  soin?: { des: number; plus: 'mod' | 'niveau' | 'imposition' | 'reserve' | 'rien'; tous?: boolean; max?: boolean; temporaire?: boolean; partage?: boolean; plusBlesse?: boolean }
+  soin?: { des: number; plus: 'mod' | 'niveau' | 'imposition' | 'reserve' | 'maitrise' | 'rien'; tous?: boolean; max?: boolean; temporaire?: boolean; partage?: boolean; plusBlesse?: boolean }
   /** PV que le lanceur regagne quand ce sort soigne un autre héros. Calculé au moment de jouer. */
   retour?: number
   /** États retirés à la cible. */
@@ -188,7 +193,7 @@ export interface Carte {
   effets?: Effet[]
   /** Les effets vont à tous les héros debout. */
   effetsTous?: boolean
-  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; riposte?: 'arme' | { carac: Carac; des: number; degats: TypeDegats } }
+  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
   special?: 'pas-brumeux' | 'ranimer' | 'stabiliser' | 'arret-temps' | 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'aura' | 'mot-mortel' | 'chance'
 }
 
@@ -207,6 +212,10 @@ export interface Fiche {
   emplacements: number[]
   /** Sorts choisis, par leur identifiant de carte. Absent : ceux que le jeu conseille. */
   sorts?: string[]
+  /** Espèce, historique et dons, par leur identifiant dans `origines.ts`. */
+  espece?: string
+  historique?: string
+  dons?: string[]
 }
 
 export interface Combattant {
@@ -227,6 +236,15 @@ export interface Heros extends Combattant {
   niveau: number
   mods: Mods
   attaque: Carac
+  /** Espèce et dons qui ont un effet permanent. */
+  traits: string[]
+  /** Dégâts divisés par deux. */
+  resistances: TypeDegats[]
+  /** Caractéristique du sort inné en train d'être lancé, si ce n'est pas celle de la classe. */
+  magie?: Carac
+  /** Dons d'une fois par manche déjà utilisés. */
+  sauvage?: boolean
+  prouesse?: boolean
   emplacements: number[]
   main: CarteEnJeu[]
   pioche: CarteEnJeu[]
@@ -266,6 +284,8 @@ export interface AttaqueMonstre {
   bonus: number
   des: number
   plus: number
+  /** Part des dés qui n'est pas physique. Sans `des` : toute l'attaque. */
+  element?: { des?: number; degats: TypeDegats }
   /** Dégâts ajoutés quand l'attaque a l'avantage. */
   siAvantage?: number
   surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number } }

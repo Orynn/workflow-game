@@ -47,7 +47,7 @@ export const MONSTRES: ProfilMonstre[] = [
   {
     id: 'goule', nom: 'Goule', icone: 'bestial-fangs', ca: 12, pv: 22, xp: 200, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(1, 2, 0, -2, 0, -2),
     immunites: ['poison'], vulnerabilites: [], immunitesEtats: mortVivant, description: 'Rapide et vorace : deux morsures par manche.',
-    attaques: [{ nom: 'Morsures', icone: 'fangs', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, poids: 1 }],
+    attaques: [{ nom: 'Morsures', icone: 'fangs', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, element: { des: 3.5, degats: 'necrotique' }, poids: 1 }],
   },
   {
     id: 'ogre', nom: 'Ogre', icone: 'ogre', ca: 11, pv: 68, xp: 450, rang: 'avant', type: 'geant', sauvegardes: mods(4, -1, 3, -3, -2, -2),
@@ -61,8 +61,8 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'dragon-blanc', nom: 'Dragonnet blanc', icone: 'dragon-head', ca: 16, pv: 32, xp: 450, rang: 'avant', type: 'dragon', sauvegardes: mods(2, 2, 2, -3, 2, 0),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], description: 'Son souffle glacial frappe tout un rang.',
     attaques: [
-      { nom: 'Griffes', icone: 'claw-slashes', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, poids: 1 },
-      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 22.5, plus: 0, sauvegarde: { carac: 'con', dd: 12 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Griffes', icone: 'claw-slashes', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, element: { des: 2.5, degats: 'froid' }, poids: 1 },
+      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 22.5, plus: 0, sauvegarde: { carac: 'con', dd: 12 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
   },
   {
@@ -77,7 +77,7 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'bleme', nom: 'Blême', icone: 'ghost', ca: 13, pv: 36, xp: 450, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 3, 0, 0, 2, -1),
     immunites: ['poison'], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine'], description: 'Cousin affamé de la goule. Ses griffes engourdissent.',
     attaques: [
-      { nom: 'Morsure', icone: 'fangs', type: 'melee', nombre: 1, bonus: 5, des: 13.5, plus: 3, poids: 1 },
+      { nom: 'Morsure', icone: 'fangs', type: 'melee', nombre: 1, bonus: 5, des: 13.5, plus: 3, element: { des: 9, degats: 'necrotique' }, poids: 1 },
       { nom: 'Griffes', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 5, des: 7, plus: 3, surTouche: { etat: 'entrave', duree: 1, sauvegarde: { carac: 'con', dd: 10 } }, poids: 1 },
     ],
   },
@@ -85,22 +85,22 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'necrophage', nom: 'Nécrophage', icone: 'skeletal-hand', ca: 14, pv: 82, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(2, 2, 3, 0, 1, 2),
     immunites: ['poison'], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: mortVivant, description: 'Guerrier mort-vivant, aussi sûr à l’épée qu’à l’arc.',
     attaques: [
-      { nom: 'Épée nécrotique', icone: 'crossed-swords', type: 'melee', nombre: 2, bonus: 4, des: 9, plus: 2, poids: 2 },
-      { nom: 'Arc nécrotique', icone: 'bow-arrow', type: 'distance', nombre: 2, bonus: 4, des: 9, plus: 2, poids: 1 },
+      { nom: 'Épée nécrotique', icone: 'crossed-swords', type: 'melee', nombre: 2, bonus: 4, des: 9, plus: 2, element: { des: 4.5, degats: 'necrotique' }, poids: 2 },
+      { nom: 'Arc nécrotique', icone: 'bow-arrow', type: 'distance', nombre: 2, bonus: 4, des: 9, plus: 2, element: { des: 4.5, degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
     id: 'momie', nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], description: 'Lente, mais son poing pourrit la chair. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, poids: 1 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
     id: 'ame-en-peine', nom: 'Âme-en-peine', icone: 'spectre', ca: 13, pv: 67, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(-2, 3, 3, 1, 2, 2),
     immunites: ['necrotique', 'poison'], resistances: ['acide', 'arme', 'contondant', 'feu', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'aTerre', 'entrave', 'fascine', 'paralyse'], description: 'Sans corps : les armes et le feu ne lui font que la moitié des dégâts.',
     attaques: [
-      { nom: 'Absorption de vie', icone: 'spectre', type: 'melee', nombre: 1, bonus: 6, des: 18, plus: 3, poids: 1 },
+      { nom: 'Absorption de vie', icone: 'spectre', type: 'melee', nombre: 1, bonus: 6, des: 18, plus: 3, element: { degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
@@ -114,23 +114,23 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'vampire', nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Seigneur de la nuit. Frappe encore entre vos tours.',
     attaques: [
-      { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 3, bonus: 9, des: 12, plus: 4, poids: 1 },
+      { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 3, bonus: 9, des: 12, plus: 4, element: { des: 7, degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
     id: 'seigneur-momie', nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 9, des: 21.5, plus: 4, poids: 2 },
-      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 2, bonus: 9, des: 21, plus: 4, poids: 1 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, poids: 2 },
+      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 2, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
     id: 'liche', nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: { volontes: 4, coups: 1 }, description: 'Mage immortel. Ses éclats de force atteignent n’importe qui.',
     attaques: [
-      { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, poids: 3 },
-      { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', nombre: 1, bonus: 0, des: 31.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, poids: 1 },
+      { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, element: { degats: 'force' }, poids: 3 },
+      { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', nombre: 1, bonus: 0, des: 31.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, element: { degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
@@ -160,88 +160,88 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'geant-givre', nom: 'Géant du givre', icone: 'barbarian', ca: 15, pv: 149, xp: 3900, rang: 'avant', type: 'geant', sauvegardes: mods(6, -1, 8, -1, 3, 4),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], description: 'Pillard des glaces, à la hache comme à l’arc.',
     attaques: [
-      { nom: 'Hache de givre', icone: 'battle-axe', type: 'melee', nombre: 2, bonus: 9, des: 22, plus: 6, poids: 2 },
-      { nom: 'Grand arc', icone: 'bow-arrow', type: 'distance', nombre: 2, bonus: 9, des: 18, plus: 6, poids: 1 },
+      { nom: 'Hache de givre', icone: 'battle-axe', type: 'melee', nombre: 2, bonus: 9, des: 22, plus: 6, element: { des: 9, degats: 'froid' }, poids: 2 },
+      { nom: 'Grand arc', icone: 'bow-arrow', type: 'distance', nombre: 2, bonus: 9, des: 18, plus: 6, element: { des: 7, degats: 'froid' }, poids: 1 },
     ],
   },
   {
     id: 'geant-feu', nom: 'Géant du feu', icone: 'fire-shield', ca: 18, pv: 162, xp: 5000, rang: 'avant', type: 'geant', sauvegardes: mods(7, 3, 10, 0, 2, 5),
     immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], description: 'Forgeron en armure lourde, à l’épée enflammée.',
     attaques: [
-      { nom: 'Épée de flammes', icone: 'flaming-claw', type: 'melee', nombre: 2, bonus: 11, des: 24.5, plus: 7, poids: 2 },
-      { nom: 'Lancer de marteau', icone: 'warhammer', type: 'distance', nombre: 2, bonus: 11, des: 21, plus: 7, surTouche: { etat: 'gene', duree: null }, poids: 1 },
+      { nom: 'Épée de flammes', icone: 'flaming-claw', type: 'melee', nombre: 2, bonus: 11, des: 24.5, plus: 7, element: { des: 10.5, degats: 'feu' }, poids: 2 },
+      { nom: 'Lancer de marteau', icone: 'warhammer', type: 'distance', nombre: 2, bonus: 11, des: 21, plus: 7, surTouche: { etat: 'gene', duree: null }, element: { des: 4.5, degats: 'feu' }, poids: 1 },
     ],
   },
   {
     id: 'golem-pierre', nom: 'Golem de pierre', icone: 'stone-tower', ca: 18, pv: 220, xp: 5900, rang: 'avant', type: 'artificiel', sauvegardes: mods(6, -1, 5, -4, 0, -5),
     immunites: ['poison', 'psychique'], vulnerabilites: [], immunitesEtats: golem, resistanceMagie: true, description: 'Statue animée, protégée contre la magie.',
     attaques: [
-      { nom: 'Coup', icone: 'fist', type: 'melee', nombre: 2, bonus: 10, des: 18, plus: 6, poids: 2 },
-      { nom: 'Trait de force', icone: 'bolt-spell-cast', type: 'distance', nombre: 2, bonus: 9, des: 22, plus: 0, poids: 1 },
+      { nom: 'Coup', icone: 'fist', type: 'melee', nombre: 2, bonus: 10, des: 18, plus: 6, element: { des: 9, degats: 'force' }, poids: 2 },
+      { nom: 'Trait de force', icone: 'bolt-spell-cast', type: 'distance', nombre: 2, bonus: 9, des: 22, plus: 0, element: { degats: 'force' }, poids: 1 },
     ],
   },
   {
     id: 'golem-fer', nom: 'Golem de fer', icone: 'robot-golem', ca: 20, pv: 252, xp: 15000, rang: 'avant', type: 'artificiel', sauvegardes: mods(7, -1, 5, -4, 0, -5),
     immunites: ['feu', 'poison', 'psychique'], vulnerabilites: [], immunitesEtats: golem, resistanceMagie: true, description: 'Colosse de métal. Son souffle empoisonné frappe tout un rang.',
     attaques: [
-      { nom: 'Bras tranchant', icone: 'battered-axe', type: 'melee', nombre: 2, bonus: 12, des: 24, plus: 7, poids: 2 },
-      { nom: 'Trait ardent', icone: 'fire-ray', type: 'distance', nombre: 2, bonus: 10, des: 36, plus: 0, poids: 1 },
-      { nom: 'Souffle empoisonné', icone: 'poison-cloud', type: 'souffle', nombre: 1, bonus: 0, des: 55, plus: 0, sauvegarde: { carac: 'con', dd: 18 }, recharge: 1 / 6, poids: 2 },
+      { nom: 'Bras tranchant', icone: 'battered-axe', type: 'melee', nombre: 2, bonus: 12, des: 24, plus: 7, element: { des: 10.5, degats: 'feu' }, poids: 2 },
+      { nom: 'Trait ardent', icone: 'fire-ray', type: 'distance', nombre: 2, bonus: 10, des: 36, plus: 0, element: { degats: 'feu' }, poids: 1 },
+      { nom: 'Souffle empoisonné', icone: 'poison-cloud', type: 'souffle', nombre: 1, bonus: 0, des: 55, plus: 0, sauvegarde: { carac: 'con', dd: 18 }, recharge: 1 / 6, element: { degats: 'poison' }, poids: 2 },
     ],
   },
   {
     id: 'jeune-dragon-blanc', nom: 'Jeune dragon blanc', icone: 'dragon-head', ca: 17, pv: 123, xp: 2300, rang: 'avant', type: 'dragon', sauvegardes: mods(4, 3, 4, -2, 3, 1),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], description: 'Chasseur des glaces au souffle glacial.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 7.5, plus: 4, poids: 2 },
-      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 40.5, plus: 0, sauvegarde: { carac: 'con', dd: 15 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 7.5, plus: 4, element: { des: 2.5, degats: 'froid' }, poids: 2 },
+      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 40.5, plus: 0, sauvegarde: { carac: 'con', dd: 15 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
   },
   {
     id: 'jeune-dragon-rouge', nom: 'Jeune dragon rouge', icone: 'sea-dragon', ca: 18, pv: 178, xp: 5900, rang: 'avant', type: 'dragon', sauvegardes: mods(6, 4, 5, 2, 4, 4),
     immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], description: 'Arrogant et vorace. Son souffle brûle tout un rang.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 10, des: 10.5, plus: 6, poids: 2 },
-      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 56, plus: 0, sauvegarde: { carac: 'dex', dd: 17 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 10, des: 10.5, plus: 6, element: { des: 3.5, degats: 'feu' }, poids: 2 },
+      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 56, plus: 0, sauvegarde: { carac: 'dex', dd: 17 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
     ],
   },
   {
     id: 'dragon-blanc-adulte', nom: 'Dragon blanc adulte', icone: 'dragon-head', ca: 18, pv: 200, xp: 10000, rang: 'avant', type: 'dragon', sauvegardes: mods(6, 5, 6, -1, 6, 1),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Terreur des sommets. Frappe encore entre vos tours.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 11, des: 11.5, plus: 6, poids: 2 },
-      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 54, plus: 0, sauvegarde: { carac: 'con', dd: 19 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 2 },
+      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 54, plus: 0, sauvegarde: { carac: 'con', dd: 19 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
   },
   {
     id: 'dragon-rouge-adulte', nom: 'Dragon rouge adulte', icone: 'sea-dragon', ca: 19, pv: 256, xp: 18000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 7, 3, 7, 6),
     immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Tyran des volcans. Frappe encore entre vos tours.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 10.5, plus: 8, poids: 2 },
-      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 59.5, plus: 0, sauvegarde: { carac: 'dex', dd: 21 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 10.5, plus: 8, element: { des: 5, degats: 'feu' }, poids: 2 },
+      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 59.5, plus: 0, sauvegarde: { carac: 'dex', dd: 21 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
     ],
   },
   {
     id: 'dragon-blanc-ancien', nom: 'Dragon blanc ancien', icone: 'dragon-head', ca: 20, pv: 333, xp: 25000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 8, 0, 7, 4),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 4, coups: 3 }, description: 'Des siècles de chasse et de froid.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 16, plus: 8, poids: 2 },
-      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 63, plus: 0, sauvegarde: { carac: 'con', dd: 22 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 2 },
+      { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 63, plus: 0, sauvegarde: { carac: 'con', dd: 22 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
   },
   {
     id: 'dragon-rouge-ancien', nom: 'Dragon rouge ancien', icone: 'sea-dragon', ca: 22, pv: 507, xp: 62000, rang: 'avant', type: 'dragon', sauvegardes: mods(10, 7, 9, 4, 9, 8),
     immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 4, coups: 3 }, description: 'La plus terrible des créatures ailées.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 17, des: 19.5, plus: 10, poids: 2 },
-      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 91, plus: 0, sauvegarde: { carac: 'dex', dd: 24 }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 17, des: 19.5, plus: 10, element: { des: 10.5, degats: 'feu' }, poids: 2 },
+      { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 91, plus: 0, sauvegarde: { carac: 'dex', dd: 24 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
     ],
   },
   {
     id: 'hezrou', nom: 'Hezrou', icone: 'toad-teeth', ca: 18, pv: 157, xp: 3900, rang: 'avant', type: 'fielon', sauvegardes: mods(7, 3, 8, -3, 4, 1),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon crapaud, protégé contre la magie.',
     attaques: [
-      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 11.5, plus: 4, poids: 1 },
+      { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 11.5, plus: 4, element: { des: 9, degats: 'poison' }, poids: 1 },
     ],
   },
   {
@@ -255,15 +255,15 @@ export const MONSTRES: ProfilMonstre[] = [
     id: 'marilith', nom: 'Marilith', icone: 'medusa-head', ca: 16, pv: 220, xp: 15000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 5, 10, 4, 8, 10),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Six bras, six lames.',
     attaques: [
-      { nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 6, bonus: 10, des: 12.5, plus: 5, poids: 1 },
+      { nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 6, bonus: 10, des: 12.5, plus: 5, element: { des: 7, degats: 'necrotique' }, poids: 1 },
     ],
   },
   {
     id: 'balor', nom: 'Balor', icone: 'devil-mask', ca: 19, pv: 287, xp: 22000, rang: 'avant', type: 'fielon', sauvegardes: mods(8, 2, 12, 5, 9, 6),
     immunites: ['feu', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne', 'fascine'], resistanceMagie: true, legendaire: { volontes: 3, coups: 0 }, description: 'Seigneur démon, armé d’un fouet de flammes et d’une lame de foudre.',
     attaques: [
-      { nom: 'Fouet et lame', icone: 'whip', type: 'melee', nombre: 2, bonus: 14, des: 31, plus: 8, surTouche: { etat: 'aTerre', duree: null }, poids: 2 },
-      { nom: 'Fouet de flammes', icone: 'whip', type: 'distance', nombre: 1, bonus: 14, des: 28, plus: 8, poids: 1 },
+      { nom: 'Fouet et lame', icone: 'whip', type: 'melee', nombre: 2, bonus: 14, des: 31, plus: 8, surTouche: { etat: 'aTerre', duree: null }, element: { des: 19.75, degats: 'foudre' }, poids: 2 },
+      { nom: 'Fouet de flammes', icone: 'whip', type: 'distance', nombre: 1, bonus: 14, des: 28, plus: 8, element: { des: 17.5, degats: 'feu' }, poids: 1 },
     ],
   },
 ]

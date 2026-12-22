@@ -2,7 +2,8 @@ import { CARACS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonC
 import { BASES, CARTES, sortsConseilles } from '../moteur/cartes'
 import { INFOS, lanceur, sortMaximal, sortsMax } from '../moteur/classes'
 import type { Carac, Carte, Classe, Fiche, Mods } from '../moteur/types'
-import { classeSrd, cle, donConnu, especeConnue, historiqueConnu, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
+import { DONS, ESPECES } from '../moteur/origines'
+import { classeSrd, cle, donConnu, donDuNom, especeConnue, especeDuNom, historiqueConnu, historiqueDuNom, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
 export type Champs = Record<string, string>
@@ -319,12 +320,21 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const objets = [...new Set([...valeurs(/^eqname\d+$/), ...cases(/equipment|treasure|inventory|^equipement|^inventaire/).flatMap(lireObjets), ...lesArmes])]
   const sousClasses = [...(texteClasse ?? '').matchAll(/\(([^)\d]+)\)?/g)].map((m) => m[1].trim()).filter(Boolean)
   const srdLues = connues.map((c) => c.lue!.srd)
+  const capacites = cases(/^feature?s(and)?traits\d*$/).join('\n')
+  const lesDons = lireDons(capacites)
+  const lue = espece ? especeDuNom(espece, capacites) : undefined
+  fiche.espece = lue?.id
+  if (lue && !lue.sure) adaptations.push(`Lignée non précisée pour « ${espece} » : le jeu a pris « ${ESPECES[lue.id].nom} ». Changez-la plus bas si besoin.`)
+  fiche.historique = historique ? historiqueDuNom(historique) : undefined
+  const joues = [...new Set(lesDons.map(donDuNom).filter((x) => x !== undefined))]
+  if (joues.length) fiche.dons = joues
+  if (joues.length) adaptations.push(`Dons repris : ${joues.map((x) => DONS[x].nom).join(', ')}.`)
   const controles = ([
     ['Classe', classes.map((c) => c.nom), (n) => connues.some((c) => c.nom === n)],
     ['Sous-classe', sousClasses, (n) => srdLues.some((c) => sousClasseConnue(c, n))],
     ['Espèce', espece ? [espece] : [], especeConnue],
     ['Historique', historique ? [historique] : [], historiqueConnu],
-    ['Dons', lireDons(cases(/^feature?s(and)?traits\d*$/).join('\n')), donConnu],
+    ['Dons', lesDons, donConnu],
     ['Sorts', sorts.map((s) => sansNote(s).trim()), (n) => niveauDuSort(n) !== undefined || !!carteDuNom(n)],
     ['Objets', objets, objetConnu],
   ] as [string, string[], (nom: string) => boolean][]).filter(([, l]) => l.length)
@@ -355,9 +365,9 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     const oubliees = classes.length === 1 && principale && maitrisees.length ? principale.lue!.srd.sauvegardes.filter((c) => !maitrisees.includes(c)) : []
     if (oubliees.length) douteux.push(`Sauvegardes : la classe ${principale.nom} maîtrise aussi ${oubliees.map((c) => NOMS[c]).join(' et ')}, absente${oubliees.length > 1 ? 's' : ''} de la feuille.`)
   }
-  const origine = [espece, historique].filter((x) => x !== undefined)
-  if (origine.length) ignores.push(`Espèce et historique : ${origine.join(', ')}.`)
-  ignores.push('Sous-classe, dons, compétences, objets et capacités spéciales : les cartes viennent de la classe, du niveau et des sorts.')
+  const inconnus = [...(espece && !lue ? [`espèce ${espece}`] : []), ...(historique && !fiche.historique ? [`historique ${historique}`] : []), ...lesDons.filter((x) => !donDuNom(x)).map((x) => `don ${x}`)]
+  if (inconnus.length) ignores.push(`Hors du SRD, donc sans effet dans le jeu : ${court(inconnus)}.`)
+  ignores.push('Compétences, objets et capacités spéciales : les cartes viennent de la classe, du niveau, des sorts, de l’espèce et des dons.')
   if (choisis) fiche.sorts = choisis
   return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores } }
 }

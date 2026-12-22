@@ -267,7 +267,7 @@ export function decrire(c: Carte): string {
   if (c.soin) phrases.push(c.soin.temporaire ? 'Vous gagnez des PV temporaires' : `${c.soin.tous ? 'Tous les héros' : 'Un héros'} récupère${c.soin.tous ? 'nt' : ''} ${c.soin.des >= 999 ? 'tous ses PV'.replace('ses', c.soin.tous ? 'leurs' : 'ses') : c.soin.des === 1 ? '1 PV' : 'des PV'}${c.soin.max ? ', et leur maximum augmente' : ''}`)
   if (c.effets) phrases.push(`${c.effetsTous ? 'Héros debout' : c.cible === 'soi' ? 'Vous' : 'Un héros'} : ${etats(c.effets)}${c.effets.some((x) => x.suite) ? `, puis ${c.effets.flatMap((x) => (x.suite ? [etats(x.suite)] : [])).join(', ')}` : ''}`)
   if (c.purge) phrases.push(c.purge.length > 1 ? 'Libère un héros de ses entraves et maux' : 'Un héros n’est plus empoisonné')
-  if (c.reaction?.riposte && c.reaction.riposte !== 'arme') phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
+  if (c.reaction?.riposte && c.reaction.riposte !== 'arme' && c.reaction.riposte.carac) phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
   if (c.special === 'pas-brumeux') phrases.push('Change de rang sans attaque d’opportunité')
   if (c.special === 'ranimer') phrases.push('Ramène à 1 PV un héros mort pendant ce combat')
   if (c.special === 'stabiliser') phrases.push('Un héros à 0 PV est stable')

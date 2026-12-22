@@ -50,6 +50,9 @@ export function charger(): Reglages {
     // Ni, avant les sorts au choix, de sorts sans concentration ou de PV temporaires.
     h.presences ??= []
     h.temporaires ??= 0
+    // Ni, avant les espèces et les dons, de traits.
+    h.traits ??= []
+    h.resistances ??= []
   }
   if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
     m.volontes ??= 0

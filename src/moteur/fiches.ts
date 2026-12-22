@@ -1,5 +1,6 @@
 import { CARTES } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
+import { DONS, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from './origines'
 import type { Carac, Classe, Fiche, Mods } from './types'
 
 export { CLASSES, emplacementsMax, INFOS, lanceur }
@@ -30,11 +31,14 @@ export function pvSelonConstitution(classe: Classe, niveau: number, con: number)
   return Math.max(1, premier + con) + (niveau - 1) * Math.max(1, suivant + con)
 }
 
+/** PV maximum d'un personnage type : la résistance draconique et le nain donnent 1 PV de plus par niveau. */
+const pvConseilles = (f: Pick<Fiche, 'classe' | 'niveau' | 'espece'>, con: number) =>
+  pvSelonConstitution(f.classe, f.niveau, con) + (f.classe === 'ensorceleur' && f.niveau >= 3 ? f.niveau : 0) + (f.espece === 'nain' ? f.niveau : 0)
+
 export function nouvelleFiche(classe: Classe, niveau = 3): Fiche {
   const i = INFOS[classe]
   const mods = modsConseilles(classe, niveau)
-  // Résistance draconique : 1 PV de plus par niveau.
-  const pv = pvSelonConstitution(classe, niveau, mods.con) + (classe === 'ensorceleur' && niveau >= 3 ? niveau : 0)
+  const pv = pvConseilles({ classe, niveau }, mods.con)
   return { id: classe, classe, nom: i.exemple, niveau, pvMax: pv, pv, ca: caConseillee(classe, niveau), mods, attaque: i.attaque, emplacements: emplacementsMax(classe, niveau) }
 }
 
@@ -47,12 +51,16 @@ const borne = (v: unknown, min: number, max: number, defaut: number) => {
 const sortsValides = (sorts: unknown[], classe: Classe, niveau: number): string[] =>
   [...new Set(sorts)].filter((id): id is string => typeof id === 'string' && Object.hasOwn(CARTES, id) && !!CARTES[id].srd && CARTES[id].copies > 0 && CARTES[id].emplacement <= sortMaximal(classe, niveau)).slice(0, sortsMax(classe, niveau))
 
+/** Un identifiant connu de la table, sinon rien. */
+const connu = (id: unknown, table: object): string | undefined => (typeof id === 'string' && Object.hasOwn(table, id) ? id : undefined)
+
 /** Ramène une fiche saisie ou relue du stockage dans les bornes du jeu. */
 export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const niveau = borne(f.niveau, 1, NIVEAU_MAX, 3)
   const base = nouvelleFiche(f.classe, niveau)
   const pvMax = borne(f.pvMax, 1, BORNES.pv, base.pvMax)
   const max = base.emplacements
+  const dons = [...new Set(Array.isArray(f.dons) ? f.dons : [])].filter((x) => connu(x, DONS) && (niveau >= NIVEAU_EPIQUE || !DONS[x].epique))
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -65,6 +73,9 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
     emplacements: max.map((m, i) => borne(f.emplacements?.[i], 0, m, m)),
     ...(lanceur(f.classe) && Array.isArray(f.sorts) && { sorts: sortsValides(f.sorts, f.classe, niveau) }),
+    ...(connu(f.espece, ESPECES) && { espece: f.espece }),
+    ...(connu(f.historique, HISTORIQUES) && { historique: f.historique }),
+    ...(dons.length && { dons }),
   }
 }
 
@@ -76,8 +87,8 @@ export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
   const [ancien, nouveau] = [avant, apres].map((f) => nouvelleFiche(f.classe, f.niveau))
   const typique = CARACS.every((c) => apres.mods[c] === ancien.mods[c]) && apres.ca === ancien.ca
   const { mods, ca } = typique ? nouveau : apres
-  const pvSuivis = apres.pvMax === pvSelonConstitution(avant.classe, avant.niveau, apres.mods.con)
-  const pvMax = pvSuivis ? pvSelonConstitution(apres.classe, apres.niveau, mods.con) : apres.pvMax
+  const pvSuivis = apres.pvMax === pvConseilles(avant, apres.mods.con)
+  const pvMax = pvSuivis ? pvConseilles(apres, mods.con) : apres.pvMax
   return { ...apres, mods: { ...mods }, ca, pvMax, pv: apres.pv === apres.pvMax ? pvMax : Math.min(apres.pv, pvMax) }
 }
 

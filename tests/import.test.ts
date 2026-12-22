@@ -33,7 +33,13 @@ describe('export D&D Beyond', () => {
     expect(adaptations.join()).toContain('Flamme sacrée, Soins, Bénédiction')
     expect(ignores.join('\n')).toContain('hors du SRD : Augury.')
     expect(ignores.join('\n')).toContain('Armes : Mace.')
-    expect(ignores.join('\n')).toContain('Dwarf, Sage')
+  })
+  it('reprend l’espèce, l’historique et les dons', () => {
+    const { fiche, lecture } = orsola({ RACE: 'Dragonborn', FeaturesTraits1: '=== FEATS ===\n* Savage Attacker • PHB-2024 201\n* Nez fin • X 2' })
+    expect(orsola({}).fiche).toMatchObject({ espece: 'nain', historique: 'sage' })
+    expect(fiche).toMatchObject({ espece: 'drakeide-noir', dons: ['sauvagerie'] })
+    expect(lecture.adaptations.join()).toContain('Lignée non précisée')
+    expect(lecture.ignores.join()).toContain('don Nez fin')
   })
   it('prend les sorts préparés, et complète quand il y en a trop peu', () => {
     const sorts = { spellName0: 'Sacred Flame', spellName1: 'Cure Wounds', spellName2: 'Bane', spellName3: 'Heat Metal', spellPrepared0: 'O', spellPrepared1: 'O', spellPrepared2: 'P', spellPrepared3: 'P' }
@@ -160,7 +166,7 @@ describe('comparaison avec le SRD', () => {
   it('signale le reste sans bloquer l’import', () => {
     const plus = { 'CLASS  LEVEL': 'Cleric 3 (Domaine du Fromage)', RACE: 'Lapinoïde', BACKGROUND: 'Fromager', spellName4: 'Pluie de gruyère [R]', 'Eq Name1': 'Râpe +4' }
     for (const [nom, absent] of [['Sous-classe', 'Domaine du Fromage'], ['Espèce', 'Lapinoïde'], ['Historique', 'Fromager'], ['Sorts', 'Pluie de gruyère'], ['Objets', 'Râpe +4']]) expect(controle(nom, plus)!.absents).toEqual([absent])
-    expect(orsola(plus).fiche).toEqual(orsola({}).fiche)
+    expect(orsola(plus).fiche).toEqual({ ...orsola({}).fiche, espece: undefined, historique: undefined })
   })
   it('signale une classe hors du SRD', () => {
     expect(controle('Classe', { 'CLASS  LEVEL': 'Artificer 3 / Wizard 1' })).toEqual({ nom: 'Classe', connus: ['Magicien'], absents: ['Artificer'] })

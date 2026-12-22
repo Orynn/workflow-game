@@ -148,7 +148,7 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte): string {
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
       <span class="ruban"><span>${TYPES[typeDe(h, c)]}</span><span>${cout}</span></span>
-      <span class="vignette"${c.texte.length + c.nom.length > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
+      <span class="vignette"${c.texte.length + c.nom.length + (c.unique ? 22 : 0) > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
       <strong>${c.nom}</strong>
       <span class="texte">${c.texte}${c.concentration ? ' Concentration.' : ''}${c.unique ? ' Une fois par combat.' : ''}</span>
     </button>

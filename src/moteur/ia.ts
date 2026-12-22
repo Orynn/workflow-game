@@ -34,6 +34,7 @@ export function choisir(p: Partie): Action {
       if (refusCarte(p, h, carte)) continue
       const jouer = (cible?: string, emplacement?: number): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }), ...(emplacement !== undefined && { emplacement }) })
       const niveaux = carte.surclasse ? niveauxPossibles(h, carte) : [undefined]
+      if (carte.special === 'foulee' || carte.special === 'pas-brumeux') continue
       if (carte.soin?.temporaire && !carte.attaque) proposer(jouer(), h.temporaires ? 0 : 4)
       else if (carte.soin?.tous) {
         const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
@@ -43,12 +44,10 @@ export function choisir(p: Partie): Action {
         for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0)
       } else if (carte.special === 'benediction') proposer(jouer(), h.concentration ? 0 : 8)
       else if (carte.special === 'aura') proposer(jouer(), h.concentration ? 0 : 40)
-      else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || ['avantage', 'temeraire', 'inspire', 'intensifie', 'surcharge'].includes(carte.effets?.[0].etat ?? '')) proposer(jouer(carte.cible === 'allie' ? h.id : undefined), h.action && !h.etats[carte.effets?.[0].etat ?? 'avantage'] ? 20 : 0)
-      else if (carte.special === 'foulee') continue
+      else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || ['avantage', 'temeraire', 'inspire', 'geant', 'intensifie', 'surcharge'].includes(carte.effets?.[0].etat ?? '')) proposer(jouer(carte.cible === 'allie' ? h.id : undefined), h.action && !h.etats[carte.effets?.[0].etat ?? 'avantage'] ? 20 : 0)
       else if (carte.special === 'fougue' || carte.special === 'recharge') proposer(jouer(), 6)
       else if (carte.id === 'renvoi') proposer(jouer(), 4 * p.monstres.filter((m) => debout(m) && profilDe(m).type === 'mort-vivant').length)
       else if (carte.effets && carte.cible === 'allie') proposer(jouer(enMelee(p.heros)[0].id), h.concentration ? 0 : 3)
-      else if (carte.special === 'pas-brumeux') continue
       else if (carte.special === 'ranimer') { for (const x of p.heros) proposer(jouer(x.id), 25) }
       else if (carte.special === 'stabiliser') { for (const x of p.heros) proposer(jouer(x.id), 10) }
       else if (carte.special === 'arret-temps') proposer(jouer(), 30)

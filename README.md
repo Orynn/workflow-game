@@ -17,7 +17,7 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 ## Contribuer
 
 - Règles et architecture : [docs/combat-cartes.md](docs/combat-cartes.md)
-- Cartes de classe : `src/moteur/cartes.ts` et `cartes-classes.ts` ; sorts : `src/moteur/sorts.ts` ; monstres et rencontres : `src/moteur/monstres.ts`
+- Cartes de classe : `src/moteur/cartes.ts` et `cartes-classes.ts` ; espèces, historiques et dons : `src/moteur/origines.ts` ; sorts : `src/moteur/sorts.ts` ; monstres et rencontres : `src/moteur/monstres.ts`
 - `npm test` : tests du moteur et parties complètes simulées
 - `npm run equilibrage` : taux de victoire d'un joueur automatique sur chaque rencontre
 - `npm run icones` : à relancer après l'ajout d'une icône

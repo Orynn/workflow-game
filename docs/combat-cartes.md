@@ -11,7 +11,7 @@ Choix faits faute de précision, faciles à revoir :
 ## Règles
 
 ### Ce qui vient de la fiche
-On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+On recopie la classe, le niveau, l'espèce, l'historique, les dons, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Import d'une feuille PDF
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
@@ -22,7 +22,8 @@ Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui
 - un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
 - des PV actuels vides ou à 0 valent le maximum ;
 - les sorts marqués comme préparés sur la feuille deviennent les cartes du paquet ; s'il y en a moins de 6 qui servent au combat, le jeu ajoute parmi les autres sorts de la feuille ceux qu'il conseille à la classe. Le joueur peut changer ce choix ;
-- dons, compétences et objets ne sont pas repris.
+- espèce, historique et dons du SRD sont repris. Une lignée absente de la feuille (« Elf » sans plus) est remplacée par la première de la liste, et l'écran le dit ;
+- compétences et objets ne sont pas repris.
 
 La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
 - **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
@@ -145,6 +146,29 @@ Simplifications :
 - **affinité draconique** : toujours le feu ;
 - **arcanes mystiques** : un emplacement du niveau 6, 7, 8 et 9, qui ne sert qu'aux sorts de ce niveau.
 
+### Espèces, historiques et dons
+Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons. Tous se choisissent sur la fiche ; `origines.ts` les décrit.
+
+| Espèce | Effet en combat |
+|---|---|
+| Drakéide | moitié des dégâts de son élément, souffle, vol au niveau 5 |
+| Elfe | Lueurs féeriques et Ténèbres (drow), Pas brumeux (haut-elfe), rien pour l'elfe sylvestre |
+| Gnome | avantage aux sauvegardes d'Intelligence, de Sagesse et de Charisme |
+| Goliath | le don de son géant, deux fois par combat |
+| Halfelin | un 1 aux attaques, sauvegardes et jets contre la mort est remplacé |
+| Humain | Inspiration héroïque (avantage à une attaque), et un don d'origine au choix |
+| Nain | moitié des dégâts de poison, avantage contre l'empoisonnement, 1 PV par niveau |
+| Orc | reste à 1 PV à la première chute, ruées |
+| Tieffelin | moitié des dégâts d'un élément, trois sorts sans emplacement |
+
+- **Historiques** : chacun donne son don d'origine (Acolyte, Criminel, Sage, Soldat).
+- **Dons sans effet propre** : Doué (compétences) ; Défense et Amélioration de caractéristiques sont déjà dans la CA et les modificateurs recopiés.
+- **Usages** : ce que le SRD permet autant de fois que le bonus de maîtrise devient deux cartes, pour ne pas noyer le paquet.
+- **Sorts d'espèce ou de don** : une fois par combat, sans emplacement, avec la meilleure des trois caractéristiques mentales. Initié à la magie donne des sorts fixes, un sort mineur et un sort de niveau 1 par liste.
+- **Moyennes** : Sauvagerie martiale ajoute un quart de dés, le style à deux mains un dixième.
+- **Vigilant** : une carte de plus à la première manche, faute d'initiative.
+- **Dégâts des monstres** : la part de feu, de froid, etc. de chaque coup est distinguée. Une résistance n'agit que sur elle, la Rage et la Peau de pierre que sur le reste.
+
 ### Monstres de haut niveau
 Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
 
@@ -180,7 +204,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
-- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune.
+- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons.
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.

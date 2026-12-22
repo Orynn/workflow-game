@@ -340,14 +340,20 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
     id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
+    espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[],
     sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
-  return memes ? saisie : suivreConseils(avant, saisie)
+  return memes && saisie.espece === avant.espece ? saisie : suivreConseils(avant, saisie)
 }
 
 dialogue.addEventListener('change', (e) => {
   const champ = e.target as HTMLInputElement
+  if (champ.name === 'don') {
+    const siens = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=don]')]
+    champ.closest('details')!.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    return
+  }
   if (champ.name === 'sort') {
     const compte = document.getElementById('compte-sorts')!
     const max = Number(compte.dataset.max)
@@ -360,7 +366,7 @@ dialogue.addEventListener('change', (e) => {
     pli.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
     return
   }
-  if (!ouverte || !['classe', 'niveau'].includes(champ.name)) return
+  if (!ouverte || !['classe', 'niveau', 'espece', 'historique'].includes(champ.name)) return
   const { form, id } = champ
   const visee = ouverte
   const reconstruire = () => {
@@ -398,7 +404,7 @@ function changerClasseOuNiveau(form: HTMLFormElement) {
   const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
     for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
   }
-  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca'])
+  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca', 'espece', 'historique', 'dons'])
   garder(fiche.mods, lue.mods, saisie.mods, CARACS)
   ouvrirFiche(normaliser({ ...fiche, id: avant.id, emplacements: undefined }), { ...options, lecture }, relire)
 }

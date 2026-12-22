@@ -1,7 +1,8 @@
 import { carteDuSort, CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
 import { BASES_ARMES, BASES_SORTS, CARTES_CLASSES, CONSEILS } from './cartes-classes'
 import { INFOS, sortMaximal } from './classes'
-import type { Carte, Classe } from './types'
+import { cartesOrigines, origineDe } from './origines'
+import type { Carte, Classe, Fiche } from './types'
 
 /** Valeur moyenne de n dés à f faces. */
 const d = (n: number, f: number) => (n * (f + 1)) / 2
@@ -95,6 +96,7 @@ export const BASES: Record<Classe, Carte> = {
 
 const NOMS_SRD = new Map(Object.entries(REPRIS).map(([srd, id]) => [id, srd]))
 export const CARTES: Record<string, Carte> = Object.fromEntries([...liste, ...Object.values(BASES), ...CARTES_SORTS].map((c) => [c.id, NOMS_SRD.has(c.id) ? { ...c, srd: NOMS_SRD.get(c.id) } : c]))
+for (const c of cartesOrigines((srd) => CARTES[carteDuSort(srd)!])) CARTES[c.id] = c
 
 /** Lettre de chaque classe dans les listes de sorts du SRD. */
 const LISTES: Partial<Record<Classe, string>> = { barde: 'B', clerc: 'C', druide: 'D', ensorceleur: 'S', magicien: 'M', occultiste: 'W', paladin: 'P', rodeur: 'R' }
@@ -123,7 +125,10 @@ export const sortsDeClasse = (classe: Classe, niveau: number): Carte[] => Object
 
 const PAQUET_MIN = 14
 
-/** Cartes du paquet, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
+/** Paquet complet d'une fiche : classe, sorts, espèce et dons. */
+export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons'>): Carte[] => [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd)]
+
+/** Cartes de classe et sorts, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
 export function cartesDe(classe: Classe, niveau: number, sorts?: string[]): Carte[] {
   const base = conseillees(classe, niveau)
   if (!sorts && !CONSEILS[classe]) return base
