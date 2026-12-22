@@ -1,0 +1,104 @@
+import { CARACS, emplacementsMax, INFOS, NIVEAU_MAX } from '../moteur/fiches'
+import { composer, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { cartesDe } from '../moteur/cartes'
+import type { Fiche } from '../moteur/types'
+import { esc, icone, signe } from './html'
+import type { Reglages } from './stockage'
+
+export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.classe) && f.pv > 0)
+
+/** Monstres de la rencontre choisie, adaptés au groupe. */
+export function monstresChoisis(r: Reglages): string[] {
+  if (r.rencontre === 'libre') return r.libre
+  const niveaux = groupePret(r).map((f) => f.niveau)
+  return composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveaux.length ? niveaux : [1], r.difficulte)
+}
+
+const fatigue = (f: Fiche) => {
+  const max = emplacementsMax(f.classe, f.niveau)
+  return f.pv < f.pvMax || f.emplacements[0] < max[0] || f.emplacements[1] < max[1]
+}
+
+function heros(r: Reglages, f: Fiche) {
+  const i = INFOS[f.classe]
+  const pris = r.groupe.includes(f.classe)
+  const total = f.emplacements[0] + f.emplacements[1]
+  return `<li class="tarot ${f.classe}" data-pris="${pris}">
+    <button class="face" data-a="groupe" data-id="${f.classe}" data-cle="groupe-${f.classe}" aria-pressed="${pris}">
+      <span class="vignette">${icone(i.icone)}</span>
+      <strong>${esc(f.nom)}</strong>
+      <span>${i.nom} de niveau ${f.niveau}</span>
+      <span class="chiffres">${f.pv}/${f.pvMax} PV, CA ${f.ca}${i.lanceur ? `, ${total} sort${total > 1 ? 's' : ''}` : ''}</span>
+      <span class="choix">${f.pv === 0 ? 'Hors de combat' : pris ? 'Dans le groupe' : 'Reste au camp'}</span>
+    </button>
+    <button class="lien" data-a="fiche" data-id="${f.classe}" data-cle="fiche-${f.classe}">Modifier la fiche</button>
+  </li>`
+}
+
+function apercuMonstres(liste: string[]) {
+  const compte = new Map<string, number>()
+  for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
+  return [...compte].map(([id, n]) => `<li>${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span></li>`).join('')
+}
+
+export function vueAccueil(r: Reglages): string {
+  const pret = groupePret(r)
+  const liste = monstresChoisis(r)
+  const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
+  return `<main class="accueil">
+  <header class="titre">
+    <h1>Lames et destin</h1>
+    <p>Vos fiches de personnage, des cartes à la place des dés. Composez le groupe, choisissez l’ennemi, battez-vous.</p>
+    <button class="secondaire" data-a="regles" data-cle="regles">Lire les règles</button>
+  </header>
+  <section aria-labelledby="t-groupe">
+    <div class="entete"><h2 id="t-groupe">Le groupe</h2>${r.fiches.some(fatigue) ? '<button class="secondaire" data-a="repos" data-cle="repos">Repos long : tout récupérer</button>' : ''}</div>
+    <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
+  </section>
+  <section class="ennemis" aria-labelledby="t-rencontre">
+    <h2 id="t-rencontre">La rencontre</h2>
+    <div class="rencontres" role="group" aria-label="Rencontre">
+      ${[...RENCONTRES, { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
+    </div>
+    ${r.rencontre === 'libre'
+      ? `<ul class="compteurs">${MONSTRES.map((m) => {
+          const n = r.libre.filter((x) => x === m.id).length
+          return `<li>${icone(m.icone)}<span><strong>${m.nom}</strong><small>${m.pv} PV, CA ${m.ca}</small></span>
+            <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
+        }).join('')}</ul>`
+      : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
+    <div class="depart">
+      <div><ul class="troupe">${apercuMonstres(liste)}</ul>
+      ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}</div>
+      <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>Lancer le combat</button>
+    </div>
+    ${pret.length ? '' : '<p class="alerte">Il faut au moins un héros en état de combattre dans le groupe.</p>'}
+  </section>
+  ${mentions}
+  </main>`
+}
+
+const mentions = `<footer><p>Jeu de fans, compatible 5E. Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Règles adaptées en jeu de cartes. Icônes : <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
+
+const NOMS: Record<string, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
+
+export function vueFiche(f: Fiche): string {
+  const i = INFOS[f.classe]
+  const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" required></label>`
+  const paquet = cartesDe(f.classe, f.niveau)
+  return `<form id="form-fiche" data-id="${f.classe}">
+    <h2 id="titre-dialogue">Fiche : ${i.nom}</h2>
+    <p>Recopiez les valeurs de votre feuille de personnage.</p>
+    <div class="champs">
+      <label for="f-nom" class="large">Nom<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off"></label>
+      ${champ('niveau', 'Niveau', f.niveau, 1, NIVEAU_MAX)}
+      ${champ('pvMax', 'PV maximum', f.pvMax, 1, 99)}
+      ${champ('pv', 'PV actuels', f.pv, 0, 99)}
+      ${champ('ca', 'Classe d’armure', f.ca, 8, 22)}
+    </div>
+    <h3>Modificateurs</h3>
+    <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], -3, 5)).join('')}</div>
+    <p>Attaque ${signe(f.mods[i.attaque] + 2)} (${NOMS[i.attaque]} et maîtrise). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes au niveau ${f.niveau}.</p>
+    <div class="actions"><button type="button" class="secondaire" data-a="fiche-defaut" data-id="${f.classe}">Fiche d’exemple</button><button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">Enregistrer</button></div>
+  </form>`
+}

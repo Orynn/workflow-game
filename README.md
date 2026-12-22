@@ -1,3 +1,29 @@
-# workflow-game
+# Lames et destin
 
-Jeu vidéo de combat à cartes, compatible 5E.
+Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés de votre partie de jeu de rôle. On recopie les fiches des personnages, on choisit les monstres, et les PV et sorts restants reviennent sur les fiches à la fin.
+
+« Lames et destin » est un titre de travail.
+
+## Jouer
+
+```sh
+npm install
+npm run dev      # version de développement
+npm run build    # produit dist/index.html, un seul fichier jouable hors ligne
+```
+
+Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
+
+## Contribuer
+
+- Règles et architecture : [docs/combat-cartes.md](docs/combat-cartes.md)
+- Cartes : `src/moteur/cartes.ts` ; monstres et rencontres : `src/moteur/monstres.ts`
+- `npm test` : tests du moteur et parties complètes simulées
+- `npm run equilibrage` : taux de victoire d'un joueur automatique sur chaque rencontre
+- `npm run icones` : à relancer après l'ajout d'une icône
+
+## Licences des contenus
+
+Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l'adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/legalcode. Les règles ont été adaptées en jeu de cartes.
+
+Icônes : [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Polices Grenze Gotisch et Alegreya Sans : licence SIL OFL 1.1.
