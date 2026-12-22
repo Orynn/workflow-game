@@ -9,7 +9,8 @@
     "test": "vitest run",
     "equilibrage": "vite-node scripts/equilibrage.ts",
     "icones": "node scripts/icones.mjs",
-    "srd": "node scripts/srd.mjs"
+    "srd": "node scripts/srd.mjs",
+    "monstres": "node scripts/monstres.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/grenze-gotisch": "5.3.1",

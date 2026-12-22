@@ -16,6 +16,9 @@ const objets = lire('moteur/objets.ts')
 for (const m of objets.matchAll(/icone: '([a-z0-9-]+)'/g)) noms.add(m[1])
 for (const m of objets.matchAll(/\b(?:soi|ou|enduire|allie|fiole)\('([a-z0-9-]+)'/g)) noms.add(m[1])
 
+// Monstres convertis depuis le SRD.
+for (const m of lire('donnees/monstres.json').matchAll(/"icone":"([a-z0-9-]+)"/g)) noms.add(m[1])
+
 const manquantes = [...noms].filter((n) => !icons[n])
 if (manquantes.length) throw new Error(`Icônes introuvables : ${manquantes.join(', ')}`)
 const lignes = [...noms].sort().map((n) => `  '${n}': ${JSON.stringify(icons[n].body)},`)

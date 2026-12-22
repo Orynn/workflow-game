@@ -51,8 +51,8 @@ describe('objets du SRD', () => {
     const tous = [...Object.values(OBJETS).filter((o) => o.genre !== 'parchemin'), ...Object.values(LAMES).map((l) => ({ ...l, srd: [l.srd], genre: 'lame', laisse: undefined }))]
       .flatMap((o) => o.srd.filter((s) => magiques.has(s.toLowerCase())).map(() => (o.genre === 'sans' ? 'sans' : o.laisse ? 'laisse' : o.simplifie ? 'simplifie' : 'jouable')))
     const compte = (x: string) => tous.filter((t) => t === x).length
-    expect({ jouable: compte('jouable'), simplifie: compte('simplifie'), sans: compte('sans'), laisse: compte('laisse') }).toEqual({ jouable: 209, simplifie: 64, sans: 68, laisse: 20 })
-    expect(SRD.objetsMagiques).toHaveLength(209 + 64 + 68 + 20 + 10)
+    expect({ jouable: compte('jouable'), simplifie: compte('simplifie'), sans: compte('sans'), laisse: compte('laisse') }).toEqual({ jouable: 211, simplifie: 65, sans: 68, laisse: 17 })
+    expect(SRD.objetsMagiques).toHaveLength(211 + 65 + 68 + 17 + 10)
   })
   it('un parchemin existe pour chaque sort de combat', () => {
     const p = Object.values(OBJETS).filter((o) => o.genre === 'parchemin')

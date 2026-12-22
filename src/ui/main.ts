@@ -10,7 +10,7 @@ import type { Difficulte } from '../moteur/monstres'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
-import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, type OptionsFiche } from './accueil'
+import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
 import { esc } from './html'
@@ -150,6 +150,7 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   rencontre: ({ id }) => { r.rencontre = id! },
   difficulte: ({ id }) => { r.difficulte = id as Difficulte },
   plus: ({ id }) => { r.libre = [...r.libre, id!] },
+  'tous-monstres': () => { filtre.tout = true },
   moins: ({ id }) => {
     const i = r.libre.lastIndexOf(id!)
     r.libre = r.libre.filter((_, j) => j !== i)
@@ -245,6 +246,16 @@ function toucherActif(id: string) {
   Object.assign(vue!, { actif: id, choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   afficher()
 }
+
+/** Recherche de monstres : seule la liste change, pour ne pas gêner la saisie. */
+racine.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement | HTMLSelectElement
+  const nom = champ.dataset.filtre as 'texte' | 'type' | 'force' | undefined
+  if (!nom) return
+  filtre[nom] = champ.value
+  filtre.tout = false
+  racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
+})
 
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-a]')

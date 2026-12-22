@@ -1,7 +1,7 @@
 import { baseDe, CARTES } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, nomEtat, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
-import type { Carte, Combattant, Etat, Evenement, Heros, Monstre, Partie, Rang, TypeDegats } from '../moteur/types'
+import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
 
 export const BASE = 'base'
@@ -34,7 +34,7 @@ export function carteChoisie(v: VueCombat): Carte | null {
   return c ? CARTES[c.carte] : null
 }
 
-const etats = (c: Combattant) => (Object.keys(c.etats) as Etat[]).map((e) => `<span class="etat">${NOMS_ETATS[e]}</span>`).join('')
+const etats = (c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e) => `<span class="etat">${nomEtat(c, e)}</span>`).join('')
 
 const barre = (pv: number, max: number) => `<span class="barre"><i style="width:${(pv / max) * 100}%"></i></span>`
 
@@ -56,9 +56,9 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const h = cibleReelle(p, c)
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
-    const fuit = agitPas(c) || (c.etats.souleve && a.type === 'melee')
-    bas = fuit ? '<span class="annonce">n’agira pas</span>' : c.etats.domine ? '<span class="annonce">frappera les siens</span>' : `<span class="annonce">${icone(a.icone)}<span>${texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a)} sur ${a.type === 'souffle' ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${c.etats.confus ? ', une fois sur deux perdu' : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
-  }
+    const fuit = agitPas(c) || (c.etats.souleve && auContact(a)) || (a.magie && c.etats.silence)
+    bas = fuit ? '<span class="annonce">n’agira pas</span>' : c.etats.domine ? '<span class="annonce">frappera les siens</span>' : `<span class="annonce">${icone(a.icone)}<span>${a.type === 'soutien' ? `${a.nom} pour les siens` : `${a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : a.nom} sur ${a.type === 'souffle' && !a.seul ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}`}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${c.etats.confus ? ', une fois sur deux perdu' : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
+  } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = '<span class="annonce">n’attaquera pas</span>'
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${c.nom}, ${pv} PV sur ${c.pvMax}, classe d’armure ${caActuelle(c)}${cible ? ', cible possible' : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
@@ -80,14 +80,34 @@ function destin(nom: string, pioche: number[]) {
 
 const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
 
+const CARACS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
+
+/** Une attaque en une ligne : dégâts, façon de l'éviter, portée et suites. */
+function detailAttaque(a: AttaqueMonstre): string {
+  if (a.type === 'soutien') return `${a.nom} (sort) : rend ${texteAttaque(a)} PV à un monstre${a.fois ? `, ${a.fois} fois par combat` : ''}`
+  const effet = a.surTouche && (a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
+  return `${a.nom}${a.magie ? ' (sort)' : ''} : ${[
+    ...(a.des + a.plus > 0 ? [`${texteAttaque(a)} dégâts`] : []),
+    a.type !== 'souffle' ? `${signe(a.bonus)} pour toucher` : a.sauvegarde ? `sauvegarde de ${CARACS[a.sauvegarde.carac]} ${a.sauvegarde.dd}` : 'sans sauvegarde',
+    a.type === 'melee' ? 'mêlée' : a.type === 'distance' ? 'distance' : `${a.seul ? 'un héros' : 'tout un rang'}${a.proche ? ' au contact' : ''}`,
+    ...(effet ? [effet] : []), ...(a.fois ? [`${a.fois} fois par combat`] : []),
+  ].join(', ')}`
+}
+
 /** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes. */
 function particularites(m: Monstre): string[] {
-  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire } = profilDe(m)
+  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, epines, explosion, fureur, trait } = profilDe(m)
   const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom} : ${l.map((t) => DEGATS[t]).join(', ')}`] : [])
   return [
     ...(legendaire?.coups ? [`Coups légendaires : ${legendaire.coups} par manche, sur n’importe quel héros à portée`] : []),
     ...(legendaire?.volontes ? [m.volontes ? `Volonté légendaire : évite encore ${m.volontes} effet${m.volontes > 1 ? 's' : ''}` : 'Volonté légendaire épuisée'] : []),
     ...(regeneration ? [`Régénération : ${regeneration} PV par manche, sauf après du feu ou de l’acide`] : []),
+    ...(trait === 'meute' ? ['Avantage quand un autre monstre tient l’avant'] : []),
+    ...(trait === 'robuste' ? ['Peut rester à 1 PV au lieu de tomber'] : []),
+    ...(fureur ? [fureur === 'soi' ? 'Avantage quand il a perdu la moitié de ses PV' : 'Avantage contre un héros blessé'] : []),
+    ...(parade ? [`Parade : +${parade} CA contre un coup${parade >= 5 ? '' : ' de mêlée'} par manche`] : []),
+    ...(epines ? [`Le toucher en mêlée coûte ${Math.floor(epines.des)} PV (${DEGATS[epines.degats]})`] : []),
+    ...(explosion ? [`Explose en tombant : ${Math.floor(explosion.des)} dégâts à l’avant, sauvegarde ${explosion.sauvegarde!.dd}`] : []),
     ...(resistanceMagie ? ['Avantage aux sauvegardes contre les sorts'] : []),
     ...types('Immunisé', immunites), ...types('Résiste (moitié)', resistances), ...types('Vulnérable (double)', vulnerabilites),
   ]
@@ -112,13 +132,15 @@ function scene(v: VueCombat): string {
       const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
       return !vues.has(k) && vues.add(k)
     })
-    return `<div class="scene reagir"><h2>Réagir ?</h2><p>${esc(m.nom)} ${x.resultat === 'effleure' ? 'effleure' : x.resultat === 'critique' ? 'porte un coup critique à' : 'touche'} ${esc(h.nom)} : <strong>${x.degats} dégâts</strong> (il reste ${h.pv} PV).</p>
+    const a = profilDe(m).attaques[x.coup.attaque]
+    const annonce = x.sort ? `${esc(m.nom)} lance <strong>${a.nom}</strong>${a.type === 'soutien' ? '' : ` sur ${a.type === 'souffle' && !a.seul ? `l’${h.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h.nom)}${a.des + a.plus > 0 ? ` : ${texteAttaque(a)} dégâts` : ''}`}.` : ''
+    return `<div class="scene reagir"><h2>Réagir ?</h2><p>${annonce || `${esc(m.nom)} ${x.resultat === 'effleure' ? 'effleure' : x.resultat === 'critique' ? 'porte un coup critique à' : 'touche'} ${esc(h.nom)} : <strong>${x.degats} dégâts</strong> (il reste ${h.pv} PV).`}</p>
       ${options.map((o) => {
         const qui = p.heros.find((y) => y.id === o.heros)!
         const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
         return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${emplacementUtilise(qui, c)! + 1}.` : ''}</small></span></button>`
       }).join('')}
-      <button class="secondaire" data-a="laisser" data-cle="laisser">Encaisser le coup</button>
+      <button class="secondaire" data-a="laisser" data-cle="laisser">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
       ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
   }
   if (p.phase === 'victoire' || p.phase === 'defaite') {
@@ -130,7 +152,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${a.nom} : ${texteAttaque(a)} dégâts, ${a.sauvegarde ? `sauvegarde ${a.sauvegarde.dd}, tout un rang` : `${signe(a.bonus)} pour toucher, ${a.type === 'melee' ? 'mêlée' : 'distance'}`}</li>`).join('')}${particularites(m).map((x) => `<li>${x}</li>`).join('')}</ul></div>`
+    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(m).map((x) => `<li>${x}</li>`).join('')}</ul></div>`
   }
   const carte = carteChoisie(v)
   const texte = v.message || (carte ? (carte.cible === 'ennemi' ? 'Choisissez un ennemi en surbrillance.' : carte.cible === 'allie' ? 'Choisissez un héros en surbrillance.' : 'Confirmez sur la carte.') : 'Les monstres ont annoncé leurs coups. Jouez vos héros dans l’ordre que vous voulez.')

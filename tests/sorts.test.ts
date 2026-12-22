@@ -26,7 +26,7 @@ describe('liste des sorts', () => {
   it('range chacun des 339 sorts du SRD', () => {
     const compte: Record<string, number> = {}
     for (const s in SORTS_SRD) compte[destinee(s)] = (compte[destinee(s)] ?? 0) + 1
-    expect(compte).toEqual({ combat: 130, simplifie: 64, long: 55, magie: 8, utilitaire: 82 })
+    expect(compte).toEqual({ combat: 134, simplifie: 67, long: 55, utilitaire: 83 })
   })
   it('tire niveau, temps et concentration du SRD, et donne un texte à chaque carte', () => {
     for (const c of CARTES_SORTS) {
@@ -247,12 +247,12 @@ describe('chaque sort, en jeu', () => {
   }
   it.each(CARTES_SORTS.map((c) => [c.nom, c.id]))('%s', (_, sort) => {
     for (let g = 0; g < 6; g++) {
-      let p = partie([sort, sort], ['ogre', 'loup', 'squelette', 'manticore'], g)
+      let p = partie([sort, sort], ['ogre', 'loup', 'momie', 'mage'], g)
       p.monstres.forEach((m) => { m.pv = m.pvMax = 150 })
       p.heros[1].pv = 40
       if (CARTES[sort].special === 'ranimer') Object.assign(p.heros[1], { pv: 0, mort: true })
       if (CARTES[sort].special === 'stabiliser') p.heros[1].pv = 0
-      if (CARTES[sort].purge) p.heros[1].etats.empoisonne = { jusqua: null }
+      if (CARTES[sort].purge) p.heros[1].etats[CARTES[sort].purge[0]] = { jusqua: null }
       if (CARTES[sort].seuil) p.monstres.forEach((m) => { m.pv = 45 })
       const h = (): Heros => p.heros[0]
       let joue = false
@@ -282,7 +282,7 @@ describe('chaque sort, en jeu', () => {
         }
         invariants(p)
       }
-      if (!CARTES[sort].seulement?.includes('humanoide') && g === 5 && !joue && CARTES[sort].type !== 'reaction') throw new Error('jamais joué')
+      if (g === 5 && !joue && CARTES[sort].type !== 'reaction') throw new Error('jamais joué')
     }
   })
   it('des parties entières avec des sorts au hasard se terminent', () => {

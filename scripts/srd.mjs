@@ -49,6 +49,8 @@ const retires = new Set(renommes.map((o) => o.name.match(/^\S+'s /)?.[0]).filter
 const sansNomPropre = (n) => { const p = [...retires].find((x) => n.startsWith(x)); return p ? n.slice(p.length) : n }
 const variantes = lire('magicvariants.json', 'magicvariant').filter((v) => v.inherits.srd52)
 
+const monstres = libres('bestiary/bestiary-xmm.json', 'monster')
+
 // Équipement du SRD que 5etools ne marque pas, ou qu'il nomme autrement que les feuilles.
 const OUBLIES = ['Arcane Focus', 'Crossbow Bolts', 'Druidic Focus', 'Holy Symbol', 'Map', 'Spellbook', 'String']
 
@@ -63,6 +65,8 @@ const srd = {
   objets: tri([...bases, ...objets].map(nomSrd).concat(OUBLIES, libres('items.json', 'itemGroup').map((g) => sansNomPropre(nomSrd(g))), variantes.map((v) => v.name.replace(' (*)', '')))),
   /** Objets magiques, un nom par variante. */
   objetsMagiques: tri([...objets.filter((o) => o.rarity && !['none', 'unknown'].includes(o.rarity)), ...variantes].map((o) => (o.inherits ? o.name.replace(' (*)', '') : nomSrd(o)))),
+  /** Monstres : classe d'armure, points de vie et facteur de puissance, pour vérifier leurs profils. */
+  monstres: Object.fromEntries(monstres.map((m) => [nomSrd(m), { ca: m.ac[0].ac ?? m.ac[0], pv: m.hp.average, fp: m.cr.cr ?? m.cr }]).sort(([a], [b]) => (a < b ? -1 : 1))),
   /** Sorts et objets dont le SRD retire un nom propre en tête (« X's Tiny Hut »). */
   renommes: tri(renommes.filter((e) => e.name.replace(/^\S+'s /, '') === e.srd52).map((e) => e.srd52)),
   /** Ajouts magiques qui se combinent avec une arme ou une armure : « +1 », « Flame Tongue », « of Sharpness ». */

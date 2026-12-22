@@ -3156,6 +3156,1663 @@
   "Winged Boots",
   "Wings of Flying"
  ],
+ "monstres": {
+  "Aboleth": {
+   "ca": 17,
+   "pv": 150,
+   "fp": "10"
+  },
+  "Adult Black Dragon": {
+   "ca": 19,
+   "pv": 195,
+   "fp": "14"
+  },
+  "Adult Blue Dragon": {
+   "ca": 19,
+   "pv": 212,
+   "fp": "16"
+  },
+  "Adult Brass Dragon": {
+   "ca": 18,
+   "pv": 172,
+   "fp": "13"
+  },
+  "Adult Bronze Dragon": {
+   "ca": 18,
+   "pv": 212,
+   "fp": "15"
+  },
+  "Adult Copper Dragon": {
+   "ca": 18,
+   "pv": 184,
+   "fp": "14"
+  },
+  "Adult Gold Dragon": {
+   "ca": 19,
+   "pv": 243,
+   "fp": "17"
+  },
+  "Adult Green Dragon": {
+   "ca": 19,
+   "pv": 207,
+   "fp": "15"
+  },
+  "Adult Red Dragon": {
+   "ca": 19,
+   "pv": 256,
+   "fp": "17"
+  },
+  "Adult Silver Dragon": {
+   "ca": 19,
+   "pv": 216,
+   "fp": "16"
+  },
+  "Adult White Dragon": {
+   "ca": 18,
+   "pv": 200,
+   "fp": "13"
+  },
+  "Air Elemental": {
+   "ca": 15,
+   "pv": 90,
+   "fp": "5"
+  },
+  "Allosaurus": {
+   "ca": 13,
+   "pv": 51,
+   "fp": "2"
+  },
+  "Ancient Black Dragon": {
+   "ca": 22,
+   "pv": 367,
+   "fp": "21"
+  },
+  "Ancient Blue Dragon": {
+   "ca": 22,
+   "pv": 481,
+   "fp": "23"
+  },
+  "Ancient Brass Dragon": {
+   "ca": 20,
+   "pv": 332,
+   "fp": "20"
+  },
+  "Ancient Bronze Dragon": {
+   "ca": 22,
+   "pv": 444,
+   "fp": "22"
+  },
+  "Ancient Copper Dragon": {
+   "ca": 21,
+   "pv": 367,
+   "fp": "21"
+  },
+  "Ancient Gold Dragon": {
+   "ca": 22,
+   "pv": 546,
+   "fp": "24"
+  },
+  "Ancient Green Dragon": {
+   "ca": 21,
+   "pv": 402,
+   "fp": "22"
+  },
+  "Ancient Red Dragon": {
+   "ca": 22,
+   "pv": 507,
+   "fp": "24"
+  },
+  "Ancient Silver Dragon": {
+   "ca": 22,
+   "pv": 468,
+   "fp": "23"
+  },
+  "Ancient White Dragon": {
+   "ca": 20,
+   "pv": 333,
+   "fp": "20"
+  },
+  "Animated Armor": {
+   "ca": 18,
+   "pv": 33,
+   "fp": "1"
+  },
+  "Animated Flying Sword": {
+   "ca": 17,
+   "pv": 14,
+   "fp": "1/4"
+  },
+  "Animated Rug of Smothering": {
+   "ca": 12,
+   "pv": 27,
+   "fp": "2"
+  },
+  "Ankheg": {
+   "ca": 14,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Ankylosaurus": {
+   "ca": 15,
+   "pv": 68,
+   "fp": "3"
+  },
+  "Ape": {
+   "ca": 12,
+   "pv": 19,
+   "fp": "1/2"
+  },
+  "Archelon": {
+   "ca": 17,
+   "pv": 90,
+   "fp": "4"
+  },
+  "Archmage": {
+   "ca": 17,
+   "pv": 170,
+   "fp": "12"
+  },
+  "Assassin": {
+   "ca": 16,
+   "pv": 97,
+   "fp": "8"
+  },
+  "Awakened Shrub": {
+   "ca": 9,
+   "pv": 10,
+   "fp": "0"
+  },
+  "Awakened Tree": {
+   "ca": 13,
+   "pv": 59,
+   "fp": "2"
+  },
+  "Axe Beak": {
+   "ca": 11,
+   "pv": 19,
+   "fp": "1/4"
+  },
+  "Azer Sentinel": {
+   "ca": 17,
+   "pv": 39,
+   "fp": "2"
+  },
+  "Baboon": {
+   "ca": 12,
+   "pv": 3,
+   "fp": "0"
+  },
+  "Badger": {
+   "ca": 11,
+   "pv": 5,
+   "fp": "0"
+  },
+  "Balor": {
+   "ca": 19,
+   "pv": 287,
+   "fp": "19"
+  },
+  "Bandit": {
+   "ca": 12,
+   "pv": 11,
+   "fp": "1/8"
+  },
+  "Bandit Captain": {
+   "ca": 15,
+   "pv": 52,
+   "fp": "2"
+  },
+  "Barbed Devil": {
+   "ca": 15,
+   "pv": 110,
+   "fp": "5"
+  },
+  "Basilisk": {
+   "ca": 15,
+   "pv": 52,
+   "fp": "3"
+  },
+  "Bat": {
+   "ca": 12,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Bearded Devil": {
+   "ca": 13,
+   "pv": 58,
+   "fp": "3"
+  },
+  "Behir": {
+   "ca": 17,
+   "pv": 168,
+   "fp": "11"
+  },
+  "Berserker": {
+   "ca": 13,
+   "pv": 67,
+   "fp": "2"
+  },
+  "Black Bear": {
+   "ca": 11,
+   "pv": 19,
+   "fp": "1/2"
+  },
+  "Black Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 33,
+   "fp": "2"
+  },
+  "Black Pudding": {
+   "ca": 7,
+   "pv": 68,
+   "fp": "4"
+  },
+  "Blink Dog": {
+   "ca": 13,
+   "pv": 22,
+   "fp": "1/4"
+  },
+  "Blood Hawk": {
+   "ca": 12,
+   "pv": 7,
+   "fp": "1/8"
+  },
+  "Blue Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 65,
+   "fp": "3"
+  },
+  "Boar": {
+   "ca": 11,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Bone Devil": {
+   "ca": 16,
+   "pv": 161,
+   "fp": "9"
+  },
+  "Brass Dragon Wyrmling": {
+   "ca": 15,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Bronze Dragon Wyrmling": {
+   "ca": 15,
+   "pv": 39,
+   "fp": "2"
+  },
+  "Brown Bear": {
+   "ca": 11,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Bugbear Stalker": {
+   "ca": 15,
+   "pv": 65,
+   "fp": "3"
+  },
+  "Bugbear Warrior": {
+   "ca": 14,
+   "pv": 33,
+   "fp": "1"
+  },
+  "Bulette": {
+   "ca": 17,
+   "pv": 94,
+   "fp": "5"
+  },
+  "Camel": {
+   "ca": 10,
+   "pv": 17,
+   "fp": "1/8"
+  },
+  "Cat": {
+   "ca": 12,
+   "pv": 2,
+   "fp": "0"
+  },
+  "Centaur Trooper": {
+   "ca": 16,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Chain Devil": {
+   "ca": 15,
+   "pv": 85,
+   "fp": "8"
+  },
+  "Chimera": {
+   "ca": 14,
+   "pv": 114,
+   "fp": "6"
+  },
+  "Chuul": {
+   "ca": 16,
+   "pv": 76,
+   "fp": "4"
+  },
+  "Clay Golem": {
+   "ca": 14,
+   "pv": 123,
+   "fp": "9"
+  },
+  "Cloaker": {
+   "ca": 14,
+   "pv": 91,
+   "fp": "8"
+  },
+  "Cloud Giant": {
+   "ca": 14,
+   "pv": 200,
+   "fp": "9"
+  },
+  "Cockatrice": {
+   "ca": 11,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Commoner": {
+   "ca": 10,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Constrictor Snake": {
+   "ca": 13,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Copper Dragon Wyrmling": {
+   "ca": 16,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Couatl": {
+   "ca": 19,
+   "pv": 60,
+   "fp": "4"
+  },
+  "Crab": {
+   "ca": 11,
+   "pv": 3,
+   "fp": "0"
+  },
+  "Crocodile": {
+   "ca": 12,
+   "pv": 13,
+   "fp": "1/2"
+  },
+  "Cultist": {
+   "ca": 12,
+   "pv": 9,
+   "fp": "1/8"
+  },
+  "Cultist Fanatic": {
+   "ca": 13,
+   "pv": 44,
+   "fp": "2"
+  },
+  "Darkmantle": {
+   "ca": 11,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Death Dog": {
+   "ca": 12,
+   "pv": 39,
+   "fp": "1"
+  },
+  "Deer": {
+   "ca": 13,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Deva": {
+   "ca": 17,
+   "pv": 229,
+   "fp": "10"
+  },
+  "Dire Wolf": {
+   "ca": 14,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Djinni": {
+   "ca": 17,
+   "pv": 218,
+   "fp": "11"
+  },
+  "Doppelganger": {
+   "ca": 14,
+   "pv": 52,
+   "fp": "3"
+  },
+  "Draft Horse": {
+   "ca": 10,
+   "pv": 15,
+   "fp": "1/4"
+  },
+  "Dragon Turtle": {
+   "ca": 20,
+   "pv": 356,
+   "fp": "17"
+  },
+  "Dretch": {
+   "ca": 11,
+   "pv": 18,
+   "fp": "1/4"
+  },
+  "Drider": {
+   "ca": 19,
+   "pv": 123,
+   "fp": "6"
+  },
+  "Druid": {
+   "ca": 13,
+   "pv": 44,
+   "fp": "2"
+  },
+  "Dryad": {
+   "ca": 16,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Dust Mephit": {
+   "ca": 12,
+   "pv": 17,
+   "fp": "1/2"
+  },
+  "Eagle": {
+   "ca": 12,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Earth Elemental": {
+   "ca": 17,
+   "pv": 147,
+   "fp": "5"
+  },
+  "Efreeti": {
+   "ca": 17,
+   "pv": 212,
+   "fp": "11"
+  },
+  "Elephant": {
+   "ca": 12,
+   "pv": 76,
+   "fp": "4"
+  },
+  "Elk": {
+   "ca": 10,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Erinyes": {
+   "ca": 18,
+   "pv": 178,
+   "fp": "12"
+  },
+  "Ettercap": {
+   "ca": 13,
+   "pv": 44,
+   "fp": "2"
+  },
+  "Ettin": {
+   "ca": 12,
+   "pv": 85,
+   "fp": "4"
+  },
+  "Fire Elemental": {
+   "ca": 13,
+   "pv": 93,
+   "fp": "5"
+  },
+  "Fire Giant": {
+   "ca": 18,
+   "pv": 162,
+   "fp": "9"
+  },
+  "Flesh Golem": {
+   "ca": 9,
+   "pv": 127,
+   "fp": "5"
+  },
+  "Flying Snake": {
+   "ca": 14,
+   "pv": 5,
+   "fp": "1/8"
+  },
+  "Frog": {
+   "ca": 11,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Frost Giant": {
+   "ca": 15,
+   "pv": 149,
+   "fp": "8"
+  },
+  "Gargoyle": {
+   "ca": 15,
+   "pv": 67,
+   "fp": "2"
+  },
+  "Gelatinous Cube": {
+   "ca": 6,
+   "pv": 63,
+   "fp": "2"
+  },
+  "Ghast": {
+   "ca": 13,
+   "pv": 36,
+   "fp": "2"
+  },
+  "Ghost": {
+   "ca": 11,
+   "pv": 45,
+   "fp": "4"
+  },
+  "Ghoul": {
+   "ca": 12,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Giant Ape": {
+   "ca": 12,
+   "pv": 168,
+   "fp": "7"
+  },
+  "Giant Badger": {
+   "ca": 13,
+   "pv": 15,
+   "fp": "1/4"
+  },
+  "Giant Bat": {
+   "ca": 13,
+   "pv": 22,
+   "fp": "1/4"
+  },
+  "Giant Boar": {
+   "ca": 13,
+   "pv": 42,
+   "fp": "2"
+  },
+  "Giant Centipede": {
+   "ca": 14,
+   "pv": 9,
+   "fp": "1/4"
+  },
+  "Giant Constrictor Snake": {
+   "ca": 12,
+   "pv": 60,
+   "fp": "2"
+  },
+  "Giant Crab": {
+   "ca": 15,
+   "pv": 13,
+   "fp": "1/8"
+  },
+  "Giant Crocodile": {
+   "ca": 14,
+   "pv": 85,
+   "fp": "5"
+  },
+  "Giant Eagle": {
+   "ca": 13,
+   "pv": 26,
+   "fp": "1"
+  },
+  "Giant Elk": {
+   "ca": 14,
+   "pv": 42,
+   "fp": "2"
+  },
+  "Giant Fire Beetle": {
+   "ca": 13,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Giant Frog": {
+   "ca": 11,
+   "pv": 18,
+   "fp": "1/4"
+  },
+  "Giant Goat": {
+   "ca": 11,
+   "pv": 19,
+   "fp": "1/2"
+  },
+  "Giant Hyena": {
+   "ca": 12,
+   "pv": 45,
+   "fp": "1"
+  },
+  "Giant Lizard": {
+   "ca": 12,
+   "pv": 19,
+   "fp": "1/4"
+  },
+  "Giant Octopus": {
+   "ca": 11,
+   "pv": 45,
+   "fp": "1"
+  },
+  "Giant Owl": {
+   "ca": 12,
+   "pv": 19,
+   "fp": "1/4"
+  },
+  "Giant Rat": {
+   "ca": 13,
+   "pv": 7,
+   "fp": "1/8"
+  },
+  "Giant Scorpion": {
+   "ca": 15,
+   "pv": 52,
+   "fp": "3"
+  },
+  "Giant Seahorse": {
+   "ca": 14,
+   "pv": 16,
+   "fp": "1/2"
+  },
+  "Giant Shark": {
+   "ca": 13,
+   "pv": 92,
+   "fp": "5"
+  },
+  "Giant Spider": {
+   "ca": 14,
+   "pv": 26,
+   "fp": "1"
+  },
+  "Giant Toad": {
+   "ca": 11,
+   "pv": 39,
+   "fp": "1"
+  },
+  "Giant Venomous Snake": {
+   "ca": 14,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Giant Vulture": {
+   "ca": 10,
+   "pv": 25,
+   "fp": "1"
+  },
+  "Giant Wasp": {
+   "ca": 13,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Giant Weasel": {
+   "ca": 13,
+   "pv": 9,
+   "fp": "1/8"
+  },
+  "Giant Wolf Spider": {
+   "ca": 13,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Gibbering Mouther": {
+   "ca": 9,
+   "pv": 52,
+   "fp": "2"
+  },
+  "Glabrezu": {
+   "ca": 17,
+   "pv": 189,
+   "fp": "9"
+  },
+  "Gladiator": {
+   "ca": 16,
+   "pv": 112,
+   "fp": "5"
+  },
+  "Gnoll Warrior": {
+   "ca": 15,
+   "pv": 27,
+   "fp": "1/2"
+  },
+  "Goat": {
+   "ca": 10,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Goblin Boss": {
+   "ca": 17,
+   "pv": 21,
+   "fp": "1"
+  },
+  "Goblin Minion": {
+   "ca": 12,
+   "pv": 7,
+   "fp": "1/8"
+  },
+  "Goblin Warrior": {
+   "ca": 15,
+   "pv": 10,
+   "fp": "1/4"
+  },
+  "Gold Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 60,
+   "fp": "3"
+  },
+  "Gorgon": {
+   "ca": 19,
+   "pv": 114,
+   "fp": "5"
+  },
+  "Gray Ooze": {
+   "ca": 9,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Green Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 38,
+   "fp": "2"
+  },
+  "Green Hag": {
+   "ca": 17,
+   "pv": 82,
+   "fp": "3"
+  },
+  "Grick": {
+   "ca": 14,
+   "pv": 54,
+   "fp": "2"
+  },
+  "Griffon": {
+   "ca": 12,
+   "pv": 59,
+   "fp": "2"
+  },
+  "Grimlock": {
+   "ca": 11,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Guard": {
+   "ca": 16,
+   "pv": 11,
+   "fp": "1/8"
+  },
+  "Guard Captain": {
+   "ca": 18,
+   "pv": 75,
+   "fp": "4"
+  },
+  "Guardian Naga": {
+   "ca": 18,
+   "pv": 136,
+   "fp": "10"
+  },
+  "Half-Dragon": {
+   "ca": 18,
+   "pv": 105,
+   "fp": "5"
+  },
+  "Harpy": {
+   "ca": 11,
+   "pv": 38,
+   "fp": "1"
+  },
+  "Hawk": {
+   "ca": 13,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Hell Hound": {
+   "ca": 15,
+   "pv": 58,
+   "fp": "3"
+  },
+  "Hezrou": {
+   "ca": 18,
+   "pv": 157,
+   "fp": "8"
+  },
+  "Hill Giant": {
+   "ca": 13,
+   "pv": 105,
+   "fp": "5"
+  },
+  "Hippogriff": {
+   "ca": 11,
+   "pv": 26,
+   "fp": "1"
+  },
+  "Hippopotamus": {
+   "ca": 14,
+   "pv": 82,
+   "fp": "4"
+  },
+  "Hobgoblin Captain": {
+   "ca": 17,
+   "pv": 58,
+   "fp": "3"
+  },
+  "Hobgoblin Warrior": {
+   "ca": 18,
+   "pv": 11,
+   "fp": "1/2"
+  },
+  "Homunculus": {
+   "ca": 13,
+   "pv": 4,
+   "fp": "0"
+  },
+  "Horned Devil": {
+   "ca": 18,
+   "pv": 199,
+   "fp": "11"
+  },
+  "Hunter Shark": {
+   "ca": 12,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Hydra": {
+   "ca": 15,
+   "pv": 184,
+   "fp": "8"
+  },
+  "Hyena": {
+   "ca": 11,
+   "pv": 5,
+   "fp": "0"
+  },
+  "Ice Devil": {
+   "ca": 18,
+   "pv": 228,
+   "fp": "14"
+  },
+  "Ice Mephit": {
+   "ca": 11,
+   "pv": 21,
+   "fp": "1/2"
+  },
+  "Imp": {
+   "ca": 13,
+   "pv": 21,
+   "fp": "1"
+  },
+  "Incubus": {
+   "ca": 15,
+   "pv": 66,
+   "fp": "4"
+  },
+  "Invisible Stalker": {
+   "ca": 14,
+   "pv": 97,
+   "fp": "6"
+  },
+  "Iron Golem": {
+   "ca": 20,
+   "pv": 252,
+   "fp": "16"
+  },
+  "Jackal": {
+   "ca": 12,
+   "pv": 3,
+   "fp": "0"
+  },
+  "Killer Whale": {
+   "ca": 12,
+   "pv": 90,
+   "fp": "3"
+  },
+  "Knight": {
+   "ca": 18,
+   "pv": 52,
+   "fp": "3"
+  },
+  "Kobold Warrior": {
+   "ca": 14,
+   "pv": 7,
+   "fp": "1/8"
+  },
+  "Kraken": {
+   "ca": 18,
+   "pv": 481,
+   "fp": "23"
+  },
+  "Lamia": {
+   "ca": 13,
+   "pv": 97,
+   "fp": "4"
+  },
+  "Lemure": {
+   "ca": 9,
+   "pv": 9,
+   "fp": "0"
+  },
+  "Lich": {
+   "ca": 20,
+   "pv": 315,
+   "fp": "21"
+  },
+  "Lion": {
+   "ca": 12,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Lizard": {
+   "ca": 10,
+   "pv": 2,
+   "fp": "0"
+  },
+  "Mage": {
+   "ca": 15,
+   "pv": 81,
+   "fp": "6"
+  },
+  "Magma Mephit": {
+   "ca": 11,
+   "pv": 18,
+   "fp": "1/2"
+  },
+  "Magmin": {
+   "ca": 14,
+   "pv": 13,
+   "fp": "1/2"
+  },
+  "Mammoth": {
+   "ca": 13,
+   "pv": 126,
+   "fp": "6"
+  },
+  "Manticore": {
+   "ca": 14,
+   "pv": 68,
+   "fp": "3"
+  },
+  "Marilith": {
+   "ca": 16,
+   "pv": 220,
+   "fp": "16"
+  },
+  "Mastiff": {
+   "ca": 12,
+   "pv": 5,
+   "fp": "1/8"
+  },
+  "Medusa": {
+   "ca": 15,
+   "pv": 127,
+   "fp": "6"
+  },
+  "Merfolk Skirmisher": {
+   "ca": 11,
+   "pv": 11,
+   "fp": "1/8"
+  },
+  "Merrow": {
+   "ca": 13,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Mimic": {
+   "ca": 12,
+   "pv": 58,
+   "fp": "2"
+  },
+  "Minotaur Skeleton": {
+   "ca": 12,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Minotaur of Baphomet": {
+   "ca": 14,
+   "pv": 85,
+   "fp": "3"
+  },
+  "Mule": {
+   "ca": 10,
+   "pv": 11,
+   "fp": "1/8"
+  },
+  "Mummy": {
+   "ca": 11,
+   "pv": 58,
+   "fp": "3"
+  },
+  "Mummy Lord": {
+   "ca": 17,
+   "pv": 187,
+   "fp": "15"
+  },
+  "Nalfeshnee": {
+   "ca": 18,
+   "pv": 184,
+   "fp": "13"
+  },
+  "Night Hag": {
+   "ca": 17,
+   "pv": 112,
+   "fp": "5"
+  },
+  "Nightmare": {
+   "ca": 13,
+   "pv": 68,
+   "fp": "3"
+  },
+  "Noble": {
+   "ca": 15,
+   "pv": 9,
+   "fp": "1/8"
+  },
+  "Ochre Jelly": {
+   "ca": 8,
+   "pv": 52,
+   "fp": "2"
+  },
+  "Octopus": {
+   "ca": 12,
+   "pv": 3,
+   "fp": "0"
+  },
+  "Ogre": {
+   "ca": 11,
+   "pv": 68,
+   "fp": "2"
+  },
+  "Ogre Zombie": {
+   "ca": 8,
+   "pv": 85,
+   "fp": "2"
+  },
+  "Oni": {
+   "ca": 17,
+   "pv": 119,
+   "fp": "7"
+  },
+  "Otyugh": {
+   "ca": 14,
+   "pv": 104,
+   "fp": "5"
+  },
+  "Owl": {
+   "ca": 11,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Owlbear": {
+   "ca": 13,
+   "pv": 59,
+   "fp": "3"
+  },
+  "Panther": {
+   "ca": 13,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Pegasus": {
+   "ca": 12,
+   "pv": 59,
+   "fp": "2"
+  },
+  "Phase Spider": {
+   "ca": 14,
+   "pv": 45,
+   "fp": "3"
+  },
+  "Piranha": {
+   "ca": 13,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Pirate": {
+   "ca": 14,
+   "pv": 33,
+   "fp": "1"
+  },
+  "Pirate Captain": {
+   "ca": 17,
+   "pv": 84,
+   "fp": "6"
+  },
+  "Pit Fiend": {
+   "ca": 21,
+   "pv": 337,
+   "fp": "20"
+  },
+  "Planetar": {
+   "ca": 19,
+   "pv": 262,
+   "fp": "16"
+  },
+  "Plesiosaurus": {
+   "ca": 13,
+   "pv": 68,
+   "fp": "2"
+  },
+  "Polar Bear": {
+   "ca": 12,
+   "pv": 42,
+   "fp": "2"
+  },
+  "Pony": {
+   "ca": 10,
+   "pv": 11,
+   "fp": "1/8"
+  },
+  "Priest": {
+   "ca": 13,
+   "pv": 38,
+   "fp": "2"
+  },
+  "Priest Acolyte": {
+   "ca": 13,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Pseudodragon": {
+   "ca": 14,
+   "pv": 10,
+   "fp": "1/4"
+  },
+  "Psychic Gray Ooze": {
+   "ca": 9,
+   "pv": 37,
+   "fp": "1"
+  },
+  "Pteranodon": {
+   "ca": 13,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Purple Worm": {
+   "ca": 18,
+   "pv": 247,
+   "fp": "15"
+  },
+  "Quasit": {
+   "ca": 13,
+   "pv": 25,
+   "fp": "1"
+  },
+  "Rakshasa": {
+   "ca": 17,
+   "pv": 221,
+   "fp": "13"
+  },
+  "Rat": {
+   "ca": 10,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Raven": {
+   "ca": 12,
+   "pv": 2,
+   "fp": "0"
+  },
+  "Red Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 75,
+   "fp": "4"
+  },
+  "Reef Shark": {
+   "ca": 12,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Remorhaz": {
+   "ca": 17,
+   "pv": 195,
+   "fp": "11"
+  },
+  "Rhinoceros": {
+   "ca": 13,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Riding Horse": {
+   "ca": 11,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Roc": {
+   "ca": 15,
+   "pv": 248,
+   "fp": "11"
+  },
+  "Roper": {
+   "ca": 20,
+   "pv": 93,
+   "fp": "5"
+  },
+  "Rust Monster": {
+   "ca": 14,
+   "pv": 33,
+   "fp": "1/2"
+  },
+  "Saber-Toothed Tiger": {
+   "ca": 13,
+   "pv": 52,
+   "fp": "2"
+  },
+  "Sahuagin Warrior": {
+   "ca": 12,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Salamander": {
+   "ca": 15,
+   "pv": 90,
+   "fp": "5"
+  },
+  "Satyr": {
+   "ca": 13,
+   "pv": 31,
+   "fp": "1/2"
+  },
+  "Scorpion": {
+   "ca": 11,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Scout": {
+   "ca": 13,
+   "pv": 16,
+   "fp": "1/2"
+  },
+  "Sea Hag": {
+   "ca": 14,
+   "pv": 52,
+   "fp": "2"
+  },
+  "Seahorse": {
+   "ca": 12,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Shadow": {
+   "ca": 12,
+   "pv": 27,
+   "fp": "1/2"
+  },
+  "Shambling Mound": {
+   "ca": 15,
+   "pv": 110,
+   "fp": "5"
+  },
+  "Shield Guardian": {
+   "ca": 17,
+   "pv": 142,
+   "fp": "7"
+  },
+  "Shrieker Fungus": {
+   "ca": 5,
+   "pv": 13,
+   "fp": "0"
+  },
+  "Silver Dragon Wyrmling": {
+   "ca": 17,
+   "pv": 45,
+   "fp": "2"
+  },
+  "Skeleton": {
+   "ca": 14,
+   "pv": 13,
+   "fp": "1/4"
+  },
+  "Solar": {
+   "ca": 21,
+   "pv": 297,
+   "fp": "21"
+  },
+  "Specter": {
+   "ca": 12,
+   "pv": 22,
+   "fp": "1"
+  },
+  "Sphinx of Lore": {
+   "ca": 17,
+   "pv": 170,
+   "fp": "11"
+  },
+  "Sphinx of Valor": {
+   "ca": 17,
+   "pv": 199,
+   "fp": "17"
+  },
+  "Sphinx of Wonder": {
+   "ca": 13,
+   "pv": 24,
+   "fp": "1"
+  },
+  "Spider": {
+   "ca": 12,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Spirit Naga": {
+   "ca": 17,
+   "pv": 135,
+   "fp": "8"
+  },
+  "Sprite": {
+   "ca": 15,
+   "pv": 10,
+   "fp": "1/4"
+  },
+  "Spy": {
+   "ca": 12,
+   "pv": 27,
+   "fp": "1"
+  },
+  "Steam Mephit": {
+   "ca": 10,
+   "pv": 17,
+   "fp": "1/4"
+  },
+  "Stirge": {
+   "ca": 13,
+   "pv": 5,
+   "fp": "1/8"
+  },
+  "Stone Giant": {
+   "ca": 17,
+   "pv": 126,
+   "fp": "7"
+  },
+  "Stone Golem": {
+   "ca": 18,
+   "pv": 220,
+   "fp": "10"
+  },
+  "Storm Giant": {
+   "ca": 16,
+   "pv": 230,
+   "fp": "13"
+  },
+  "Succubus": {
+   "ca": 15,
+   "pv": 71,
+   "fp": "4"
+  },
+  "Swarm of Bats": {
+   "ca": 12,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Swarm of Crawling Claws": {
+   "ca": 12,
+   "pv": 49,
+   "fp": "3"
+  },
+  "Swarm of Insects": {
+   "ca": 11,
+   "pv": 19,
+   "fp": "1/2"
+  },
+  "Swarm of Piranhas": {
+   "ca": 13,
+   "pv": 28,
+   "fp": "1"
+  },
+  "Swarm of Rats": {
+   "ca": 10,
+   "pv": 14,
+   "fp": "1/4"
+  },
+  "Swarm of Ravens": {
+   "ca": 12,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Swarm of Venomous Snakes": {
+   "ca": 14,
+   "pv": 36,
+   "fp": "2"
+  },
+  "Tarrasque": {
+   "ca": 25,
+   "pv": 697,
+   "fp": "30"
+  },
+  "Tiger": {
+   "ca": 13,
+   "pv": 30,
+   "fp": "1"
+  },
+  "Tough": {
+   "ca": 12,
+   "pv": 32,
+   "fp": "1/2"
+  },
+  "Tough Boss": {
+   "ca": 16,
+   "pv": 82,
+   "fp": "4"
+  },
+  "Treant": {
+   "ca": 16,
+   "pv": 138,
+   "fp": "9"
+  },
+  "Triceratops": {
+   "ca": 14,
+   "pv": 114,
+   "fp": "5"
+  },
+  "Troll": {
+   "ca": 15,
+   "pv": 94,
+   "fp": "5"
+  },
+  "Troll Limb": {
+   "ca": 13,
+   "pv": 14,
+   "fp": "1/2"
+  },
+  "Tyrannosaurus Rex": {
+   "ca": 13,
+   "pv": 136,
+   "fp": "8"
+  },
+  "Unicorn": {
+   "ca": 12,
+   "pv": 97,
+   "fp": "5"
+  },
+  "Vampire": {
+   "ca": 16,
+   "pv": 195,
+   "fp": "13"
+  },
+  "Vampire Familiar": {
+   "ca": 15,
+   "pv": 65,
+   "fp": "3"
+  },
+  "Vampire Spawn": {
+   "ca": 16,
+   "pv": 90,
+   "fp": "5"
+  },
+  "Venomous Snake": {
+   "ca": 12,
+   "pv": 5,
+   "fp": "1/8"
+  },
+  "Violet Fungus": {
+   "ca": 5,
+   "pv": 18,
+   "fp": "1/4"
+  },
+  "Vrock": {
+   "ca": 15,
+   "pv": 152,
+   "fp": "6"
+  },
+  "Vulture": {
+   "ca": 10,
+   "pv": 5,
+   "fp": "0"
+  },
+  "Warhorse": {
+   "ca": 11,
+   "pv": 19,
+   "fp": "1/2"
+  },
+  "Warhorse Skeleton": {
+   "ca": 13,
+   "pv": 22,
+   "fp": "1/2"
+  },
+  "Warrior Infantry": {
+   "ca": 13,
+   "pv": 9,
+   "fp": "1/8"
+  },
+  "Warrior Veteran": {
+   "ca": 17,
+   "pv": 65,
+   "fp": "3"
+  },
+  "Water Elemental": {
+   "ca": 14,
+   "pv": 114,
+   "fp": "5"
+  },
+  "Weasel": {
+   "ca": 13,
+   "pv": 1,
+   "fp": "0"
+  },
+  "Werebear": {
+   "ca": 15,
+   "pv": 135,
+   "fp": "5"
+  },
+  "Wereboar": {
+   "ca": 15,
+   "pv": 97,
+   "fp": "4"
+  },
+  "Wererat": {
+   "ca": 13,
+   "pv": 60,
+   "fp": "2"
+  },
+  "Weretiger": {
+   "ca": 12,
+   "pv": 120,
+   "fp": "4"
+  },
+  "Werewolf": {
+   "ca": 15,
+   "pv": 71,
+   "fp": "3"
+  },
+  "White Dragon Wyrmling": {
+   "ca": 16,
+   "pv": 32,
+   "fp": "2"
+  },
+  "Wight": {
+   "ca": 14,
+   "pv": 82,
+   "fp": "3"
+  },
+  "Will-o'-Wisp": {
+   "ca": 19,
+   "pv": 27,
+   "fp": "2"
+  },
+  "Winter Wolf": {
+   "ca": 13,
+   "pv": 75,
+   "fp": "3"
+  },
+  "Wolf": {
+   "ca": 12,
+   "pv": 11,
+   "fp": "1/4"
+  },
+  "Worg": {
+   "ca": 13,
+   "pv": 26,
+   "fp": "1/2"
+  },
+  "Wraith": {
+   "ca": 13,
+   "pv": 67,
+   "fp": "5"
+  },
+  "Wyvern": {
+   "ca": 14,
+   "pv": 127,
+   "fp": "6"
+  },
+  "Xorn": {
+   "ca": 19,
+   "pv": 84,
+   "fp": "5"
+  },
+  "Young Black Dragon": {
+   "ca": 18,
+   "pv": 127,
+   "fp": "7"
+  },
+  "Young Blue Dragon": {
+   "ca": 18,
+   "pv": 152,
+   "fp": "9"
+  },
+  "Young Brass Dragon": {
+   "ca": 17,
+   "pv": 110,
+   "fp": "6"
+  },
+  "Young Bronze Dragon": {
+   "ca": 17,
+   "pv": 142,
+   "fp": "8"
+  },
+  "Young Copper Dragon": {
+   "ca": 17,
+   "pv": 119,
+   "fp": "7"
+  },
+  "Young Gold Dragon": {
+   "ca": 18,
+   "pv": 178,
+   "fp": "10"
+  },
+  "Young Green Dragon": {
+   "ca": 18,
+   "pv": 136,
+   "fp": "8"
+  },
+  "Young Red Dragon": {
+   "ca": 18,
+   "pv": 178,
+   "fp": "10"
+  },
+  "Young Silver Dragon": {
+   "ca": 18,
+   "pv": 168,
+   "fp": "9"
+  },
+  "Young White Dragon": {
+   "ca": 17,
+   "pv": 123,
+   "fp": "6"
+  },
+  "Zombie": {
+   "ca": 8,
+   "pv": 15,
+   "fp": "1/4"
+  }
+ },
  "renommes": [
   "Acid Arrow",
   "Black Tentacles",

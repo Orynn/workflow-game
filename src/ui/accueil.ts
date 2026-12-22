@@ -1,11 +1,11 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
-import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { composer, difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
 import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
 import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, decrireBase, lamePossible, LAMES } from '../moteur/armes'
 import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
-import type { Fiche } from '../moteur/types'
+import type { Fiche, ProfilMonstre } from '../moteur/types'
 import { esc, icone, signe } from './html'
 import type { Controle, Lecture } from '../import/feuille'
 import type { Reglages } from './stockage'
@@ -21,7 +21,41 @@ const niveauxDuGroupe = (r: Reglages) => {
 export const monstresChoisis = (r: Reglages): string[] =>
   r.rencontre === 'libre' ? r.libre : composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
 
-const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp)
+const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))
+
+/** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
+export const filtre = { texte: '', type: '', force: '', tout: false }
+const MONTRES = 24
+const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
+const uni = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, '\'')
+
+/** Monstres qui correspondent à la recherche, du plus faible au plus fort. Le nom anglais du SRD marche aussi. */
+export function trouver({ texte, type, force }: Omit<typeof filtre, 'tout'>) {
+  const mots = uni(texte).split(/\s+/).filter(Boolean)
+  const tranche = TRANCHES.find((t) => t[0] === force)
+  return parForce.filter((m) => (!type || m.type === type) && (!tranche || (m.xp >= tranche[1] && m.xp <= tranche[2])) && mots.every((x) => uni(`${m.nom} ${m.srd}`).includes(x)))
+}
+
+const compteur = (r: Reglages, m: ProfilMonstre) => {
+  const n = r.libre.filter((x) => x === m.id).length
+  return `<li>${icone(m.icone)}<span><strong>${m.nom}</strong><small>Puissance ${m.fp}, ${m.pv} PV, CA ${m.ca}</small></span>
+    <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
+}
+
+/** Résultats de la recherche : les premiers, puis tous à la demande. */
+export function vueTrouves(r: Reglages): string {
+  const l = trouver(filtre)
+  const montres = filtre.tout ? l : l.slice(0, MONTRES)
+  return `<p class="compte" role="status">${l.length ? `${l.length} monstre${l.length > 1 ? 's' : ''}` : 'Aucun monstre ne correspond.'}</p>
+    <ul class="compteurs">${montres.map((m) => compteur(r, m)).join('')}</ul>
+    ${montres.length < l.length ? `<button class="secondaire" data-a="tous-monstres" data-cle="tous-monstres">Montrer les ${l.length - montres.length} autres</button>` : ''}`
+}
+
+const choixFiltre = (nom: 'type' | 'force', titre: string, l: [string, string][]) => `<label>${titre}<select data-filtre="${nom}" data-cle="filtre-${nom}"><option value="">Toutes</option>${l.map(([v, t]) => `<option value="${esc(v)}" ${filtre[nom] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+
+const rencontreLibre = (r: Reglages) => `<div class="filtres"><label>Nom du monstre<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="dragon, araignée…" autocomplete="off"></label>
+      ${choixFiltre('type', 'Famille', Object.entries(NOMS_TYPES).sort((a, b) => a[1].localeCompare(b[1], 'fr')))}${choixFiltre('force', 'Puissance', TRANCHES.map(([t]) => [t, t]))}</div>
+    <div id="trouves">${vueTrouves(r)}</div>`
 
 const fatigue = (f: Fiche) => {
   const max = emplacementsMax(f.classe, f.niveau)
@@ -45,10 +79,10 @@ function heros(r: Reglages, f: Fiche) {
   </li>`
 }
 
-function apercuMonstres(liste: string[]) {
+function apercuMonstres(liste: string[], retirable: boolean) {
   const compte = new Map<string, number>()
   for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
-  return [...compte].map(([id, n]) => `<li>${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span></li>`).join('')
+  return [...compte].map(([id, n]) => `<li>${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="Retirer : ${PROFILS[id].nom}">Retirer</button>` : ''}</li>`).join('')
 }
 
 export function vueAccueil(r: Reglages): string {
@@ -73,14 +107,10 @@ export function vueAccueil(r: Reglages): string {
       ${[...RENCONTRES.map((x) => ({ id: x.id, ...palierDe(x, niveauxDuGroupe(r)) })), { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
-      ? `<ul class="compteurs">${parForce.map((m) => {
-          const n = r.libre.filter((x) => x === m.id).length
-          return `<li>${icone(m.icone)}<span><strong>${m.nom}</strong><small>${m.pv} PV, CA ${m.ca}</small></span>
-            <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
-        }).join('')}</ul>`
+      ? rencontreLibre(r)
       : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
     <div class="depart">
-      <div><ul class="troupe">${apercuMonstres(liste)}</ul>
+      <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre')}</ul>
       ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}</div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>Lancer le combat</button>
     </div>

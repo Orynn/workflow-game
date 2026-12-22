@@ -109,6 +109,7 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
   ['Ray of Enfeeblement', 'Rayon affaiblissant', 'despair', ou('con', [e('affaibli', null, { valeur: d(1, 8), repete: 'con' })]), SIMPLE],
   ['Shining Smite', 'Châtiment lumineux', 'shining-sword', pour('soi', e('chatiment', null, { valeur: d(2, 6), degats: 'radiant', suite: [e('illumine')] })), par(d(1, 6))],
   ['Spike Growth', 'Croissance d’épines', 'thorny-vine', impose(e('ronge', null, { valeur: d(2, 4), degats: 'arme' })), VOISINS, SIMPLE],
+  ['Silence', 'Silence', 'silence', impose(e('silence')), { zone: 'rang' }, SIMPLE],
   ['Suggestion', 'Suggestion', 'conversation', ou('sag', [e('fascine')])],
   ['Warding Bond', 'Lien de protection', 'linked-rings', pour('allie', e('lien')), SIMPLE],
 
@@ -118,11 +119,14 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
   ['Blink', 'Clignotement', 'star-swirl', pour('soi', e('esquive')), SIMPLE],
   ['Call Lightning', 'Appel de la foudre', 'lightning-storm', souffle('dex', d(3, 10), 'foudre'), VOISINS, { maintien: 'action' }, par(d(1, 10))],
   ['Conjure Animals', 'Invocation d’animaux', 'wolf-howl', ou('dex', [], d(3, 10), 'arme'), REPETE, par(d(1, 10))],
+  ['Counterspell', 'Contresort', 'shield-reflect', { cible: 'aucune', reaction: { pour: 'tous', contresort: 'sauvegarde' } }],
+  ['Dispel Magic', 'Dissipation de la magie', 'cancel', { cible: 'allie', purge: ['entrave', 'effraye', 'gene', 'aveugle', 'paralyse'] }, SIMPLE],
   ['Fear', 'Terreur', 'terror', ou('sag', [e('effraye')]), QUATRE],
   ['Fly', 'Vol', 'feathered-wing', pour('allie', e('vol'))],
   ['Haste', 'Hâte', 'wingfoot', pour('allie', e('hate')), SIMPLE],
   ['Lightning Bolt', 'Éclair', 'lightning-arc', souffle('dex', d(8, 6), 'foudre'), { zone: 'tous', cibles: 3 }, par(d(1, 6))],
   ['Protection from Energy', 'Protection contre une énergie', 'fire-shield', pour('allie', e('isole'))],
+  ['Remove Curse', 'Délivrance des malédictions', 'broken-skull', { cible: 'allie', purge: ['maudit'] }],
   ['Revivify', 'Retour à la vie', 'heart-battery', { cible: 'allie', special: 'ranimer' }],
   ['Sleet Storm', 'Tempête de neige', 'snowing', ou('dex', [e('aTerre', 0)]), QUATRE, REPETE],
   ['Slow', 'Lenteur', 'snail', ou('sag', [e('ralenti', null, { repete: 'sag' })]), { zone: 'tous', cibles: 6 }],
@@ -178,6 +182,7 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
   ['Eyebite', 'Mauvais œil', 'evil-eyes', ou('sag', [e('endormi', null, { repete: 'sag' })]), { maintien: 'action' }, SIMPLE],
   ['Flesh to Stone', 'Chair en pierre', 'stone-bust', ou('con', [e('entrave', null, { repete: 'con' })]), SIMPLE],
   ['Freezing Sphere', 'Sphère glaciale', 'frozen-orb', souffle('con', d(10, 6), 'froid'), TOUS, par(d(1, 6))],
+  ['Globe of Invulnerability', 'Globe d’invulnérabilité', 'base-dome', pourTous(e('globe'))],
   ['Irresistible Dance', 'Danse irrésistible', 'ballerina-shoes', ou('sag', [e('entrave', null, { repete: 'sag', comme: 'fascine' })])],
   ['Mass Suggestion', 'Suggestion de groupe', 'hive-mind', ou('sag', [e('fascine')]), TOUS],
   ['Sunbeam', 'Rayon de soleil', 'sun-spear', souffle('con', d(6, 8), 'radiant', [e('aveugle', 0)]), VOISINS, { maintien: 'action' }],
@@ -194,10 +199,12 @@ const COMBAT: [string, string, string, ...Plus[]][] = [
   ['Reverse Gravity', 'Inversion de la gravité', 'up-card', ou('dex', [e('souleve')]), TOUS],
 
   // Niveau 8
+  ['Antimagic Field', 'Champ antimagie', 'interdiction', pour('soi', e('antimagie')), SIMPLE],
   ['Befuddlement', 'Hébétement', 'brainstorm', souffle('int', d(10, 12), 'psychique', [e('gene')])],
   ['Dominate Monster', 'Domination de monstre', 'imperial-crown', ou('sag', [e('domine', null, { repete: 'sag', comme: 'fascine' })])],
   ['Earthquake', 'Tremblement de terre', 'earth-crack', ou('dex', [e('aTerre', 0)]), TOUS, REPETE, SIMPLE],
   ['Incendiary Cloud', 'Nuage incendiaire', 'smoking-orb', souffle('dex', d(10, 8), 'feu'), QUATRE, REPETE],
+  ['Mind Blank', 'Esprit impénétrable', 'brain', pour('allie', e('esprit'))],
   ['Maze', 'Labyrinthe', 'maze', impose(e('banni', null, { repete: 'int' }))],
   ['Power Word Stun', 'Mot de pouvoir étourdissant', 'knocked-out-stars', impose(e('etourdi', null, { repete: 'con' })), { seuil: 150 }],
 
@@ -220,9 +227,6 @@ export const REPRIS: Record<string, string> = {
   'Cone of Cold': 'cone-froid', 'Hold Monster': 'immobilisation', 'Chain Lightning': 'chaine-eclairs', Disintegrate: 'desintegration', 'Finger of Death': 'doigt-mort', Sunburst: 'eclat-soleil', 'Meteor Swarm': 'nuee-meteores', 'Power Word Kill': 'mot-mortel',
 }
 
-/** Sorts qui ne servent que contre des lanceurs de sorts ou des malédictions, que les monstres du jeu n'ont pas. */
-const CONTRE_MAGIE = ['Antimagic Field', 'Counterspell', 'Dispel Magic', 'Globe of Invulnerability', 'Mind Blank', 'Nondetection', 'Remove Curse', 'Silence']
-
 const CARACS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
 const TYPES: Record<TypeDegats, string> = { arme: 'dégâts physiques', contondant: 'dégâts contondants', feu: 'dégâts de feu', froid: 'dégâts de froid', force: 'dégâts de force', radiant: 'dégâts radiants', acide: 'dégâts d’acide', poison: 'dégâts de poison', tonnerre: 'dégâts de tonnerre', foudre: 'dégâts de foudre', necrotique: 'dégâts nécrotiques', psychique: 'dégâts psychiques', elementaire: 'dégâts de l’élément adapté' }
 const PHRASES: Partial<Record<Etat, string>> = {
@@ -233,6 +237,7 @@ const PHRASES: Partial<Record<Etat, string>> = {
   hate: '+2 CA et une attaque d’arme de plus', vol: 'hors de portée de la mêlée tant qu’un allié tient au sol', mirage: 'trois images prennent chacune un coup', sanctuaire: 'n’est plus visé tant qu’il n’attaque pas', epines: 'brûle qui le frappe en mêlée', peau: 'chaque coup fait 2 dégâts de moins',
   resistance: 'moitié des dégâts de mêlée et de tir', isole: 'moitié des dégâts des souffles', lien: 'moitié des dégâts, vous subissez l’autre', sursis: 'reste à 1 PV au lieu de tomber, une fois', heroisme: 'PV temporaires à chaque manche', auraVie: 'les héros à 0 PV se relèvent à chaque manche',
   espoir: 'soins renforcés et avantage aux sauvegardes', rempart: 'désavantage aux attaques des êtres surnaturels', libre: 'ni entravé ni paralysé', esquive: 'désavantage aux attaques contre lui', invisible: 'invisible',
+  silence: 'ne lance plus de sorts', globe: 'les sorts de niveau 1 à 5 ne l’atteignent plus', antimagie: 'aucun sort ne vous atteint, et vous n’en lancez plus', esprit: 'ni charme ni dégâts psychiques',
   tenu: 'plus d’attaque d’opportunité', enduit: 'l’arme est enduite pour la prochaine touche', antidote: 'avantage contre l’empoisonnement', beni: '+2 aux attaques et sauvegardes', foi: '+2 CA', abri: '+2 CA', avantage: 'avantage à la prochaine attaque',
 }
 
@@ -273,7 +278,8 @@ export function decrire(c: Carte): string {
     const issues = [...(valeur ? [`${Math.floor(valeur as number)} ${TYPES[degats!]}`] : []), ...(suite ? [etats(suite)] : [])].join(' ; ')
     phrases.push(`La prochaine touche d’arme inflige en plus : ${epreuve ? `sauvegarde de ${CARACS[epreuve.carac]} ou ` : ''}${issues}${epreuve?.moitie ? ' (moitié si réussie)' : ''}`)
   } else if (c.effets?.length) phrases.push(`${c.effetsTous ? 'Héros debout' : c.cible === 'soi' ? 'Vous' : 'Un héros'} : ${etats(c.effets)}${c.effets.some((x) => x.suite) ? `, puis ${c.effets.flatMap((x) => (x.suite ? [etats(x.suite)] : [])).join(', ')}` : ''}`)
-  if (c.purge) phrases.push(c.purge.length > 1 ? 'Libère un héros de ses entraves et maux' : 'Un héros n’est plus empoisonné')
+  if (c.purge) phrases.push(c.purge.length > 1 ? 'Libère un héros de ses entraves et maux' : c.purge[0] === 'maudit' ? 'Un héros n’est plus maudit' : 'Un héros n’est plus empoisonné')
+  if (c.reaction?.contresort) phrases.push('Quand un ennemi lance un sort, il réussit une sauvegarde de Constitution ou le sort échoue')
   if (c.reaction?.riposte && c.reaction.riposte !== 'arme' && c.reaction.riposte.carac) phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
   if (c.special === 'pas-brumeux') phrases.push('Change de rang sans attaque d’opportunité')
   if (c.special === 'ranimer') phrases.push('Ramène à 1 PV un héros mort pendant ce combat')
@@ -303,7 +309,7 @@ export const CARTES_SORTS: Carte[] = COMBAT.map(([srd, nom, icone, ...morceaux])
   return { ...carte, texte: decrire(carte) }
 })
 
-export type Sortie = 'combat' | 'simplifie' | 'long' | 'magie' | 'utilitaire'
+export type Sortie = 'combat' | 'simplifie' | 'long' | 'utilitaire'
 const CARTE_DE = new Map([...CARTES_SORTS.map((c) => [c.srd!, c.id] as const), ...Object.entries(REPRIS)])
 const SIMPLIFIES = new Set(CARTES_SORTS.filter((c) => c.simplifie).map((c) => c.srd))
 
@@ -312,4 +318,4 @@ export const carteDuSort = (srd: string): string | undefined => CARTE_DE.get(srd
 
 /** Ce que devient chaque sort du SRD dans le jeu. */
 export const destinee = (srd: string): Sortie =>
-  CARTE_DE.has(srd) ? (SIMPLIFIES.has(srd) ? 'simplifie' : 'combat') : SORTS_SRD[srd].temps === 'long' ? 'long' : CONTRE_MAGIE.includes(srd) ? 'magie' : 'utilitaire'
+  CARTE_DE.has(srd) ? (SIMPLIFIES.has(srd) ? 'simplifie' : 'combat') : SORTS_SRD[srd].temps === 'long' ? 'long' : 'utilitaire'

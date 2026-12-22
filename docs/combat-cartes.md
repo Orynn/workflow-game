@@ -6,7 +6,7 @@ Remplacer le système de combat d'un jeu de rôle compatible 5E (règles 5.5) pa
 Choix faits faute de précision, faciles à revoir :
 - jeu dans le navigateur, sans serveur ni compte ;
 - un écran partagé, le groupe contre des monstres joués par l'ordinateur ;
-- personnages de niveau 1 à 20, les douze classes du SRD, 35 profils de monstres.
+- personnages de niveau 1 à 20, les douze classes et les 331 monstres du SRD.
 
 ## Règles
 
@@ -89,11 +89,10 @@ Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supéri
 #### Les 339 sorts du SRD
 | Sort | Nombre | Dans le jeu |
 |---|---|---|
-| De combat, effet repris | 130 | une carte |
-| De combat, effet simplifié | 64 | une carte (voir plus bas) |
+| De combat, effet repris | 134 | une carte |
+| De combat, effet simplifié | 67 | une carte (voir plus bas) |
 | Trop long à lancer (1 minute ou plus) | 55 | pas de carte |
-| Contre la magie des adversaires | 8 | pas de carte tant que les monstres ne lancent pas de sorts |
-| Sans effet direct sur un combat | 82 | pas de carte |
+| Sans effet direct sur un combat | 83 | pas de carte |
 
 `destinee()` dans `sorts.ts` classe chaque sort ; un test vérifie ces nombres.
 
@@ -175,11 +174,11 @@ Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons
 
 | Objets magiques du SRD | Nombre |
 |---|---|
-| Jouables tels quels | 209 |
-| Jouables, règle simplifiée | 64 |
+| Jouables tels quels | 211 |
+| Jouables, règle simplifiée | 65 |
 | Parchemins, un par niveau de sort (un parchemin par sort qui a une carte) | 10 |
 | Sans usage dans un combat | 68 |
-| Utiles en combat, mais laissés de côté | 20 |
+| Utiles en combat, mais laissés de côté | 17 |
 
 - **Arme** : pour les classes d'armes, elle devient l'attaque de base. Pour un lanceur de sorts, elle ajoute une carte d'attaque. Une arme légère donne une attaque de plus en action bonus. Sans arme choisie, l'attaque de la classe ne change pas. Les autres cartes de la classe gardent leurs dés.
 - **Bottes** (barbare, guerrier, paladin, rôdeur, roublard) : enchaîner blesse un voisin ; érafler fait la moitié des dégâts en cas d'échec, au lieu du seul modificateur ; exposer donne l'avantage à la prochaine attaque ; saper donne un désavantage ; renverser met à terre ; vive rend l'attaque légère gratuite ; pousser et ralentir empêchent l'attaque d'opportunité, faute de grille.
@@ -190,18 +189,42 @@ Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons
 - **Potions** : en action bonus. **Poisons et huiles** : sur la prochaine touche d'arme. **Baguettes, bâtons, anneaux** : leurs sorts de combat, une fois chacun le plus souvent, au lieu de compter les charges.
 - **Parchemins** : seulement pour un sort de la liste de la classe, avec le DD et le bonus d'attaque du SRD.
 - **Créatures appelées** : une attaque répétée à chaque manche, une créature à la fois par héros. Leur force est celle du SRD, sans tenir compte du niveau du groupe : le meneur décide qui en possède.
-- **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, la contre-magie, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
+- **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
+
+### Monstres
+Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche par nom (français ou anglais), famille et puissance. 34 sont écrits dans `monstres.ts` pour les rencontres prêtes ; les 297 autres sont convertis par `npm run monstres` (`scripts/monstres.mjs`, noms français dans `monstres-noms.mjs`) vers `src/donnees/monstres.json`. Un test compare la CA, les PV et la puissance de chacun au SRD.
+
+| Monstres du SRD | Nombre |
+|---|---|
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 223 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 108 |
+
+Règles communes de conversion :
+- **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés, bonus et effets.
+- **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
+- **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
+- **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
+- **Soin** : va au monstre le plus blessé, à partir d'un tiers des PV perdus.
+- **Auras et corps brûlants** : des dégâts à qui touche le monstre en mêlée, une fois par carte. **Explosion** : une sauvegarde des héros à l'avant quand il tombe à l'avant.
+- **Parade** : une touche par manche, contre laquelle quelques points de CA auraient suffi, est déviée. L'aperçu en tient compte.
+- **Coups légendaires** : toujours l'attaque principale, au lieu de la liste du SRD.
+- Sans usage ici, donc non comptés : déplacements, sens, langues, camouflage, retour à la vie dans un autre plan.
+
+### Contre la magie
+- **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.
+- **Silence** : les monstres du rang visé ne lancent plus de sorts. **Globe d'invulnérabilité** : les sorts de niveau 1 à 5 n'atteignent plus le groupe. **Champ antimagie** : aucun sort n'atteint le lanceur, qui n'en lance plus.
+- **Esprit impénétrable** : ni charme ni dégâts psychiques. **Dissipation de la magie** et **Délivrance des malédictions** libèrent un héros.
+- Non-détection reste sans carte : aucun monstre ne se sert de divination en combat.
 
 ### Monstres de haut niveau
 Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
 
 - **Coups légendaires** : sauf s'il est empêché d'agir au début du tour des monstres, une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
 - **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
-- **Sorts des monstres** : une attaque marquée comme un sort (la Rupture vitale de la liche) se heurte aux protections contre la magie des héros.
 - **Résistance à la magie** : avantage aux sauvegardes contre les cartes des lanceurs de sorts.
 - **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
 
-Toucher un monstre montre tout cela. Simplifications : une paralysie infligée à un héros devient une entrave, pour ne jamais priver un joueur de son tour ; certaines attaques multiples sont ramenées à une moyenne.
+Toucher un monstre montre tout cela.
 
 Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches de départ n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
 
@@ -236,4 +259,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Sorts des monstres, multijoueur en ligne, initiative individuelle, terrain, résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle, terrain, résistances aux armes, création de cartes dans l'interface.

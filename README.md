@@ -20,6 +20,7 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 - Cartes de classe : `src/moteur/cartes.ts` et `cartes-classes.ts` ; espèces, historiques et dons : `src/moteur/origines.ts` ; armes et objets : `src/moteur/armes.ts` et `objets.ts` ; sorts : `src/moteur/sorts.ts` ; monstres et rencontres : `src/moteur/monstres.ts`
 - `npm test` : tests du moteur et parties complètes simulées
 - `npm run equilibrage` : taux de victoire d'un joueur automatique sur chaque rencontre
+- `npm run monstres -- <données>` : reconvertit les monstres du SRD
 - `npm run icones` : à relancer après l'ajout d'une icône
 
 ## Licences des contenus

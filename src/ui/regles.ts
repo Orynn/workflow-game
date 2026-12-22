@@ -10,6 +10,7 @@ export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <p>Une attaque ou un sort choisi, vous pouvez sacrifier jusqu’à 2 autres cartes de la main : +3 chacune.</p>
 <h3>Réactions</h3>
 <p>Quand un coup porte et qu’une carte de réaction peut servir, le jeu vous demande quoi faire. Le bouton « Réactions auto » laisse un héros réagir seul : il joue la carte si elle épargne au moins 5 % des PV maximum de la cible (3 PV au minimum), ou 8 % si elle dépense un sort (5 PV au minimum), et toujours si elle évite une chute à 0 PV. Sinon il encaisse et garde sa carte.</p>
+<p>Quand un monstre lance un sort, une carte comme Contresort peut l’arrêter avant qu’il parte.</p>
 <h3>Avant et arrière</h3>
 <p>La mêlée part de l’avant et frappe l’avant adverse ; si l’avant est vide, elle atteint l’arrière. Tirer depuis l’avant face à un ennemi au contact donne un désavantage. Reculer expose à une attaque d’opportunité.</p>
 <h3>Sorts</h3>

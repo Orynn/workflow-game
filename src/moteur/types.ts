@@ -71,6 +71,11 @@ export type Etat =
   | 'enduit' // dégâts et effets à la prochaine touche d'arme (poison, charge d'un bâton)
   | 'antidote' // avantage contre l'empoisonnement
   | 'libre' // ne peut être ni entravé ni paralysé
+  // Contre la magie
+  | 'silence' // ne lance aucun sort
+  | 'globe' // les sorts de niveau 1 à 5 ne l'atteignent pas
+  | 'antimagie' // aucun sort ne l'atteint, et il n'en lance pas
+  | 'esprit' // ni charme ni dégâts psychiques
 
 export interface EtatActif {
   /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
@@ -214,7 +219,7 @@ export interface Carte {
   effets?: Effet[]
   /** Les effets vont à tous les héros debout. */
   effetsTous?: boolean
-  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; /** Seulement contre un tir. */ contre?: 'distance'; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
+  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; /** Seulement contre un tir. */ contre?: 'distance'; /** Fait échouer un sort ennemi : sauvegarde du monstre, ou d'office jusqu'à ce niveau si le sort ne vise que le héros. */ contresort?: 'sauvegarde' | number; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
   special?: 'pas-brumeux' | 'ranimer' | 'stabiliser' | 'arret-temps' | 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'aura' | 'mot-mortel' | 'chance'
 }
 
@@ -334,7 +339,8 @@ export interface Heros extends Combattant {
 export interface AttaqueMonstre {
   nom: string
   icone: string
-  type: 'melee' | 'distance' | 'souffle'
+  /** `souffle` : une sauvegarde de tout un rang, ou d'un seul héros. `soutien` : soigne le monstre le plus blessé. */
+  type: 'melee' | 'distance' | 'souffle' | 'soutien'
   nombre: number
   bonus: number
   des: number
@@ -343,11 +349,21 @@ export interface AttaqueMonstre {
   element?: { des?: number; degats: TypeDegats }
   /** Dégâts ajoutés quand l'attaque a l'avantage. */
   siAvantage?: number
-  surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number } }
-  /** Pour un souffle : sauvegarde de chaque héros du rang. */
+  surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
+  /** Le souffle ne vise qu'un héros. */
+  seul?: boolean
+  /** Le souffle ne porte qu'au contact. */
+  proche?: boolean
+  /** Une sauvegarde réussie évite tous les dégâts au lieu de la moitié. */
+  toutOuRien?: boolean
+  /** Pour un souffle : sauvegarde de chaque héros visé. Absente : rien ne l'évite. */
   sauvegarde?: { carac: Carac; dd: number }
   /** Sort : les protections contre la magie y servent. */
   magie?: boolean
+  /** Niveau du sort. */
+  niveau?: number
+  /** Nombre d'utilisations par combat. */
+  fois?: number
   /** Chance d'être disponible à chaque manche une fois utilisée. */
   recharge?: number
   poids: number
@@ -357,6 +373,12 @@ export type TypeMonstre = 'aberration' | 'artificiel' | 'bete' | 'celeste' | 'dr
 
 export interface ProfilMonstre {
   id: string
+  /** Nom dans le SRD. */
+  srd: string
+  /** Facteur de puissance. */
+  fp: string
+  /** Capacités de combat du SRD que ce profil ne joue pas, sous leur nom d'origine. */
+  simplifie?: string[]
   nom: string
   icone: string
   ca: number
@@ -376,6 +398,16 @@ export interface ProfilMonstre {
   resistanceMagie?: boolean
   /** Volontés : effets évités d'office. Coups : attaques supplémentaires à chaque manche, avec la première attaque du profil. */
   legendaire?: { volontes: number; coups: number }
+  /** `toujours`, ou jusqu'à son premier coup. */
+  invisible?: 'toujours' | 'debut'
+  /** CA ajoutée contre un coup de mêlée par manche ; à partir de 5, contre n'importe quelle attaque. */
+  parade?: number
+  /** Avantage quand il a perdu la moitié de ses PV, ou contre un héros déjà blessé. */
+  fureur?: 'soi' | 'cible'
+  /** Dégâts à qui le touche en mêlée. */
+  epines?: { des: number; degats: TypeDegats }
+  /** Sauvegarde des héros au contact quand il tombe. */
+  explosion?: AttaqueMonstre
   description: string
   attaques: AttaqueMonstre[]
 }
@@ -387,6 +419,10 @@ export interface Monstre extends Combattant {
   profil: string
   intention: { attaque: number; cible: string } | null
   epuisees: number[]
+  /** Utilisations des attaques limitées, par leur place dans le profil. */
+  usages: Record<number, number>
+  /** Parade déjà faite cette manche. */
+  pare?: boolean
   opportunite: boolean
   volontes: number
   /** Blessé par le feu ou l'acide depuis le début de la manche. */
@@ -408,7 +444,7 @@ export interface Evenement {
 }
 
 /** Un coup de monstre à résoudre. */
-export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean }
+export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Sort que personne n'a contré. */ passe?: boolean }
 
 /** Un coup qui porte, en attente d'une réaction. */
 export interface Attente {
@@ -420,6 +456,8 @@ export interface Attente {
   resultat: Resultat
   degats: number
   options: { heros: string; uid: string }[]
+  /** Un sort qu'on peut contrer, avant qu'il parte. `degats` en est une estimation. */
+  sort?: boolean
 }
 
 export interface Partie {

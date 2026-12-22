@@ -61,6 +61,7 @@ export function charger(): Reglages {
   if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
     m.volontes ??= 0
     m.brule ??= false
+    m.usages ??= {}
   }
   const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
   return {
