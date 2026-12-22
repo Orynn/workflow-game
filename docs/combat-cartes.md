@@ -185,11 +185,11 @@ Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons
 - **Bottes** (barbare, guerrier, paladin, rôdeur, roublard) : enchaîner blesse un voisin ; érafler fait la moitié des dégâts en cas d'échec, au lieu du seul modificateur ; exposer donne l'avantage à la prochaine attaque ; saper donne un désavantage ; renverser met à terre ; vive rend l'attaque légère gratuite ; pousser et ralentir empêchent l'attaque d'opportunité, faute de grille.
 - **Magie de l'arme** : bonus, dés et effets sur un 20 comptent pour toutes les attaques d'arme, avec leurs pouvoirs en cartes.
 - **Armure et bouclier** : ils servent à calculer la CA, que le joueur peut toujours corriger. Un objet ajouté sur la fiche y ajoute son bonus de CA ou de caractéristique, et le reprend quand on le retire.
-- **Harmonisation** : trois objets au plus, arme comprise.
+- **Harmonisation** : trois objets au plus, arme comprise. Une seule armure magique, un seul bouclier et une seule sorte de munitions à la fois.
 - **Consommables** : au plus trois exemplaires d'un même objet entrent dans le paquet. Ceux qui ont servi quittent la fiche après le combat.
 - **Potions** : en action bonus. **Poisons et huiles** : sur la prochaine touche d'arme. **Baguettes, bâtons, anneaux** : leurs sorts de combat, une fois chacun le plus souvent, au lieu de compter les charges.
 - **Parchemins** : seulement pour un sort de la liste de la classe, avec le DD et le bonus d'attaque du SRD.
-- **Créatures appelées** : une attaque répétée à chaque manche.
+- **Créatures appelées** : une attaque répétée à chaque manche, une créature à la fois par héros. Leur force est celle du SRD, sans tenir compte du niveau du groupe : le meneur décide qui en possède.
 - **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, la contre-magie, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
 
 ### Monstres de haut niveau
@@ -197,6 +197,7 @@ Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (d�
 
 - **Coups légendaires** : sauf s'il est empêché d'agir au début du tour des monstres, une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
 - **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
+- **Sorts des monstres** : une attaque marquée comme un sort (la Rupture vitale de la liche) se heurte aux protections contre la magie des héros.
 - **Résistance à la magie** : avantage aux sauvegardes contre les cartes des lanceurs de sorts.
 - **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
 

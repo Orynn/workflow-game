@@ -130,7 +130,7 @@ export const MONSTRES: ProfilMonstre[] = [
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: { volontes: 4, coups: 1 }, description: 'Mage immortel. Ses éclats de force atteignent n’importe qui.',
     attaques: [
       { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, element: { degats: 'force' }, poids: 3 },
-      { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', nombre: 1, bonus: 0, des: 31.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, element: { degats: 'necrotique' }, poids: 1 },
+      { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', magie: true, nombre: 1, bonus: 0, des: 31.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, element: { degats: 'necrotique' }, poids: 1 },
     ],
   },
   {

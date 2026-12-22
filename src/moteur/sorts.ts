@@ -286,7 +286,7 @@ export function decrire(c: Carte): string {
   if ([...(c.impose ?? []), ...(c.sauvegarde?.effets ?? [])].some((x) => x.etat === 'banni')) phrases.push('Revient s’il est le dernier')
   if (c.repete) phrases.push('Recommence à chaque manche')
   if (c.maintien) phrases.push('Se rejoue sans emplacement')
-  return `${phrases.join('. ')}.`
+  return `${phrases.map((x) => (x.startsWith('Vous') ? x.replace('contre lui', 'contre vous') : x)).join('. ')}.`
 }
 
 /** Niveau de personnage où une classe à magie complète atteint ce niveau de sort. */

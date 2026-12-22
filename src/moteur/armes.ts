@@ -87,14 +87,16 @@ const BOTTES: Record<Botte, { texte: string; plus?: (a: Arme, des: number) => Pa
 const PORTEES = { melee: 'Attaque de mêlée.', souple: 'Mêlée à l’avant, lancer à l’arrière.', distance: 'Attaque à distance.' }
 const caracDe = (a: Arme): Carte['carac'] => (a.finesse ? 'agile' : a.portee === 'distance' ? 'dex' : 'for')
 
-type Equipe = Pick<Fiche, 'classe' | 'arme' | 'bouclier'>
+type Equipe = Pick<Fiche, 'classe' | 'arme' | 'bouclier' | 'objets'>
+/** Le bouclier occupe une main, sauf s'il flotte tout seul. */
+export const tientBouclier = (f: Pick<Fiche, 'bouclier' | 'objets'> & { traits?: string[] }) => !!f.bouclier && !(f.traits ?? f.objets ?? []).includes('animated-shield')
 
 /** Attaque de base d'une classe d'armes avec l'arme choisie. */
 export function baseArmee(f: Equipe, base: Carte): Carte {
   if (!f.arme || !INFOS[f.classe].armes) return base
   const a = ARMES[f.arme]
   const moine = f.classe === 'moine' && !!a.moine
-  const des = moine ? Math.max(d(1, 6), a.des) : f.bouclier ? a.des : (a.deuxMains ?? a.des)
+  const des = moine ? Math.max(d(1, 6), a.des) : tientBouclier(f) ? a.des : (a.deuxMains ?? a.des)
   const botte = CLASSES_BOTTES.includes(f.classe) ? BOTTES[a.botte] : undefined
   return {
     ...base, nom: a.nom, icone: a.icone, portee: a.portee, arts: moine, carac: moine ? undefined : caracDe(a), texte: [PORTEES[a.portee], botte?.texte].filter(Boolean).join(' '),

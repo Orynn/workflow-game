@@ -1,7 +1,7 @@
 import { CARTES } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
 import { ARMES, ARMURES, lamePossible, LAMES } from './armes'
-import { objetsValides } from './objets'
+import { OBJETS, objetsValides } from './objets'
 import { DONS, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from './origines'
 import type { Carac, Classe, Fiche, Mods } from './types'
 
@@ -96,8 +96,13 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
  */
 export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
   const [ancien, nouveau] = [avant, apres].map((f) => nouvelleFiche(f.classe, f.niveau))
-  const typique = CARACS.every((c) => apres.mods[c] === ancien.mods[c]) && apres.ca === ancien.ca
-  const { mods, ca } = typique ? nouveau : apres
+  // Les bonus des objets, et la CA de l'armure choisie, ne comptent pas comme une retouche du joueur.
+  const objets = [...new Set(apres.objets ?? [])].map((id) => OBJETS[id])
+  const plus = (c: Carac) => objets.reduce((s, o) => s + (o.gain?.[c] ?? 0), 0)
+  const caObjets = objets.reduce((s, o) => s + (o.ca ?? 0), 0)
+  const typique = CARACS.every((c) => apres.mods[c] - plus(c) === ancien.mods[c]) && (!!apres.armure || apres.ca - caObjets === ancien.ca)
+  const mods = typique ? Object.fromEntries(CARACS.map((c) => [c, nouveau.mods[c] + plus(c)])) as Mods : apres.mods
+  const ca = typique && !apres.armure ? nouveau.ca + caObjets : apres.ca
   const pvSuivis = apres.pvMax === pvConseilles(avant, apres.mods.con)
   const pvMax = pvSuivis ? pvConseilles(apres, mods.con) : apres.pvMax
   return { ...apres, mods: { ...mods }, ca, pvMax, pv: apres.pv === apres.pvMax ? pvMax : Math.min(apres.pv, pvMax) }

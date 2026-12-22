@@ -72,7 +72,7 @@ const enduire = (icone: string, valeur: number, degats: TypeDegats, epreuve?: Ef
   soi(icone, [e('enduit', null, { valeur, degats, ...(epreuve && { epreuve }), ...(suite?.length && { suite }) })], plus)
 /** Créature qui attaque au début de chaque manche, jusqu'à la fin du combat. */
 const allie = (icone: string, nombre: number, des: number, toucher: number, degats: TypeDegats = 'arme', surTouche?: Effet[]): CarteObjet =>
-  ({ type: 'action', icone, cible: 'ennemi', portee: 'distance', repete: true, toucher, attaque: { nombre, des, mod: false, genre: 'sort', degats, ...(surTouche && { surTouche }) } as Attaque })
+  ({ type: 'action', icone, cible: 'ennemi', portee: 'distance', repete: true, appel: true, toucher, attaque: { nombre, des, mod: false, genre: 'sort', degats, ...(surTouche && { surTouche }) } as Attaque })
 
 const ELEMENTS: [string, string, TypeDegats, string][] = [
   ['Acid', 'à l’acide', 'acide', 'de l’acide'], ['Cold', 'au froid', 'froid', 'du froid'], ['Fire', 'au feu', 'feu', 'du feu'], ['Force', 'à la force', 'force', 'de la force'], ['Lightning', 'à la foudre', 'foudre', 'de la foudre'],
@@ -164,7 +164,7 @@ porte('Boots of Levitation', 'Bottes de lévitation', { ...H, cartes: [soi('boot
 porte('Boots of Speed', 'Bottes de vitesse', { ...H, cartes: [{ type: 'bonus', icone: 'running-shoe', cible: 'soi', special: 'pas-brumeux', effets: [e('esquive', 0)], copies: 2 }], ...S })
 porte('Boots of the Winterlands', 'Bottes des terres d’hiver', { ...H, resistances: ['froid'] })
 porte('Bracers of Archery', 'Bracelets d’archer', { ...H, tir: { degats: 2 } })
-porte('Bracers of Defense', 'Bracelets de défense', { ...H, ca: 2 })
+porte('Bracers of Defense', 'Bracelets de défense', { ...H, ca: 2, note: 'Dans les règles, seulement sans armure ni bouclier.' })
 porte('Brooch of Shielding', 'Broche de protection', { ...H, resistances: ['force'] })
 porte('Broom of Flying', 'Balai volant', { ...H, cartes: [soi('magic-broom', [e('vol')], { type: 'action' })] })
 porte(['Carpet of Flying, 3 ft. × 5 ft.', 'Carpet of Flying, 4 ft. × 6 ft.', 'Carpet of Flying, 5 ft. × 7 ft.', 'Carpet of Flying, 6 ft. × 9 ft.'], 'Tapis volant', { cartes: [soi('rolled-cloth', [e('vol')], { type: 'action' })] })
@@ -316,7 +316,7 @@ armure('Ammunition of Slaying', 'Munition tueuse', { ...U, cartes: [enduire('tho
 armure('Adamantine Armor', 'Armure d’adamantium', { note: 'Un coup critique reçu devient un coup normal.' })
 for (const [srd, nom, type] of ELEMENTS) armure(`Armor of ${srd} Resistance`, `Armure de résistance ${nom}`, { ...H, resistances: [type] })
 for (const [srd, nom] of [['Bludgeoning', 'contondant'], ['Piercing', 'perforant'], ['Slashing', 'tranchant']]) armure(`Armor of Vulnerability (${srd})`, `Armure de vulnérabilité (${nom})`, { ...H, laisse: 'Le jeu ne sépare pas les coups tranchants, perforants et contondants des monstres.' })
-armure('Armor of Invulnerability', 'Armure d’invulnérabilité', { ...H, resistances: ['arme'], cartes: [soi('armor-upgrade', [e('peau', 1, { valeur: 999 })], { type: 'action' })], ...S })
+armure('Armor of Invulnerability', 'Armure d’invulnérabilité', { ...H, resistances: ['arme'], cartes: [soi('armor-upgrade', [e('peau', 1, { valeur: 0, degats: 'arme' })], { type: 'action', texte: 'Vous : aucun dégât des coups et des tirs jusqu’à la fin de la prochaine manche, sauf leur part élémentaire.' })], ...S })
 armure('Demon Armor', 'Armure démoniaque', { ...H, ca: 1, ...S })
 armure('Dwarven Plate', 'Harnois nain', { ca: 2 })
 armure('Elven Chain', 'Mailles elfiques', { ca: 1 })
@@ -440,6 +440,12 @@ export const HARMONIES_MAX = 3
 export const OBJETS_MAX = 40
 export const harmonies = (f: Pick<Fiche, 'objets' | 'lame'>) => Number(!!f.lame && !!LAMES[f.lame].harmonie) + new Set((f.objets ?? []).filter((x) => OBJETS[x].harmonie)).size
 
+/** On ne porte qu'une armure, un bouclier et une sorte de munitions à la fois. */
+export const placeDe = (id: string): 'armure' | 'bouclier' | 'munitions' | undefined => {
+  const { genre, srd: [nom], consommable } = OBJETS[id]
+  return genre !== 'armure' || consommable ? undefined : /Shield/.test(nom) ? 'bouclier' : /Ammunition/.test(nom) ? 'munitions' : 'armure'
+}
+
 /** Objets gardés sur une fiche : connus, en un seul exemplaire sauf les consommables, et pas plus de trois objets harmonisés. */
 export function objetsValides(l: unknown, lame?: string): string[] {
   const gardes: string[] = []
@@ -447,6 +453,7 @@ export function objetsValides(l: unknown, lame?: string): string[] {
     if (typeof id !== 'string' || !Object.hasOwn(OBJETS, id) || gardes.length >= OBJETS_MAX) continue
     const o = OBJETS[id]
     if (!o.consommable && gardes.includes(id)) continue
+    if (placeDe(id) && gardes.some((x) => placeDe(x) === placeDe(id))) continue
     if (o.harmonie && harmonies({ objets: gardes, lame }) >= HARMONIES_MAX) continue
     gardes.push(id)
   }
@@ -493,7 +500,7 @@ export function decrireObjet(id: string): string {
   const cartes = DONNEES[id]
   const p: string[] = []
   if (o.ca) p.push(`+${o.ca} à la CA, à compter dans la fiche`)
-  for (const [c, n] of Object.entries(o.gain ?? {})) p.push(`+${n} au modificateur de ${NOMS_CARACS[c as Carac]}, à compter dans la fiche`)
+  for (const [c, n] of Object.entries(o.gain ?? {})) p.push(`+${n} au modificateur ${NOMS_CARACS[c as Carac] === 'Intelligence' ? 'd’' : 'de '}${NOMS_CARACS[c as Carac]}, à compter dans la fiche`)
   for (const [c, n] of Object.entries(o.caracs ?? {})) p.push(`${NOMS_CARACS[c as Carac]} d’au moins +${n}`)
   if (o.sauvegardes) p.push(`+${o.sauvegardes} aux sauvegardes`)
   if (o.sort) p.push(`+${o.sort} aux attaques de sort${o.dd ? ' et au DD' : ''}`)

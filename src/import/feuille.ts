@@ -338,7 +338,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const joues = [...new Set(lesDons.map(donDuNom).filter((x) => x !== undefined))]
   if (joues.length) fiche.dons = joues
   if (joues.length) adaptations.push(`Dons repris : ${joues.map((x) => DONS[x].nom).join(', ')}.`)
-  const { equipe, enTrop, parchemins } = equipementLu(lesArmes, portes, ca, fiche.mods.dex)
+  const { equipe, enTrop, parchemins } = equipementLu(lesArmes, portes, ca, fiche.mods.dex, classe)
   Object.assign(fiche, equipe)
   const quantites = new Map<string, number>()
   for (const id of equipe.objets ?? []) quantites.set(id, (quantites.get(id) ?? 0) + 1)
@@ -349,8 +349,8 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   ]
   if (repris.length) adaptations.push(`Équipement repris : ${court(repris, 25)}. La classe d’armure reste celle de la feuille.`)
   if (lesArmes.length > 1) adaptations.push('Le jeu n’utilise qu’une arme par combat : vous pouvez en changer plus bas.')
-  if (enTrop.length) ignores.push(`Objets laissés de côté, au-delà de trois objets harmonisés ou de quarante objets : ${court(enTrop)}.`)
-  if (parchemins.length) ignores.push(`Parchemins dont le sort n’est pas précisé, ou n’a pas de carte : ${court(parchemins)}.`)
+  if (enTrop.length) ignores.push(`Objets laissés de côté (trois objets harmonisés, une armure, un bouclier et une sorte de munitions au plus) : ${court(enTrop)}.`)
+  if (parchemins.length) ignores.push(`Parchemins laissés de côté (sort non précisé, sans carte, ou hors de la liste de la classe) : ${court(parchemins)}.`)
   const controles = ([
     ['Classe', classes.map((c) => c.nom), (n) => connues.some((c) => c.nom === n)],
     ['Sous-classe', sousClasses, (n) => srdLues.some((c) => sousClasseConnue(c, n))],

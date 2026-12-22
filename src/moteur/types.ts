@@ -151,6 +151,8 @@ export interface Carte {
   force?: number
   /** Effets que le lanceur reçoit en plus de ceux de la carte. */
   effetSoi?: Effet[]
+  /** Créature appelée par un objet : une seule à la fois. */
+  appel?: boolean
   /** Ne vise qu'un ennemi qui ne peut pas agir. */
   siHorsJeu?: boolean
   /** Effet du sort nettement simplifié. */
@@ -344,6 +346,8 @@ export interface AttaqueMonstre {
   surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number } }
   /** Pour un souffle : sauvegarde de chaque héros du rang. */
   sauvegarde?: { carac: Carac; dd: number }
+  /** Sort : les protections contre la magie y servent. */
+  magie?: boolean
   /** Chance d'être disponible à chaque manche une fois utilisée. */
   recharge?: number
   poids: number

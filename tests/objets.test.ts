@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ARMES, ARMURES, caArmure, decrireBase, lamePossible, LAMES } from '../src/moteur/armes'
 import { BASES, baseDe, CARTES, paquetDe } from '../src/moteur/cartes'
-import { agir, apercu, bonusAttaque, ddSorts, nouvellePartie, reporter } from '../src/moteur/combat'
-import { CLASSES, NIVEAU_MAX, normaliser, nouvelleFiche } from '../src/moteur/fiches'
+import { agir, apercu, bonusAttaque, carteDe, ddSorts, nouvellePartie, reporter } from '../src/moteur/combat'
+import { CLASSES, NIVEAU_MAX, normaliser, nouvelleFiche, suivreConseils } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { decrireLame, decrireObjet, HARMONIES_MAX, harmonies, OBJETS } from '../src/moteur/objets'
 import type { Classe, Fiche, Partie } from '../src/moteur/types'
@@ -168,6 +168,76 @@ describe('objets en combat', () => {
   })
 })
 
+describe('corrections de la relecture', () => {
+  it('l’antidote se boit, et libère de l’empoisonnement', () => {
+    const p = partie({ classe: 'guerrier' }, 5, ['x-antitoxin'])
+    p.heros[0].etats.empoisonne = { jusqua: null }
+    const q = jouer(p)
+    expect([q.heros[0].etats.empoisonne, !!q.heros[0].etats.antidote]).toEqual([undefined, true])
+  })
+  it('la cible de l’Arc du serment subit plus, comme l’aperçu le dit', () => {
+    const f = { classe: 'rodeur', arme: 'arc-long', lame: 'serment' } as const
+    const p = jouer(partie(f, 4, ['x-serment']), 't0', 'm0')
+    const prevu = apercu(p, p.heros[0], baseDe(p.heros[0]), p.monstres[0]).degats
+    expect(prevu).toBe(apercu(partie(f, 4), partie(f, 4).heros[0], baseDe(f), partie(f, 4).monstres[0]).degats + 10)
+    expect(perdu(base(forcer(p, [10, 15])))).toBe(prevu)
+  })
+  it('la Mante de résistance aux sorts donne l’avantage contre un sort', () => {
+    const p = partie({ classe: 'guerrier', objets: ['mantle-of-spell-resistance'] }, 17, [], ['liche'])
+    const i = 1
+    p.monstres[0].intention = { attaque: i, cible: p.heros[0].id }
+    const e = agir(p, { type: 'fin' }).journal.find((x) => x.genre === 'sauvegarde' && x.cible === p.heros[0].id)
+    expect(e!.destin!.tirees).toHaveLength(2)
+  })
+  it('un parchemin qui se maintient sert une fois, et part avec la concentration', () => {
+    const id = Object.keys(CARTES).find((x) => x.startsWith('x-parchemin-') && CARTES[x].srd === undefined && CARTES[x].inne === 'Sunbeam')!
+    const fiche = { ...nouvelleFiche('magicien', 11), objets: [CARTES[id].objet!] }
+    let p = jouer(partie(fiche, 11, [id, 's-haste']), 't0', 'm0')
+    expect(p.heros[0].consommes).toHaveLength(1)
+    p.heros[0].action = true
+    p = jouer(p, 't0', 'm0')
+    expect(p.heros[0].consommes).toHaveLength(1)
+    p.heros[0].action = true
+    p = jouer(p, 't1', p.heros[0].id)
+    expect(p.heros[0].main.map((c) => c.uid)).not.toContain('t0')
+    expect(reporter(p, [fiche])[0].objets).toEqual([])
+  })
+  it('un poison paralysant use une Volonté légendaire', () => {
+    const p = partie({ classe: 'guerrier', arme: 'espadon' }, 5, ['x-essence-of-ether'], ['dragon-rouge-adulte'])
+    const v = p.monstres[0].volontes
+    const q = base(forcer(jouer(p), [19, 19]))
+    expect([q.monstres[0].etats.endormi, q.monstres[0].volontes]).toEqual([undefined, v - 1])
+  })
+  it('un parchemin hors de la liste de la classe ne donne pas de carte', () => {
+    const objets = ['parchemin-boule-feu']
+    expect(paquetDe({ classe: 'guerrier', niveau: 5, objets }).map((c) => c.id)).not.toContain('x-parchemin-boule-feu')
+    expect(paquetDe({ classe: 'magicien', niveau: 5, objets }).map((c) => c.id)).toContain('x-parchemin-boule-feu')
+  })
+  it('une seule armure, un seul bouclier et une seule sorte de munitions', () => {
+    expect(normaliser({ ...nouvelleFiche('guerrier'), objets: ['n1-armor', 'n3-armor', 'dwarven-plate', 'n1-shield', 'n2-shield', 'n1-ammunition', 'n3-ammunition', 'ammunition-of-slaying'] }).objets).toEqual(['n1-armor', 'n1-shield', 'n1-ammunition', 'ammunition-of-slaying'])
+  })
+  it('une seule créature appelée à la fois', () => {
+    let p = jouer(partie({ classe: 'guerrier' }, 5, ['x-bag-of-tricks-gray', 'x-horn-of-valhalla-silver']), 't0', 'm0')
+    p.heros[0].action = true
+    p = jouer(p, 't1', 'm0')
+    expect(p.heros[0].presences.map((x) => x.carte)).toEqual(['x-horn-of-valhalla-silver'])
+  })
+  it('un objet de CA n’empêche pas la fiche de suivre le niveau', () => {
+    const f = { ...nouvelleFiche('guerrier', 3), objets: ['ring-of-protection'] }
+    f.ca++
+    const attendu = nouvelleFiche('guerrier', 8)
+    expect(suivreConseils(f, { ...f, niveau: 8 })).toMatchObject({ mods: attendu.mods, ca: attendu.ca + 1 })
+  })
+  it('un bonus de sort ne s’ajoute pas à une fiole d’acide', () => {
+    const h = partie({ classe: 'magicien' }, 10).heros[0]
+    expect(carteDe(h, CARTES['x-acid']).sauvegarde!.des).toBe(CARTES['x-acid'].sauvegarde!.des)
+  })
+  it('un bouclier animé laisse les deux mains à l’arme', () => {
+    const f = { classe: 'guerrier', arme: 'epee-longue', bouclier: true } as const
+    expect([baseDe(f), baseDe({ ...f, objets: ['animated-shield'] })].map((c) => c.attaque!.des)).toEqual([4.5, 5.5])
+  })
+})
+
 describe('parties entières', () => {
   it('chaque objet du jeu passe dans un combat sans l’arrêter', () => {
     const ids = Object.keys(OBJETS).filter((id) => OBJETS[id].genre !== 'sans' && OBJETS[id].genre !== 'parchemin')
@@ -187,7 +257,7 @@ describe('parties entières', () => {
 })
 
 describe('import de l’équipement', () => {
-  const lire = (armes: string[], objets: string[], ca = 18, dex = 2) => equipementLu(armes, objets.map((nom) => ({ nom, nombre: 2 })), ca, dex)
+  const lire = (armes: string[], objets: string[], ca = 18, dex = 2) => equipementLu(armes, objets.map((nom) => ({ nom, nombre: 2 })), ca, dex, 'magicien')
   it('lit une arme magique, une armure magique et un bouclier', () => {
     expect(lire(['Flame Tongue Greatsword', 'Dagger'], ['Adamantine Breastplate', 'Shield, +1']).equipe).toEqual({ arme: 'espadon', lame: 'langue-feu', armure: 'cuirasse', bouclier: true, objets: ['adamantine-armor', 'n1-shield'] })
     expect(lire(['Crossbow, Light'], []).equipe).toEqual({ arme: 'arbalete-legere' })
@@ -200,6 +270,13 @@ describe('import de l’équipement', () => {
   })
   it('des bottes en cuir ne sont pas une armure, des flèches ne sont pas une arme', () => {
     expect(lire(['+1 Arrows'], ['Leather Boots', 'Plate of food']).equipe).toEqual({})
+  })
+  it('ne prend pas une quantité pour un bonus', () => {
+    expect(lire(['Handaxe (2)', 'Dagger (3)'], ['Studded Leather 2']).equipe).toEqual({ arme: 'hachette', armure: 'cuir-cloute' })
+  })
+  it('reconnaît d’autres écritures', () => {
+    expect(lire(['Longsword of Sharpness'], ['Demi-plate', 'Vial of Acid', 'Ioun Stone of Protection']).equipe).toEqual({ arme: 'epee-longue', lame: 'acuite', armure: 'demi-plate', objets: ['acid', 'acid', 'ioun-stone-protection'] })
+    expect(lire(['Vorpal Longsword'], []).equipe.lame).toBe('vorpale')
   })
   it('compte les potions et lit le sort d’un parchemin', () => {
     const r = lire([], ['Potion of Healing', 'Spell Scroll (Fireball)', 'Spell Scroll, 1st Level'])

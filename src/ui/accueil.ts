@@ -1,10 +1,10 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
-import { CARTES, paquetDe, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
+import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
 import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, decrireBase, lamePossible, LAMES } from '../moteur/armes'
-import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, type Genre } from '../moteur/objets'
+import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
 import type { Controle, Lecture } from '../import/feuille'
@@ -119,18 +119,18 @@ function vueSorts(f: Fiche): string {
 
 /** Arme, armure et objets. Un bonus de CA ou de caractéristique modifie la fiche quand l'objet y entre. */
 function vueEquipement(f: Fiche): string {
-  const choix = (id: string, nom: string, v: string | undefined, options: [string, string][], vide: string) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}"><option value="">${vide}</option>${options.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+  const choix = (id: string, nom: string, v: string | undefined, options: [string, string][], vide: string, bloque: (k: string) => boolean = () => false) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}"><option value="">${vide}</option>${options.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''} ${bloque(k) ? 'disabled' : ''}>${t}</option>`).join('')}</select></label>`
   const noms = (t: Record<string, { nom: string }>, filtre: (id: string) => boolean = () => true) => Object.entries(t).filter(([id]) => filtre(id)).map(([id, x]): [string, string] => [id, x.nom])
   const nombre = new Map<string, number>()
   for (const id of f.objets ?? []) nombre.set(id, (nombre.get(id) ?? 0) + 1)
   const lies = harmonies(f)
   const complet = lies >= HARMONIES_MAX
   // Un parchemin ne se lit que si le sort est dans la liste de la classe.
-  const lisibles = new Set(sortsDeClasse(f.classe, NIVEAU_MAX).map((c) => `parchemin-${c.id}`))
-  const possibles = (g: Genre) => Object.entries(OBJETS).filter(([id, o]) => o.genre === g && (g !== 'parchemin' || lisibles.has(id)) && (o.consommable || !nombre.has(id))).sort(([, a], [, b]) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))
+  const prises = new Set([...nombre.keys()].map(placeDe).filter(Boolean))
+  const possibles = (g: Genre) => Object.entries(OBJETS).filter(([id, o]) => o.genre === g && parcheminLisible(f.classe, id) && !prises.has(placeDe(id)) && (o.consommable || !nombre.has(id))).sort(([, a], [, b]) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))
   return `<h3>Équipement</h3><div class="champs">
       ${choix('arme', 'Arme', f.arme, noms(ARMES), INFOS[f.classe].armes ? 'Celle de la classe' : 'Aucune')}
-      ${choix('lame', 'Magie de l’arme', f.lame, noms(LAMES, (id) => lamePossible(id, f.arme)), 'Aucune')}
+      ${choix('lame', 'Magie de l’arme', f.lame, noms(LAMES, (id) => lamePossible(id, f.arme)), 'Aucune', (id) => complet && !!LAMES[id].harmonie && !(f.lame && LAMES[f.lame].harmonie))}
       ${choix('armure', 'Armure', f.armure, noms(ARMURES), 'Non précisée')}
       <label for="f-bouclier">Bouclier<select id="f-bouclier" name="bouclier"><option value="">Non</option><option value="oui" ${f.bouclier ? 'selected' : ''}>Oui</option></select></label>
     </div>
@@ -140,7 +140,7 @@ function vueEquipement(f: Fiche): string {
     ${f.armure ? `<p>${ARMURES[f.armure].nom}${f.bouclier ? ' et bouclier' : ''} : CA ${caArmure(f.armure, f.mods.dex, !!f.bouclier)}, avant les objets magiques et les dons.</p>` : ''}
     <label for="f-ajout" class="seul">Ajouter un objet<select id="f-ajout" name="ajout"><option value="">Choisir…</option>${(Object.keys(GENRES) as Genre[]).map((g) => `<optgroup label="${GENRES[g]}">${possibles(g).map(([id, o]) => `<option value="${id}" ${complet && o.harmonie ? 'disabled' : ''}>${o.nom}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <p>Harmonisation : ${lies} objet${lies > 1 ? 's' : ''} sur ${HARMONIES_MAX}.${complet ? ' Retirez-en un pour en harmoniser un autre.' : ''}</p>
-    ${nombre.size ? `<ul class="objets">${[...nombre].map(([id, n]) => `<li><span><strong>${OBJETS[id].nom}${n > 1 ? ` × ${n}` : ''}</strong><small>${decrireObjet(id)}${OBJETS[id].consommable ? ' Quitte la fiche une fois utilisé.' : ''}${OBJETS[id].harmonie ? ' Harmonisé.' : ''}</small></span><button type="button" class="secondaire" data-a="retirer-objet" data-id="${id}" aria-label="Retirer : ${OBJETS[id].nom}">Retirer</button>${`<input type="hidden" name="objet" value="${id}">`.repeat(n)}</li>`).join('')}</ul>` : ''}`
+    ${nombre.size ? `<ul class="objets">${[...nombre].map(([id, n]) => `<li><span><strong>${OBJETS[id].nom}${n > 1 ? ` × ${n}` : ''}</strong><small>${decrireObjet(id)}${parcheminLisible(f.classe, id) ? '' : ' Sort hors de la liste de la classe : pas de carte.'}${OBJETS[id].consommable ? ' Quitte la fiche une fois utilisé.' : ''}${OBJETS[id].harmonie ? ' Harmonisé.' : ''}</small></span><button type="button" class="secondaire" data-a="retirer-objet" data-id="${id}" aria-label="Retirer : ${OBJETS[id].nom}">Retirer</button>${`<input type="hidden" name="objet" value="${id}">`.repeat(n)}</li>`).join('')}</ul>` : ''}`
 }
 
 /** Espèce, historique et dons. Celui de l'historique est coché d'office. */
