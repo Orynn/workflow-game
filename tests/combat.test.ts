@@ -558,6 +558,34 @@ describe('niveaux 5 à 20', () => {
       for (const x of cartesDe(c, n)) expect(x.emplacement, x.id).toBeLessThanOrEqual(emplacementsMax(c, n).length)
     }
   })
+  it('annonce à part la chance des attaques qui suivent un avantage à usage unique', () => {
+    const p = partie(['guerrier'], ['golem-fer'], {}, 11)
+    const seul = apercu(p, h(p, 'guerrier'), BASES.guerrier, p.monstres[0])
+    expect(seul.suite).toBeCloseTo(seul.touche)
+    p.monstres[0].etats.vise = { jusqua: null }
+    const a = apercu(p, h(p, 'guerrier'), BASES.guerrier, p.monstres[0])
+    expect(a.touche).toBeGreaterThan(seul.touche)
+    expect(a.suite).toBeCloseTo(seul.touche)
+  })
+  it('l’aperçu d’un sort de concentration ne compte plus la Bénédiction qu’il remplace', () => {
+    let p = partie(['clerc'], ['ogre'], {}, 5)
+    const avant = apercu(p, h(p, 'clerc'), CARTES['arme-spirituelle'], p.monstres[0]).touche
+    p = lancer(p, 'clerc', 'benediction')
+    expect(apercu(p, h(p, 'clerc'), CARTES['arme-spirituelle'], p.monstres[0]).touche).toBeCloseTo(avant)
+  })
+  it('un nouveau coup de Lame empoisonnée prolonge le poison', () => {
+    const p = partie(['roublard'], ['ogre'], { heros: [15], monstres: [2] })
+    p.monstres[0].etats.empoisonne = { jusqua: 1 }
+    expect(lancer(p, 'roublard', 'lame-empoisonnee', { cible: 'm0' }).monstres[0].etats.empoisonne!.jusqua).toBe(2)
+  })
+  it('un monstre légendaire paralysé ne frappe pas de la manche, même s’il se libère', () => {
+    const p = partie(['guerrier'], ['vampire'], { monstres: [20, 15, 15, 15] }, 11)
+    viser(p, 0, 0, 'guerrier')
+    p.monstres[0].etats.paralyse = { jusqua: null, sauvegarde: { carac: 'sag', dd: 10, magie: true } }
+    const q = agir(p, { type: 'fin' })
+    expect(q.monstres[0].etats.paralyse).toBeUndefined()
+    expect(q.journal.some((e) => e.texte.includes('action légendaire'))).toBe(false)
+  })
   it('changer le niveau d’une fiche suit les valeurs conseillées, sans toucher aux saisies', () => {
     const f = nouvelleFiche('clerc', 3)
     expect(suivreConseils(f, { ...f, niveau: 20, emplacements: emplacementsMax('clerc', 20) })).toEqual(nouvelleFiche('clerc', 20))

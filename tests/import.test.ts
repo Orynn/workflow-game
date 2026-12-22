@@ -109,6 +109,15 @@ describe('classe et niveau', () => {
     expect(lecture.adaptations.join()).not.toMatch(/Emplacements|leur carte/)
     expect(interpreter({ ...ORSOLA, 'CLASS  LEVEL': 'Bard 2' }, 'x.pdf', 'magicien').fiche.attaque).toBe('cha')
   })
+  it('refait le compte rendu pour le niveau choisi par le joueur', () => {
+    const champs = { ...ORSOLA, 'CLASS  LEVEL': 'Wizard 5', spellName1: 'Fireball' }
+    expect(interpreter(champs, 'x.pdf', 'magicien', 5).lecture).toEqual(interpreter(champs, 'x.pdf').lecture)
+    const { fiche, lecture } = interpreter(champs, 'x.pdf', 'magicien', 3)
+    expect(fiche.niveau).toBe(3)
+    expect(lecture.adaptations.join()).toContain('Niveau 5 sur la feuille : le personnage joue au niveau 3')
+    expect(lecture.adaptations.join()).not.toContain('Boule de feu')
+    expect(lecture.ignores.join()).toContain('Fireball')
+  })
   it('signale une classe inconnue', () => {
     const { lecture } = orsola({ 'CLASS  LEVEL': 'Artificer 3' })
     expect(lecture.manquants).toEqual(['classe'])

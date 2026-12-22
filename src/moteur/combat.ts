@@ -2,7 +2,7 @@ import { BASES, CARTES, cartesDe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { PROFILS } from './monstres'
-import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, Evenement, Fiche, Heros, Monstre, Partie, Resultat, TypeDegats } from './types'
+import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
 export const EFFORT = 3
@@ -22,7 +22,7 @@ export const profilDe = (m: Monstre) => PROFILS[m.profil]
 export const bonusAttaque = (h: Heros) => h.mods[h.attaque] + maitrise(h.niveau)
 export const ddSorts = (h: Heros) => 8 + bonusAttaque(h)
 export const caActuelle = (c: Combattant) => c.ca + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0)
-const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse)
+export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse)
 /** En mêlée, tout coup qui touche une cible sans défense est critique. */
 const sansDefense = (c: Combattant) => !!(c.etats.endormi || c.etats.paralyse)
 
@@ -163,18 +163,24 @@ export interface Apercu {
   degats: number
   /** Dégâts d'un coup qui effleure, ou d'une sauvegarde réussie. */
   moitie: number
-  /** Nombre d'attaques, chacune avec ces chances. */
   nombre: number
+  /** Chances de toucher des attaques suivantes, une fois consommés les avantages qui ne servent qu'une fois. */
+  suite: number
   pour: string[]
   contre: string[]
   /** Caractéristique que la cible rate sa sauvegarde, pour un sort à sauvegarde. */
   sauvegarde?: Carac
 }
 
+const sansEtats = <T extends Combattant>(c: T, retirer: (etat: Etat, e: EtatActif) => boolean): T =>
+  ({ ...c, etats: Object.fromEntries(Object.entries(c.etats).filter(([k, e]) => !retirer(k as Etat, e))) })
+
 /** Chances exactes d'une carte contre une cible, d'après les cartes du destin restantes. */
 export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort = 0, emplacement?: number): Apercu {
   const carte = carteDe(h, base, emplacement)
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, pour: [] as string[], contre: [] as string[] }
+  // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
+  if (carte.concentration) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, suite: 0, pour: [] as string[], contre: [] as string[] }
   if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
   if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
   if (carte.sauvegarde) {
@@ -199,6 +205,11 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     if (res === 'critique') r.critique += pr
     if (res === 'touche' || res === 'critique') r.touche += pr
     if (res === 'effleure') r.effleure += pr
+  }
+  if (a.nombre > 1) {
+    const ensuite = sansEtats(cible, (e) => e === 'vise')
+    const d = contexteHeros(p, sansEtats(h, (e) => e === 'chance' || e === 'avantage' || e === 'gene'), a, c.melee, ensuite)
+    for (const [v, pr] of distribution(p.destin.heros, d.mode)) if (['touche', 'critique'].includes(resultatPour(v, v + d.bonus + effort * EFFORT, caActuelle(cible), d.critique))) r.suite += pr
   }
   const plus = a.mod ? h.mods[h.attaque] : 0
   r.degats = selonType(cible, degatsSelon(critiqueOffice || h.etats.chance ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode), plus), a.degats)
@@ -459,7 +470,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     // Attaques étudiées : un guerrier expérimenté apprend de ses échecs.
     if (r === 'rate' && h.classe === 'guerrier' && h.niveau >= 13) h.etats.avantage = { jusqua: p.manche }
     if (net) {
-      for (const e of a.surTouche ?? []) if (!cible.etats[e.etat]) poserEtat(p, cible, e, ddSorts(h), undefined, a.genre === 'sort')
+      for (const e of a.surTouche ?? []) if (!dureDeja(p, cible, e)) poserEtat(p, cible, e, ddSorts(h), undefined, a.genre === 'sort')
       if (balayage) {
         const voisin = plusBlesse(p.monstres.filter((m) => debout(m) && m.id !== cible.id && m.rang === cible.rang))
         if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats)
@@ -467,6 +478,12 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       }
     }
   }
+}
+
+/** L'effet déjà en place dure au moins autant que le nouveau. */
+function dureDeja(p: Partie, m: Monstre, e: Effet): boolean {
+  const actif = m.etats[e.etat]
+  return !!actif && (actif.jusqua === null || (e.duree !== null && actif.jusqua >= p.manche + e.duree))
 }
 
 const TEXTES: Record<Resultat, string> = { critique: 'coup critique', touche: 'touche', effleure: 'effleure', rate: 'raté' }
@@ -808,7 +825,7 @@ export function agir(avant: Partie, a: Action): Partie {
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { attaques, legendaire } = profilDe(m)
       const n = attaques[m.intention!.attaque].nombre
-      const legendes = Array.from({ length: legendaire?.coups ?? 0 }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
+      const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
       return Array.from({ length: n }, (_, i) => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1, opportunite: false })).concat(legendes)
     })
     derouler(p, false)

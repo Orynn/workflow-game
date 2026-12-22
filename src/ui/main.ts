@@ -251,8 +251,8 @@ document.addEventListener('click', (e) => {
 
 // ---------- Fiches et import ----------
 
-/** Relit la feuille importée comme si elle était de la classe choisie. */
-type Relire = (classe: Classe) => ReturnType<typeof interpreter>
+/** Relit la feuille importée avec la classe et le niveau choisis. */
+type Relire = (classe: Classe, niveau: number) => ReturnType<typeof interpreter>
 
 let ouverte: { fiche: Fiche; options: OptionsFiche; relire?: Relire } | null = null
 /** Feuilles choisies ensemble, vérifiées l'une après l'autre. */
@@ -292,7 +292,7 @@ async function importer(fichiers: File[]) {
       const { lirePdf } = await import('../import/pdf')
       const champs = await lirePdf(f)
       const { fiche, lecture } = interpreter(champs, f.name)
-      const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe) => interpreter(champs, f.name, classe))
+      const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
       etapes.push({ fichier: f.name, montrer: montrerFiche })
     } catch (e) {
       const raison = e instanceof FeuilleIllisible ? e.message : 'le fichier n’a pas pu être lu.'
@@ -360,10 +360,11 @@ for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { 
 function changerClasseOuNiveau(form: HTMLFormElement) {
   const { fiche: avant, options, relire } = ouverte!
   const saisie = ficheSaisie(form)
-  if (!relire || saisie.classe === avant.classe) return ouvrirFiche(saisie, options, relire)
+  if (!relire) return ouvrirFiche(saisie, options)
   // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
-  const { fiche, lecture } = relire(saisie.classe)
-  const lue = relire(avant.classe).fiche
+  const { fiche, lecture } = relire(saisie.classe, saisie.niveau)
+  if (saisie.classe === avant.classe) return ouvrirFiche(saisie, { ...options, lecture }, relire)
+  const lue = relire(avant.classe, avant.niveau).fiche
   const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
     for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
   }

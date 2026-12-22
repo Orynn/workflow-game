@@ -1,5 +1,5 @@
 import { BASES, CARTES, cartesDe } from '../moteur/cartes'
-import { accepteEffort, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import type { Carte, Combattant, Etat, Evenement, Heros, Monstre, Partie, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
@@ -50,13 +50,13 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
     const motifs = [...a.pour.map((x) => `avantage : ${x}`), ...a.contre.map((x) => `désavantage : ${x}`)].join(', ')
-    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small>${pourcent(a.effleure)} : ${a.moitie} PV</small>` : ''}${a.nombre > 1 ? `<small>${a.nombre} attaques</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}</span>`
+    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small>${pourcent(a.effleure)} : ${a.moitie} PV</small>` : ''}${a.nombre > 1 ? `<small>${a.nombre} attaques${Math.abs(a.suite - a.touche) > 0.005 ? `, ${pourcent(a.suite)} après la première` : ''}</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = profilDe(c).attaques[c.intention.attaque]
     const h = cibleReelle(p, c)
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
-    const fuit = c.etats.endormi || c.etats.effraye
+    const fuit = agitPas(c)
     bas = fuit ? '<span class="annonce">n’agira pas</span>' : `<span class="annonce">${icone(a.icone)}<span>${texteAttaque(a)} sur ${a.type === 'souffle' ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
   }
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone

@@ -61,7 +61,7 @@ Réglage par héros, désactivé au départ et modifiable à tout moment, y comp
 Si un héros en manuel peut aussi réagir et qu'aucun héros en automatique ne le fait, le jeu demande.
 
 ### Sauvegarde
-La cible pioche une carte du destin et ajoute son modificateur, contre le DD (degré de difficulté) du lanceur.
+La cible pioche une carte du destin et ajoute son modificateur, contre le DD (degré de difficulté) du lanceur. Un monstre endormi, fasciné, entravé, paralysé ou aveuglé par une sauvegarde ratée la retente à la fin de chacun de ses tours, quand la carte le dit.
 
 ### Rangs
 - Une attaque de mêlée se fait depuis l'avant et vise l'avant adverse. Si l'avant adverse est vide, elle atteint l'arrière.
@@ -79,14 +79,14 @@ Le paquet suit le niveau : de nouvelles cartes arrivent, et certaines cartes de 
 
 - **Attaques et sorts mineurs** : le guerrier attaque 2, 3 puis 4 fois par action (niveaux 5, 11, 20) ; les dés des sorts mineurs, de Second souffle, de Parade et d'Interposition doublent au niveau 5, triplent au 11 et quadruplent au 17.
 - **Guerrier** : Inflexible (retire une sauvegarde ratée, 1 à 3 fois par combat dès le niveau 9), avantage après une attaque ratée (13), PV regagnés à chaque manche sous la moitié de ses PV (18).
-- **Roublard** : attaque sournoise qui grandit à chaque niveau impair, esquive totale contre les souffles (7), sauvegardes de Sagesse et de Charisme (15), plus aucun avantage contre lui (18).
+- **Roublard** : attaque sournoise qui grandit à chaque niveau impair, esquive totale : aucun dégât sur une sauvegarde de Dextérité réussie, moitié sinon (7), sauvegardes de Sagesse et de Charisme (15), plus aucun avantage contre lui (18).
 - **Clerc** : Flamme sacrée renforcée (7), sorts jusqu'au niveau 9, Intervention divine (10).
 - **Magicien** : sorts renforcés par l'Intelligence (10), sorts jusqu'au niveau 9, Projectile magique gratuit (18).
 
 ### Monstres de haut niveau
 Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
 
-- **Coups légendaires** : une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
+- **Coups légendaires** : sauf s'il est empêché d'agir au début du tour des monstres, une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
 - **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
 - **Résistance à la magie** : avantage aux sauvegardes contre les cartes du clerc et du magicien.
 - **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
@@ -105,7 +105,7 @@ La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ram
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
 3. Le paquet du destin contient chaque valeur de 1 à 20 exactement une fois entre deux mélanges.
 4. Une action, une action bonus, une réaction, un déplacement par manche et par héros, jamais plus (sauf carte Fougue).
-5. La probabilité affichée est la probabilité réelle, calculée sur les cartes restantes.
+5. La probabilité affichée est la probabilité réelle, calculée sur les cartes restantes. Pour une série d'attaques, elle vaut pour la première ; l'écran donne aussi celle des suivantes quand un avantage ne sert qu'une fois.
 6. Une action interdite est refusée avec une raison lisible et ne modifie pas la partie.
 7. Le jeu s'arrête pour proposer une réaction seulement si une carte est jouable par un héros qui n'est pas en réactions automatiques.
 8. Une même graine et les mêmes actions donnent la même partie.

@@ -78,6 +78,11 @@ describe('affichage', () => {
     expect(vue('a', 3)).toContain('17 PV')
     expect(vue(null)).not.toContain('niveau-sort')
   })
+  it.each(['endormi', 'effraye', 'fascine', 'paralyse'] as const)('annonce qu’un monstre %s n’agira pas', (etat) => {
+    const p = nouvellePartie([nouvelleFiche('clerc', 9)], ['ogre'], 1)
+    p.monstres[0].etats[etat] = { jusqua: null }
+    expect(vueCombat({ partie: p, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [] })).toContain('n’agira pas')
+  })
   it('décrit les pouvoirs d’un monstre légendaire', () => {
     const p = nouvellePartie([nouvelleFiche('clerc', 17)], ['liche', 'golem-fer'], 1)
     const examen = (id: string) => vueCombat({ partie: p, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: id, rapide: false, auto: [] })

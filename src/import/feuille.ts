@@ -115,9 +115,9 @@ const court = (l: string[], max = 12) => (l.length > max ? `${l.slice(0, max).jo
 
 /**
  * Traduit les champs d'une feuille 5.5 en fiche du jeu, avec le détail de ce qui a été adapté ou laissé.
- * `choix` remplace la classe déduite de la feuille par celle que le joueur a choisie.
+ * `choix` et `niveauChoisi` remplacent la classe et le niveau de la feuille par ceux que le joueur a choisis.
  */
-export function interpreter(champs: Champs, fichier: string, choix?: Classe): { fiche: Fiche; lecture: Lecture } {
+export function interpreter(champs: Champs, fichier: string, choix?: Classe, niveauChoisi?: number): { fiche: Fiche; lecture: Lecture } {
   const parCle = new Map<string, string>()
   // « page1.CharacterName[0] » : le nom complet d'abord, puis sa dernière partie seule.
   const sansRang = (nom: string) => nom.replace(/\[\d+\]/g, '')
@@ -158,8 +158,12 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe): { 
   const principale = connues[0]
   const proche = principale?.lue?.jouee ?? 'guerrier'
   const classe = choix ?? proche
-  const niveauLu = classes.some((c) => c.niveau) ? classes.reduce((s, c) => s + (c.niveau ?? 0), 0) : nombre(lire(ALIAS.niveau))
-  const niveau = Math.min(NIVEAU_MAX, Math.max(1, niveauLu ?? 3))
+  const niveauEcrit = classes.some((c) => c.niveau) ? classes.reduce((s, c) => s + (c.niveau ?? 0), 0) : nombre(lire(ALIAS.niveau))
+  const borner = (n: number) => Math.min(NIVEAU_MAX, Math.max(1, n))
+  const corrige = niveauChoisi !== undefined && niveauChoisi !== borner(niveauEcrit ?? 3)
+  const niveauLu = corrige ? niveauChoisi : niveauEcrit
+  const niveau = borner(niveauLu ?? 3)
+  if (corrige && niveauEcrit !== undefined) adaptations.push(`Niveau ${niveauEcrit} sur la feuille : le personnage joue au niveau ${niveau}, comme vous l’avez choisi.`)
   if (!principale) {
     manquants.push('classe')
     if (texteClasse) adaptations.push(`Classe « ${texteClasse.slice(0, 40)} » inconnue : choisissez la plus proche.`)
