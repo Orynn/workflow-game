@@ -1,9 +1,9 @@
-import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX } from '../moteur/fiches'
+import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { cartesDe } from '../moteur/cartes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
-import type { Lecture } from '../import/feuille'
+import type { Controle, Lecture } from '../import/feuille'
 import type { Reglages } from './stockage'
 
 export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.id) && f.pv > 0)
@@ -88,7 +88,6 @@ export function vueAccueil(r: Reglages): string {
 
 const mentions = `<footer><p>Jeu de fans, compatible 5E. Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Règles adaptées en jeu de cartes. Icônes : <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
 
-const NOMS: Record<string, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
 
 export interface OptionsFiche {
   /** Fiche pas encore enregistrée. */
@@ -98,6 +97,17 @@ export interface OptionsFiche {
 }
 
 const liste = (titre: string, l: string[]) => (l.length ? `<h3>${titre}</h3><ul class="puces">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+
+function vueControles(l: Controle[]): string {
+  if (!l.length) return ''
+  const ligne = ({ nom, connus, absents }: Controle) => {
+    const total = connus.length + absents.length
+    const lus = total > 6 ? `${connus.length} sur ${total}` : connus.join(', ')
+    return `<li>${nom} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">Pas dans le SRD : ${esc(absents.join(', '))}</span>` : ''}</li>`
+  }
+  const absents = l.some((c) => c.absents.length)
+  return `<h3>Comparé au SRD 5.2.1</h3><ul class="puces">${l.map(ligne).join('')}</ul>${absents ? '<p>Ce qui n’y est pas vient d’un autre livre, d’une création maison, ou porte un autre nom. Le personnage peut jouer quand même.</p>' : ''}`
+}
 
 export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
   const i = INFOS[f.classe]
@@ -109,7 +119,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
   const paquet = cartesDe(f.classe, f.niveau)
   return `<form id="form-fiche" novalidate data-id="${f.id}">
     <h2 id="titre-dialogue">${o.lecture ? 'Vérifier la feuille importée' : o.nouvelle ? 'Nouveau personnage' : `Fiche : ${esc(f.nom)}`}</h2>
-    ${o.lecture ? `<p>Voici ce qui a été lu dans « ${esc(o.lecture.fichier)} ». Corrigez ce qu’il faut, puis ajoutez le personnage.</p>${liste('Adapté au jeu', o.lecture.adaptations)}` : '<p>Recopiez les valeurs de votre feuille de personnage.</p>'}
+    ${o.lecture ? `<p>Voici ce qui a été lu dans « ${esc(o.lecture.fichier)} ». Corrigez ce qu’il faut, puis ajoutez le personnage.</p>${liste('À vérifier', o.lecture.douteux)}${liste('Adapté au jeu', o.lecture.adaptations)}` : '<p>Recopiez les valeurs de votre feuille de personnage.</p>'}
     <h3>Personnage</h3>
     <div class="champs">
       <label for="f-nom" class="large">Nom<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
@@ -125,7 +135,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
     <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))}). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
-    ${o.lecture ? liste('Laissé de côté', o.lecture.ignores) : ''}
+    ${o.lecture ? vueControles(o.lecture.controles) + liste('Laissé de côté', o.lecture.ignores) : ''}
     <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">Supprimer</button>` : ''}<button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">${o.nouvelle ? 'Ajouter le personnage' : 'Enregistrer'}</button></div>
   </form>`
 }

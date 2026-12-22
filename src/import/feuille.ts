@@ -1,9 +1,13 @@
-import { CARACS, INFOS, NIVEAU_MAX, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
+import { CARACS, INFOS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
 import { BASES, cartesDe } from '../moteur/cartes'
 import type { Carac, Classe, Fiche, Mods } from '../moteur/types'
+import { classeSrd, cle, donConnu, especeConnue, historiqueConnu, niveauDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
 export type Champs = Record<string, string>
+
+/** Éléments d'une même sorte, comparés aux noms du SRD. */
+export interface Controle { nom: string; connus: string[]; absents: string[] }
 
 /** Compte rendu montré au joueur avant d'ajouter le personnage. */
 export interface Lecture {
@@ -12,14 +16,15 @@ export interface Lecture {
   manquants: string[]
   /** Valeurs changées pour entrer dans le jeu. */
   adaptations: string[]
+  /** Classe, espèce, historique, dons, sorts et objets de la feuille, comparés au SRD. */
+  controles: Controle[]
+  /** Valeurs qui ne correspondent pas aux règles du SRD pour cette classe et ce niveau. */
+  douteux: string[]
   /** Informations lues que le jeu n'utilise pas. */
   ignores: string[]
 }
 
 export class FeuilleIllisible extends Error {}
-
-/** « CLASS  LEVEL », « Classe et niveau » : seuls comptent les lettres et les chiffres. */
-const cle = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 const ALIAS = {
   nom: ['charactername', 'charactername2', 'nomdupersonnage', 'nompersonnage', 'charname', 'character', 'personnage', 'name', 'nom'],
@@ -42,11 +47,12 @@ const NOMS_CARACS: Record<Carac, string[]> = {
   cha: ['cha', 'charisma', 'charisme'],
 }
 
-interface ClasseLue { nom: string; jouee: Classe; attaque?: Carac }
+interface ClasseLue { nom: string; jouee: Classe; attaque?: Carac; srd: ClasseSrd }
 
 /** Les douze classes, avec la classe du jeu la plus proche quand elle n'existe pas encore. */
 const CLASSES_LUES: Record<string, ClasseLue> = {}
-const declarer = (noms: string[], c: ClasseLue) => { for (const n of noms) CLASSES_LUES[n] = c }
+/** Le premier nom est celui du SRD. */
+const declarer = (noms: string[], c: Omit<ClasseLue, 'srd'>) => { for (const n of noms) CLASSES_LUES[n] = { ...c, srd: classeSrd(noms[0])! } }
 declarer(['fighter', 'guerrier', 'guerriere'], { nom: 'Guerrier', jouee: 'guerrier' })
 declarer(['rogue', 'roublard', 'roublarde'], { nom: 'Roublard', jouee: 'roublard' })
 declarer(['cleric', 'clerc', 'clercque'], { nom: 'Clerc', jouee: 'clerc' })
@@ -61,7 +67,7 @@ declarer(['sorcerer', 'ensorceleur', 'ensorceleuse'], { nom: 'Ensorceleur', joue
 declarer(['warlock', 'occultiste'], { nom: 'Occultiste', jouee: 'magicien', attaque: 'cha' })
 
 /** Sorts des feuilles qui existent comme cartes ou attaques de base. */
-const SORTS: Record<string, [Classe, string]> = {}
+export const SORTS: Record<string, [Classe, string]> = {}
 for (const [classe, carte, ...noms] of [
   ['clerc', 'Soins', 'curewounds', 'soindesblessures', 'soins'], ['clerc', 'Mot de guérison', 'healingword', 'motdeguerison'], ['clerc', 'Bénédiction', 'bless', 'benediction'],
   ['clerc', 'Bouclier de la foi', 'shieldoffaith', 'bouclierdelafoi'], ['clerc', 'Rayon guide', 'guidingbolt', 'eclairguidant', 'eclairtracant'], ['clerc', 'Arme spirituelle', 'spiritualweapon', 'armespirituelle'],
@@ -81,6 +87,9 @@ function nombre(texte: string | undefined): number | undefined {
   const m = texte?.replace(/[−–]/g, '-').match(/[+-]?\d+/)
   return m ? Number(m[0]) : undefined
 }
+
+/** « Augury [R] » : la marque de rituel ne fait pas partie du nom. */
+const sansNote = (s: string) => s.replace(/[([].*$/, '')
 
 const signe = (s: string) => /^\s*[+−–-]\s*\d/.test(s)
 
@@ -109,6 +118,23 @@ function lireClasses(texte: string): { lue: ClasseLue | null; nom: string; nivea
     const lue = mots.map((m) => CLASSES_LUES[cle(m)]).find(Boolean) ?? null
     return { lue, nom: lue?.nom ?? mots.join(' '), niveau: nombre(x) }
   }).filter((c) => c.nom)
+}
+
+/** Dons de l'export : titres « * Tough • PHB-2024 202 » de la partie « === FEATS === », qui continue parfois d'une case à l'autre. */
+function lireDons(texte: string): string[] {
+  const partie = texte.match(/===\s*(?:FEATS|DONS)\s*===([\s\S]*?)(?:\n\s*===|$)/i)?.[1] ?? ''
+  return [...partie.matchAll(/^\s*\*\s+(.+?)(?:\s+•.*)?$/gm)].map((m) => m[1].trim())
+    // L'historique range aussi ses hausses de caractéristiques parmi les dons.
+    .filter((d) => !/ability score (improvement|increase)s?$/i.test(d))
+}
+
+/** Objets d'une case libre : un par ligne, ou séparés par des virgules hors parenthèses, avec parfois leur nombre. */
+function lireObjets(texte: string): string[] {
+  const lignes = texte.split(/\n/).map((x) => x.trim()).filter(Boolean)
+  return (lignes.length === 1 ? lignes[0].split(/,(?![^(]*\))/) : lignes)
+    .map((x) => x.replace(/^[\s•·*-]+/, '').replace(/^\d+\s*[x×]?\s+/i, '').replace(/\s*[x×]\s*\d+$/i, '').replace(/\.$/, '').trim())
+    // Ni les pièces ni les phrases.
+    .filter((x) => x && x.length <= 50 && !/^(cp|sp|ep|gp|pp|pc|pa|pe|po)\b/i.test(x))
 }
 
 const court = (l: string[], max = 12) => (l.length > max ? `${l.slice(0, max).join(', ')} et ${l.length - max} autres` : l.join(', '))
@@ -220,7 +246,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   // Certaines cartes quittent le paquet quand de meilleures les remplacent, d'autres n'y sont pas encore.
   const paquet = new Set([BASES[classe], ...cartesDe(classe, niveau)].map((c) => c.nom))
   const perdus = sorts.filter((s) => {
-    const c = SORTS[cle(s.replace(/[([].*$/, ''))]
+    const c = SORTS[cle(sansNote(s))]
     if (c?.[0] !== classe || !paquet.has(c[1])) return true
     cartes.add(c[1])
     return false
@@ -229,10 +255,52 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   if (perdus.length) ignores.push(`Sorts sans carte pour cette classe à ce niveau : ${court(perdus)}.`)
   const lesArmes = valeurs(/^(wpnname\d*|weaponname\d*|weapon\d+name|arme\d+|nomarme\d*)$/)
     // L'export range aussi les sorts d'attaque et les mains nues parmi les armes.
-    .filter((a) => !/^unarmedstrike$/.test(cle(a)) && !SORTS[cle(a)] && !sorts.some((s) => cle(s.replace(/[([].*$/, '')) === cle(a)))
+    .filter((a) => !/unarmedstrike$/.test(cle(a)) && !SORTS[cle(a)] && !sorts.some((s) => cle(sansNote(s)) === cle(a)))
   if (lesArmes.length) ignores.push(`Armes : ${court(lesArmes)}. Les dégâts viennent des cartes de la classe.`)
-  const origine = [lire(ALIAS.espece), lire(ALIAS.historique)].filter((x) => x !== undefined)
+  const espece = lire(ALIAS.espece)
+  const historique = lire(ALIAS.historique)
+  const cases = (motif: RegExp) => [...parCle].filter(([k]) => motif.test(k)).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, v]) => v)
+  const objets = [...new Set([...valeurs(/^eqname\d+$/), ...cases(/equipment|treasure|inventory|^equipement|^inventaire/).flatMap(lireObjets), ...lesArmes])]
+  const sousClasses = [...(texteClasse ?? '').matchAll(/\(([^)\d]+)\)?/g)].map((m) => m[1].trim()).filter(Boolean)
+  const srdLues = connues.map((c) => c.lue!.srd)
+  const controles = ([
+    ['Classe', classes.map((c) => c.nom), (n) => connues.some((c) => c.nom === n)],
+    ['Sous-classe', sousClasses, (n) => srdLues.some((c) => sousClasseConnue(c, n))],
+    ['Espèce', espece ? [espece] : [], especeConnue],
+    ['Historique', historique ? [historique] : [], historiqueConnu],
+    ['Dons', lireDons(cases(/^feature?s(and)?traits\d*$/).join('\n')), donConnu],
+    ['Sorts', sorts.map((s) => sansNote(s).trim()), (n) => niveauDuSort(n) !== undefined || cle(n) in SORTS],
+    ['Objets', objets, objetConnu],
+  ] as [string, string[], (nom: string) => boolean][]).filter(([, l]) => l.length)
+    .map(([nom, l, connu]) => ({ nom, connus: l.filter(connu), absents: l.filter((x) => !connu(x)) }))
+
+  // Valeurs de la feuille face aux règles, au niveau écrit et non à celui que le joueur a choisi.
+  const douteux: string[] = []
+  if (niveauEcrit !== undefined && niveauEcrit >= 1 && niveauEcrit <= NIVEAU_MAX) {
+    const bonus = nombre(lire(['profbonus', 'proficiencybonus', 'bonusdemaitrise']))
+    if (bonus !== undefined && bonus !== maitrise(niveauEcrit)) douteux.push(`Bonus de maîtrise : +${bonus} sur la feuille, +${maitrise(niveauEcrit)} au niveau ${niveauEcrit}. Le jeu prend +${maitrise(niveau)}.`)
+    if (principale && connues.length === classes.length && (classes.length === 1 || classes.every((c) => c.niveau))) {
+      const niveaux = connues.map((c) => ({ srd: c.lue!.srd, niveau: c.niveau ?? niveauEcrit }))
+      if (pvLus !== undefined && mods.con !== undefined) {
+        const con = mods.con
+        const de = Math.max(...srdLues.map((c) => c.de))
+        const min = Math.max(1, Math.min(...srdLues.map((c) => c.de)) + con) + (niveauEcrit - 1) * Math.max(1, 1 + con)
+        // Jusqu'à 3 PV de plus par niveau avec une espèce, un don ou une sous-classe.
+        const max = niveaux.reduce((s, c) => s + c.niveau * c.srd.de, 0) + niveauEcrit * (Math.max(1 - de, con) + 3)
+        if (pvLus < min || pvLus > max) douteux.push(`PV maximum : ${pvLus}, alors que cette classe en a entre ${min} et ${max} au niveau ${niveauEcrit} avec cette Constitution.`)
+      }
+      const plafonds = niveaux.map((c) => sortMax(c.srd, c.niveau))
+      // Une espèce ou un don apporte des sorts jusqu'au niveau 2 ; une sous-classe de guerrier ou de roublard, jusqu'au niveau 4.
+      const plafond = Math.max(2, ...plafonds, ...niveaux.map((c) => (c.srd.sorts ? 0 : Math.ceil(c.niveau / 6))))
+      const tropHauts = plafonds.some(Boolean) ? sorts.filter((s) => (niveauDuSort(s) ?? 0) > plafond) : []
+      if (tropHauts.length) douteux.push(`Sorts trop hauts pour ce personnage, qui s’arrête au niveau ${plafond} : ${court(tropHauts)}.`)
+    }
+    const maitrisees = CARACS.filter((c) => lire(NOMS_CARACS[c].map((n) => `${n}prof`)))
+    const oubliees = classes.length === 1 && principale && maitrisees.length ? principale.lue!.srd.sauvegardes.filter((c) => !maitrisees.includes(c)) : []
+    if (oubliees.length) douteux.push(`Sauvegardes : la classe ${principale.nom} maîtrise aussi ${oubliees.map((c) => NOMS[c]).join(' et ')}, absente${oubliees.length > 1 ? 's' : ''} de la feuille.`)
+  }
+  const origine = [espece, historique].filter((x) => x !== undefined)
   if (origine.length) ignores.push(`Espèce et historique : ${origine.join(', ')}.`)
-  ignores.push('Sous-classe, dons, compétences, équipement et capacités spéciales : le paquet de cartes dépend seulement de la classe et du niveau.')
-  return { fiche, lecture: { fichier, manquants, adaptations, ignores } }
+  ignores.push('Sous-classe, dons, compétences, objets et capacités spéciales : le paquet de cartes dépend seulement de la classe et du niveau.')
+  return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores } }
 }

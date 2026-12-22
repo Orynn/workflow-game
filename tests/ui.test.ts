@@ -59,7 +59,7 @@ describe('affichage', () => {
     for (const html of [vue, vueFiche(fiche)]) expect(html).not.toContain('<img')
   })
   it('montre ce qui a été lu, ce qui manque et ce qui est laissé, sans exécuter le texte de la feuille', () => {
-    const html = vueFiche(nouvelleFiche('clerc'), { nouvelle: true, lecture: { fichier: '<b>.pdf', manquants: ['ca'], adaptations: ['Niveau ramené'], ignores: ['Armes : <i>'] } })
+    const html = vueFiche(nouvelleFiche('clerc'), { nouvelle: true, lecture: { fichier: '<b>.pdf', manquants: ['ca'], adaptations: ['Niveau ramené'], controles: [{ nom: 'Objets', connus: ['Mace'], absents: ['<u>'] }], douteux: ['PV <s>'], ignores: ['Armes : <i>'] } })
     for (const texte of ['&#60;b&#62;.pdf', 'Niveau ramené', 'Armes : &#60;i&#62;', 'Ajouter le personnage']) expect(html).toContain(texte)
     expect(html.match(/Non trouvé, à vérifier/g)).toHaveLength(1)
   })

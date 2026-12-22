@@ -125,6 +125,56 @@ describe('classe et niveau', () => {
   })
 })
 
+describe('comparaison avec le SRD', () => {
+  const controle = (nom: string, plus: Champs) => orsola(plus).lecture.controles.find((c) => c.nom === nom)
+
+  it('reconnaît tout ce qui vient du SRD, sans rien trouver de douteux', () => {
+    const { controles, douteux } = orsola({ StrProf: '', WisProf: '•', ChaProf: '•' }).lecture
+    expect(controles).toEqual([
+      { nom: 'Classe', connus: ['Clerc'], absents: [] }, { nom: 'Sous-classe', connus: ['Life Domain'], absents: [] },
+      { nom: 'Espèce', connus: ['Dwarf'], absents: [] }, { nom: 'Historique', connus: ['Sage'], absents: [] },
+      { nom: 'Sorts', connus: ['Sacred Flame', 'Cure Wounds', 'Bless', 'Augury'], absents: [] }, { nom: 'Objets', connus: ['Chain Mail', 'Mace'], absents: [] },
+    ])
+    expect(douteux).toEqual([])
+  })
+  it('signale le reste sans bloquer l’import', () => {
+    const plus = { 'CLASS  LEVEL': 'Cleric 3 (Domaine du Fromage)', RACE: 'Lapinoïde', BACKGROUND: 'Fromager', spellName4: 'Pluie de gruyère [R]', 'Eq Name1': 'Râpe +4' }
+    for (const [nom, absent] of [['Sous-classe', 'Domaine du Fromage'], ['Espèce', 'Lapinoïde'], ['Historique', 'Fromager'], ['Sorts', 'Pluie de gruyère'], ['Objets', 'Râpe +4']]) expect(controle(nom, plus)!.absents).toEqual([absent])
+    expect(orsola(plus).fiche).toEqual(orsola({}).fiche)
+  })
+  it('signale une classe hors du SRD', () => {
+    expect(controle('Classe', { 'CLASS  LEVEL': 'Artificer 3 / Wizard 1' })).toEqual({ nom: 'Classe', connus: ['Magicien'], absents: ['Artificer'] })
+  })
+  it('lit les dons, même coupés entre deux cases', () => {
+    const plus = {
+      FeaturesTraits1: '=== CLERIC FEATURES === \n\n* Spellcasting • PHB-2024 69 \n\n=== FEATS === \n\n* Magic Initiate (Cleric) • PHB-2024 201 \n   | Détail • 1 \n* Fromager Ability Score Improvements • X 1',
+      FeaturesTraits2: '* Nez fin • X 2 \nTexte.\n\n=== AUTRE === \n* Hors sujet',
+    }
+    expect(controle('Dons', plus)).toEqual({ nom: 'Dons', connus: ['Magic Initiate (Cleric)'], absents: ['Nez fin'] })
+  })
+  it('lit les objets d’une case libre, avec leur nombre et sans les pièces', () => {
+    expect(controle('Objets', { 'Eq Name0': '', 'Wpn Name': '', Equipment: '2 Daggers, Rope (hempen, 50 ft), 10 gp, Rations x5, Fromage' })).toEqual({ nom: 'Objets', connus: ['Daggers', 'Rope (hempen, 50 ft)', 'Rations'], absents: ['Fromage'] })
+  })
+  it.each([
+    ['un bonus de maîtrise faux', { ProfBonus: '+4' }, 'Bonus de maîtrise : +4 sur la feuille, +2 au niveau 3'],
+    ['trop de PV', { MaxHP: '90' }, 'PV maximum : 90, alors que cette classe en a entre 16 et 39'],
+    ['trop peu de PV', { MaxHP: '9' }, 'PV maximum : 9'],
+    ['un sort trop haut', { spellName4: 'Fireball' }, 'qui s’arrête au niveau 2 : Fireball'],
+    ['une sauvegarde oubliée', { WisProf: '•', StrProf: '•' }, 'la classe Clerc maîtrise aussi Charisme, absente'],
+  ])('trouve douteux %s', (_, plus, texte) => {
+    const { fiche, lecture } = orsola(plus as unknown as Champs)
+    expect(lecture.douteux).toHaveLength(1)
+    expect(lecture.douteux[0]).toContain(texte)
+    expect(fiche.classe).toBe('clerc')
+  })
+  it.each(['Fighter 7 / Wizard 1', 'Fighter 4 / Wizard 1', 'Paladin 4'])('accepte un sort de niveau 2 donné par une espèce, un don ou une sous-classe : %s', (texte) => {
+    expect(orsola({ 'CLASS  LEVEL': texte, MaxHP: '40', ProfBonus: '', spellName4: 'Misty Step' }).lecture.douteux).toEqual([])
+  })
+  it('compare les valeurs au niveau écrit, pas à celui que le joueur choisit', () => {
+    expect(interpreter(ORSOLA, 'x.pdf', 'clerc', 12).lecture.douteux).toEqual([])
+  })
+})
+
 describe('points de vie', () => {
   it('traite un maximum à 0 comme une case vide', () => {
     const { fiche, lecture } = orsola({ MaxHP: '0', CurrentHP: '' })

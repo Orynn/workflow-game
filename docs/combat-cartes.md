@@ -21,7 +21,15 @@ Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui
 - un personnage multiclassé garde sa classe principale et son niveau total ;
 - un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
 - des PV actuels vides ou à 0 valent le maximum ;
-- sous-classe, dons, compétences, équipement et sorts sans carte à ce niveau ne sont pas repris.
+- sous-classe, dons, compétences, objets et sorts sans carte à ce niveau ne sont pas repris.
+
+La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
+- **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
+- **Valeurs** : bonus de maîtrise, sauvegardes de la classe, PV possibles pour la classe et la Constitution, niveau des sorts. Ce qui ne colle pas est affiché sous « À vérifier ». Les PV et les sorts d'un personnage multiclassé ne sont comparés que si toutes ses classes sont dans le SRD.
+
+Limites : les noms sont en anglais, comme dans l'export (en français, seulement classes, espèces, historiques et sorts qui ont une carte). Quelques sorts et objets que le SRD a renommés sont dits absents sous leur nom d'origine.
+
+Les données viennent de 5etools, réduit par `npm run srd -- <dossier data de 5etools>` aux entrées marquées comme faisant partie du SRD 5.2.1 : ni les autres livres, ni les textes des règles ne sont dans ce dépôt.
 
 Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus partent au combat.
 
@@ -119,7 +127,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
-- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu.
+- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.

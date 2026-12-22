@@ -8,6 +8,7 @@ export const CARACS: Carac[] = ['for', 'dex', 'con', 'int', 'sag', 'cha']
 export const GROUPE_MAX = 4
 export const CLASSES: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 
+export const NOMS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
 export const INFOS: Record<Classe, { nom: string; icone: string; attaque: Carac; sauvegardes: Carac[]; lanceur: boolean; rang: 'avant' | 'arriere'; ca: number; mods: Mods; exemple: string }> = {
   guerrier: { nom: 'Guerrier', icone: 'visored-helm', attaque: 'for', sauvegardes: ['for', 'con'], lanceur: false, rang: 'avant', ca: 18, mods: { for: 3, dex: 1, con: 2, int: 0, sag: 1, cha: 0 }, exemple: 'Brunehaut' },
   roublard: { nom: 'Roublard', icone: 'cowled', attaque: 'dex', sauvegardes: ['dex', 'int'], lanceur: false, rang: 'arriere', ca: 15, mods: { for: 0, dex: 3, con: 2, int: 1, sag: 1, cha: 0 }, exemple: 'Pipistrelle' },
