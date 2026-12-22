@@ -2,6 +2,7 @@ import { CARTES } from '../moteur/cartes'
 import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { equipementDe } from '../moteur/objets'
 import type { Fiche, Partie } from '../moteur/types'
 
 const CLE = 'lames-et-destin-1'
@@ -53,6 +54,9 @@ export function charger(): Reglages {
     // Ni, avant les espèces et les dons, de traits.
     h.traits ??= []
     h.resistances ??= []
+    // Ni, avant les armes et les objets, d'équipement.
+    h.equipement ??= equipementDe({})
+    h.consommes ??= []
   }
   if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
     m.volontes ??= 0

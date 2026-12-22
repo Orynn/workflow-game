@@ -256,6 +256,13 @@ dialog :focus-visible { outline-color: #0b6b55 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
 
 /* Choix des sorts */
+.seul { display: grid; gap: 3px; margin-block: 12px 4px }
+.seul select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
+.objets { list-style: none; padding: 0; margin: 4px 0 12px }
+.objets li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid #0003; padding: 8px 0 }
+.objets span { min-width: 0 }
+.objets small { display: block }
+.objets button { flex: none }
 .sorts { border-top: 1px solid #0003; padding: 4px 0 }
 .sorts summary { cursor: pointer; padding: 8px 0; font-weight: 700 }
 .sorts summary small { font-weight: 400 }

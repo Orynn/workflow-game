@@ -7,6 +7,8 @@ import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } 
 import { DANS_PAQUET, FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
+import { caArmure } from '../moteur/armes'
+import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
 import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
@@ -191,6 +193,11 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     dialogue.close()
     afficher()
   },
+  'retirer-objet': ({ id }) => {
+    const caches = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=objet]')].filter((x) => x.value === id)
+    caches.at(-1)?.remove()
+    if (ouverte) changerObjet(ouverte, id!, -1)
+  },
   passer: () => {
     if (suite) suite.file = []
     avancer()
@@ -340,6 +347,7 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
     id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
+    arme: reste.arme, lame: reste.lame, armure: reste.armure, bouclier: reste.bouclier === 'oui', objets: donnees.getAll('objet') as string[],
     espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[],
     sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
@@ -366,6 +374,7 @@ dialogue.addEventListener('change', (e) => {
     pli.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
     return
   }
+  if (ouverte && ['arme', 'lame', 'armure', 'bouclier', 'ajout'].includes(champ.name)) return changerEquipement(ouverte, champ)
   if (!ouverte || !['classe', 'niveau', 'espece', 'historique'].includes(champ.name)) return
   const { form, id } = champ
   const visee = ouverte
@@ -381,6 +390,48 @@ dialogue.addEventListener('change', (e) => {
   if (appui && champ.type === 'number') addEventListener('pointerup', () => setTimeout(reconstruire), { once: true })
   else setTimeout(reconstruire)
 })
+
+/** Refait le formulaire après un changement d'équipement, sans perdre la position ni le focus. */
+function refaire(visee: NonNullable<typeof ouverte>, fiche: Fiche, focus: string) {
+  const position = dialogue.scrollTop
+  const plis = [...dialogue.querySelectorAll('details')].map((x) => x.open)
+  // Les sorts trop hauts mis de côté ne changent pas.
+  const garde = enAttente
+  ouvrirFiche(fiche, visee.options, visee.relire)
+  enAttente = garde
+  dialogue.querySelectorAll('details').forEach((x, i) => { x.open = !!plis[i] })
+  dialogue.scrollTop = position
+  document.getElementById(focus)?.focus({ preventScroll: true })
+}
+
+const formulaire = () => dialogue.querySelector<HTMLFormElement>('#form-fiche')!
+
+/** La CA de la fiche suit l'armure et les objets : le joueur peut toujours la corriger ensuite. */
+function changerEquipement(visee: NonNullable<typeof ouverte>, champ: HTMLInputElement) {
+  if (champ.name === 'ajout') {
+    const id = champ.value
+    if (!id) return
+    formulaire().insertAdjacentHTML('beforeend', `<input type="hidden" name="objet" value="${id}">`)
+    return changerObjet(visee, id, 1)
+  }
+  const fiche = ficheSaisie(formulaire())
+  const avant = visee.fiche
+  if (champ.name === 'armure' && fiche.armure) {
+    fiche.ca = caArmure(fiche.armure, fiche.mods.dex, !!fiche.bouclier) + [...new Set(fiche.objets ?? [])].reduce((s, id) => s + (OBJETS[id].ca ?? 0), 0) + Number(!!fiche.dons?.includes('defense'))
+  } else if (champ.name === 'bouclier' && !!fiche.bouclier !== !!avant.bouclier) fiche.ca += fiche.bouclier ? 2 : -2
+  refaire(visee, normaliser(fiche), champ.id)
+}
+
+function changerObjet(visee: NonNullable<typeof ouverte>, id: string, sens: 1 | -1) {
+  const fiche = ficheSaisie(formulaire())
+  const o = OBJETS[id]
+  const change = sens > 0 ? !visee.fiche.objets?.includes(id) && !!fiche.objets?.includes(id) : !fiche.objets?.includes(id)
+  if (change) {
+    fiche.ca += sens * (o.ca ?? 0)
+    for (const c of CARACS) fiche.mods[c] += sens * (o.gain?.[c] ?? 0)
+  }
+  refaire(visee, normaliser(fiche), 'f-ajout')
+}
 
 let appui = false
 addEventListener('pointerdown', () => { appui = true }, true)
@@ -404,7 +455,7 @@ function changerClasseOuNiveau(form: HTMLFormElement) {
   const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
     for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
   }
-  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca', 'espece', 'historique', 'dons'])
+  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca', 'espece', 'historique', 'dons', 'arme', 'lame', 'armure', 'bouclier', 'objets'])
   garder(fiche.mods, lue.mods, saisie.mods, CARACS)
   ouvrirFiche(normaliser({ ...fiche, id: avant.id, emplacements: undefined }), { ...options, lecture }, relire)
 }

@@ -11,7 +11,7 @@ Choix faits faute de précision, faciles à revoir :
 ## Règles
 
 ### Ce qui vient de la fiche
-On recopie la classe, le niveau, l'espèce, l'historique, les dons, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+On recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Import d'une feuille PDF
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
@@ -23,7 +23,8 @@ Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui
 - des PV actuels vides ou à 0 valent le maximum ;
 - les sorts marqués comme préparés sur la feuille deviennent les cartes du paquet ; s'il y en a moins de 6 qui servent au combat, le jeu ajoute parmi les autres sorts de la feuille ceux qu'il conseille à la classe. Le joueur peut changer ce choix ;
 - espèce, historique et dons du SRD sont repris. Une lignée absente de la feuille (« Elf » sans plus) est remplacée par la première de la liste, et l'écran le dit ;
-- compétences et objets ne sont pas repris.
+- la première arme de la liste, sa magie, l'armure qui explique le mieux la CA, le bouclier et les objets du SRD sont repris, avec leur nombre. La CA reste celle de la feuille ;
+- compétences et objets sans usage en combat ne sont pas repris.
 
 La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
 - **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
@@ -169,6 +170,28 @@ Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons
 - **Vigilant** : une carte de plus à la première manche, faute d'initiative.
 - **Dégâts des monstres** : la part de feu, de froid, etc. de chaque coup est distinguée. Une résistance n'agit que sur elle, la Rage et la Peau de pierre que sur le reste.
 
+### Équipement
+`armes.ts` et `objets.ts` décrivent les 38 armes, les 12 armures et les 371 objets magiques du SRD 5.2.1, plus le matériel et les poisons qui servent en combat. Un test vérifie qu'aucun objet magique ne manque.
+
+| Objets magiques du SRD | Nombre |
+|---|---|
+| Jouables tels quels | 209 |
+| Jouables, règle simplifiée | 64 |
+| Parchemins, un par niveau de sort (un parchemin par sort qui a une carte) | 10 |
+| Sans usage dans un combat | 68 |
+| Utiles en combat, mais laissés de côté | 20 |
+
+- **Arme** : pour les classes d'armes, elle devient l'attaque de base. Pour un lanceur de sorts, elle ajoute une carte d'attaque. Une arme légère donne une attaque de plus en action bonus. Sans arme choisie, l'attaque de la classe ne change pas. Les autres cartes de la classe gardent leurs dés.
+- **Bottes** (barbare, guerrier, paladin, rôdeur, roublard) : enchaîner blesse un voisin ; érafler fait la moitié des dégâts en cas d'échec, au lieu du seul modificateur ; exposer donne l'avantage à la prochaine attaque ; saper donne un désavantage ; renverser met à terre ; vive rend l'attaque légère gratuite ; pousser et ralentir empêchent l'attaque d'opportunité, faute de grille.
+- **Magie de l'arme** : bonus, dés et effets sur un 20 comptent pour toutes les attaques d'arme, avec leurs pouvoirs en cartes.
+- **Armure et bouclier** : ils servent à calculer la CA, que le joueur peut toujours corriger. Un objet ajouté sur la fiche y ajoute son bonus de CA ou de caractéristique, et le reprend quand on le retire.
+- **Harmonisation** : trois objets au plus, arme comprise.
+- **Consommables** : au plus trois exemplaires d'un même objet entrent dans le paquet. Ceux qui ont servi quittent la fiche après le combat.
+- **Potions** : en action bonus. **Poisons et huiles** : sur la prochaine touche d'arme. **Baguettes, bâtons, anneaux** : leurs sorts de combat, une fois chacun le plus souvent, au lieu de compter les charges.
+- **Parchemins** : seulement pour un sort de la liste de la classe, avec le DD et le bonus d'attaque du SRD.
+- **Créatures appelées** : une attaque répétée à chaque manche.
+- **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, la contre-magie, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
+
 ### Monstres de haut niveau
 Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
 
@@ -179,7 +202,7 @@ Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (d�
 
 Toucher un monstre montre tout cela. Simplifications : une paralysie infligée à un héros devient une entrave, pour ne jamais priver un joueur de son tour ; certaines attaques multiples sont ramenées à une moyenne.
 
-Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
+Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches de départ n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
 
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout.
@@ -204,12 +227,12 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
-- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons.
+- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
-- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
+- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Sorts des monstres, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
+Sorts des monstres, multijoueur en ligne, initiative individuelle, terrain, résistances aux armes, création de cartes dans l'interface.

@@ -61,6 +61,8 @@ const srd = {
   sorts,
   armes: tri(bases.filter((b) => b.weapon || b.armor || /^(S|A)\b/.test(b.type)).map(nomSrd)),
   objets: tri([...bases, ...objets].map(nomSrd).concat(OUBLIES, libres('items.json', 'itemGroup').map((g) => sansNomPropre(nomSrd(g))), variantes.map((v) => v.name.replace(' (*)', '')))),
+  /** Objets magiques, un nom par variante. */
+  objetsMagiques: tri([...objets.filter((o) => o.rarity && !['none', 'unknown'].includes(o.rarity)), ...variantes].map((o) => (o.inherits ? o.name.replace(' (*)', '') : nomSrd(o)))),
   /** Sorts et objets dont le SRD retire un nom propre en tête (« X's Tiny Hut »). */
   renommes: tri(renommes.filter((e) => e.name.replace(/^\S+'s /, '') === e.srd52).map((e) => e.srd52)),
   /** Ajouts magiques qui se combinent avec une arme ou une armure : « +1 », « Flame Tongue », « of Sharpness ». */

@@ -1,4 +1,4 @@
-import { BASES, CARTES } from './cartes'
+import { baseDe, CARTES } from './cartes'
 import { accepteEffort, apercu, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import { INFOS } from './classes'
 import type { Action, Carte, Heros, Partie } from './types'
@@ -62,11 +62,11 @@ export function choisir(p: Partie): Action {
         for (const t of ciblesPossibles(p, h, carte)) for (const n of niveaux) proposer(jouer(t, n), valeur(p, h, carte, t, n))
       }
     }
-    if (h.action) for (const t of ciblesPossibles(p, h, BASES[h.classe])) proposer({ type: 'base', heros: h.id, cible: t }, valeur(p, h, BASES[h.classe], t))
+    if (h.action) for (const t of ciblesPossibles(p, h, baseDe(h))) proposer({ type: 'base', heros: h.id, cible: t }, valeur(p, h, baseDe(h), t))
   }
   if (mieux) return (mieux as { a: Action }).a
   // Main pleine de cartes injouables : les défausser en effort, sinon plus rien n'est pioché.
-  for (const h of p.heros.filter((x) => debout(x) && x.action && x.main.length >= MAIN_MAX)) for (const cible of ciblesPossibles(p, h, BASES[h.classe])) {
+  for (const h of p.heros.filter((x) => debout(x) && x.action && x.main.length >= MAIN_MAX)) for (const cible of ciblesPossibles(p, h, baseDe(h))) {
     const a: Action = { type: 'base', heros: h.id, cible, effort: h.main.slice(0, 2).map((c) => c.uid) }
     if (!refus(p, a)) return a
   }

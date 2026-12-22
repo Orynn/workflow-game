@@ -1,4 +1,4 @@
-import { BASES, CARTES } from '../moteur/cartes'
+import { baseDe, CARTES } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import type { Carte, Combattant, Etat, Evenement, Heros, Monstre, Partie, Rang, TypeDegats } from '../moteur/types'
@@ -29,7 +29,7 @@ const RESULTATS = { critique: 'Critique', touche: 'Touché', effleure: 'Effleur�
 export function carteChoisie(v: VueCombat): Carte | null {
   const h = v.partie.heros.find((x) => x.id === v.actif)
   if (!h || !v.choisie) return null
-  if (v.choisie === BASE) return BASES[h.classe]
+  if (v.choisie === BASE) return baseDe(h)
   const c = h.main.find((x) => x.uid === v.choisie)
   return c ? CARTES[c.carte] : null
 }
@@ -188,7 +188,7 @@ function pupitre(v: VueCombat): string {
       <button class="principal fin" data-a="fin" data-cle="fin">Finir la manche</button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" aria-pressed="${v.auto.includes(h.id)}">Réactions auto : ${v.auto.includes(h.id) ? 'oui' : 'non'}</button>` : ''}${choixNiveau(v, h, selection) || `<p>Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.progression ? `. ${sortsRestants(h.emplacements)}` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p>`}</div>
     ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
-    <ul class="main">${debout(h) ? carteHtml(v, h, BASE, BASES[h.classe]) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte])).join('') : `<li class="vide">${esc(h.nom)} est à terre. Un soin peut le relever.</li>`}</ul>
+    <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h)) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte])).join('') : `<li class="vide">${esc(h.nom)} est à terre. Un soin peut le relever.</li>`}</ul>
   </section>`
 }
 

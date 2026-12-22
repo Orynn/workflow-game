@@ -34,6 +34,7 @@ export type Etat =
   | 'intensifie' // DD de son prochain sort à sauvegarde +4
   | 'surcharge' // dégâts presque maximaux à son prochain sort de niveau 1 à 5
   // États donnés par les sorts aux ennemis
+  | 'tenu' // aucune attaque d'opportunité
   | 'interdit' // perd son tour
   | 'etourdi' // n'agit pas, attaques contre lui avec avantage
   | 'banni' // hors du combat
@@ -67,6 +68,8 @@ export type Etat =
   | 'espoir' // soins plus forts, avantage aux sauvegardes
   | 'rempart' // désavantage des attaques d'êtres surnaturels
   | 'geant' // dégâts et effets à la prochaine touche (goliath)
+  | 'enduit' // dégâts et effets à la prochaine touche d'arme (poison, charge d'un bâton)
+  | 'antidote' // avantage contre l'empoisonnement
   | 'libre' // ne peut être ni entravé ni paralysé
 
 export interface EtatActif {
@@ -84,6 +87,7 @@ export interface EtatActif {
   fragile?: boolean
   /** Effets posés quand l'état se déclenche. */
   suite?: Effet[]
+  epreuve?: Effet['epreuve']
 }
 
 export interface Effet {
@@ -103,6 +107,8 @@ export interface Effet {
   degats?: TypeDegats
   fragile?: boolean
   suite?: Effet[]
+  /** Sauvegarde qui réduit ou évite ce qui se déclenche (arme enduite). */
+  epreuve?: { carac: Carac; dd: number; moitie: boolean }
   /** L'immunité à cet autre état protège aussi. */
   comme?: Etat
 }
@@ -132,8 +138,21 @@ export interface Carte {
   srd?: string
   /** Sort donné par une espèce ou un don : son nom dans le SRD. */
   inne?: string
-  /** Caractéristique du DD et des attaques, si ce n'est pas celle de la classe. `mentale` : la meilleure de l'Intelligence, de la Sagesse et du Charisme. */
-  carac?: Carac | 'mentale'
+  /** Caractéristique du DD et des attaques, si ce n'est pas celle de la classe. `mentale` : la meilleure de l'Intelligence, de la Sagesse et du Charisme. `agile` : la meilleure de la Force et de la Dextérité. */
+  carac?: Carac | 'mentale' | 'agile'
+  /** DD et bonus d'attaque propres à un objet magique. */
+  dd?: number
+  toucher?: number
+  /** Consommable de la fiche que la carte dépense. */
+  objet?: string
+  /** Énergies dont les dégâts sont divisés par deux jusqu'à la fin du combat. */
+  resiste?: TypeDegats[]
+  /** Modificateur de Force au moins égal à cette valeur jusqu'à la fin du combat. */
+  force?: number
+  /** Effets que le lanceur reçoit en plus de ceux de la carte. */
+  effetSoi?: Effet[]
+  /** Ne vise qu'un ennemi qui ne peut pas agir. */
+  siHorsJeu?: boolean
   /** Effet du sort nettement simplifié. */
   simplifie?: boolean
   type: TypeCarte
@@ -193,7 +212,7 @@ export interface Carte {
   effets?: Effet[]
   /** Les effets vont à tous les héros debout. */
   effetsTous?: boolean
-  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
+  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; /** Seulement contre un tir. */ contre?: 'distance'; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
   special?: 'pas-brumeux' | 'ranimer' | 'stabiliser' | 'arret-temps' | 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'aura' | 'mot-mortel' | 'chance'
 }
 
@@ -216,6 +235,27 @@ export interface Fiche {
   espece?: string
   historique?: string
   dons?: string[]
+  /** Arme et armure portées, par leur identifiant dans `armes.ts`. */
+  arme?: string
+  /** Magie de l'arme. */
+  lame?: string
+  armure?: string
+  bouclier?: boolean
+  /** Objets, par leur identifiant dans `objets.ts`. Un consommable y est autant de fois qu'il y a d'exemplaires. */
+  objets?: string[]
+}
+
+/** Effets permanents des objets portés, additionnés une fois au début du combat. */
+export interface Equipement {
+  lame?: string
+  sauvegardes: number
+  sort: number
+  dd: number
+  tirToucher: number
+  tirDegats: number
+  resistances: TypeDegats[]
+  immunise: TypeDegats[]
+  insensible: Etat[]
 }
 
 export interface Combattant {
@@ -242,6 +282,19 @@ export interface Heros extends Combattant {
   resistances: TypeDegats[]
   /** Caractéristique du sort inné en train d'être lancé, si ce n'est pas celle de la classe. */
   magie?: Carac
+  /** DD et bonus d'attaque de l'objet magique en train d'être utilisé. */
+  fixe?: { dd?: number; toucher?: number }
+  /** Caractéristique de l'arme en train de frapper, si ce n'est pas celle de la classe. */
+  prise?: Carac
+  arme?: string
+  bouclier?: boolean
+  equipement: Equipement
+  /** Consommables utilisés pendant ce combat. */
+  consommes: string[]
+  /** Déjà blessé cette manche. */
+  blesse?: boolean
+  /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
+  evasion?: number
   /** Dons d'une fois par manche déjà utilisés. */
   sauvage?: boolean
   prouesse?: boolean

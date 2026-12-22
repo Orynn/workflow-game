@@ -1,5 +1,5 @@
 import donnees from '../donnees/srd.json'
-import type { Attaque, Carac, Carte, Effet, Etat, TypeCarte, TypeDegats } from './types'
+import type { Attaque, Carac, Carte, Effet, Etat, TypeCarte, TypeDegats, TypeMonstre } from './types'
 
 /** Un sort du SRD : son niveau, les classes qui l'apprennent (une lettre chacune) et son temps d'incantation. */
 export interface SortSrd { niveau: number; listes: string; temps: 'action' | 'bonus' | 'reaction' | 'long'; concentration?: boolean }
@@ -233,7 +233,10 @@ const PHRASES: Partial<Record<Etat, string>> = {
   hate: '+2 CA et une attaque d’arme de plus', vol: 'hors de portée de la mêlée tant qu’un allié tient au sol', mirage: 'trois images prennent chacune un coup', sanctuaire: 'n’est plus visé tant qu’il n’attaque pas', epines: 'brûle qui le frappe en mêlée', peau: 'chaque coup fait 2 dégâts de moins',
   resistance: 'moitié des dégâts de mêlée et de tir', isole: 'moitié des dégâts des souffles', lien: 'moitié des dégâts, vous subissez l’autre', sursis: 'reste à 1 PV au lieu de tomber, une fois', heroisme: 'PV temporaires à chaque manche', auraVie: 'les héros à 0 PV se relèvent à chaque manche',
   espoir: 'soins renforcés et avantage aux sauvegardes', rempart: 'désavantage aux attaques des êtres surnaturels', libre: 'ni entravé ni paralysé', esquive: 'désavantage aux attaques contre lui', invisible: 'invisible',
+  tenu: 'plus d’attaque d’opportunité', enduit: 'l’arme est enduite pour la prochaine touche', antidote: 'avantage contre l’empoisonnement', beni: '+2 aux attaques et sauvegardes', foi: '+2 CA', abri: '+2 CA', avantage: 'avantage à la prochaine attaque',
 }
+
+const TYPES_MONSTRES: Record<TypeMonstre, string> = { aberration: 'aberrations', artificiel: 'créatures artificielles', bete: 'bêtes', celeste: 'célestes', dragon: 'dragons', elementaire: 'élémentaires', fee: 'fées', fielon: 'fiélons', geant: 'géants', humanoide: 'humanoïdes', monstruosite: 'monstruosités', 'mort-vivant': 'morts-vivants', plante: 'plantes', vase: 'vases' }
 
 const majuscule = (s: string) => s[0].toUpperCase() + s.slice(1)
 
@@ -256,7 +259,7 @@ export function decrire(c: Carte): string {
   }
   const qui = cibles(c)
   const debut = qui ? `${qui} : ` : ''
-  if (c.attaque) phrases.push(`${c.portee === 'melee' ? 'Attaque de mêlée' : c.portee === 'souple' ? 'Attaque d’arme' : 'Attaque de sort'}${c.attaque.nombre > 1 ? ` ×${Math.floor(c.attaque.nombre)}` : ''}, ${TYPES[c.attaque.degats]}${c.attaque.surTouche ? `, puis ${etats(c.attaque.surTouche)}` : ''}${c.attaque.enchaine ? ' ; blesse aussi un voisin' : ''}${c.attaque.draine ? ' ; vous en récupérez la moitié' : ''}`)
+  if (c.attaque) phrases.push(`${c.portee === 'melee' ? 'Attaque de mêlée' : c.portee === 'souple' ? 'Attaque d’arme' : c.attaque.genre === 'arme' ? 'Tir' : 'Attaque de sort'}${c.attaque.nombre > 1 ? ` ×${Math.floor(c.attaque.nombre)}` : ''}${c.attaque.des ? `, ${TYPES[c.attaque.degats]}` : ''}${c.attaque.surTouche ? `, puis ${etats(c.attaque.surTouche)}` : ''}${c.attaque.enchaine ? ' ; blesse aussi un voisin' : ''}${c.attaque.draine ? ' ; vous en récupérez la moitié' : ''}`)
   if (c.sauvegarde) {
     const { carac, des, degats, moitie, effets } = c.sauvegarde
     const issue = [...(des ? [TYPES[degats]] : []), ...(effets ? [etats(effets)] : [])].join(' ; ')
@@ -265,14 +268,20 @@ export function decrire(c: Carte): string {
   if (c.auto) phrases.push(`${majuscule(TYPES[c.auto.degats])} sans jet`)
   if (c.impose) phrases.push(majuscule(`${debut}${etats(c.impose)}, sans sauvegarde`))
   if (c.soin) phrases.push(c.soin.temporaire ? 'Vous gagnez des PV temporaires' : `${c.soin.tous ? 'Tous les héros' : 'Un héros'} récupère${c.soin.tous ? 'nt' : ''} ${c.soin.des >= 999 ? 'tous ses PV'.replace('ses', c.soin.tous ? 'leurs' : 'ses') : c.soin.des === 1 ? '1 PV' : 'des PV'}${c.soin.max ? ', et leur maximum augmente' : ''}`)
-  if (c.effets) phrases.push(`${c.effetsTous ? 'Héros debout' : c.cible === 'soi' ? 'Vous' : 'Un héros'} : ${etats(c.effets)}${c.effets.some((x) => x.suite) ? `, puis ${c.effets.flatMap((x) => (x.suite ? [etats(x.suite)] : [])).join(', ')}` : ''}`)
+  if (c.effets?.[0].etat === 'enduit') {
+    const { valeur = 0, degats, epreuve, suite } = c.effets[0]
+    const issues = [...(valeur ? [`${Math.floor(valeur as number)} ${TYPES[degats!]}`] : []), ...(suite ? [etats(suite)] : [])].join(' ; ')
+    phrases.push(`La prochaine touche d’arme inflige en plus : ${epreuve ? `sauvegarde de ${CARACS[epreuve.carac]} ou ` : ''}${issues}${epreuve?.moitie ? ' (moitié si réussie)' : ''}`)
+  } else if (c.effets?.length) phrases.push(`${c.effetsTous ? 'Héros debout' : c.cible === 'soi' ? 'Vous' : 'Un héros'} : ${etats(c.effets)}${c.effets.some((x) => x.suite) ? `, puis ${c.effets.flatMap((x) => (x.suite ? [etats(x.suite)] : [])).join(', ')}` : ''}`)
   if (c.purge) phrases.push(c.purge.length > 1 ? 'Libère un héros de ses entraves et maux' : 'Un héros n’est plus empoisonné')
   if (c.reaction?.riposte && c.reaction.riposte !== 'arme' && c.reaction.riposte.carac) phrases.push(`Après un coup reçu, l’attaquant subit une sauvegarde de ${CARACS[c.reaction.riposte.carac]} : ${TYPES[c.reaction.riposte.degats]}, moitié si réussie`)
   if (c.special === 'pas-brumeux') phrases.push('Change de rang sans attaque d’opportunité')
   if (c.special === 'ranimer') phrases.push('Ramène à 1 PV un héros mort pendant ce combat')
   if (c.special === 'stabiliser') phrases.push('Un héros à 0 PV est stable')
   if (c.special === 'arret-temps') phrases.push('Vous regagnez action et action bonus, et piochez 3 cartes')
-  if (c.seulement) phrases.push(c.seulement[0] === 'bete' ? 'Bêtes seulement' : 'Humanoïdes seulement')
+  if (c.seulement) phrases.push(`${majuscule(c.seulement.map((x) => TYPES_MONSTRES[x]).join(', '))} seulement`)
+  if (c.sauf) phrases.push(`Sans effet sur : ${c.sauf.map((x) => TYPES_MONSTRES[x]).join(', ')}`)
+  if (c.effetSoi) phrases.push(`Vous : ${etats(c.effetSoi)}`)
   if (c.seuil) phrases.push(`Sans effet au-dessus de ${c.seuil} PV`)
   if ([...(c.impose ?? []), ...(c.sauvegarde?.effets ?? [])].some((x) => x.etat === 'banni')) phrases.push('Revient s’il est le dernier')
   if (c.repete) phrases.push('Recommence à chaque manche')

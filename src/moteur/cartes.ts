@@ -1,6 +1,8 @@
 import { carteDuSort, CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
 import { BASES_ARMES, BASES_SORTS, CARTES_CLASSES, CONSEILS } from './cartes-classes'
 import { INFOS, sortMaximal } from './classes'
+import { baseArmee, cartesArme, CARTES_ARMES } from './armes'
+import { cartesObjets, cartesPortees } from './objets'
 import { cartesOrigines, origineDe } from './origines'
 import type { Carte, Classe, Fiche } from './types'
 
@@ -97,6 +99,10 @@ export const BASES: Record<Classe, Carte> = {
 const NOMS_SRD = new Map(Object.entries(REPRIS).map(([srd, id]) => [id, srd]))
 export const CARTES: Record<string, Carte> = Object.fromEntries([...liste, ...Object.values(BASES), ...CARTES_SORTS].map((c) => [c.id, NOMS_SRD.has(c.id) ? { ...c, srd: NOMS_SRD.get(c.id) } : c]))
 for (const c of cartesOrigines((srd) => CARTES[carteDuSort(srd)!])) CARTES[c.id] = c
+for (const c of [...CARTES_ARMES, ...cartesObjets((srd) => CARTES[carteDuSort(srd)!], Object.values(CARTES).filter((c) => c.srd && c.copies))]) CARTES[c.id] = c
+
+/** Attaque de base d'un personnage : celle de sa classe, ou l'arme qu'il porte. */
+export const baseDe = (f: Pick<Fiche, 'classe' | 'arme' | 'bouclier'>): Carte => baseArmee(f, BASES[f.classe])
 
 /** Lettre de chaque classe dans les listes de sorts du SRD. */
 const LISTES: Partial<Record<Classe, string>> = { barde: 'B', clerc: 'C', druide: 'D', ensorceleur: 'S', magicien: 'M', occultiste: 'W', paladin: 'P', rodeur: 'R' }
@@ -125,8 +131,9 @@ export const sortsDeClasse = (classe: Classe, niveau: number): Carte[] => Object
 
 const PAQUET_MIN = 14
 
-/** Paquet complet d'une fiche : classe, sorts, espèce et dons. */
-export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons'>): Carte[] => [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd)]
+/** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets. */
+export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets'>): Carte[] =>
+  [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees(f, CARTES)]
 
 /** Cartes de classe et sorts, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
 export function cartesDe(classe: Classe, niveau: number, sorts?: string[]): Carte[] {

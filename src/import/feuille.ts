@@ -3,6 +3,9 @@ import { BASES, CARTES, sortsConseilles } from '../moteur/cartes'
 import { INFOS, lanceur, sortMaximal, sortsMax } from '../moteur/classes'
 import type { Carac, Carte, Classe, Fiche, Mods } from '../moteur/types'
 import { DONS, ESPECES } from '../moteur/origines'
+import { ARMES, ARMURES, LAMES } from '../moteur/armes'
+import { OBJETS } from '../moteur/objets'
+import { equipementLu, type ObjetLu } from './equipement'
 import { classeSrd, cle, donConnu, donDuNom, especeConnue, especeDuNom, historiqueConnu, historiqueDuNom, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
@@ -164,13 +167,16 @@ function lireDons(texte: string): string[] {
     .filter((d) => !/ability score (improvement|increase)s?$/i.test(d))
 }
 
+const nombreDObjets = (texte: string | undefined) => Math.max(1, nombre(texte) ?? 1)
+
 /** Objets d'une case libre : un par ligne, ou séparés par des virgules hors parenthèses, avec parfois leur nombre. */
-function lireObjets(texte: string): string[] {
+function lireObjets(texte: string): ObjetLu[] {
   const lignes = texte.split(/\n/).map((x) => x.trim()).filter(Boolean)
   return (lignes.length === 1 ? lignes[0].split(/,(?![^(]*\))/) : lignes)
-    .map((x) => x.replace(/^[\s•·*-]+/, '').replace(/^\d+\s*[x×]?\s+/i, '').replace(/\s*[x×]\s*\d+$/i, '').replace(/\.$/, '').trim())
+    .map((x) => x.replace(/^[\s•·*-]+/, '').replace(/\.$/, '').trim())
+    .map((x) => ({ nom: x.replace(/^\d+\s*[x×]?\s+/i, '').replace(/\s*[x×]\s*\d+$/i, '').trim(), nombre: nombreDObjets(x.match(/^(\d+)\s*[x×]?\s/i)?.[1] ?? x.match(/[x×]\s*(\d+)$/i)?.[1]) }))
     // Ni les pièces ni les phrases.
-    .filter((x) => x && x.length <= 50 && !/^(cp|sp|ep|gp|pp|pc|pa|pe|po)\b/i.test(x))
+    .filter(({ nom: x }) => x && x.length <= 50 && !/^(cp|sp|ep|gp|pp|pc|pa|pe|po)\b/i.test(x))
 }
 
 /** Début de la ligne du compte rendu qui liste les sorts retenus. */
@@ -313,11 +319,14 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const lesArmes = valeurs(/^(wpnname\d*|weaponname\d*|weapon\d+name|arme\d+|nomarme\d*)$/)
     // L'export range aussi les sorts d'attaque et les mains nues parmi les armes.
     .filter((a) => !/unarmedstrike$/.test(cle(a)) && nomDuSort(a) === undefined && !sorts.some((s) => cle(sansNote(s)) === cle(a)))
-  if (lesArmes.length) ignores.push(`Armes : ${court(lesArmes)}. Les dégâts viennent des cartes de la classe.`)
   const espece = lire(ALIAS.espece)
   const historique = lire(ALIAS.historique)
   const cases = (motif: RegExp) => [...parCle].filter(([k]) => motif.test(k)).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, v]) => v)
-  const objets = [...new Set([...valeurs(/^eqname\d+$/), ...cases(/equipment|treasure|inventory|^equipement|^inventaire/).flatMap(lireObjets), ...lesArmes])]
+  const portes: ObjetLu[] = [
+    ...[...parCle].filter(([k]) => /^eqname\d+$/.test(k)).map(([k, v]) => ({ nom: v, nombre: nombreDObjets(parCle.get(k.replace('name', 'qty'))) })),
+    ...cases(/equipment|treasure|inventory|^equipement|^inventaire/).flatMap(lireObjets),
+  ]
+  const objets = [...new Set([...portes.map((o) => o.nom), ...lesArmes])]
   const sousClasses = [...(texteClasse ?? '').matchAll(/\(([^)\d]+)\)?/g)].map((m) => m[1].trim()).filter(Boolean)
   const srdLues = connues.map((c) => c.lue!.srd)
   const capacites = cases(/^feature?s(and)?traits\d*$/).join('\n')
@@ -329,6 +338,19 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const joues = [...new Set(lesDons.map(donDuNom).filter((x) => x !== undefined))]
   if (joues.length) fiche.dons = joues
   if (joues.length) adaptations.push(`Dons repris : ${joues.map((x) => DONS[x].nom).join(', ')}.`)
+  const { equipe, enTrop, parchemins } = equipementLu(lesArmes, portes, ca, fiche.mods.dex)
+  Object.assign(fiche, equipe)
+  const quantites = new Map<string, number>()
+  for (const id of equipe.objets ?? []) quantites.set(id, (quantites.get(id) ?? 0) + 1)
+  const repris = [
+    ...(equipe.arme ? [`${ARMES[equipe.arme].nom}${equipe.lame ? ` (${LAMES[equipe.lame].nom})` : ''}`] : []),
+    ...(equipe.armure ? [ARMURES[equipe.armure].nom] : []), ...(equipe.bouclier ? ['Bouclier'] : []),
+    ...[...quantites].map(([id, n]) => `${OBJETS[id].nom}${n > 1 ? ` × ${n}` : ''}`),
+  ]
+  if (repris.length) adaptations.push(`Équipement repris : ${court(repris, 25)}. La classe d’armure reste celle de la feuille.`)
+  if (lesArmes.length > 1) adaptations.push('Le jeu n’utilise qu’une arme par combat : vous pouvez en changer plus bas.')
+  if (enTrop.length) ignores.push(`Objets laissés de côté, au-delà de trois objets harmonisés ou de quarante objets : ${court(enTrop)}.`)
+  if (parchemins.length) ignores.push(`Parchemins dont le sort n’est pas précisé, ou n’a pas de carte : ${court(parchemins)}.`)
   const controles = ([
     ['Classe', classes.map((c) => c.nom), (n) => connues.some((c) => c.nom === n)],
     ['Sous-classe', sousClasses, (n) => srdLues.some((c) => sousClasseConnue(c, n))],
@@ -367,7 +389,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   }
   const inconnus = [...(espece && !lue ? [`espèce ${espece}`] : []), ...(historique && !fiche.historique ? [`historique ${historique}`] : []), ...lesDons.filter((x) => !donDuNom(x)).map((x) => `don ${x}`)]
   if (inconnus.length) ignores.push(`Hors du SRD, donc sans effet dans le jeu : ${court(inconnus)}.`)
-  ignores.push('Compétences, objets et capacités spéciales : les cartes viennent de la classe, du niveau, des sorts, de l’espèce et des dons.')
+  ignores.push('Compétences et objets sans usage en combat : les cartes viennent de la classe, du niveau, des sorts, de l’espèce, des dons et de l’équipement.')
   if (choisis) fiche.sorts = choisis
   return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores } }
 }

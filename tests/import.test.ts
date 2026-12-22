@@ -32,7 +32,7 @@ describe('export D&D Beyond', () => {
     const { adaptations, ignores } = orsola({}).lecture
     expect(adaptations.join()).toContain('Flamme sacrée, Soins, Bénédiction')
     expect(ignores.join('\n')).toContain('hors du SRD : Augury.')
-    expect(ignores.join('\n')).toContain('Armes : Mace.')
+    expect(adaptations.join('\n')).toContain('Équipement repris : Masse d’armes')
   })
   it('reprend l’espèce, l’historique et les dons', () => {
     const { fiche, lecture } = orsola({ RACE: 'Dragonborn', FeaturesTraits1: '=== FEATS ===\n* Savage Attacker • PHB-2024 201\n* Nez fin • X 2' })

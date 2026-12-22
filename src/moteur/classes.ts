@@ -84,6 +84,9 @@ export const INFOS: Record<Classe, InfosClasse> = {
   },
 }
 
+/** Classes qui connaissent les bottes d'armes. */
+export const CLASSES_BOTTES: Classe[] = ['barbare', 'guerrier', 'paladin', 'rodeur', 'roublard']
+
 export const lanceur = (classe: Classe) => !!INFOS[classe].progression
 
 /** Emplacements d'un lanceur complet à chaque niveau, à partir des sorts de niveau 1. */

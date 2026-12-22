@@ -1,5 +1,7 @@
 import { CARTES } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
+import { ARMES, ARMURES, lamePossible, LAMES } from './armes'
+import { objetsValides } from './objets'
 import { DONS, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from './origines'
 import type { Carac, Classe, Fiche, Mods } from './types'
 
@@ -61,6 +63,10 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const pvMax = borne(f.pvMax, 1, BORNES.pv, base.pvMax)
   const max = base.emplacements
   const dons = [...new Set(Array.isArray(f.dons) ? f.dons : [])].filter((x) => connu(x, DONS) && (niveau >= NIVEAU_EPIQUE || !DONS[x].epique))
+  const arme = connu(f.arme, ARMES)
+  const lame = connu(f.lame, LAMES)
+  const magie = lame && lamePossible(lame, arme) ? lame : undefined
+  const objets = objetsValides(f.objets, magie)
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -76,6 +82,11 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     ...(connu(f.espece, ESPECES) && { espece: f.espece }),
     ...(connu(f.historique, HISTORIQUES) && { historique: f.historique }),
     ...(dons.length && { dons }),
+    ...(arme && { arme }),
+    ...(magie && { lame: magie }),
+    ...(connu(f.armure, ARMURES) && { armure: f.armure }),
+    ...(f.bouclier === true && { bouclier: true }),
+    ...(objets.length && { objets }),
   }
 }
 

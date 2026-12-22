@@ -19,7 +19,7 @@ function sansNomPropre(s: string): string {
 }
 
 /** Mots d'un nom d'objet, sans ordre ni pluriel : « Clothes, Traveler's » et « Longsword, +1 » s'écrivent aussi dans l'autre sens. */
-function mots(s: string): string[] {
+export function mots(s: string): string[] {
   const l = s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
     .map((m) => m.replace(/(ch|sh|x)es$/, '$1').replace(/([^s])s$/, '$1'))
   const sansArmure = l.filter((m) => m !== 'armor')
