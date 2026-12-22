@@ -546,6 +546,21 @@ function derouler(p: Partie, opportunite: boolean) {
   if (!opportunite) debutManche(p)
 }
 
+/** Issue du coup en attente si ce héros joue cette carte de réaction. */
+export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { resultat: Resultat; degats: number } {
+  const r = carte.reaction!
+  let { resultat, degats } = x
+  if (r.ca) {
+    resultat = resultatPour(x.naturel, x.total, caActuelle(herosDe(p, x.cible)!) + r.ca)
+    degats = degatsMonstre(profilDe(monstreDe(p, x.coup.monstre)!).attaques[x.coup.attaque], resultat, x.avantage)
+  }
+  if (r.reduction) {
+    const plus = r.plus === 'maitrise' ? MAITRISE : r.plus ? h.mods[r.plus] : 0
+    degats = Math.max(0, degats - Math.max(0, Math.floor(r.reduction + plus)))
+  }
+  return { resultat, degats }
+}
+
 function reagir(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>) {
   const x = p.attente!
   p.attente = null
@@ -556,20 +571,15 @@ function reagir(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>) {
     const enJeu = h.main.find((c) => c.uid === a.uid)!
     const carte = CARTES[enJeu.carte]
     const r = carte.reaction!
+    Object.assign(x, issueReaction(p, x, h, carte))
     h.reaction = false
     retirer(h, enJeu.uid, carte)
-    noter(p, { genre: 'info', auteur: h.id, cible: cible.id, texte: `${h.nom} réagit : ${carte.nom}.` })
+    noter(p, { genre: 'info', auteur: h.id, cible: cible.id, texte: a.auto ? `Réaction automatique de ${h.nom} : ${carte.nom}.` : `${h.nom} réagit : ${carte.nom}.` })
     if (r.ca) {
-      x.resultat = resultatPour(x.naturel, x.total, caActuelle(cible) + r.ca)
-      x.degats = degatsMonstre(profilDe(monstreDe(p, x.coup.monstre)!).attaques[x.coup.attaque], x.resultat, x.avantage)
       if (r.persiste) poserEtat(p, cible, { etat: 'bouclier', duree: 0 }, 0)
       noter(p, { genre: 'info', cible: cible.id, texte: `Le coup devient : ${TEXTES[x.resultat]}.` })
     }
-    if (r.reduction) {
-      const plus = r.plus === 'maitrise' ? MAITRISE : r.plus ? h.mods[r.plus] : 0
-      x.degats = Math.max(0, x.degats - Math.max(0, Math.floor(r.reduction + plus)))
-      noter(p, { genre: 'info', cible: cible.id, texte: x.degats ? `Dégâts réduits à ${x.degats}.` : 'Coup entièrement paré.' })
-    }
+    if (r.reduction) noter(p, { genre: 'info', cible: cible.id, texte: x.degats ? `Dégâts réduits à ${x.degats}.` : 'Coup entièrement paré.' })
   }
   conclureCoup(p, x)
   if (p.phase === 'heros') derouler(p, x.coup.opportunite)

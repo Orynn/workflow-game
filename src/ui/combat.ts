@@ -1,4 +1,4 @@
-import { BASES, CARTES } from '../moteur/cartes'
+import { BASES, CARTES, cartesDe } from '../moteur/cartes'
 import { accepteEffort, apercu, bonusAttaque, caActuelle, cibleReelle, ciblesPossibles, ddSorts, debout, EFFORT, EFFORT_MAX, menace, modeIntention, NOMS_ETATS, profilDe, refusCarte, texteAttaque } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import type { Carte, Combattant, Etat, Evenement, Heros, Monstre, Partie, Rang } from '../moteur/types'
@@ -17,6 +17,8 @@ export interface VueCombat {
   message: string
   examine: string | null
   rapide: boolean
+  /** Héros dont les réactions sont automatiques. */
+  auto: string[]
 }
 
 const TYPES = { action: 'Action', bonus: 'Action bonus', reaction: 'Réaction', libre: 'Libre' }
@@ -98,7 +100,8 @@ function scene(v: VueCombat): string {
         const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
         return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${c.emplacement}.` : ''}</small></span></button>`
       }).join('')}
-      <button class="secondaire" data-a="laisser" data-cle="laisser">Encaisser le coup</button></div>`
+      <button class="secondaire" data-a="laisser" data-cle="laisser">Encaisser le coup</button>
+      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
   }
   if (p.phase === 'victoire' || p.phase === 'defaite') {
     const gagne = p.phase === 'victoire'
@@ -152,7 +155,7 @@ function pupitre(v: VueCombat): string {
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" ${h.action ? '' : 'disabled'}>${icone('dodging')}Esquiver</button>
       <button class="secondaire" data-a="rang" data-cle="rang" ${h.mouvement ? '' : 'disabled'}>${icone('run')}${h.rang === 'avant' ? 'Reculer' : 'Avancer'}${risque && h.mouvement ? '<small>expose à un coup</small>' : ''}</button></div>
       <button class="principal fin" data-a="fin" data-cle="fin">Finir la manche</button></div>
-    <p class="etat-heros">Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.lanceur ? `. Sorts : ${h.emplacements[0]} de niveau 1, ${h.emplacements[1]} de niveau 2` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p>
+    <div class="etat-heros">${cartesDe(h.classe, h.niveau).some((c) => c.reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" aria-pressed="${v.auto.includes(h.id)}">Réactions auto : ${v.auto.includes(h.id) ? 'oui' : 'non'}</button>` : ''}<p>Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.lanceur ? `. Sorts : ${h.emplacements[0]} de niveau 1, ${h.emplacements[1]} de niveau 2` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p></div>
     ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, BASES[h.classe]) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte])).join('') : `<li class="vide">${esc(h.nom)} est à terre. Un soin peut le relever.</li>`}</ul>
   </section>`

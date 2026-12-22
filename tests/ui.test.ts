@@ -35,7 +35,7 @@ describe('affichage', () => {
   it('échappe les noms saisis', () => {
     const fiche = { ...nouvelleFiche('clerc'), nom: '<img src=x>' }
     const partie = nouvellePartie([fiche], ['loup'], 1)
-    const vue = vueCombat({ partie, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false })
+    const vue = vueCombat({ partie, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [] })
     for (const html of [vue, vueFiche(fiche)]) expect(html).not.toContain('<img')
   })
   it('laisse le jeu ramener lui-même les saisies dans les bornes', () => {

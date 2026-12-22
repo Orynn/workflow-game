@@ -31,6 +31,9 @@ button:disabled { cursor: default; opacity: .45 }
 .secondaire:hover:enabled { background: #ffffff1c }
 .lien { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 6px }
 
+.bascule[aria-pressed=true] { background: var(--os); color: var(--encre); box-shadow: none; font-weight: 700 }
+.bascule[aria-pressed=true]:hover:enabled { background: #fff }
+
 /* Accueil */
 .accueil > * { padding-inline: max(16px, calc((100vw - 1180px) / 2)); padding-block: 28px }
 .titre { background: var(--table); display: grid; gap: 12px; justify-items: start }
@@ -144,7 +147,8 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .heros-onglets small { font-weight: 400 }
 .fin { margin-inline-start: auto }
 .scene .fin { margin: 0 }
-.etat-heros { font-size: 16px }
+.etat-heros { font-size: 16px; display: flex; align-items: center; gap: 12px }
+.bascule { flex: none; min-height: 40px; padding: 4px 12px }
 .detail { display: none }
 .jetons { display: flex; flex-wrap: wrap; gap: 5px }
 .jetons li { background: var(--os); color: var(--encre); border-radius: 20px; padding: 2px 12px; font-size: 15px; font-weight: 700 }

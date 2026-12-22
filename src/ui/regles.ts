@@ -8,6 +8,8 @@ export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <p>Carte du destin + bonus d’attaque, contre la classe d’armure (CA). Égal ou plus : touché. Jusqu’à 5 de moins : effleuré, moitié des dégâts. Un 20 (ou un 19 pour les armes du guerrier dès le niveau 3) est un critique : la part de dés est doublée. Un 1 rate toujours. En mêlée, toucher un ennemi endormi est toujours un critique.</p>
 <h3>Sacrifier des cartes</h3>
 <p>Une attaque ou un sort choisi, vous pouvez sacrifier jusqu’à 2 autres cartes de la main : +3 chacune.</p>
+<h3>Réactions</h3>
+<p>Quand un coup porte et qu’une carte de réaction peut servir, le jeu vous demande quoi faire. Le bouton « Réactions auto » laisse un héros réagir seul : il joue la carte si elle épargne au moins 3 PV, ou 5 PV si elle dépense un sort, et toujours si elle évite une chute à 0 PV. Sinon il encaisse et garde sa carte.</p>
 <h3>Avant et arrière</h3>
 <p>La mêlée part de l’avant et frappe l’avant adverse ; si l’avant est vide, elle atteint l’arrière. Tirer depuis l’avant face à un ennemi au contact donne un désavantage. Reculer expose à une attaque d’opportunité.</p>
 <h3>Sorts</h3>

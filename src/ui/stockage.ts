@@ -11,6 +11,8 @@ export interface Reglages {
   difficulte: Difficulte
   libre: string[]
   rapide: boolean
+  /** Héros dont les réactions se jouent toutes seules. */
+  auto: Classe[]
   partie: Partie | null
   /** Fiches et monstres au début du combat en cours, pour le rejouer. */
   depart: { fiches: Fiche[]; monstres: string[] } | null
@@ -33,6 +35,7 @@ export function charger(): Reglages {
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     rapide: lu.rapide === true,
+    auto: Array.isArray(lu.auto) ? CLASSES.filter((c) => lu.auto!.includes(c)) : [],
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
     depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lu.depart : null,
   }

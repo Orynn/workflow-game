@@ -2,6 +2,7 @@ import '@fontsource-variable/grenze-gotisch/index.css'
 import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
+import { appliquerReflexes } from '../moteur/reflexes'
 import { agir, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
 import { normaliser, nouvelleFiche, reposLong } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
@@ -22,7 +23,7 @@ let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
 
 function ouvrir(partie: Partie): VueCombat {
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: r.rapide }
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto }
 }
 
 function afficher() {
@@ -67,7 +68,13 @@ function faire(a: Action) {
     afficher()
     return
   }
-  const partie = agir(vue.partie, a)
+  poursuivre(agir(vue.partie, a))
+}
+
+/** Joue les réactions automatiques, enregistre, puis montre ce qui s'est passé. */
+function poursuivre(resolue: Partie) {
+  if (!vue) return
+  const partie = appliquerReflexes(resolue, r.auto)
   suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
   Object.assign(vue, { choisie: null, effort: [], message: '', examine: null })
   r.partie = partie
@@ -174,6 +181,15 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     vue!.rapide = r.rapide
     sauver(r)
     afficher()
+  },
+  auto: ({ id }) => {
+    const c = id as Classe
+    r.auto = r.auto.includes(c) ? r.auto.filter((x) => x !== c) : [...r.auto, c]
+    vue!.auto = r.auto
+    sauver(r)
+    // Activé pendant un coup en attente : le réglage s'applique tout de suite.
+    if (vue!.partie.phase === 'reaction') poursuivre(vue!.partie)
+    else afficher()
   },
   figure: ({ id }) => { if (!suite) toucherFigure(id!) },
   actif: ({ id }) => toucherActif(id!),
