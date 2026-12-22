@@ -4,14 +4,15 @@ import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
 import { agir, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
-import { normaliser, nouvelleFiche, reposLong } from '../moteur/fiches'
+import { FeuilleIllisible, interpreter } from '../import/feuille'
+import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
-import type { Action, Classe, Evenement, Partie } from '../moteur/types'
-import { groupePret, monstresChoisis, vueAccueil, vueFiche } from './accueil'
+import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
+import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
 import { esc } from './html'
 import { vueRegles } from './regles'
-import { charger, sauver } from './stockage'
+import { charger, FICHES_MAX, sauver } from './stockage'
 
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
@@ -139,8 +140,8 @@ function toucherFigure(id: string) {
 const commandes: Record<string, (d: DOMStringMap) => void> = {
   // Accueil
   groupe: ({ id }) => {
-    const c = id as Classe
-    r.groupe = r.groupe.includes(c) ? r.groupe.filter((x) => x !== c) : [...r.groupe, c]
+    if (r.groupe.includes(id!)) r.groupe = r.groupe.filter((x) => x !== id)
+    else if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, id!]
   },
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
@@ -157,7 +158,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   rejouer: () => {
     // La fin du combat a mis les fiches à jour : on repart de leur état de départ.
     if (!r.depart) return quitter()
-    r.fiches = r.depart.fiches
+    const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
+    r.fiches = r.fiches.map((f) => avant.get(f.id) ?? f)
     demarrer(r.depart.monstres)
   },
   quitter: () => { dialogue.close(); quitter() },
@@ -170,8 +172,24 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles()),
   journal: () => vue && montrer(vueJournal(vue.partie)),
-  fiche: ({ id }) => montrer(vueFiche(r.fiches.find((f) => f.classe === id)!)),
-  'fiche-defaut': ({ id }) => montrer(vueFiche(nouvelleFiche(id as Classe))),
+  fiche: ({ id }) => ouvrirFiche(r.fiches.find((f) => f.id === id)!, { supprimable: r.fiches.length > 1 }),
+  creer: () => {
+    if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
+  },
+  importer: () => { if (placeLibre()) choixFichier.click() },
+  supprimer: ({ id }) => {
+    const f = r.fiches.find((x) => x.id === id)!
+    ouverte = null
+    montrer(`<h2 id="titre-dialogue">Supprimer ${esc(f.nom)} ?</h2><p>La fiche sera effacée de cet appareil.</p><div class="actions"><button class="secondaire" data-a="fermer">Garder</button><button class="principal" data-a="effacer" data-id="${f.id}">Supprimer</button></div>`)
+  },
+  effacer: ({ id }) => {
+    r.fiches = r.fiches.filter((f) => f.id !== id)
+    r.groupe = r.groupe.filter((x) => x !== id)
+    r.auto = r.auto.filter((x) => x !== id)
+    sauver(r)
+    dialogue.close()
+    afficher()
+  },
   passer: () => {
     if (suite) suite.file = []
     avancer()
@@ -183,8 +201,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
   },
   auto: ({ id }) => {
-    const c = id as Classe
-    r.auto = r.auto.includes(c) ? r.auto.filter((x) => x !== c) : [...r.auto, c]
+    r.auto = r.auto.includes(id!) ? r.auto.filter((x) => x !== id) : [...r.auto, id!]
     vue!.auto = r.auto
     sauver(r)
     // Activé pendant un coup en attente : le réglage s'applique tout de suite.
@@ -228,21 +245,147 @@ document.addEventListener('click', (e) => {
   } else directes[nom]?.(b.dataset)
 })
 
+// ---------- Fiches et import ----------
+
+/** Relit la feuille importée comme si elle était de la classe choisie. */
+type Relire = (classe: Classe) => ReturnType<typeof interpreter>
+
+let ouverte: { fiche: Fiche; options: OptionsFiche; relire?: Relire } | null = null
+/** Feuilles choisies ensemble, vérifiées l'une après l'autre. */
+let attente: { fichier: string; montrer: () => void }[] = []
+/** Import en cours de lecture ; fermer le dialogue l'annule. */
+let lectureEnCours: symbol | null = null
+
+const nouvelId = () => `p-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`
+
+function placeLibre(): boolean {
+  if (r.fiches.length < FICHES_MAX) return true
+  montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.</p><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+  return false
+}
+
+function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire) {
+  ouverte = { fiche, options, relire }
+  montrer(vueFiche(fiche, options))
+}
+
+const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
+choixFichier.id = 'choix-feuille'
+document.body.append(choixFichier)
+choixFichier.addEventListener('change', () => {
+  const fichiers = [...choixFichier.files!]
+  choixFichier.value = ''
+  void importer(fichiers)
+})
+
+async function importer(fichiers: File[]) {
+  if (!fichiers.length) return
+  montrer('<h2 id="titre-dialogue">Lecture en cours</h2><p role="status">Lecture de la feuille…</p>')
+  const jeton = (lectureEnCours = Symbol())
+  const etapes: typeof attente = []
+  for (const f of fichiers) {
+    try {
+      const { lirePdf } = await import('../import/pdf')
+      const champs = await lirePdf(f)
+      const { fiche, lecture } = interpreter(champs, f.name)
+      const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe) => interpreter(champs, f.name, classe))
+      etapes.push({ fichier: f.name, montrer: montrerFiche })
+    } catch (e) {
+      const raison = e instanceof FeuilleIllisible ? e.message : 'le fichier n’a pas pu être lu.'
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison)) })
+    }
+  }
+  if (lectureEnCours !== jeton) return
+  lectureEnCours = null
+  attente = etapes
+  feuilleSuivante()
+}
+
+function feuilleSuivante() {
+  if (attente.length && r.fiches.length >= FICHES_MAX) {
+    const restent = attente.map((x) => x.fichier)
+    attente = []
+    montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Ces feuilles n’ont pas été importées :</p><ul class="puces">${restent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+  } else attente.shift()?.montrer()
+}
+
+dialogue.addEventListener('close', () => {
+  ouverte = null
+  lectureEnCours = null
+  feuilleSuivante()
+})
+
+/** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
+function ficheSaisie(form: HTMLFormElement): Fiche {
+  const { nom, classe, niveau, pvMax, pv, ca, attaque, e1, e2, ...mods } = Object.fromEntries(new FormData(form)) as Record<string, string>
+  const avant = ouverte!.fiche
+  const nombre = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
+  // Un changement de classe ou de niveau donne tous les emplacements correspondants.
+  const memes = classe === avant.classe && Number(niveau) === avant.niveau
+  return normaliser({
+    id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
+    attaque: classe === avant.classe ? (attaque as Carac) : undefined,
+    mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, nombre(v)])) as never,
+    emplacements: memes ? [nombre(e1), nombre(e2)] : undefined,
+  })
+}
+
+dialogue.addEventListener('change', (e) => {
+  const champ = e.target as HTMLInputElement
+  if (!ouverte || !['classe', 'niveau'].includes(champ.name)) return
+  const { form, id } = champ
+  const visee = ouverte
+  const reconstruire = () => {
+    if (ouverte !== visee) return
+    const position = dialogue.scrollTop
+    const focus = document.activeElement?.id || id
+    changerClasseOuNiveau(form!)
+    dialogue.scrollTop = position
+    document.getElementById(focus)?.focus({ preventScroll: true })
+  }
+  // Le clic ou la touche Entrée qui quitte le champ doit d'abord aboutir : refaire le formulaire tout de suite le perdrait.
+  if (appui && champ.type === 'number') addEventListener('pointerup', () => setTimeout(reconstruire), { once: true })
+  else setTimeout(reconstruire)
+})
+
+let appui = false
+addEventListener('pointerdown', () => { appui = true }, true)
+for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { appui = false }, true)
+
+function changerClasseOuNiveau(form: HTMLFormElement) {
+  const { fiche: avant, options, relire } = ouverte!
+  const saisie = ficheSaisie(form)
+  if (!relire || saisie.classe === avant.classe) return ouvrirFiche(saisie, options, relire)
+  // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
+  const { fiche, lecture } = relire(saisie.classe)
+  const lue = relire(avant.classe).fiche
+  const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
+    for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
+  }
+  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca'])
+  garder(fiche.mods, lue.mods, saisie.mods, CARACS)
+  ouvrirFiche(normaliser({ ...fiche, id: avant.id, emplacements: undefined }), { ...options, lecture }, relire)
+}
+
 document.addEventListener('submit', (e) => {
   e.preventDefault()
-  const form = e.target as HTMLFormElement
-  const d = Object.fromEntries(new FormData(form)) as Record<string, string>
-  const classe = form.dataset.id as Classe
-  const ancienne = r.fiches.find((f) => f.classe === classe)!
-  const { nom, niveau, pvMax, pv, ca, e1, e2, ...mods } = d
-  const n = Number(niveau)
-  // Un changement de niveau donne tous les emplacements du nouveau niveau.
-  const emplacements = n === ancienne.niveau ? ([e1 ?? 0, e2 ?? 0].map(Number) as [number, number]) : undefined
-  const fiche = normaliser({ classe, nom, niveau: n, pvMax: Number(pvMax), pv: Number(pv), ca: Number(ca), mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Number(v)])) as never, emplacements })
-  r.fiches = r.fiches.map((f) => (f.classe === classe ? fiche : f))
+  if (!ouverte) return
+  const fiche = ficheSaisie(e.target as HTMLFormElement)
+  if (ouverte.options.nouvelle) {
+    r.fiches = [...r.fiches, fiche]
+    if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, fiche.id]
+  } else r.fiches = r.fiches.map((f) => (f.id === fiche.id ? fiche : f))
   sauver(r)
-  dialogue.close()
   afficher()
+  dialogue.close()
+})
+
+// Déposer un PDF sur la page d'accueil l'importe aussi.
+document.addEventListener('dragover', (e) => { if (!vue) e.preventDefault() })
+document.addEventListener('drop', (e) => {
+  if (vue) return
+  e.preventDefault()
+  if (!dialogue.open && placeLibre()) void importer([...(e.dataTransfer?.files ?? [])])
 })
 
 /** Montre les voisins qu'un sort de zone toucherait. */

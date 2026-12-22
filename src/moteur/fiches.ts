@@ -3,6 +3,7 @@ import type { Carac, Classe, Fiche, Mods } from './types'
 export const NIVEAU_MAX = 4
 export const MAITRISE = 2 // identique du niveau 1 au niveau 4
 export const CARACS: Carac[] = ['for', 'dex', 'con', 'int', 'sag', 'cha']
+export const GROUPE_MAX = 4
 export const CLASSES: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 
 export const INFOS: Record<Classe, { nom: string; icone: string; attaque: Carac; sauvegardes: Carac[]; lanceur: boolean; rang: 'avant' | 'arriere'; ca: number; pv: [number, number]; mods: Mods; exemple: string }> = {
@@ -23,10 +24,19 @@ export function pvConseilles(classe: Classe, niveau: number): number {
   return premier + suivant * (niveau - 1)
 }
 
+/** PV du premier niveau puis de chaque niveau suivant, hors Constitution. */
+const DES_DE_VIE: Record<Classe, [number, number]> = { guerrier: [10, 6], roublard: [8, 5], clerc: [8, 5], magicien: [6, 4] }
+
+/** PV maximum d'une classe pour une Constitution donnée, avec les valeurs moyennes. */
+export function pvSelonConstitution(classe: Classe, niveau: number, con: number): number {
+  const [premier, suivant] = DES_DE_VIE[classe]
+  return Math.max(1, premier + con) + (niveau - 1) * Math.max(1, suivant + con)
+}
+
 export function nouvelleFiche(classe: Classe, niveau = 3): Fiche {
   const i = INFOS[classe]
   const pv = pvConseilles(classe, niveau)
-  return { id: classe, classe, nom: i.exemple, niveau, pvMax: pv, pv, ca: i.ca, mods: { ...i.mods }, emplacements: emplacementsMax(classe, niveau) }
+  return { id: classe, classe, nom: i.exemple, niveau, pvMax: pv, pv, ca: i.ca, mods: { ...i.mods }, attaque: i.attaque, emplacements: emplacementsMax(classe, niveau) }
 }
 
 const borne = (v: unknown, min: number, max: number, defaut: number) => {
@@ -41,7 +51,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const pvMax = borne(f.pvMax, 1, 99, base.pvMax)
   const max = base.emplacements
   return {
-    id: f.classe,
+    id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
     niveau,
     nom: (typeof f.nom === 'string' ? f.nom.trim().slice(0, 20) : '') || base.nom,
@@ -49,6 +59,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     pv: borne(f.pv, 0, pvMax, pvMax),
     ca: borne(f.ca, 8, 22, base.ca),
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], -3, 5, base.mods[c])])) as Mods,
+    attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
     emplacements: [borne(f.emplacements?.[0], 0, max[0], max[0]), borne(f.emplacements?.[1], 0, max[1], max[1])],
   }
 }

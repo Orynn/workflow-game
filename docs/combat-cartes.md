@@ -13,6 +13,18 @@ Choix faits faute de précision, faciles à revoir :
 ### Ce qui vient de la fiche
 On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
+### Import d'une feuille PDF
+Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
+
+Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui n'ont pas été trouvées, celles qui ont été adaptées et ce qui est laissé de côté :
+- une classe absente du jeu prend les cartes de la plus proche (barbare et paladin : guerrier ; rôdeur et moine : roublard ; barde et druide : clerc ; ensorceleur et occultiste : magicien), avec sa propre caractéristique d'attaque pour les lanceurs ;
+- un personnage multiclassé garde sa classe principale et son niveau total ;
+- un niveau supérieur à 4 est ramené à 4, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
+- des PV actuels vides ou à 0 valent le maximum ;
+- sous-classe, dons, compétences, équipement et sorts sans carte ne sont pas repris.
+
+Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus partent au combat.
+
 ### Ce que les cartes remplacent
 | Règle d'origine | Dans ce jeu |
 |---|---|
@@ -78,13 +90,15 @@ La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ram
 8. Une même graine et les mêmes actions donnent la même partie.
 9. Toute partie se termine : victoire ou défaite.
 10. PV et emplacements restants sont reportés sur les fiches ; un repos long les rend.
-11. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
+11. Importer une feuille remplit la fiche sans rien ajouter avant validation ; le joueur voit ce qui manque, ce qui a changé et ce qui est laissé de côté.
+12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
+- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.

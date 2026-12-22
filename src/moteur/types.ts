@@ -87,6 +87,8 @@ export interface Fiche {
   pv: number
   ca: number
   mods: Mods
+  /** Caractéristique des attaques, des sorts et du DD. */
+  attaque: Carac
   /** Emplacements restants de niveau 1 et 2. */
   emplacements: [number, number]
 }
@@ -108,6 +110,7 @@ export interface Heros extends Combattant {
   classe: Classe
   niveau: number
   mods: Mods
+  attaque: Carac
   emplacements: [number, number]
   main: CarteEnJeu[]
   pioche: CarteEnJeu[]

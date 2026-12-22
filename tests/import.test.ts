@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import { FeuilleIllisible, interpreter, type Champs } from '../src/import/feuille'
+import { lirePdf } from '../src/import/pdf'
+import { ORSOLA, pdfExemple } from './pdf-exemple'
+
+const lire = (champs: Champs) => interpreter(champs, 'feuille.pdf')
+const orsola = (plus: Champs) => lire({ ...ORSOLA, ...plus })
+
+describe('lecture du PDF', () => {
+  it.each([false, true])('rend les champs remplis, formulaire déclaré : %s', async (formulaire) => {
+    expect(await lirePdf(pdfExemple(ORSOLA, { formulaire }))).toEqual(ORSOLA)
+  })
+  it.each([
+    ['un autre type de fichier', new Blob(['bonjour']), 'pas un PDF'],
+    ['un PDF sans champ rempli', pdfExemple({ CharacterName: '' }), 'pas de champ rempli'],
+    ['un PDF coupé', new Blob(['%PDF-1.4\n1 0 obj']), 'abîmé'],
+  ])('explique le refus : %s', async (_, fichier, raison) => {
+    const erreur = await lirePdf(fichier).catch((e) => e)
+    expect(erreur).toBeInstanceOf(FeuilleIllisible)
+    expect(erreur.message).toContain(raison)
+  })
+})
+
+describe('export D&D Beyond', () => {
+  it('remplit toute la fiche', () => {
+    const { fiche, lecture } = orsola({})
+    expect(fiche).toMatchObject({ nom: 'Orsola Vent-d’Est', classe: 'clerc', niveau: 3, pvMax: 27, pv: 19, ca: 18, attaque: 'sag', emplacements: [4, 2], mods: { for: 2, dex: 0, con: 2, int: -1, sag: 3, cha: 1 } })
+    expect(lecture.manquants).toEqual([])
+  })
+  it('dit quels sorts ont une carte et ce qui est laissé', () => {
+    const { adaptations, ignores } = orsola({}).lecture
+    expect(adaptations.join()).toContain('Flamme sacrée, Soins, Bénédiction')
+    expect(ignores.join('\n')).toContain('classe : Augury.')
+    expect(ignores.join('\n')).toContain('Armes : Mace.')
+    expect(ignores.join('\n')).toContain('Dwarf, Sage')
+  })
+  it('prend le nom du joueur quand le personnage n’a pas été nommé', () => {
+    expect(orsola({ CharacterName: 'Table 3’s Character' }).fiche.nom).toBe('Table 3')
+  })
+  it.each(['0', '--', ''])('considère des PV actuels « %s » comme non remplis', (CurrentHP) => {
+    expect(orsola({ CurrentHP }).fiche.pv).toBe(27)
+  })
+})
+
+describe('caractéristiques', () => {
+  it.each([
+    ['score puis modificateur', { STR: '16', STRmod: '+3' }],
+    ['cases échangées', { STR: '+3', STRmod: '16' }],
+    ['score seul', { STR: '16' }],
+    ['modificateur seul', { STRmod: '+3' }],
+    ['feuille en français', { Force: '16' }],
+  ])('%s', (_, champs) => {
+    expect(lire({ 'CLASS  LEVEL': 'Fighter 2', ...champs } as unknown as Champs).fiche.mods.for).toBe(3)
+  })
+  it('lit un modificateur négatif écrit avec le signe typographique', () => {
+    expect(orsola({ INT: '', INTmod: '−1' }).fiche.mods.int).toBe(-1)
+  })
+  it('fait attaquer un guerrier agile avec la Dextérité', () => {
+    expect(orsola({ 'CLASS  LEVEL': 'Fighter 2', DEX: '18', 'DEXmod ': '+4' }).fiche.attaque).toBe('dex')
+  })
+})
+
+describe('classe et niveau', () => {
+  it.each([
+    ['Barbarian 2', 'guerrier', 'Barbare'], ['Paladin 1', 'guerrier', 'Paladin'], ['Rôdeuse 2', 'roublard', 'Rôdeur'], ['Monk 4', 'roublard', 'Moine'],
+    ['Bard 2', 'clerc', 'Barde'], ['Druide 3', 'clerc', 'Druide'], ['Sorcerer 3', 'magicien', 'Ensorceleur'], ['Occultiste 1', 'magicien', 'Occultiste'],
+  ])('%s joue comme %s, et le dit', (texte, classe, nom) => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': texte })
+    expect(fiche.classe).toBe(classe)
+    expect(lecture.adaptations.join()).toContain(`${nom} n’existe pas encore`)
+  })
+  it('garde le Charisme des lanceurs qui s’en servent', () => {
+    expect(orsola({ 'CLASS  LEVEL': 'Warlock 2' }).fiche.attaque).toBe('cha')
+  })
+  it('ne prend pas la sous-classe pour une deuxième classe', () => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Fighter 3 (Order of the Wizard, Rogue)' })
+    expect(fiche.classe).toBe('guerrier')
+    expect(lecture.adaptations.join()).not.toContain('Multiclassage')
+  })
+  it('garde la classe principale d’un personnage multiclassé, au niveau total', () => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Fighter 1 / Rogue 2' })
+    expect(fiche).toMatchObject({ classe: 'roublard', niveau: 3 })
+    expect(lecture.adaptations.join()).toContain('Multiclassage')
+  })
+  it('ramène un haut niveau au maximum du jeu, avec la même part de blessures', () => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Cleric 9', MaxHP: '66', CurrentHP: '33' })
+    expect(fiche).toMatchObject({ niveau: 4, pvMax: 31, pv: 16 })
+    expect(lecture.adaptations.join()).toContain('Niveau 9 ramené à 4')
+  })
+  it.each([['Artificer 3 / Wizard 1', 'Artificer'], ['Cleric 1 / Blood Hunter 3', 'Blood Hunter']])('nomme la classe écartée : %s', (texte, ecartee) => {
+    expect(orsola({ 'CLASS  LEVEL': texte }).lecture.adaptations.join()).toContain(`laissée de côté : ${ecartee}.`)
+  })
+  it('refait le compte rendu pour la classe choisie par le joueur', () => {
+    const { fiche, lecture } = interpreter(ORSOLA, 'x.pdf', 'guerrier')
+    expect(fiche).toMatchObject({ classe: 'guerrier', attaque: 'for' })
+    expect(lecture.adaptations.join()).toContain('comme vous l’avez choisi')
+    expect(lecture.adaptations.join()).not.toMatch(/Emplacements|leur carte/)
+    expect(interpreter({ ...ORSOLA, 'CLASS  LEVEL': 'Bard 2' }, 'x.pdf', 'magicien').fiche.attaque).toBe('cha')
+  })
+  it('signale une classe inconnue', () => {
+    const { lecture } = orsola({ 'CLASS  LEVEL': 'Artificer 3' })
+    expect(lecture.manquants).toEqual(['classe'])
+    expect(lecture.adaptations.join()).toContain('Artificer 3')
+  })
+})
+
+describe('points de vie', () => {
+  it('traite un maximum à 0 comme une case vide', () => {
+    const { fiche, lecture } = orsola({ MaxHP: '0', CurrentHP: '' })
+    expect(fiche.pvMax).toBe(24)
+    expect(lecture.manquants).toEqual(['pvMax'])
+  })
+  it.each([[{ CurrentHP: '0' }, 'PV actuels à 0'], [{ CurrentHP: '35' }, 'PV actuels : 35 ramené à 27'], [{ MaxHP: '120' }, 'PV maximum : 120 ramené à 99']])('dit ce qui a changé : %o', (champs, texte) => {
+    expect(orsola(champs as unknown as Champs).lecture.adaptations.join()).toContain(texte)
+  })
+})
+
+describe('feuille incomplète', () => {
+  it('reconnaît les champs rangés par page', () => {
+    const ranges = Object.fromEntries(Object.entries(ORSOLA).map(([k, v]) => [`feuille[0].page1[0].${k}[0]`, v]))
+    expect(lire(ranges).fiche).toEqual(orsola({}).fiche)
+  })
+  it('signale ce qui manque et propose une valeur', () => {
+    const { fiche, lecture } = lire({ CharacterName: 'Ilva', 'CLASS  LEVEL': 'Wizard 2', CON: '14' })
+    expect(lecture.manquants).toEqual(['for', 'dex', 'int', 'sag', 'cha', 'pvMax', 'ca'])
+    expect(fiche).toMatchObject({ nom: 'Ilva', pvMax: 14, pv: 14 })
+  })
+  it('refuse un formulaire qui n’est pas une feuille de personnage', () => {
+    expect(() => lire({ adresse: '3 rue du Port', ville: 'Brest' })).toThrow(FeuilleIllisible)
+  })
+  it('ramène dans les bornes et le dit', () => {
+    const { fiche, lecture } = orsola({ AC: '25', CharacterName: 'Un nom vraiment beaucoup trop long' })
+    expect(fiche.ca).toBe(22)
+    expect(lecture.adaptations.join()).toContain('25 ramené à 22')
+    expect(lecture.adaptations.join()).toContain('Nom raccourci')
+  })
+})

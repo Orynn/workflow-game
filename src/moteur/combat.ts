@@ -18,7 +18,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
 
 export const debout = (c: Combattant) => c.pv > 0
 export const profilDe = (m: Monstre) => PROFILS[m.profil]
-export const bonusAttaque = (h: Heros) => h.mods[INFOS[h.classe].attaque] + MAITRISE
+export const bonusAttaque = (h: Heros) => h.mods[h.attaque] + MAITRISE
 export const ddSorts = (h: Heros) => 8 + bonusAttaque(h)
 export const caActuelle = (c: Combattant) => c.ca + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0)
 const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye)
@@ -145,7 +145,7 @@ export function apercu(p: Partie, h: Heros, carte: Carte, cible: Monstre, effort
     if (res === 'touche' || res === 'critique') r.touche += pr
     if (res === 'effleure') r.effleure += pr
   }
-  const plus = a.mod ? h.mods[INFOS[h.classe].attaque] : 0
+  const plus = a.mod ? h.mods[h.attaque] : 0
   r.degats = selonType(cible, degatsSelon(critiqueOffice ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode), plus), a.degats)
   r.moitie = selonType(cible, degatsSelon('effleure', a.des, plus), a.degats)
   return r
@@ -365,7 +365,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       genre: 'attaque', auteur: h.id, cible: cible.id, resultat: r, texte: `${h.nom}, ${carte.nom} sur ${cible.nom} : ${TEXTES[r]}${extra ? ', attaque sournoise' : ''}.`,
       destin: { ...t, bonus, total: t.gardee + bonus, contre: ca, camp: 'heros' },
     })
-    blesserMonstre(p, cible, degatsSelon(r, a.des + extra, a.mod ? h.mods[INFOS[h.classe].attaque] : 0), a.degats, r === 'critique')
+    blesserMonstre(p, cible, degatsSelon(r, a.des + extra, a.mod ? h.mods[h.attaque] : 0), a.degats, r === 'critique')
     if (net) {
       for (const e of a.surTouche ?? []) poserEtat(p, cible, e, ddSorts(h))
       if (a.enchaine) {
@@ -406,7 +406,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
   if (carte.sauvegarde) sauvegardeDeZone(p, h, carte, cible, effort)
   if (carte.auto) blesserMonstre(p, monstreDe(p, cible!)!, Math.floor(carte.auto.des), carte.auto.degats)
   if (carte.soin) {
-    const plus = carte.soin.plus === 'niveau' ? h.niveau : h.mods[INFOS[h.classe].attaque]
+    const plus = carte.soin.plus === 'niveau' ? h.niveau : h.mods[h.attaque]
     soigner(p, carte.cible === 'soi' ? h : herosDe(p, cible!)!, Math.max(1, Math.floor(carte.soin.des + plus)))
   }
   if (carte.effets) for (const e of carte.effets) poserEtat(p, herosDe(p, cible!)!, e, 0, carte.concentration ? h.id : undefined)
@@ -653,7 +653,7 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
     let n = 0
     const paquet = cartesDe(f.classe, f.niveau).flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
     return {
-      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: { ...f.mods }, rang: INFOS[f.classe].rang, etats: {},
+      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: { ...f.mods }, attaque: f.attaque, rang: INFOS[f.classe].rang, etats: {},
       emplacements: [...f.emplacements], main: [], pioche: melanger(p, paquet), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
       sournoise: false, concentration: null, succes: 0, echecs: 0, mort: false,
     }

@@ -1,11 +1,12 @@
-import { CARACS, emplacementsMax, INFOS, NIVEAU_MAX } from '../moteur/fiches'
+import { CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, MAITRISE, NIVEAU_MAX } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { cartesDe } from '../moteur/cartes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
+import type { Lecture } from '../import/feuille'
 import type { Reglages } from './stockage'
 
-export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.classe) && f.pv > 0)
+export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.id) && f.pv > 0)
 
 /** Monstres de la rencontre choisie, adaptés au groupe. */
 export function monstresChoisis(r: Reglages): string[] {
@@ -21,17 +22,18 @@ const fatigue = (f: Fiche) => {
 
 function heros(r: Reglages, f: Fiche) {
   const i = INFOS[f.classe]
-  const pris = r.groupe.includes(f.classe)
+  const pris = r.groupe.includes(f.id)
+  const complet = !pris && r.groupe.length >= GROUPE_MAX
   const total = f.emplacements[0] + f.emplacements[1]
   return `<li class="tarot ${f.classe}" data-pris="${pris}">
-    <button class="face" data-a="groupe" data-id="${f.classe}" data-cle="groupe-${f.classe}" aria-pressed="${pris}">
+    <button class="face" data-a="groupe" data-id="${f.id}" data-cle="groupe-${f.id}" aria-pressed="${pris}" ${complet ? 'disabled' : ''}>
       <span class="vignette">${icone(i.icone)}</span>
       <strong>${esc(f.nom)}</strong>
       <span>${i.nom} de niveau ${f.niveau}</span>
       <span class="chiffres">${f.pv}/${f.pvMax} PV, CA ${f.ca}${i.lanceur ? `, ${total} sort${total > 1 ? 's' : ''}` : ''}</span>
-      <span class="choix">${f.pv === 0 ? 'Hors de combat' : pris ? 'Dans le groupe' : 'Reste au camp'}</span>
+      <span class="choix">${f.pv === 0 ? 'Hors de combat' : pris ? 'Dans le groupe' : complet ? 'Groupe complet' : 'Reste au camp'}</span>
     </button>
-    <button class="lien" data-a="fiche" data-id="${f.classe}" data-cle="fiche-${f.classe}">Modifier la fiche</button>
+    <button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">Modifier la fiche</button>
   </li>`
 }
 
@@ -53,6 +55,8 @@ export function vueAccueil(r: Reglages): string {
   </header>
   <section aria-labelledby="t-groupe">
     <div class="entete"><h2 id="t-groupe">Le groupe</h2>${r.fiches.some(fatigue) ? '<button class="secondaire" data-a="repos" data-cle="repos">Repos long : tout récupérer</button>' : ''}</div>
+    <div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">Importer une feuille PDF</button><button class="secondaire" data-a="creer" data-cle="creer">Créer un personnage</button>
+      <p>Export PDF de D&amp;D Beyond ou feuille 5.5 remplissable. Le fichier reste sur votre appareil. Quatre héros au plus dans le groupe.</p></div>
     <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
   </section>
   <section class="ennemis" aria-labelledby="t-rencontre">
@@ -82,25 +86,44 @@ const mentions = `<footer><p>Jeu de fans, compatible 5E. Cette œuvre inclut du 
 
 const NOMS: Record<string, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
 
-export function vueFiche(f: Fiche): string {
+export interface OptionsFiche {
+  /** Fiche pas encore enregistrée. */
+  nouvelle?: boolean
+  supprimable?: boolean
+  lecture?: Lecture
+}
+
+const liste = (titre: string, l: string[]) => (l.length ? `<h3>${titre}</h3><ul class="puces">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+
+export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
   const i = INFOS[f.classe]
-  const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" required></label>`
+  const absents = new Set(o.lecture?.manquants)
+  const absent = (id: string) => (absents.has(id) ? '<small class="absent">Non trouvé, à vérifier</small>' : '')
+  const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${absent(id)}</label>`
+  const choix = (id: string, nom: string, v: string, options: [string, string][]) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}">${options.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${absent(id)}</label>`
   const max = emplacementsMax(f.classe, f.niveau)
   const paquet = cartesDe(f.classe, f.niveau)
-  return `<form id="form-fiche" novalidate data-id="${f.classe}">
-    <h2 id="titre-dialogue">Fiche : ${i.nom}</h2>
-    <p>Recopiez les valeurs de votre feuille de personnage.</p>
+  return `<form id="form-fiche" novalidate data-id="${f.id}">
+    <h2 id="titre-dialogue">${o.lecture ? 'Vérifier la feuille importée' : o.nouvelle ? 'Nouveau personnage' : `Fiche : ${esc(f.nom)}`}</h2>
+    ${o.lecture ? `<p>Voici ce qui a été lu dans « ${esc(o.lecture.fichier)} ». Corrigez ce qu’il faut, puis ajoutez le personnage.</p>${liste('Adapté au jeu', o.lecture.adaptations)}` : '<p>Recopiez les valeurs de votre feuille de personnage.</p>'}
+    <h3>Personnage</h3>
     <div class="champs">
-      <label for="f-nom" class="large">Nom<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off"></label>
+      <label for="f-nom" class="large">Nom<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
+      ${choix('classe', 'Classe', f.classe, CLASSES.map((c) => [c, INFOS[c].nom]))}
       ${champ('niveau', 'Niveau', f.niveau, 1, NIVEAU_MAX)}
       ${champ('pvMax', 'PV maximum', f.pvMax, 1, 99)}
       ${champ('pv', 'PV actuels', f.pv, 0, 99)}
       ${champ('ca', 'Classe d’armure', f.ca, 8, 22)}
+      ${choix('attaque', 'Attaque et sorts avec', f.attaque, CARACS.map((c) => [c, NOMS[c]]))}
       ${i.lanceur ? champ('e1', 'Sorts niv. 1 restants', f.emplacements[0], 0, max[0]) + (max[1] ? champ('e2', 'Sorts niv. 2 restants', f.emplacements[1], 0, max[1]) : '') : ''}
     </div>
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], -3, 5)).join('')}</div>
-    <p>Attaque ${signe(f.mods[i.attaque] + 2)} (${NOMS[i.attaque]} et maîtrise). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes au niveau ${f.niveau}.</p>
-    <div class="actions"><button type="button" class="secondaire" data-a="fiche-defaut" data-id="${f.classe}">Fiche d’exemple</button><button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">Enregistrer</button></div>
+    <p>Attaque ${signe(f.mods[f.attaque] + MAITRISE)} (${NOMS[f.attaque]} et maîtrise). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
+    ${o.lecture ? liste('Laissé de côté', o.lecture.ignores) : ''}
+    <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">Supprimer</button>` : ''}<button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">${o.nouvelle ? 'Ajouter le personnage' : 'Enregistrer'}</button></div>
   </form>`
 }
+
+export const vueErreurImport = (fichier: string, raison: string) => `<h2 id="titre-dialogue">Feuille illisible</h2><p>« ${esc(fichier)} » : ${esc(raison)}</p>
+  <div class="actions"><button class="secondaire" data-a="fermer">Fermer</button><button class="principal" data-a="creer">Saisir le personnage à la main</button></div>`

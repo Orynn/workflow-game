@@ -74,6 +74,10 @@ button:disabled { cursor: default; opacity: .45 }
 footer { font-size: 14px; color: var(--doux) }
 footer p { max-width: 100ch; overflow-wrap: anywhere }
 
+.ajouts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 22px }
+.ajouts p { flex: 1 1 300px; color: var(--doux); font-size: 16px }
+.tarot .face:disabled { opacity: 1 }
+
 /* Combat */
 .combat { min-height: 100dvh; display: flex; flex-direction: column }
 .barre-haut { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 6px 16px; background: #1c0610 }
@@ -182,10 +186,12 @@ dialog .secondaire { box-shadow: inset 0 0 0 2px var(--encre) }
 dialog .principal { background: #0b6b55; color: #fff }
 dialog .principal:hover:enabled { background: #0d8267 }
 dialog :focus-visible { outline-color: #0b6b55 }
-.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-block: 8px 12px }
-.champs label { display: grid; gap: 3px }
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-block: 8px 12px }
+.champs label { display: grid; gap: 3px; align-content: start }
 .champs .large { grid-column: 1 / -1 }
-.champs input { background: #fff; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
+.puces { list-style: disc; padding-inline-start: 22px }
+.absent { color: #a3202c; font-weight: 700 }
+.champs :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px }
 .journal li { padding: 5px 0; border-bottom: 1px solid var(--os-2) }
 .journal .manche { font-size: 26px; padding-top: 14px }

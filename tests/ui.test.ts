@@ -25,6 +25,24 @@ describe('sauvegarde', () => {
     sauver(r)
     expect(charger()).toEqual(r)
   })
+  it('garde deux personnages de la même classe, chacun avec ses réglages', () => {
+    const r = charger()
+    const [a, b] = ['p-1', 'p-2'].map((id) => ({ ...nouvelleFiche('clerc'), id }))
+    Object.assign(r, { fiches: [a, b], groupe: ['p-1', 'p-2'], auto: ['p-2'] })
+    r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
+    sauver(r)
+    expect(charger()).toEqual(r)
+    expect(charger().partie!.heros.map((h) => h.id)).toEqual(['p-1', 'p-2'])
+  })
+  it('reprend un combat enregistré avant l’import de feuilles', () => {
+    const r = charger()
+    r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
+    r.depart = { fiches: r.fiches, monstres: monstresChoisis(r) }
+    const ancien = JSON.parse(JSON.stringify(r))
+    for (const x of [...ancien.fiches, ...ancien.partie.heros, ...ancien.depart.fiches]) delete x.attaque
+    contenu = JSON.stringify(ancien)
+    expect(charger()).toEqual(r)
+  })
   it('fonctionne quand le stockage est interdit', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('interdit') }, setItem: () => { throw new Error('interdit') } })
     expect(() => sauver(charger())).not.toThrow()
@@ -37,6 +55,11 @@ describe('affichage', () => {
     const partie = nouvellePartie([fiche], ['loup'], 1)
     const vue = vueCombat({ partie, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [] })
     for (const html of [vue, vueFiche(fiche)]) expect(html).not.toContain('<img')
+  })
+  it('montre ce qui a été lu, ce qui manque et ce qui est laissé, sans exécuter le texte de la feuille', () => {
+    const html = vueFiche(nouvelleFiche('clerc'), { nouvelle: true, lecture: { fichier: '<b>.pdf', manquants: ['ca'], adaptations: ['Niveau ramené'], ignores: ['Armes : <i>'] } })
+    for (const texte of ['&#60;b&#62;.pdf', 'Niveau ramené', 'Armes : &#60;i&#62;', 'Ajouter le personnage']) expect(html).toContain(texte)
+    expect(html.match(/Non trouvé, à vérifier/g)).toHaveLength(1)
   })
   it('laisse le jeu ramener lui-même les saisies dans les bornes', () => {
     expect(vueFiche(nouvelleFiche('magicien'))).toContain('novalidate')
