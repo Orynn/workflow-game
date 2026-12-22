@@ -326,12 +326,13 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
   const nombre = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
   // Un changement de classe ou de niveau donne tous les emplacements correspondants.
   const memes = classe === avant.classe && Number(niveau) === avant.niveau
-  return normaliser({
+  const saisie = normaliser({
     id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
+  return memes ? saisie : suivreConseils(avant, saisie)
 }
 
 dialogue.addEventListener('change', (e) => {
@@ -358,7 +359,7 @@ for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { 
 
 function changerClasseOuNiveau(form: HTMLFormElement) {
   const { fiche: avant, options, relire } = ouverte!
-  const saisie = suivreConseils(avant, ficheSaisie(form))
+  const saisie = ficheSaisie(form)
   if (!relire || saisie.classe === avant.classe) return ouvrirFiche(saisie, options, relire)
   // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
   const { fiche, lecture } = relire(saisie.classe)

@@ -220,7 +220,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .carte .face { height: 112px; padding: 6px }
   .carte .texte { display: none }
   .carte strong { font-size: 16px }
-  .carte .vignette { height: 34px; padding: 3px }
+  .carte .vignette { flex: 0 1 34px; min-height: 20px; padding: 3px }
   .pose { top: 24px; left: 6px; right: 6px; font-size: 15px; min-height: 44px }
   .detail { display: block; font-size: 15px; line-height: 1.25 }
   .etat-heros { font-size: 15px; line-height: 1.25 }
