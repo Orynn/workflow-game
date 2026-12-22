@@ -1,15 +1,17 @@
 // Fait jouer le joueur automatique et affiche le taux de victoire de chaque rencontre.
-// Usage : npm run equilibrage [parties] [nombre de héros : 3 ou 4]
+// Usage : npm run equilibrage [parties] [nombre de héros : 3 ou 4] [niveaux séparés par des virgules] [difficultés]
 import { agir, nouvellePartie } from '../src/moteur/combat'
 import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
-import { composer, RENCONTRES } from '../src/moteur/monstres'
+import { composer, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
 import type { Classe } from '../src/moteur/types'
 
 const PARTIES = Number(process.argv[2] ?? 100)
+const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
+const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES : ['guerrier', 'clerc', 'magicien']
-for (const voulue of ['modérée', 'élevée', 'extrême'] as const) {
-  for (const niveau of [1, 2, 3, 4]) {
+for (const voulue of DIFFICULTES) {
+  for (const niveau of NIVEAUX) {
     for (const r of RENCONTRES) {
       const monstres = composer(r, groupe.map(() => niveau), voulue)
       let victoires = 0, manches = 0, pv = 0, coups = 0
@@ -21,7 +23,7 @@ for (const voulue of ['modérée', 'élevée', 'extrême'] as const) {
         pv += p.heros.reduce((s, h) => s + h.pv, 0) / p.heros.reduce((s, h) => s + h.pvMax, 0)
       }
       const pc = (x: number) => `${Math.round((x / PARTIES) * 100)} %`.padStart(5)
-      console.log(`${groupe.length} héros niv. ${niveau} | ${voulue} | ${r.id.padEnd(9)} | victoires ${pc(victoires)} | manches ${(manches / PARTIES).toFixed(1)} | PV restants ${pc(pv)} | ${monstres.join(', ')}`)
+      console.log(`${groupe.length} héros niv. ${String(niveau).padStart(2)} | ${voulue} | ${r.id.padEnd(9)} | victoires ${pc(victoires)} | manches ${(manches / PARTIES).toFixed(1)} | PV restants ${pc(pv)} | ${monstres.join(', ')}`)
     }
   }
 }

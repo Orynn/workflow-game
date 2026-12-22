@@ -30,7 +30,7 @@ describe('export D&D Beyond', () => {
   it('dit quels sorts ont une carte et ce qui est laissé', () => {
     const { adaptations, ignores } = orsola({}).lecture
     expect(adaptations.join()).toContain('Flamme sacrée, Soins, Bénédiction')
-    expect(ignores.join('\n')).toContain('classe : Augury.')
+    expect(ignores.join('\n')).toContain('à ce niveau : Augury.')
     expect(ignores.join('\n')).toContain('Armes : Mace.')
     expect(ignores.join('\n')).toContain('Dwarf, Sage')
   })
@@ -82,10 +82,22 @@ describe('classe et niveau', () => {
     expect(fiche).toMatchObject({ classe: 'roublard', niveau: 3 })
     expect(lecture.adaptations.join()).toContain('Multiclassage')
   })
-  it('ramène un haut niveau au maximum du jeu, avec la même part de blessures', () => {
-    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Cleric 9', MaxHP: '66', CurrentHP: '33' })
-    expect(fiche).toMatchObject({ niveau: 4, pvMax: 31, pv: 16 })
-    expect(lecture.adaptations.join()).toContain('Niveau 9 ramené à 4')
+  it('reprend un haut niveau tel quel, avec ses PV et ses emplacements', () => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Cleric 9', MaxHP: '120', CurrentHP: '33', spellName4: 'Spirit Guardians', spellName5: 'Guardian of Faith' })
+    expect(fiche).toMatchObject({ niveau: 9, pvMax: 120, pv: 33, emplacements: [4, 3, 3, 3, 1] })
+    expect(lecture.adaptations.join()).not.toContain('ramené')
+    expect(lecture.adaptations.join()).toContain('Bénédiction, Esprits gardiens, Gardien de la foi')
+  })
+  it('ne promet pas une carte qui n’est pas dans le paquet à ce niveau', () => {
+    expect(orsola({ spellName4: 'Spirit Guardians' }).lecture.ignores.join('\n')).toContain('à ce niveau : Augury, Spirit Guardians.')
+    const { lecture } = orsola({ 'CLASS  LEVEL': 'Wizard 9', spellName0: 'Sleep', spellName1: 'Fireball' })
+    expect(lecture.adaptations.join()).toContain('leur carte dans le jeu : Boule de feu.')
+    expect(lecture.ignores.join()).toContain('Sleep')
+  })
+  it('ramène un niveau au-delà de 20, avec la même part de blessures', () => {
+    const { fiche, lecture } = orsola({ 'CLASS  LEVEL': 'Cleric 24', MaxHP: '200', CurrentHP: '100' })
+    expect(fiche).toMatchObject({ niveau: 20, pvMax: 143, pv: 72 })
+    expect(lecture.adaptations.join()).toContain('Niveau 24 ramené à 20')
   })
   it.each([['Artificer 3 / Wizard 1', 'Artificer'], ['Cleric 1 / Blood Hunter 3', 'Blood Hunter']])('nomme la classe écartée : %s', (texte, ecartee) => {
     expect(orsola({ 'CLASS  LEVEL': texte }).lecture.adaptations.join()).toContain(`laissée de côté : ${ecartee}.`)
@@ -110,7 +122,7 @@ describe('points de vie', () => {
     expect(fiche.pvMax).toBe(24)
     expect(lecture.manquants).toEqual(['pvMax'])
   })
-  it.each([[{ CurrentHP: '0' }, 'PV actuels à 0'], [{ CurrentHP: '35' }, 'PV actuels : 35 ramené à 27'], [{ MaxHP: '120' }, 'PV maximum : 120 ramené à 99']])('dit ce qui a changé : %o', (champs, texte) => {
+  it.each([[{ CurrentHP: '0' }, 'PV actuels à 0'], [{ CurrentHP: '35' }, 'PV actuels : 35 ramené à 27'], [{ MaxHP: '1200' }, 'PV maximum : 1200 ramené à 999']])('dit ce qui a changé : %o', (champs, texte) => {
     expect(orsola(champs as unknown as Champs).lecture.adaptations.join()).toContain(texte)
   })
 })
@@ -129,9 +141,9 @@ describe('feuille incomplète', () => {
     expect(() => lire({ adresse: '3 rue du Port', ville: 'Brest' })).toThrow(FeuilleIllisible)
   })
   it('ramène dans les bornes et le dit', () => {
-    const { fiche, lecture } = orsola({ AC: '25', CharacterName: 'Un nom vraiment beaucoup trop long' })
-    expect(fiche.ca).toBe(22)
-    expect(lecture.adaptations.join()).toContain('25 ramené à 22')
+    const { fiche, lecture } = orsola({ AC: '35', CharacterName: 'Un nom vraiment beaucoup trop long' })
+    expect(fiche.ca).toBe(30)
+    expect(lecture.adaptations.join()).toContain('35 ramené à 30')
     expect(lecture.adaptations.join()).toContain('Nom raccourci')
   })
 })

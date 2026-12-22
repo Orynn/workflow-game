@@ -6,12 +6,12 @@ Remplacer le système de combat d'un jeu de rôle compatible 5E (règles 5.5) pa
 Choix faits faute de précision, faciles à revoir :
 - jeu dans le navigateur, sans serveur ni compte ;
 - un écran partagé, le groupe contre des monstres joués par l'ordinateur ;
-- personnages de niveau 1 à 4, quatre classes, neuf profils de monstres.
+- personnages de niveau 1 à 20, quatre classes, 35 profils de monstres.
 
 ## Règles
 
 ### Ce qui vient de la fiche
-On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Import d'une feuille PDF
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
@@ -19,9 +19,9 @@ Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : ex
 Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui n'ont pas été trouvées, celles qui ont été adaptées et ce qui est laissé de côté :
 - une classe absente du jeu prend les cartes de la plus proche (barbare et paladin : guerrier ; rôdeur et moine : roublard ; barde et druide : clerc ; ensorceleur et occultiste : magicien), avec sa propre caractéristique d'attaque pour les lanceurs ;
 - un personnage multiclassé garde sa classe principale et son niveau total ;
-- un niveau supérieur à 4 est ramené à 4, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
+- un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
 - des PV actuels vides ou à 0 valent le maximum ;
-- sous-classe, dons, compétences, équipement et sorts sans carte ne sont pas repris.
+- sous-classe, dons, compétences, équipement et sorts sans carte à ce niveau ne sont pas repris.
 
 Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus partent au combat.
 
@@ -41,18 +41,18 @@ Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus part
 
 ### Attaque
 Carte du destin + bonus d'attaque + effort, contre la CA :
-- 20 naturel : critique, la part « dés » des dégâts est doublée (19 ou 20 pour les armes du guerrier dès le niveau 3) ;
+- 20 naturel : critique, la part « dés » des dégâts est doublée (dès 19 pour les armes du guerrier au niveau 3, dès 18 au niveau 15) ;
 - total ≥ CA : touche ;
 - total de CA − 5 à CA − 1 : effleure, moitié des dégâts et aucun effet secondaire ;
 - en dessous, ou 1 naturel : raté.
 
-En mêlée, toucher une cible endormie est toujours un critique.
+En mêlée, toucher une cible endormie ou paralysée est toujours un critique.
 
 **Effort** : avant une attaque ou un sort à sauvegarde, défausser jusqu'à 2 autres cartes de sa main, +3 chacune (au jet ou au DD). Une carte inutile n'est donc jamais perdue.
 
 ### Réactions automatiques
 Réglage par héros, désactivé au départ et modifiable à tout moment, y compris quand le jeu demande une réaction. Un héros en automatique :
-- joue une carte qui épargne au moins 3 PV, ou 5 PV si elle dépense un sort ;
+- joue une carte qui épargne au moins 5 % des PV maximum de la cible (3 PV au minimum), ou 8 % si elle dépense un sort (5 PV au minimum) ;
 - joue toujours une carte qui évite une chute à 0 PV ;
 - ne dépense un emplacement de niveau supérieur à celui du sort que pour éviter une chute ;
 - à choix égal, préfère la carte sans sort, puis celle qui réduit le plus les dégâts ;
@@ -70,9 +70,30 @@ La cible pioche une carte du destin et ajoute son modificateur, contre le DD (de
 - Une intention dont la cible n'est plus atteignable se reporte sur une autre cible.
 
 ### Magie
-Un sort de zone touche la cible et jusqu'à deux voisins du même rang.
+Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 
-Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supérieur. Un seul sort de concentration à la fois ; chaque blessure demande une sauvegarde de Constitution (DD 10 ou moitié des dégâts).
+Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supérieur. Quand le sort y gagne, le joueur choisit lui-même le niveau : l'aperçu en tient compte. Un seul sort de concentration à la fois ; chaque blessure demande une sauvegarde de Constitution (DD 10 ou moitié des dégâts).
+
+### Progression (niveaux 5 à 20)
+Le paquet suit le niveau : de nouvelles cartes arrivent, et certaines cartes de bas niveau partent quand une meilleure les remplace.
+
+- **Attaques et sorts mineurs** : le guerrier attaque 2, 3 puis 4 fois par action (niveaux 5, 11, 20) ; les dés des sorts mineurs, de Second souffle, de Parade et d'Interposition doublent au niveau 5, triplent au 11 et quadruplent au 17.
+- **Guerrier** : Inflexible (retire une sauvegarde ratée, 1 à 3 fois par combat dès le niveau 9), avantage après une attaque ratée (13), PV regagnés à chaque manche sous la moitié de ses PV (18).
+- **Roublard** : attaque sournoise qui grandit à chaque niveau impair, esquive totale contre les souffles (7), sauvegardes de Sagesse et de Charisme (15), plus aucun avantage contre lui (18).
+- **Clerc** : Flamme sacrée renforcée (7), sorts jusqu'au niveau 9, Intervention divine (10).
+- **Magicien** : sorts renforcés par l'Intelligence (10), sorts jusqu'au niveau 9, Projectile magique gratuit (18).
+
+### Monstres de haut niveau
+Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
+
+- **Coups légendaires** : une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
+- **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
+- **Résistance à la magie** : avantage aux sauvegardes contre les cartes du clerc et du magicien.
+- **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
+
+Toucher un monstre montre tout cela. Simplifications : une paralysie infligée à un héros devient une entrave, pour ne jamais priver un joueur de son tour ; certaines attaques multiples sont ramenées à une moyenne.
+
+Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
 
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout.
@@ -104,4 +125,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Classes restantes, niveaux 5 et plus, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.
+Classes restantes, sous-classes, multijoueur en ligne, initiative individuelle, terrain, objets magiques, résistances aux armes, création de cartes dans l'interface.

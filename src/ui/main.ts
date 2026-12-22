@@ -3,9 +3,9 @@ import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
-import { agir, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
+import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
-import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong } from '../moteur/fiches'
+import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
 import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, type OptionsFiche } from './accueil'
@@ -24,7 +24,7 @@ let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
 
 function ouvrir(partie: Partie): VueCombat {
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto }
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto }
 }
 
 function afficher() {
@@ -77,7 +77,7 @@ function poursuivre(resolue: Partie) {
   if (!vue) return
   const partie = appliquerReflexes(resolue, r.auto)
   suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
-  Object.assign(vue, { choisie: null, effort: [], message: '', examine: null })
+  Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   r.partie = partie
   if (partie.phase === 'victoire' || partie.phase === 'defaite') r.fiches = reporter(partie, r.fiches)
   sauver(r)
@@ -127,10 +127,10 @@ function toucherFigure(id: string) {
   const cible = racine.querySelector(`.figure[data-id="${id}"]`)?.getAttribute('data-cible') === 'true'
   if (carte && cible) {
     const h = v.actif
-    faire(v.choisie === BASE ? { type: 'base', heros: h, cible: id, effort: v.effort } : { type: 'carte', heros: h, uid: v.choisie!, cible: id, effort: v.effort })
+    faire(v.choisie === BASE ? { type: 'base', heros: h, cible: id, effort: v.effort } : { type: 'carte', heros: h, uid: v.choisie!, cible: id, effort: v.effort, emplacement: v.emplacement })
     return
   }
-  if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], examine: null, message: '' })
+  if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], emplacement: undefined, examine: null, message: '' })
   else if (carte) v.message = 'Cette cible est hors d’atteinte.'
   else v.examine = v.examine === id ? null : id
   afficher()
@@ -212,8 +212,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   actif: ({ id }) => toucherActif(id!),
   carte: ({ uid, refus: raison }) => {
     const v = vue!
-    if (raison) Object.assign(v, { choisie: null, effort: [], message: raison })
-    else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], message: '', examine: null })
+    if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: raison })
+    else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], emplacement: undefined, message: '', examine: null })
     afficher()
   },
   effort: ({ uid }) => {
@@ -221,7 +221,11 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     v.effort = v.effort.includes(uid!) ? v.effort.filter((x) => x !== uid) : [...v.effort, uid!]
     afficher()
   },
-  jouer: () => faire({ type: 'carte', heros: vue!.actif, uid: vue!.choisie! }),
+  'niveau-sort': ({ niveau }) => {
+    vue!.emplacement = Number(niveau)
+    afficher()
+  },
+  jouer: () => faire({ type: 'carte', heros: vue!.actif, uid: vue!.choisie!, effort: vue!.effort, emplacement: vue!.emplacement }),
   esquive: () => faire({ type: 'esquive', heros: vue!.actif }),
   rang: () => faire({ type: 'rang', heros: vue!.actif }),
   fin: () => faire({ type: 'fin' }),
@@ -230,7 +234,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
 }
 
 function toucherActif(id: string) {
-  Object.assign(vue!, { actif: id, choisie: null, effort: [], message: '', examine: null })
+  Object.assign(vue!, { actif: id, choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   afficher()
 }
 
@@ -317,7 +321,7 @@ dialogue.addEventListener('close', () => {
 
 /** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
 function ficheSaisie(form: HTMLFormElement): Fiche {
-  const { nom, classe, niveau, pvMax, pv, ca, attaque, e1, e2, ...mods } = Object.fromEntries(new FormData(form)) as Record<string, string>
+  const { nom, classe, niveau, pvMax, pv, ca, attaque, ...reste } = Object.fromEntries(new FormData(form)) as Record<string, string>
   const avant = ouverte!.fiche
   const nombre = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
   // Un changement de classe ou de niveau donne tous les emplacements correspondants.
@@ -325,8 +329,8 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
   return normaliser({
     id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
-    mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, nombre(v)])) as never,
-    emplacements: memes ? [nombre(e1), nombre(e2)] : undefined,
+    mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
+    emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
 }
 
@@ -354,7 +358,7 @@ for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { 
 
 function changerClasseOuNiveau(form: HTMLFormElement) {
   const { fiche: avant, options, relire } = ouverte!
-  const saisie = ficheSaisie(form)
+  const saisie = suivreConseils(avant, ficheSaisie(form))
   if (!relire || saisie.classe === avant.classe) return ouvrirFiche(saisie, options, relire)
   // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
   const { fiche, lecture } = relire(saisie.classe)
@@ -395,14 +399,15 @@ function survol(e: Event) {
   const carte = carteChoisie(vue)
   const id = (e.target as Element).closest?.<HTMLElement>('.figure[data-cible="true"]')?.dataset.id
   const m = id && carte?.zone ? vue.partie.monstres.find((x) => x.id === id) : undefined
-  if (m) for (const x of ciblesDeZone(vue.partie, m)) racine.querySelector(`.figure[data-id="${x.id}"]`)?.setAttribute('data-zone', '')
+  const h = vue.partie.heros.find((x) => x.id === vue!.actif)!
+  if (m) for (const x of ciblesDeZone(vue.partie, carteDe(h, carte!, vue.emplacement), m)) racine.querySelector(`.figure[data-id="${x.id}"]`)?.setAttribute('data-zone', '')
 }
 racine.addEventListener('pointerover', survol)
 racine.addEventListener('focusin', survol)
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && vue && !dialogue.open && vue.choisie) {
-    Object.assign(vue, { choisie: null, effort: [], message: '' })
+    Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '' })
     afficher()
   }
 })

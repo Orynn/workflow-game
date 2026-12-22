@@ -1,18 +1,18 @@
 import { BASES, CARTES } from './cartes'
-import { accepteEffort, apercu, ciblesDeZone, ciblesPossibles, debout, enMelee, profilDe, refus, refusCarte } from './combat'
+import { accepteEffort, apercu, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import type { Action, Carte, Heros, Partie } from './types'
 
 /** Valeur approchée d'une carte contre une cible : dégâts attendus, avec une prime si elle achève. */
-function valeur(p: Partie, h: Heros, carte: Carte, cible: string): number {
+function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?: number): number {
   const m = p.monstres.find((x) => x.id === cible)
-  if (!m) return 0
-  const cibles = carte.zone ? ciblesDeZone(p, m) : [m]
+  if (cible && !m) return 0
+  const cibles = ciblesDeZone(p, carteDe(h, carte, emplacement), m)
   return cibles.reduce((s, x) => {
-    const a = apercu(p, h, carte, x)
+    const a = apercu(p, h, carte, x, 0, emplacement)
     const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
-    const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? 5 * a.touche : 0
+    const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, profilDe(x).attaques[0].nombre * (profilDe(x).attaques[0].des + profilDe(x).attaques[0].plus) * 0.8) * a.touche : 0
     return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0)
-  }, 0) - carte.emplacement * 1.5
+  }, 0) - (emplacement || carte.emplacement) * 1.5
 }
 
 /** Joueur automatique honnête mais simple : sert aux tests et à l'équilibrage. */
@@ -20,7 +20,7 @@ export function choisir(p: Partie): Action {
   if (p.phase === 'reaction') {
     const x = p.attente!
     const o = x.options[0]
-    return x.degats >= 4 ? { type: 'reagir', heros: o.heros, uid: o.uid } : { type: 'laisser' }
+    return x.degats >= Math.max(4, p.heros.find((h) => h.id === x.cible)!.pvMax * 0.06) ? { type: 'reagir', heros: o.heros, uid: o.uid } : { type: 'laisser' }
   }
   let mieux: { a: Action; v: number } | null = null
   const proposer = (a: Action, v: number) => {
@@ -31,18 +31,26 @@ export function choisir(p: Partie): Action {
     for (const c of h.main) {
       const carte = CARTES[c.carte]
       if (refusCarte(p, h, carte)) continue
-      const jouer = (cible?: string): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }) })
-      if (carte.soin) {
+      const jouer = (cible?: string, emplacement?: number): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }), ...(emplacement !== undefined && { emplacement }) })
+      const niveaux = carte.surclasse ? niveauxPossibles(h, carte) : [undefined]
+      if (carte.soin?.tous) {
+        const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
+        proposer(jouer(), blesses.length * 12 + blesses.filter((x) => x.pv === 0).length * 18)
+      } else if (carte.soin) {
         const cibles = carte.cible === 'soi' ? [h] : p.heros.filter((x) => !x.mort)
         for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0)
       } else if (carte.special === 'benediction') proposer(jouer(), h.concentration ? 0 : 8)
-      else if (carte.special === 'visee' || carte.special === 'cacher') proposer(jouer(), h.action ? 20 : 0)
+      else if (carte.special === 'aura') proposer(jouer(), h.concentration ? 0 : 40)
+      else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || carte.id === 'elan-heroique') proposer(jouer(), h.action ? 20 : 0)
       else if (carte.special === 'fougue' || carte.special === 'recharge') proposer(jouer(), 6)
       else if (carte.id === 'renvoi') proposer(jouer(), 4 * p.monstres.filter((m) => debout(m) && profilDe(m).type === 'mort-vivant').length)
       else if (carte.effets && carte.cible === 'allie') proposer(jouer(enMelee(p.heros)[0].id), h.concentration ? 0 : 3)
+      else if (carte.cible === 'aucune' && carte.sauvegarde) {
+        if (!carte.concentration || !h.concentration) for (const n of niveaux) proposer(jouer(undefined, n), valeur(p, h, carte, undefined, n) * (carte.concentration ? 2 : 1))
+      }
       else if (carte.cible === 'ennemi' && accepteEffort(carte) || carte.auto) {
         if (carte.concentration && h.concentration) continue
-        for (const t of ciblesPossibles(p, h, carte)) proposer(jouer(t), valeur(p, h, carte, t))
+        for (const t of ciblesPossibles(p, h, carte)) for (const n of niveaux) proposer(jouer(t, n), valeur(p, h, carte, t, n))
       }
     }
     if (h.action) for (const t of ciblesPossibles(p, h, BASES[h.classe])) proposer({ type: 'base', heros: h.id, cible: t }, valeur(p, h, BASES[h.classe], t))

@@ -40,6 +40,8 @@ describe('sauvegarde', () => {
     r.depart = { fiches: r.fiches, monstres: monstresChoisis(r) }
     const ancien = JSON.parse(JSON.stringify(r))
     for (const x of [...ancien.fiches, ...ancien.partie.heros, ...ancien.depart.fiches]) delete x.attaque
+    for (const x of ancien.partie.heros) { delete x.concentrationNiveau; delete x.inflexible }
+    for (const x of ancien.partie.monstres) { delete x.volontes; delete x.brule }
     contenu = JSON.stringify(ancien)
     expect(charger()).toEqual(r)
   })
@@ -65,5 +67,21 @@ describe('affichage', () => {
     expect(vueFiche(nouvelleFiche('magicien'))).toContain('novalidate')
     expect(vueFiche(nouvelleFiche('magicien'))).toContain('name="e2"')
     expect(vueFiche(nouvelleFiche('guerrier'))).not.toContain('name="e1"')
+    expect(vueFiche(nouvelleFiche('clerc', 20)).match(/name="e\d"/g)).toHaveLength(9)
+  })
+  it('laisse choisir le niveau d’un sort qui y gagne, et le compte dans les dégâts annoncés', () => {
+    const p = nouvellePartie([nouvelleFiche('magicien', 5)], ['troll'], 1)
+    p.heros[0].main = [{ uid: 'a', carte: 'projectile' }, { uid: 'b', carte: 'bouclier' }]
+    const vue = (choisie: string | null, emplacement?: number) => vueCombat({ partie: p, actif: 'magicien', choisie, effort: [], emplacement, scene: null, message: '', examine: null, rapide: false, auto: [] })
+    expect(vue('a').match(/data-a="niveau-sort"/g)).toHaveLength(3)
+    expect(vue('a')).toContain('10 PV')
+    expect(vue('a', 3)).toContain('17 PV')
+    expect(vue(null)).not.toContain('niveau-sort')
+  })
+  it('décrit les pouvoirs d’un monstre légendaire', () => {
+    const p = nouvellePartie([nouvelleFiche('clerc', 17)], ['liche', 'golem-fer'], 1)
+    const examen = (id: string) => vueCombat({ partie: p, actif: 'clerc', choisie: null, effort: [], scene: null, message: '', examine: id, rapide: false, auto: [] })
+    for (const texte of ['Coups légendaires', 'évite encore', 'Résiste (moitié)']) expect(examen('m0')).toContain(texte)
+    expect(examen('m1')).toContain('Avantage aux sauvegardes contre les sorts')
   })
 })

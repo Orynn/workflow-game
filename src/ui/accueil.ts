@@ -1,5 +1,5 @@
-import { CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, MAITRISE, NIVEAU_MAX } from '../moteur/fiches'
-import { composer, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX } from '../moteur/fiches'
+import { composer, difficulte, MONSTRES, MONSTRES_MAX, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { cartesDe } from '../moteur/cartes'
 import type { Fiche } from '../moteur/types'
 import { esc, icone, signe } from './html'
@@ -8,23 +8,27 @@ import type { Reglages } from './stockage'
 
 export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.id) && f.pv > 0)
 
-/** Monstres de la rencontre choisie, adaptés au groupe. */
-export function monstresChoisis(r: Reglages): string[] {
-  if (r.rencontre === 'libre') return r.libre
+const niveauxDuGroupe = (r: Reglages) => {
   const niveaux = groupePret(r).map((f) => f.niveau)
-  return composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveaux.length ? niveaux : [1], r.difficulte)
+  return niveaux.length ? niveaux : [1]
 }
+
+/** Monstres de la rencontre choisie, adaptés au groupe. */
+export const monstresChoisis = (r: Reglages): string[] =>
+  r.rencontre === 'libre' ? r.libre : composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
+
+const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp)
 
 const fatigue = (f: Fiche) => {
   const max = emplacementsMax(f.classe, f.niveau)
-  return f.pv < f.pvMax || f.emplacements[0] < max[0] || f.emplacements[1] < max[1]
+  return f.pv < f.pvMax || f.emplacements.some((n, i) => n < max[i])
 }
 
 function heros(r: Reglages, f: Fiche) {
   const i = INFOS[f.classe]
   const pris = r.groupe.includes(f.id)
   const complet = !pris && r.groupe.length >= GROUPE_MAX
-  const total = f.emplacements[0] + f.emplacements[1]
+  const total = f.emplacements.reduce((s, n) => s + n, 0)
   return `<li class="tarot ${f.classe}" data-pris="${pris}">
     <button class="face" data-a="groupe" data-id="${f.id}" data-cle="groupe-${f.id}" aria-pressed="${pris}" ${complet ? 'disabled' : ''}>
       <span class="vignette">${icone(i.icone)}</span>
@@ -62,10 +66,10 @@ export function vueAccueil(r: Reglages): string {
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">La rencontre</h2>
     <div class="rencontres" role="group" aria-label="Rencontre">
-      ${[...RENCONTRES, { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
+      ${[...RENCONTRES.map((x) => ({ id: x.id, ...palierDe(x, niveauxDuGroupe(r)) })), { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
-      ? `<ul class="compteurs">${MONSTRES.map((m) => {
+      ? `<ul class="compteurs">${parForce.map((m) => {
           const n = r.libre.filter((x) => x === m.id).length
           return `<li>${icone(m.icone)}<span><strong>${m.nom}</strong><small>${m.pv} PV, CA ${m.ca}</small></span>
             <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
@@ -111,15 +115,16 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}): string {
       <label for="f-nom" class="large">Nom<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
       ${choix('classe', 'Classe', f.classe, CLASSES.map((c) => [c, INFOS[c].nom]))}
       ${champ('niveau', 'Niveau', f.niveau, 1, NIVEAU_MAX)}
-      ${champ('pvMax', 'PV maximum', f.pvMax, 1, 99)}
-      ${champ('pv', 'PV actuels', f.pv, 0, 99)}
-      ${champ('ca', 'Classe d’armure', f.ca, 8, 22)}
+      ${champ('pvMax', 'PV maximum', f.pvMax, 1, BORNES.pv)}
+      ${champ('pv', 'PV actuels', f.pv, 0, BORNES.pv)}
+      ${champ('ca', 'Classe d’armure', f.ca, BORNES.caMin, BORNES.caMax)}
       ${choix('attaque', 'Attaque et sorts avec', f.attaque, CARACS.map((c) => [c, NOMS[c]]))}
-      ${i.lanceur ? champ('e1', 'Sorts niv. 1 restants', f.emplacements[0], 0, max[0]) + (max[1] ? champ('e2', 'Sorts niv. 2 restants', f.emplacements[1], 0, max[1]) : '') : ''}
     </div>
+    ${i.lanceur ? `<h3>Emplacements de sorts restants</h3>
+    <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, `Niveau ${k + 1} (sur ${m})`, f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
     <h3>Modificateurs</h3>
-    <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], -3, 5)).join('')}</div>
-    <p>Attaque ${signe(f.mods[f.attaque] + MAITRISE)} (${NOMS[f.attaque]} et maîtrise). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
+    <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
+    <p>Attaque ${signe(f.mods[f.attaque] + maitrise(f.niveau))} (${NOMS[f.attaque]} et maîtrise ${signe(maitrise(f.niveau))}). Paquet de ${paquet.reduce((s, c) => s + c.copies, 0)} cartes de ${i.nom.toLowerCase()} au niveau ${f.niveau}.</p>
     ${o.lecture ? liste('Laissé de côté', o.lecture.ignores) : ''}
     <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">Supprimer</button>` : ''}<button type="button" class="secondaire" data-a="fermer">Annuler</button><button class="principal">${o.nouvelle ? 'Ajouter le personnage' : 'Enregistrer'}</button></div>
   </form>`

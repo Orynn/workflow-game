@@ -2,7 +2,7 @@ export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha'
 export type Classe = 'guerrier' | 'roublard' | 'clerc' | 'magicien'
 export type Rang = 'avant' | 'arriere'
 export type TypeCarte = 'action' | 'bonus' | 'reaction' | 'libre'
-export type TypeDegats = 'arme' | 'contondant' | 'feu' | 'froid' | 'force' | 'radiant' | 'acide' | 'poison' | 'tonnerre'
+export type TypeDegats = 'arme' | 'contondant' | 'feu' | 'froid' | 'force' | 'radiant' | 'acide' | 'poison' | 'tonnerre' | 'foudre' | 'necrotique' | 'psychique'
 export type Mods = Record<Carac, number>
 
 export type Etat =
@@ -18,6 +18,12 @@ export type Etat =
   | 'bouclier' // +5 CA
   | 'beni' // +2 attaques et sauvegardes
   | 'foi' // +2 CA
+  | 'fascine' // n'agit pas, jusqu'à être blessé
+  | 'paralyse' // n'agit pas, coups critiques en mêlée
+  | 'aveugle'
+  | 'invisible'
+  | 'aura' // avantage aux sauvegardes, désavantage aux attaques subies
+  | 'chance' // 20 garanti à sa prochaine attaque
 
 export interface EtatActif {
   /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
@@ -25,7 +31,7 @@ export interface EtatActif {
   /** Héros dont la concentration maintient l'état. */
   source?: string
   /** Sauvegarde retentée à la fin de chaque tour du porteur. */
-  sauvegarde?: { carac: Carac; dd: number }
+  sauvegarde?: { carac: Carac; dd: number; magie: boolean }
 }
 
 export interface Effet {
@@ -57,25 +63,35 @@ export interface Carte {
   type: TypeCarte
   /** Niveau de personnage requis. */
   niveau: number
+  /** Dernier niveau où la carte est dans le paquet : une meilleure la remplace ensuite. */
+  fin?: number
   /** Niveau d'emplacement de sort dépensé. */
-  emplacement: 0 | 1 | 2
+  emplacement: number
+  /** Gain par niveau d'emplacement au-dessus de celui du sort. */
+  surclasse?: { des?: number; nombre?: number; cibles?: number }
+  /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
+  croissance?: boolean
   copies: number
+  /** Nombre de copies à partir d'un niveau. */
+  renfort?: { niveau: number; copies: number }
   icone: string
   texte: string
   cible: 'ennemi' | 'allie' | 'soi' | 'aucune'
   portee?: 'melee' | 'distance' | 'souple'
-  /** Touche aussi deux voisins du même rang. */
-  zone?: boolean
+  /** Voisins du même rang, tout le rang, ou tous les ennemis. */
+  zone?: 'voisins' | 'rang' | 'tous'
+  /** Nombre maximal de cibles de la zone. */
+  cibles?: number
   /** Retirée du combat après usage. */
   unique?: boolean
   concentration?: boolean
   attaque?: Attaque
   sauvegarde?: { carac: Carac; des: number; degats: TypeDegats; moitie: boolean; effets?: Effet[]; seulement?: 'mort-vivant' }
   auto?: { des: number; degats: TypeDegats }
-  soin?: { des: number; plus: 'mod' | 'niveau' }
+  soin?: { des: number; plus: 'mod' | 'niveau' | 'rien'; tous?: boolean }
   effets?: Effet[]
-  reaction?: { pour: 'soi' | 'allie'; ca?: number; reduction?: number; plus?: Carac | 'maitrise'; persiste?: boolean }
-  special?: 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'arme-spirituelle'
+  reaction?: { pour: 'soi' | 'allie'; ca?: number; reduction?: number; plus?: Carac | 'maitrise'; persiste?: boolean; moitie?: boolean }
+  special?: 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'arme-spirituelle' | 'aura' | 'mot-mortel' | 'chance'
 }
 
 export interface Fiche {
@@ -89,8 +105,8 @@ export interface Fiche {
   mods: Mods
   /** Caractéristique des attaques, des sorts et du DD. */
   attaque: Carac
-  /** Emplacements restants de niveau 1 et 2. */
-  emplacements: [number, number]
+  /** Emplacements restants, à partir du niveau 1. */
+  emplacements: number[]
 }
 
 export interface Combattant {
@@ -111,7 +127,7 @@ export interface Heros extends Combattant {
   niveau: number
   mods: Mods
   attaque: Carac
-  emplacements: [number, number]
+  emplacements: number[]
   main: CarteEnJeu[]
   pioche: CarteEnJeu[]
   defausse: CarteEnJeu[]
@@ -122,6 +138,10 @@ export interface Heros extends Combattant {
   /** Attaque sournoise déjà infligée cette manche. */
   sournoise: boolean
   concentration: string | null
+  /** Niveau d'emplacement dépensé pour le sort de concentration en cours. */
+  concentrationNiveau: number
+  /** Sauvegardes ratées que le héros peut encore retirer (Inflexible). */
+  inflexible: number
   succes: number
   echecs: number
   mort: boolean
@@ -154,11 +174,18 @@ export interface ProfilMonstre {
   xp: number
   sauvegardes: Mods
   rang: Rang
-  type: 'fee' | 'mort-vivant' | 'bete' | 'geant' | 'dragon'
+  type: 'fee' | 'mort-vivant' | 'bete' | 'geant' | 'dragon' | 'fielon' | 'artificiel'
   immunites: TypeDegats[]
+  resistances?: TypeDegats[]
   vulnerabilites: TypeDegats[]
   immunitesEtats: Etat[]
   trait?: 'meute' | 'robuste'
+  /** PV regagnés à chaque manche, sauf après une blessure de feu ou d'acide. */
+  regeneration?: number
+  /** Avantage aux sauvegardes contre la magie. */
+  resistanceMagie?: boolean
+  /** Volontés : effets évités d'office. Coups : attaques supplémentaires à chaque manche, avec la première attaque du profil. */
+  legendaire?: { volontes: number; coups: number }
   description: string
   attaques: AttaqueMonstre[]
 }
@@ -169,6 +196,9 @@ export interface Monstre extends Combattant {
   intention: { attaque: number; cible: string } | null
   epuisees: number[]
   opportunite: boolean
+  volontes: number
+  /** Blessé par le feu ou l'acide depuis le début de la manche. */
+  brule: boolean
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
@@ -186,7 +216,7 @@ export interface Evenement {
 }
 
 /** Un coup de monstre à résoudre. */
-export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean }
+export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean }
 
 /** Un coup qui porte, en attente d'une réaction. */
 export interface Attente {
@@ -213,7 +243,7 @@ export interface Partie {
 }
 
 export type Action =
-  | { type: 'carte'; heros: string; uid: string; cible?: string; effort?: string[] }
+  | { type: 'carte'; heros: string; uid: string; cible?: string; effort?: string[]; emplacement?: number }
   | { type: 'base'; heros: string; cible: string; effort?: string[] }
   | { type: 'esquive'; heros: string }
   | { type: 'rang'; heros: string }

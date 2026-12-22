@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BASES, CARTES } from '../src/moteur/cartes'
-import { agir, apercu, caActuelle, ciblesPossibles, nouvellePartie, refus, reporter, resultatPour } from '../src/moteur/combat'
-import { CLASSES, emplacementsMax, nouvelleFiche, normaliser, reposLong } from '../src/moteur/fiches'
+import { BASES, CARTES, cartesDe } from '../src/moteur/cartes'
+import { agir, apercu, caActuelle, carteDe, ciblesDeZone, ciblesPossibles, niveauxPossibles, nouvellePartie, refus, reporter, resultatPour } from '../src/moteur/combat'
+import { CLASSES, emplacementsMax, nouvelleFiche, normaliser, reposLong, suivreConseils } from '../src/moteur/fiches'
 import type { Classe, Heros, Partie } from '../src/moteur/types'
 
 /** Partie de test : mains vides, pioches du destin choisies (la première valeur sort en premier). */
@@ -268,7 +268,7 @@ describe('sorts', () => {
     const [a, b] = donner(p, 'magicien', 'projectile', 'projectile')
     h(p, 'magicien').emplacements = [0, 1]
     p = agir(p, { type: 'carte', heros: 'magicien', uid: a, cible: 'm0' })
-    expect(p.monstres[0].pv).toBe(58)
+    expect(p.monstres[0].pv).toBe(54) // un trait de plus au niveau 2
     expect(h(p, 'magicien').emplacements).toEqual([0, 0])
     h(p, 'magicien').action = true
     expect(refus(p, { type: 'carte', heros: 'magicien', uid: b, cible: 'm0' })).toMatch(/emplacement/)
@@ -429,13 +429,139 @@ describe('cas limites relevés en relecture', () => {
 describe('fiches', () => {
   it('ramène les saisies dans les bornes', () => {
     const f = normaliser({ classe: 'clerc', nom: '  ', niveau: 12, pvMax: -5, pv: 80, ca: NaN, mods: { for: 9, dex: -9 } as never, emplacements: [50, -1] })
-    expect(f).toMatchObject({ nom: 'Anselme', niveau: 4, pvMax: 1, pv: 1, ca: 18, emplacements: [4, 0] })
-    expect(f.mods).toMatchObject({ for: 5, dex: -3, con: 2 })
+    expect(f).toMatchObject({ nom: 'Anselme', niveau: 12, pvMax: 1, pv: 1, ca: 19, emplacements: [4, 0, 3, 3, 2, 1] })
+    expect(f.mods).toMatchObject({ for: 9, dex: -5, con: 3 })
+    expect(normaliser({ classe: 'clerc', niveau: 30 }).niveau).toBe(20)
   })
   it('chaque carte a un texte, une icône et un effet', () => {
     for (const c of Object.values(CARTES)) {
       expect(c.texte && c.icone, c.id).toBeTruthy()
       expect(c.attaque || c.sauvegarde || c.auto || c.soin || c.effets || c.reaction || c.special, c.id).toBeTruthy()
     }
+  })
+})
+
+describe('niveaux 5 à 20', () => {
+  const lancer = (p: Partie, c: Classe, carte: string, plus: object = {}) => {
+    const [uid] = donner(p, c, carte)
+    return agir(p, { type: 'carte', heros: c, uid, ...plus })
+  }
+  const calme = (p: Partie) => { for (const m of p.monstres) m.intention = null; return p }
+
+  it.each([[4, 1], [5, 2], [11, 3], [20, 4]])('le guerrier de niveau %i attaque %i fois par action', (niveau, nombre) => {
+    const p = partie(['guerrier'], ['golem-fer'], { heros: [10, 10, 10, 10] }, niveau)
+    const q = agir(p, { type: 'base', heros: 'guerrier', cible: 'm0' })
+    expect(q.journal.filter((e) => e.genre === 'attaque')).toHaveLength(nombre)
+    expect(apercu(p, h(p, 'guerrier'), BASES.guerrier, p.monstres[0]).nombre).toBe(nombre)
+  })
+  it('le 18 est critique pour le guerrier au niveau 15', () => {
+    const p = (n: number) => agir(partie(['guerrier'], ['golem-fer'], { heros: [18, 10, 10] }, n), { type: 'base', heros: 'guerrier', cible: 'm0' }).journal.find((e) => e.genre === 'attaque')!.resultat
+    expect([p(14), p(15)]).toEqual(['touche', 'critique'])
+  })
+  it('les sorts mineurs gagnent des dés aux niveaux 5, 11 et 17', () => {
+    const des = (n: number) => carteDe(h(partie(['magicien'], ['ogre'], {}, n), 'magicien'), BASES.magicien).attaque!.des
+    expect([des(4), des(5), des(17)]).toEqual([5.5, 11, 22 + 5])
+  })
+  it('un sort lancé plus haut dépense cet emplacement et frappe plus fort', () => {
+    const p = partie(['magicien'], ['troll'], {}, 5)
+    const q = lancer(p, 'magicien', 'projectile', { cible: 'm0', emplacement: 3 })
+    expect(p.monstres[0].pv - q.monstres[0].pv).toBe(17)
+    expect(h(q, 'magicien').emplacements).toEqual([4, 3, 1])
+  })
+  it('refuse un emplacement épuisé, trop bas ou inutile', () => {
+    const p = partie(['magicien'], ['troll'], {}, 7)
+    const [boule, motif] = donner(p, 'magicien', 'boule-feu', 'motif-hypnotique')
+    const essai = (uid: string, emplacement: number) => refus(p, { type: 'carte', heros: 'magicien', uid, cible: 'm0', emplacement })
+    expect(essai(boule, 4)).toBeNull()
+    expect(essai(boule, 2)).toMatch(/pas disponible/)
+    expect(essai(motif, 4)).toMatch(/pas disponible/)
+    h(p, 'magicien').emplacements[3] = 0
+    expect(essai(boule, 4)).toMatch(/pas disponible/)
+  })
+  it('Projectile magique devient gratuit au niveau 18, sans interdire de payer', () => {
+    const p = partie(['magicien'], ['troll'], {}, 18)
+    expect(niveauxPossibles(h(p, 'magicien'), CARTES.projectile)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(h(lancer(p, 'magicien', 'projectile', { cible: 'm0' }), 'magicien').emplacements).toEqual(emplacementsMax('magicien', 18))
+  })
+  it('Boule de feu touche quatre ennemis du même rang, Tempête de feu tout le monde', () => {
+    const p = partie(['magicien', 'clerc'], ['gobelin', 'gobelin', 'gobelin', 'gobelin', 'gobelin', 'gobelin-archer'], { monstres: Array(6).fill(2) }, 13)
+    expect(ciblesDeZone(p, CARTES['boule-feu'], p.monstres[0])).toHaveLength(4)
+    expect(lancer(p, 'clerc', 'tempete-feu').monstres.every((m) => m.pv === 0)).toBe(true)
+  })
+  it('Esprits gardiens recommence à chaque manche', () => {
+    let p = calme(partie(['clerc'], ['golem-pierre'], { monstres: [2, 2] }, 5))
+    const debut = p.monstres[0].pv
+    p = lancer(p, 'clerc', 'esprits-gardiens')
+    const premier = debut - p.monstres[0].pv
+    p.destin.monstres = [2, 2]
+    p = agir(p, { type: 'fin' })
+    expect(premier).toBeGreaterThan(0)
+    expect(debut - p.monstres[0].pv).toBe(2 * premier)
+  })
+  it('les soins de groupe relèvent tout le monde', () => {
+    const p = partie(['clerc', 'guerrier'], ['ogre'], {}, 9)
+    h(p, 'guerrier').pv = 0
+    h(p, 'clerc').pv = 10
+    const q = lancer(p, 'clerc', 'soins-groupe')
+    expect([h(q, 'clerc').pv, h(q, 'guerrier').pv]).toEqual([37, 27])
+  })
+  it('Mot de pouvoir mortel tue à 100 PV ou moins', () => {
+    const p = partie(['magicien'], ['balor', 'ogre'], {}, 17)
+    p.monstres[0].pv = 100
+    expect(lancer(p, 'magicien', 'mot-mortel', { cible: 'm0' }).monstres[0].pv).toBe(0)
+    p.monstres[0].pv = 101
+    expect(lancer(p, 'magicien', 'mot-mortel', { cible: 'm0' }).monstres[0].pv).toBe(101 - 78 - 5)
+  })
+  it('une volonté légendaire annule l’effet, pas les dégâts', () => {
+    const p = partie(['magicien'], ['dragon-blanc-adulte'], { monstres: [2, 2] }, 11)
+    const q = lancer(p, 'magicien', 'immobilisation', { cible: 'm0' })
+    expect(q.monstres[0].etats.paralyse).toBeUndefined()
+    expect(q.monstres[0].volontes).toBe(p.monstres[0].volontes - 1)
+    const r = lancer(p, 'magicien', 'fletrissement', { cible: 'm0' })
+    expect(r.monstres[0].volontes).toBe(p.monstres[0].volontes)
+    expect(r.monstres[0].pv).toBeLessThan(p.monstres[0].pv)
+  })
+  it('un dragon adulte frappe encore après son tour', () => {
+    const p = partie(['guerrier'], ['dragon-blanc-adulte'], { monstres: Array(12).fill(2), heros: [] }, 11)
+    viser(p, 0, 0, 'guerrier')
+    const q = agir(p, { type: 'fin' })
+    expect(q.journal.filter((e) => e.texte.includes('action légendaire')).length).toBeGreaterThan(0)
+  })
+  it('le troll se régénère, sauf après du feu', () => {
+    const p = calme(partie(['magicien'], ['troll'], { heros: [15] }, 5))
+    p.monstres[0].pv = 40
+    expect(agir(p, { type: 'fin' }).monstres[0].pv).toBe(55)
+    const q = calme(agir(p, { type: 'base', heros: 'magicien', cible: 'm0' }))
+    expect(agir(q, { type: 'fin' }).monstres[0].pv).toBe(q.monstres[0].pv)
+  })
+  it('le golem de fer ignore le feu', () => {
+    const p = partie(['magicien'], ['golem-fer'], { heros: [19] }, 11)
+    expect(agir(p, { type: 'base', heros: 'magicien', cible: 'm0' }).monstres[0].pv).toBe(p.monstres[0].pv)
+  })
+  it('Esquive instinctive réduit le coup de moitié', () => {
+    const p = partie(['roublard'], ['ogre'], { monstres: [17] }, 5)
+    viser(p, 0, 0, 'roublard')
+    donner(p, 'roublard', 'esquive-instinctive')
+    const q = agir(p, { type: 'fin' })
+    const { degats } = q.attente!
+    const r = agir(q, { type: 'reagir', heros: 'roublard', uid: q.attente!.options[0].uid })
+    expect(h(r, 'roublard').pv).toBe(h(p, 'roublard').pvMax - Math.floor(degats / 2))
+  })
+  it('le paquet remplace les cartes de bas niveau et garde une taille jouable', () => {
+    const ids = (c: Classe, n: number) => cartesDe(c, n).map((x) => x.id)
+    expect(ids('magicien', 4)).toContain('mains-brulantes')
+    expect(ids('magicien', 5)).not.toContain('mains-brulantes')
+    for (const c of CLASSES) for (let n = 1; n <= 20; n++) {
+      const taille = cartesDe(c, n).reduce((s, x) => s + x.copies, 0)
+      expect(taille, `${c} ${n}`).toBeGreaterThanOrEqual(8)
+      expect(taille, `${c} ${n}`).toBeLessThanOrEqual(22)
+      for (const x of cartesDe(c, n)) expect(x.emplacement, x.id).toBeLessThanOrEqual(emplacementsMax(c, n).length)
+    }
+  })
+  it('changer le niveau d’une fiche suit les valeurs conseillées, sans toucher aux saisies', () => {
+    const f = nouvelleFiche('clerc', 3)
+    expect(suivreConseils(f, { ...f, niveau: 20, emplacements: emplacementsMax('clerc', 20) })).toEqual(nouvelleFiche('clerc', 20))
+    const saisie = { ...f, niveau: 8, pvMax: 83, pv: 40, ca: 10 }
+    expect(suivreConseils({ ...f, ca: 10 }, saisie)).toEqual(saisie)
   })
 })

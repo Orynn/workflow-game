@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { agir, nouvellePartie } from '../src/moteur/combat'
 import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
-import { appliquerReflexes, reactionAuto } from '../src/moteur/reflexes'
+import { appliquerReflexes, reactionAuto, seuilCarte, seuilSort } from '../src/moteur/reflexes'
 import type { Classe, Partie } from '../src/moteur/types'
 
 /** Un archer (ou un ogre) touche la cible ; chaque héros a les cartes données. */
@@ -66,6 +66,10 @@ describe('réactions automatiques', () => {
     const p = coup({ guerrier: ['interposition'], magicien: ['bouclier'] }, 'magicien')
     expect(reactionAuto(p, ['magicien'])).toBeNull()
     expect(reactionAuto(p, ['guerrier'])).toMatchObject({ type: 'reagir', heros: 'guerrier' })
+  })
+  it('demande une plus grande économie aux héros qui ont beaucoup de PV', () => {
+    expect([28, 100, 200].map(seuilCarte)).toEqual([3, 5, 10])
+    expect([28, 100, 200].map(seuilSort)).toEqual([5, 8, 16])
   })
   it('une partie entière en automatique ne demande jamais de réaction', () => {
     for (let g = 0; g < 20; g++) {

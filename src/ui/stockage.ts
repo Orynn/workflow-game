@@ -1,3 +1,4 @@
+import { CARTES } from '../moteur/cartes'
 import { CLASSES, GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import type { Fiche, Partie } from '../moteur/types'
@@ -40,7 +41,16 @@ export function charger(): Reglages {
   const ids = (x: unknown) => (Array.isArray(x) ? fiches.map((f) => f.id).filter((id) => x.includes(id)) : [])
   const groupe = ids(lu.groupe).slice(0, GROUPE_MAX)
   // Les combats enregistrés avant l'import n'ont pas de caractéristique d'attaque.
-  if (Array.isArray(lu.partie?.heros)) for (const h of lu.partie.heros) h.attaque ??= INFOS[h.classe]?.attaque
+  if (Array.isArray(lu.partie?.heros)) for (const h of lu.partie.heros) {
+    h.attaque ??= INFOS[h.classe]?.attaque
+    // Ni, avant les niveaux 5 et plus, de quoi suivre les sorts et les pouvoirs de haut niveau.
+    h.concentrationNiveau ??= h.concentration ? (CARTES[h.concentration]?.emplacement ?? 0) : 0
+    h.inflexible ??= 0
+  }
+  if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
+    m.volontes ??= 0
+    m.brule ??= false
+  }
   const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
   return {
     fiches,

@@ -2,9 +2,9 @@ import { CARTES } from './cartes'
 import { agir, emplacementUtilise, herosDe, issueReaction } from './combat'
 import type { Action, Partie } from './types'
 
-/** PV à épargner pour jouer une carte gratuite, ou une carte qui dépense un sort. */
-export const SEUIL_CARTE = 3
-export const SEUIL_SORT = 5
+/** PV à épargner pour jouer une carte gratuite, ou une carte qui dépense un sort. Le seuil monte avec les PV du héros visé. */
+export const seuilCarte = (pvMax: number) => Math.max(3, Math.round(pvMax * 0.05))
+export const seuilSort = (pvMax: number) => Math.max(5, Math.round(pvMax * 0.08))
 
 /**
  * Réaction choisie pour les héros en mode automatique, ou null s'il faut demander au joueur.
@@ -14,14 +14,14 @@ export const SEUIL_SORT = 5
 export function reactionAuto(p: Partie, auto: string[]): Action | null {
   const x = p.attente
   if (!x || !x.options.some((o) => auto.includes(o.heros))) return null
-  const pv = herosDe(p, x.cible)!.pv
+  const { pv, pvMax } = herosDe(p, x.cible)!
   const candidates = x.options.filter((o) => auto.includes(o.heros)).map((o) => {
     const h = herosDe(p, o.heros)!
     const carte = CARTES[h.main.find((c) => c.uid === o.uid)!.carte]
     const { degats } = issueReaction(p, x, h, carte)
     const sauve = x.degats >= pv && degats < pv
-    const surcout = carte.emplacement > 0 && emplacementUtilise(h, carte.emplacement) !== carte.emplacement - 1
-    const vaut = sauve || (!surcout && x.degats - degats >= (carte.emplacement ? SEUIL_SORT : SEUIL_CARTE))
+    const surcout = carte.emplacement > 0 && emplacementUtilise(h, carte) !== carte.emplacement - 1
+    const vaut = sauve || (!surcout && x.degats - degats >= (carte.emplacement ? seuilSort(pvMax) : seuilCarte(pvMax)))
     return { o, degats, sauve, vaut, cout: carte.emplacement }
   }).filter((c) => c.vaut)
   // D'abord éviter la chute, puis ne pas dépenser de sort, puis réduire le plus les dégâts.

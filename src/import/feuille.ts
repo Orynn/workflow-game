@@ -1,4 +1,5 @@
 import { CARACS, INFOS, NIVEAU_MAX, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
+import { BASES, cartesDe } from '../moteur/cartes'
 import type { Carac, Classe, Fiche, Mods } from '../moteur/types'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
@@ -67,6 +68,13 @@ for (const [classe, carte, ...noms] of [
   ['clerc', 'Flamme sacrée', 'sacredflame', 'flammesacree'], ['magicien', 'Trait de feu', 'firebolt', 'traitdefeu'], ['magicien', 'Rayon de givre', 'rayoffrost', 'rayondegivre'],
   ['magicien', 'Projectile magique', 'magicmissile', 'projectilemagique'], ['magicien', 'Mains brûlantes', 'burninghands', 'mainsbrulantes'], ['magicien', 'Sommeil', 'sleep', 'sommeil'],
   ['magicien', 'Bouclier', 'shield', 'bouclier'], ['magicien', 'Rayon ardent', 'scorchingray', 'rayonardent'], ['magicien', 'Fracas', 'shatter', 'fracassement', 'fracas'], ['magicien', 'Toile d’araignée', 'web', 'toiledaraignee'],
+  ['clerc', 'Esprits gardiens', 'spiritguardians', 'espritsgardiens'], ['clerc', 'Mot de guérison de groupe', 'masshealingword', 'motdeguerisondegroupe'], ['clerc', 'Gardien de la foi', 'guardianoffaith', 'gardiendelafoi'],
+  ['clerc', 'Colonne de flamme', 'flamestrike', 'colonnedeflamme'], ['clerc', 'Soins de groupe', 'masscurewounds', 'soinsdegroupe', 'soindegroupe'], ['clerc', 'Guérison', 'heal', 'guerison'], ['clerc', 'Contamination', 'harm', 'contamination'],
+  ['clerc', 'Tempête de feu', 'firestorm', 'tempetedefeu'], ['clerc', 'Aura sacrée', 'holyaura', 'aurasacree', 'aurasainte'], ['clerc', 'Guérison de groupe', 'massheal', 'guerisondegroupe'],
+  ['magicien', 'Boule de feu', 'fireball', 'bouledefeu'], ['magicien', 'Motif hypnotique', 'hypnoticpattern', 'motifhypnotique'], ['magicien', 'Flétrissement', 'blight', 'fletrissement'],
+  ['magicien', 'Invisibilité supérieure', 'greaterinvisibility', 'invisibilitesuperieure', 'invisibilitesupreme'], ['magicien', 'Cône de froid', 'coneofcold', 'conedefroid'], ['magicien', 'Immobilisation de monstre', 'holdmonster', 'immobilisationdemonstre', 'immobiliserunmonstre'],
+  ['magicien', 'Chaîne d’éclairs', 'chainlightning', 'chainedeclairs'], ['magicien', 'Désintégration', 'disintegrate', 'desintegration'], ['magicien', 'Doigt de mort', 'fingerofdeath', 'doigtdemort'],
+  ['magicien', 'Éclat du soleil', 'sunburst', 'eclatdusoleil', 'explosionsolaire'], ['magicien', 'Nuée de météores', 'meteorswarm', 'nueedemeteores'], ['magicien', 'Mot de pouvoir mortel', 'powerwordkill', 'motdepouvoirmortel'],
 ] as [Classe, string, ...string[]][]) for (const n of noms) SORTS[n] = [classe, carte]
 
 function nombre(texte: string | undefined): number | undefined {
@@ -182,7 +190,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe): { 
   }
   if (niveauLu !== undefined && niveauLu > NIVEAU_MAX) {
     pvMax = pvSelonConstitution(classe, niveau, mods.con ?? INFOS[classe].mods.con)
-    adaptations.push(`Niveau ${niveauLu} ramené à ${NIVEAU_MAX}, le maximum du jeu${pvLus === undefined ? '' : ` : ${pvMax} PV au lieu de ${pvLus}`}. Le bonus de maîtrise passe à +2.`)
+    adaptations.push(`Niveau ${niveauLu} ramené à ${NIVEAU_MAX}, le maximum du jeu${pvLus === undefined ? '' : ` : ${pvMax} PV au lieu de ${pvLus}`}.`)
     // On garde la même proportion de blessures.
     if (pv !== undefined && pvLus) pv = Math.min(pvMax, Math.ceil((pv / pvLus) * pvMax))
   } else if (pvMax === undefined) {
@@ -205,14 +213,16 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe): { 
   const valeurs = (motif: RegExp) => [...new Set([...parCle].filter(([k]) => motif.test(k)).map(([, v]) => v))]
   const sorts = valeurs(/^(spellname\d+|spells1\d{3,4}|sort\d+)$/).filter((s) => !/^=|^\d+$/.test(s))
   const cartes = new Set<string>()
+  // Certaines cartes quittent le paquet quand de meilleures les remplacent, d'autres n'y sont pas encore.
+  const paquet = new Set([BASES[classe], ...cartesDe(classe, niveau)].map((c) => c.nom))
   const perdus = sorts.filter((s) => {
     const c = SORTS[cle(s.replace(/[([].*$/, ''))]
-    if (c?.[0] !== classe) return true
+    if (c?.[0] !== classe || !paquet.has(c[1])) return true
     cartes.add(c[1])
     return false
   })
   if (cartes.size) adaptations.push(`Sorts qui ont leur carte dans le jeu : ${court([...cartes])}.`)
-  if (perdus.length) ignores.push(`Sorts sans carte pour cette classe : ${court(perdus)}.`)
+  if (perdus.length) ignores.push(`Sorts sans carte pour cette classe à ce niveau : ${court(perdus)}.`)
   const lesArmes = valeurs(/^(wpnname\d*|weaponname\d*|weapon\d+name|arme\d+|nomarme\d*)$/)
     // L'export range aussi les sorts d'attaque et les mains nues parmi les armes.
     .filter((a) => !/^unarmedstrike$/.test(cle(a)) && !SORTS[cle(a)] && !sorts.some((s) => cle(s.replace(/[([].*$/, '')) === cle(a)))
