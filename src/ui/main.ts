@@ -16,7 +16,7 @@ const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
-let vue: VueCombat | null = r.partie ? ouvrir(r.partie) : null
+let vue: VueCombat | null = null
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
@@ -154,7 +154,12 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     demarrer(r.depart.monstres)
   },
   quitter: () => { dialogue.close(); quitter() },
-  abandonner: () => (vue && vue.partie.phase !== 'heros' && vue.partie.phase !== 'reaction' ? quitter() : montrer(confirmation)),
+  abandonner: () => {
+    // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
+    const phase = (suite?.partie ?? vue!.partie).phase
+    if (phase === 'victoire' || phase === 'defaite') quitter()
+    else montrer(confirmation)
+  },
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles()),
   journal: () => vue && montrer(vueJournal(vue.partie)),
@@ -213,10 +218,10 @@ document.addEventListener('submit', (e) => {
   const d = Object.fromEntries(new FormData(form)) as Record<string, string>
   const classe = form.dataset.id as Classe
   const ancienne = r.fiches.find((f) => f.classe === classe)!
-  const { nom, niveau, pvMax, pv, ca, ...mods } = d
+  const { nom, niveau, pvMax, pv, ca, e1, e2, ...mods } = d
   const n = Number(niveau)
-  // Un changement de niveau rend tous les emplacements du nouveau niveau.
-  const emplacements = n === ancienne.niveau ? ancienne.emplacements : undefined
+  // Un changement de niveau donne tous les emplacements du nouveau niveau.
+  const emplacements = n === ancienne.niveau ? ([e1 ?? 0, e2 ?? 0].map(Number) as [number, number]) : undefined
   const fiche = normaliser({ classe, nom, niveau: n, pvMax: Number(pvMax), pv: Number(pv), ca: Number(ca), mods: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Number(v)])) as never, emplacements })
   r.fiches = r.fiches.map((f) => (f.classe === classe ? fiche : f))
   sauver(r)
@@ -244,9 +249,10 @@ document.addEventListener('keydown', (e) => {
 })
 
 try {
+  if (r.partie) vue = ouvrir(r.partie)
   afficher()
 } catch {
-  // Une sauvegarde d'une ancienne version peut ne plus être lisible.
+  // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.
   vue = null
   r.partie = null
   sauver(r)

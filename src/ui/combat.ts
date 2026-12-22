@@ -46,8 +46,8 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   else if (cible && carte && accepteEffort(carte) || cible && carte?.auto) {
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte!, c as Monstre, v.effort.length)
     const motifs = [...a.pour.map((x) => `avantage : ${x}`), ...a.contre.map((x) => `désavantage : ${x}`)].join(', ')
-    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.degats ? `<small>${pourcent(a.effleure)} : moitié</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}</span>`
-  } else if (!heros && pv > 0 && c.intention) {
+    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small>${pourcent(a.effleure)} : ${a.moitie} PV</small>` : ''}${a.nombre > 1 ? `<small>${a.nombre} attaques</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}</span>`
+  } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = profilDe(c).attaques[c.intention.attaque]
     const h = cibleReelle(p, c)
     const mode = modeIntention(p, c)
@@ -102,7 +102,8 @@ function scene(v: VueCombat): string {
   }
   if (p.phase === 'victoire' || p.phase === 'defaite') {
     const gagne = p.phase === 'victoire'
-    return `<div class="scene fin"><h2>${gagne ? 'Victoire' : 'Défaite'}</h2><p>${gagne ? `Le combat a duré ${p.manche} manche${p.manche > 1 ? 's' : ''}.` : 'Plus aucun héros n’est debout.'} PV et sorts restants sont reportés sur les fiches.</p>
+    const morts = p.heros.filter((h) => h.mort).map((h) => h.nom)
+    return `<div class="scene fin"><h2>${gagne ? 'Victoire' : 'Défaite'}</h2><p>${gagne ? `Le combat a duré ${p.manche} manche${p.manche > 1 ? 's' : ''}.` : 'Plus aucun héros n’est debout.'} PV et sorts restants sont reportés sur les fiches.${morts.length ? ` ${esc(morts.join(', '))} : mort au combat, au meneur de décider de la suite.` : ''}</p>
       <button class="principal" data-a="quitter" data-cle="quitter-fin">Retour au groupe</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">Rejouer ce combat</button></div>`
   }
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)

@@ -33,7 +33,7 @@ export function charger(): Reglages {
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     rapide: lu.rapide === true,
-    partie: lu.partie && Array.isArray(lu.partie.heros) && Array.isArray(lu.partie.monstres) ? lu.partie : null,
+    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
     depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lu.depart : null,
   }
 }

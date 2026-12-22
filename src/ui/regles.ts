@@ -5,7 +5,7 @@ export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <h3>Le destin remplace le dé</h3>
 <p>Chaque camp a un paquet de 20 cartes numérotées de 1 à 20, remélangé quand il est vide. Après trois mauvais tirages, les bonnes cartes sont encore dans la pioche : la chance affichée en tient compte. Avec l’avantage, on tire deux cartes et on garde la meilleure ; avec un désavantage, la pire.</p>
 <h3>Toucher</h3>
-<p>Carte du destin + bonus d’attaque, contre la classe d’armure (CA). Égal ou plus : touché. Jusqu’à 5 de moins : effleuré, moitié des dégâts. Un 20 double la part de dés, un 1 rate toujours.</p>
+<p>Carte du destin + bonus d’attaque, contre la classe d’armure (CA). Égal ou plus : touché. Jusqu’à 5 de moins : effleuré, moitié des dégâts. Un 20 (ou un 19 pour les armes du guerrier dès le niveau 3) est un critique : la part de dés est doublée. Un 1 rate toujours. En mêlée, toucher un ennemi endormi est toujours un critique.</p>
 <h3>Sacrifier des cartes</h3>
 <p>Une attaque ou un sort choisi, vous pouvez sacrifier jusqu’à 2 autres cartes de la main : +3 chacune.</p>
 <h3>Avant et arrière</h3>
@@ -13,5 +13,5 @@ export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <h3>Sorts</h3>
 <p>Un sort dépense un emplacement de son niveau, ou du niveau supérieur s’il n’en reste plus. Un seul sort de concentration à la fois ; une blessure peut le rompre. Un sort de zone touche la cible et deux voisins.</p>
 <h3>À 0 PV</h3>
-<p>Le héros tire une carte à chaque manche : 10 ou plus est un succès. Trois succès, il est stable ; trois échecs, il meurt. Un soin le relève aussitôt.</p>
+<p>Le héros tire une carte à chaque manche : 10 ou plus est un succès. Trois succès, il est stable ; trois échecs, il meurt. Un soin le relève aussitôt, et il peut encore agir.</p>
 </div><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`

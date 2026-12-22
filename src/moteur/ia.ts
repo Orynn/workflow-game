@@ -9,7 +9,7 @@ function valeur(p: Partie, h: Heros, carte: Carte, cible: string): number {
   const cibles = carte.zone ? ciblesDeZone(p, m) : [m]
   return cibles.reduce((s, x) => {
     const a = apercu(p, h, carte, x)
-    const attendu = (Math.min(a.degats, x.pv) * (a.touche + a.effleure / 2))
+    const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
     const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? 5 * a.touche : 0
     return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0)
   }, 0) - carte.emplacement * 1.5

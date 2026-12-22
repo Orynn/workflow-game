@@ -11,7 +11,7 @@ Choix faits faute de précision, faciles à revoir :
 ## Règles
 
 ### Ce qui vient de la fiche
-Classe d'armure (CA), points de vie (PV), modificateurs, bonus de maîtrise, sauvegardes, emplacements de sorts. Aucune conversion à calculer : on recopie la fiche. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+On recopie la classe, le niveau, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Ce que les cartes remplacent
 | Règle d'origine | Dans ce jeu |
@@ -34,6 +34,8 @@ Carte du destin + bonus d'attaque + effort, contre la CA :
 - total de CA − 5 à CA − 1 : effleure, moitié des dégâts et aucun effet secondaire ;
 - en dessous, ou 1 naturel : raté.
 
+En mêlée, toucher une cible endormie est toujours un critique.
+
 **Effort** : avant une attaque ou un sort à sauvegarde, défausser jusqu'à 2 autres cartes de sa main, +3 chacune (au jet ou au DD). Une carte inutile n'est donc jamais perdue.
 
 ### Sauvegarde
@@ -51,7 +53,9 @@ Un sort de zone touche la cible et jusqu'à deux voisins du même rang.
 Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supérieur. Un seul sort de concentration à la fois ; chaque blessure demande une sauvegarde de Constitution (DD 10 ou moitié des dégâts).
 
 ### À 0 PV
-Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève. Défaite quand plus aucun héros n'est debout.
+Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout.
+
+La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ramener ou non le personnage reste une décision du meneur.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
@@ -66,7 +70,7 @@ Le héros est inconscient et tire une carte du destin au début de chaque manche
 10. PV et emplacements restants sont reportés sur les fiches ; un repos long les rend.
 11. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
 
-Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier monstre tué pendant une attaque d'opportunité.
+Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).

@@ -85,8 +85,9 @@ const NOMS: Record<string, string> = { for: 'Force', dex: 'Dextérité', con: 'C
 export function vueFiche(f: Fiche): string {
   const i = INFOS[f.classe]
   const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" required></label>`
+  const max = emplacementsMax(f.classe, f.niveau)
   const paquet = cartesDe(f.classe, f.niveau)
-  return `<form id="form-fiche" data-id="${f.classe}">
+  return `<form id="form-fiche" novalidate data-id="${f.classe}">
     <h2 id="titre-dialogue">Fiche : ${i.nom}</h2>
     <p>Recopiez les valeurs de votre feuille de personnage.</p>
     <div class="champs">
@@ -95,6 +96,7 @@ export function vueFiche(f: Fiche): string {
       ${champ('pvMax', 'PV maximum', f.pvMax, 1, 99)}
       ${champ('pv', 'PV actuels', f.pv, 0, 99)}
       ${champ('ca', 'Classe d’armure', f.ca, 8, 22)}
+      ${i.lanceur ? champ('e1', 'Sorts niv. 1 restants', f.emplacements[0], 0, max[0]) + (max[1] ? champ('e2', 'Sorts niv. 2 restants', f.emplacements[1], 0, max[1]) : '') : ''}
     </div>
     <h3>Modificateurs</h3>
     <div class="champs">${CARACS.map((c) => champ(c, NOMS[c], f.mods[c], -3, 5)).join('')}</div>

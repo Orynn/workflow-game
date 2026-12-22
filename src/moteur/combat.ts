@@ -1,5 +1,5 @@
 import { BASES, CARTES, cartesDe } from './cartes'
-import { INFOS, MAITRISE } from './fiches'
+import { emplacementsMax, INFOS, MAITRISE } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { PROFILS } from './monstres'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, Evenement, Fiche, Heros, Monstre, Partie, Resultat, TypeDegats } from './types'
@@ -102,13 +102,19 @@ function selonType(m: Monstre, montant: number, type: TypeDegats): number {
   return pr.immunites.includes(type) ? 0 : pr.vulnerabilites.includes(type) ? montant * 2 : montant
 }
 
+const effetsPossibles = (m: Monstre, effets: Effet[]) => effets.filter((e) => !profilDe(m).immunitesEtats.includes(e.etat))
+
 export interface Apercu {
   /** Chances de chaque issue, de 0 à 1. */
   touche: number
   effleure: number
   critique: number
-  /** Dégâts pleins si le coup touche. */
+  /** Dégâts d'un coup qui touche (critique d'office sur une cible endormie en mêlée). */
   degats: number
+  /** Dégâts d'un coup qui effleure, ou d'une sauvegarde réussie. */
+  moitie: number
+  /** Nombre d'attaques, chacune avec ces chances. */
+  nombre: number
   pour: string[]
   contre: string[]
   /** Caractéristique que la cible rate sa sauvegarde, pour un sort à sauvegarde. */
@@ -117,27 +123,31 @@ export interface Apercu {
 
 /** Chances exactes d'une carte contre une cible, d'après les cartes du destin restantes. */
 export function apercu(p: Partie, h: Heros, carte: Carte, cible: Monstre, effort = 0): Apercu {
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, pour: [] as string[], contre: [] as string[] }
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, pour: [] as string[], contre: [] as string[] }
   if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
   if (carte.sauvegarde) {
     const s = carte.sauvegarde
     const dd = ddSorts(h) + effort * EFFORT
+    if (s.effets && !effetsPossibles(cible, s.effets).length) return { ...vide, contre: ['cible insensible'], sauvegarde: s.carac }
     let echec = 0
     for (const [v, pr] of distribution(p.destin.monstres, 0)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
-    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.floor(s.des), s.degats), sauvegarde: s.carac }
+    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.floor(s.des), s.degats), moitie: s.moitie ? selonType(cible, Math.floor(Math.floor(s.des) / 2), s.degats) : 0, sauvegarde: s.carac }
   }
   if (!carte.attaque) return vide
   const a = carte.attaque
   const c = contexteHeros(p, h, a, estMelee(h, carte), cible)
-  const r = { ...vide, pour: c.pour, contre: c.contre }
+  const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre }
+  const critiqueOffice = c.melee && !!cible.etats.endormi
   for (const [v, pr] of distribution(p.destin.heros, c.mode)) {
     let res = resultatPour(v, v + c.bonus + effort * EFFORT, caActuelle(cible), c.critique)
-    if (res === 'touche' && c.melee && cible.etats.endormi) res = 'critique'
+    if (res === 'touche' && critiqueOffice) res = 'critique'
     if (res === 'critique') r.critique += pr
     if (res === 'touche' || res === 'critique') r.touche += pr
     if (res === 'effleure') r.effleure += pr
   }
-  r.degats = selonType(cible, degatsSelon('touche', a.des + sournoise(p, h, a, c.mode), a.mod ? h.mods[INFOS[h.classe].attaque] : 0), a.degats) * a.nombre
+  const plus = a.mod ? h.mods[INFOS[h.classe].attaque] : 0
+  r.degats = selonType(cible, degatsSelon(critiqueOffice ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode), plus), a.degats)
+  r.moitie = selonType(cible, degatsSelon('effleure', a.des, plus), a.degats)
   return r
 }
 
@@ -173,7 +183,7 @@ export function refusCarte(p: Partie, h: Heros, carte: Carte): string | null {
   if (carte.special === 'fougue' && h.action) return 'L’action est encore disponible.'
   if (carte.special === 'visee' && !h.mouvement) return 'Le déplacement est déjà utilisé.'
   if (carte.special === 'cacher' && h.rang !== 'arriere') return 'Il faut être à l’arrière pour se cacher.'
-  if (carte.special === 'recharge' && h.emplacements[0] >= 4) return 'Les emplacements de niveau 1 sont pleins.'
+  if (carte.special === 'recharge' && h.emplacements[0] >= emplacementsMax(h.classe, h.niveau)[0]) return 'Les emplacements de niveau 1 sont pleins.'
   if (carte.id === 'second-souffle' && h.pv >= h.pvMax) return `${h.nom} a déjà tous ses PV.`
   if (carte.id === 'renvoi' && !p.monstres.some((m) => debout(m) && profilDe(m).type === 'mort-vivant')) return 'Aucun mort-vivant à repousser.'
   if ((carte.cible === 'ennemi' || carte.cible === 'allie') && !ciblesPossibles(p, h, carte).length) {
@@ -374,7 +384,7 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
   const cible = cibleId ? monstreDe(p, cibleId) : undefined
   const cibles = s.seulement ? p.monstres.filter((m) => debout(m) && profilDe(m).type === s.seulement) : carte.zone ? ciblesDeZone(p, cible!) : [cible!]
   for (const m of cibles) {
-    const effets = (s.effets ?? []).filter((e) => !profilDe(m).immunitesEtats.includes(e.etat))
+    const effets = effetsPossibles(m, s.effets ?? [])
     if (s.effets && !effets.length) {
       noter(p, { genre: 'info', cible: m.id, texte: `${m.nom} est insensible à cet effet.` })
       continue
@@ -588,10 +598,10 @@ function debutManche(p: Partie) {
   }
   for (const h of p.heros) {
     if (!debout(h)) destinee(p, h)
-    const actif = debout(h)
-    h.action = h.bonus = h.reaction = h.mouvement = actif
+    // Un héros inconscient garde ses actions : il peut agir si un soin le relève pendant la manche.
+    h.action = h.bonus = h.reaction = h.mouvement = !h.mort
     h.sournoise = false
-    if (!actif) continue
+    if (!debout(h)) continue
     if (h.etats.aTerre) {
       delete h.etats.aTerre
       h.mouvement = false

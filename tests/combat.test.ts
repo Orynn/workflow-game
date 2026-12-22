@@ -185,6 +185,33 @@ describe('probabilités affichées', () => {
   })
 })
 
+describe('aperçu et résultat réel', () => {
+  const carte = (id: string) => CARTES[id]
+  it('annonce 0 % sur une cible insensible', () => {
+    const p = partie(['magicien'], ['squelette', 'gobelin'])
+    expect(apercu(p, h(p, 'magicien'), carte('sommeil'), p.monstres[0])).toMatchObject({ touche: 0, contre: ['cible insensible'] })
+    expect(apercu(p, h(p, 'magicien'), carte('sommeil'), p.monstres[1]).touche).toBeGreaterThan(0)
+  })
+  it('donne les dégâts d’un seul trait de Rayon ardent et le nombre de traits', () => {
+    const p = partie(['magicien'], ['ogre'])
+    expect(apercu(p, h(p, 'magicien'), carte('rayon-ardent'), p.monstres[0])).toMatchObject({ degats: 7, moitie: 3, nombre: 3 })
+  })
+  it('la sournoise compte si le coup touche, pas s’il effleure', () => {
+    const p = partie(['roublard', 'guerrier'], ['ogre'], { heros: [10] })
+    const a = apercu(p, h(p, 'roublard'), BASES.roublard, p.monstres[0])
+    const pv = (v: number) => { p.destin.heros = [v]; return 68 - agir(p, { type: 'base', heros: 'roublard', cible: 'm0' }).monstres[0].pv }
+    expect(pv(10)).toBe(a.degats)
+    expect(pv(3)).toBe(a.moitie)
+  })
+  it('un ennemi endormi subit un critique en mêlée', () => {
+    const p = partie(['guerrier'], ['ogre'], { heros: [8, 9] })
+    p.monstres[0].etats.endormi = { jusqua: null }
+    const a = apercu(p, h(p, 'guerrier'), BASES.guerrier, p.monstres[0])
+    expect(68 - agir(p, { type: 'base', heros: 'guerrier', cible: 'm0' }).monstres[0].pv).toBe(a.degats)
+    expect(a.degats).toBe(12)
+  })
+})
+
 describe('réactions', () => {
   function assaut(cartes: string[], tirage = 15, classe: Classe = 'guerrier') {
     const p = partie(['guerrier', 'magicien'], ['gobelin-archer'], { monstres: [tirage] })
@@ -362,6 +389,40 @@ describe('chute, soin et fin', () => {
     expect(fiches.find((f) => f.classe === 'magicien')).toMatchObject({ pv: 7, emplacements: [1, 0] })
     expect(fiches.find((f) => f.classe === 'clerc')!.pv).toBe(24)
     expect(reposLong(fiches[3])).toMatchObject({ pv: 20, emplacements: emplacementsMax('magicien', 3) })
+  })
+})
+
+describe('cas limites relevés en relecture', () => {
+  it('un héros relevé pendant la manche peut agir', () => {
+    let p = partie(['clerc', 'guerrier'], ['ogre'], { heros: [12, 10] })
+    p.monstres[0].intention = null
+    h(p, 'guerrier').pv = 0
+    p = agir(p, { type: 'fin' })
+    const [uid] = donner(p, 'clerc', 'mot-guerison')
+    p = agir(p, { type: 'carte', heros: 'clerc', uid, cible: 'guerrier' })
+    expect(refus(p, { type: 'base', heros: 'guerrier', cible: 'm0' })).toBeNull()
+  })
+  it('Récupération arcanique ne dépasse pas le maximum du niveau', () => {
+    const p = partie(['magicien'], ['ogre'], {}, 1)
+    const [uid] = donner(p, 'magicien', 'recuperation')
+    expect(refus(p, { type: 'carte', heros: 'magicien', uid })).toMatch(/pleins/)
+    h(p, 'magicien').emplacements = [1, 0]
+    expect(h(agir(p, { type: 'carte', heros: 'magicien', uid }), 'magicien').emplacements).toEqual([2, 0])
+  })
+  it('le renvoi tient cette manche et la suivante', () => {
+    let p = partie(['clerc'], ['zombie'], { monstres: [2, 2] })
+    const [uid] = donner(p, 'clerc', 'renvoi')
+    p = agir(p, { type: 'carte', heros: 'clerc', uid })
+    p = agir(p, { type: 'fin' })
+    expect(p.monstres[0].etats.effraye).toBeDefined()
+    p = agir(p, { type: 'fin' })
+    expect(p.monstres[0].etats.effraye).toBeUndefined()
+    expect(h(p, 'clerc').pv).toBe(24)
+  })
+  it('le dernier héros peut tomber sur une attaque d’opportunité', () => {
+    const p = partie(['guerrier'], ['ogre'], { monstres: [15] })
+    h(p, 'guerrier').pv = 5
+    expect(agir(p, { type: 'rang', heros: 'guerrier' }).phase).toBe('defaite')
   })
 })
 
