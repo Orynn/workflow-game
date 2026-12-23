@@ -173,6 +173,85 @@ describe('zone dangereuse : la règle', () => {
   })
 })
 
+describe('zone mobile : elle change de rang', () => {
+  const MOBILE: Terrain = { danger: { monstres: { avant: 'feu' } }, dangerMobile: true }
+  const rangDe = (p: Partie) => Object.entries(p.terrain!.danger!.monstres ?? {})
+  it('brûle le rang de départ, puis passe à l’autre rang des monstres', () => {
+    const p = partie(['guerrier'], ['ogre', 'gobelin-archer'], MOBILE)
+    p.monstres.find((m) => m.rang === 'avant')!.pv = 9999
+    p.monstres.find((m) => m.rang === 'arriere')!.pv = 9999
+    const [avant, arriere] = [p.monstres.find((m) => m.rang === 'avant')!, p.monstres.find((m) => m.rang === 'arriere')!]
+    const q = finDeManche(p)
+    expect(degatsDe(q, avant.id)).toHaveLength(1)
+    expect(degatsDe(q, arriere.id)).toHaveLength(0)
+    expect(rangDe(q)).toEqual([['arriere', 'feu']])
+    expect(zoneDe(q, arriere)?.id).toBe('feu')
+    expect(zoneDe(q, avant)).toBeUndefined()
+    const r = finDeManche(q)
+    expect(degatsDe(r, arriere.id)).toHaveLength(1)
+    expect(degatsDe(r, avant.id)).toHaveLength(1)
+    expect(rangDe(r)).toEqual([['avant', 'feu']])
+  })
+  it('reste dans son camp : une zone de ronces à l’arrière du groupe épargne ensuite l’arrière, frappe l’avant', () => {
+    const p = partie(['guerrier', 'magicien'], ['ogre'], { danger: { heros: { arriere: 'ronces' } }, dangerMobile: true })
+    const [guerrier, magicien] = p.heros
+    p.heros.forEach((h) => { h.pv = 999; h.pvMax = 999 })
+    const q = finDeManche(p)
+    expect(q.heros[1].pv).toBeLessThan(magicien.pv)
+    expect(q.heros[0].pv).toBe(guerrier.pv)
+    expect(Object.keys(q.terrain!.danger!)).toEqual(['heros'])
+    const r = finDeManche(q)
+    expect(r.heros[1].pv).toBe(q.heros[1].pv)
+    expect(r.heros[0].pv).toBeLessThan(q.heros[0].pv)
+  })
+  it('le journal dit que la zone change de rang, après ses dégâts et avant la manche suivante', () => {
+    const p = partie(['guerrier'], ['ogre'], MOBILE)
+    p.monstres[0].pv = 9999
+    const q = finDeManche(p)
+    const i = q.journal.findIndex((e) => e.texte === 'Rang en feu : la zone passe à l’arrière des monstres.')
+    expect(i).toBeGreaterThan(-1)
+    expect(q.journal.findIndex((e) => e.texte.includes('subit'))).toBeLessThan(i)
+    expect(q.journal.findIndex((e) => e.texte === 'Manche 2')).toBeGreaterThan(i)
+  })
+  it('l’étiquette suit la zone', () => {
+    const p = partie(['guerrier'], ['ogre', 'gobelin-archer'], MOBILE)
+    p.monstres.forEach((m) => { m.pv = 9999 })
+    const vue = (x: Partie) => vueCombat({ partie: x, actif: x.heros[0].id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false } as never)
+    expect(vue(p)).toContain('data-bulle="zone|monstres|avant"')
+    const q = finDeManche(p)
+    expect(vue(q)).toContain('data-bulle="zone|monstres|arriere"')
+    expect(vue(q)).not.toContain('data-bulle="zone|monstres|avant"')
+  })
+  it('une zone fixe (sans dangerMobile) ne bouge pas, journal compris', () => {
+    const q = finDeManche(finDeManche(partie(['guerrier'], ['gobelin-archer'], ARRIERE_EN_FEU)))
+    expect(q.terrain).toEqual(ARRIERE_EN_FEU)
+    expect(q.journal.some((e) => e.texte.includes('la zone passe'))).toBe(false)
+  })
+  it('ne bouge pas si le combat est fini, et le départ n’est pas modifié (rejouer)', () => {
+    const p = partie(['guerrier'], ['gobelin-archer'], { danger: { monstres: { arriere: 'feu' } }, dangerMobile: true })
+    p.monstres[0].pv = 1
+    const q = finDeManche(p)
+    expect(q.phase).toBe('victoire')
+    expect(q.journal.some((e) => e.texte.includes('la zone passe'))).toBe(false)
+    const depart: Terrain = { danger: { monstres: { avant: 'feu' } }, dangerMobile: true }
+    const r = finDeManche(partie(['guerrier'], ['ogre'], depart))
+    expect(r.terrain!.danger!.monstres).toEqual({ arriere: 'feu' })
+    expect(depart.danger!.monstres).toEqual({ avant: 'feu' })
+  })
+  it('une zone tirée au hasard est mobile, et le drapeau se relit', () => {
+    const avec = Array.from({ length: 400 }, (_, i) => terrainAuHasard({ graine: i * 7919 })).filter((t) => t.danger)
+    expect(avec.length).toBeGreaterThan(0)
+    for (const t of avec) expect(t.dangerMobile).toBe(true)
+    expect(lireTerrain({ danger: { monstres: { avant: 'feu' } }, dangerMobile: true })).toEqual({ danger: { monstres: { avant: 'feu' } }, dangerMobile: true })
+    expect(lireTerrain({ danger: { monstres: { avant: 'feu' } } }).dangerMobile).toBeUndefined()
+    expect(lireTerrain({ dangerMobile: true })).toEqual({})
+  })
+  it('les textes disent qu’elle bouge', () => {
+    expect(decrireTerrain(MOBILE)).toContain('change de rang à chaque manche')
+    expect(vueRegles()).toContain('passe à l’autre rang du même camp')
+  })
+})
+
 describe('zone dangereuse : rencontre libre', () => {
   const tirages = Array.from({ length: 800 }, (_, i) => terrainAuHasard({ graine: i * 7919 }))
   it('une fois sur quatre environ, avec une seule zone, sur un rang connu', () => {

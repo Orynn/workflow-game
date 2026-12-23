@@ -181,7 +181,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
       if (!x) return null
       return { titre: genre === 'rencontre' ? palierDe(x, niveauxDuGroupe(r)).nom : `Difficulté ${id}`, lignes: [['Pour ce groupe :', troupe(composer(x, niveauxDuGroupe(r), genre === 'rencontre' ? r.difficulte : (id as Difficulte)))]] }
     }
-    if (genre === 'terrain') return { titre: 'Terrain', lignes: [`Couvert : ${EFFET_COUVERT}`, 'Zone dangereuse : à la fin de chaque manche, les combattants d’un rang en feu, de braises ou de ronces perdent quelques PV.', 'Couvert et zone sont posés sur un rang au début du combat et ne bougent pas.'] }
+    if (genre === 'terrain') return { titre: 'Terrain', lignes: [`Couvert : ${EFFET_COUVERT}`, 'Zone dangereuse : à la fin de chaque manche, les combattants d’un rang en feu, de braises ou de ronces perdent quelques PV.', 'Le couvert reste sur son rang. Une zone dangereuse tirée au sort change de rang à chaque manche, de l’avant à l’arrière du même camp, puis inversement.'] }
     if (!v) return null
     const p = v.partie
     if (genre === 'couvert') {

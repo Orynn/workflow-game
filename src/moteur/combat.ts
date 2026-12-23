@@ -5,7 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { PROFILS } from './monstres'
-import { bonusCouvert, FOUILLE, PIEGE, terrainDe, zoneDe, type Terrain } from './terrain'
+import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
@@ -1453,6 +1453,9 @@ function finManche(p: Partie) {
     blesserMonstre(p, m, n, z.degats)
     if (verifierFin(p)) return
   }
+  // Une zone mobile passe à l'autre rang après ses dégâts, pour la manche suivante.
+  const bouge = deplacerZone(p.terrain!)
+  if (bouge) noter(p, { genre: 'info', texte: `${ZONES[bouge.id].etiquette} : la zone passe ${bouge.vers === 'avant' ? 'à l’avant' : 'à l’arrière'} ${bouge.camp === 'heros' ? 'du groupe' : 'des monstres'}.` })
 }
 
 /** Don et objets qui donnent une carte de plus à la première manche. */

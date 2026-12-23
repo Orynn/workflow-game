@@ -30,6 +30,8 @@ export type Rangs = { [C in Camp]?: { [R in Rang]?: string } }
 /** Couvert de chaque rang (par son identifiant dans `COUVERTS`) et, sous `danger`, zone dangereuse de chaque rang (`ZONES`). */
 export type Terrain = Rangs & {
   danger?: Rangs
+  /** La zone passe à l'autre rang de son camp à la fin de chaque manche. Absent : elle reste où elle est (combats enregistrés avant les zones mobiles). */
+  dangerMobile?: true
   /** Rang du groupe qui cache une fosse. Jamais montré au joueur ; effacé dès qu'un héros l'a déclenchée. */
   piege?: Rang
   /** Rang des monstres qui cache une fosse. Même règle : jamais montré, effacé dès qu'un monstre l'a déclenchée. */
@@ -78,6 +80,7 @@ export function terrainAuHasard(source: { graine: number }): Terrain {
     const [camp, rang] = RANGS[Math.floor(alea(source) * RANGS.length)]
     const ids = Object.keys(ZONES)
     t.danger = { [camp]: { [rang]: ids[Math.floor(alea(source) * ids.length)] } }
+    t.dangerMobile = true
   }
   // Le tirage du piège vient après les autres : une graine garde son couvert et sa zone. Une chance sur cinq, sur un rang du groupe.
   if (alea(source) < 1 / 5) t.piege = alea(source) < 0.5 ? 'avant' : 'arriere'
@@ -96,11 +99,24 @@ export function decrireTerrain(t: Terrain): string {
   }))
   const c = liste(COUVERTS, t)
   const z = liste(ZONES, t.danger)
-  return [c.length && `Couvert : ${c.join(', ')}.`, z.length && `Zone dangereuse : ${z.join(', ')}.`].filter(Boolean).join(' ')
+  return [c.length && `Couvert : ${c.join(', ')}.`, z.length && `Zone dangereuse${t.dangerMobile ? ' mobile' : ''} : ${z.join(', ')}${t.dangerMobile ? ' (elle change de rang à chaque manche)' : ''}.`].filter(Boolean).join(' ')
+}
+
+/** Fait passer la zone mobile à l'autre rang de son camp (elle change le terrain). Rend ce qui a bougé, ou `undefined` si la zone est fixe ou absente. */
+export function deplacerZone(t: Terrain): { camp: Camp; vers: Rang; id: string } | undefined {
+  if (!t.dangerMobile || !t.danger) return undefined
+  for (const camp of ['heros', 'monstres'] as Camp[]) for (const de of ['avant', 'arriere'] as Rang[]) {
+    const id = t.danger[camp]?.[de]
+    if (!id) continue
+    const vers: Rang = de === 'avant' ? 'arriere' : 'avant'
+    t.danger[camp] = { [vers]: id }
+    return { camp, vers, id }
+  }
+  return undefined
 }
 
 /** Ce que fait une zone dangereuse, pour les infobulles et les règles. */
-export const effetZone = (z: Zone) => `À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd ${textDegatsZone(z)}, un jet par combattant. Les résistances et les immunités comptent. La zone reste là tout le combat : on s’en protège en changeant de rang.`
+export const effetZone = (z: Zone) => `À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd ${textDegatsZone(z)}, un jet par combattant. Les résistances et les immunités comptent. Une zone mobile passe ensuite à l’autre rang du même camp ; une zone fixe reste là tout le combat. On s’en protège en changeant de rang.`
 
 /** Ce que change un couvert, pour les infobulles et les règles. */
 export const EFFET_COUVERT = `+${BONUS_COUVERT} à la classe d’armure contre les attaques à distance et les sorts d’attaque qui visent une seule cible. Aucun effet contre la mêlée, les souffles et les sorts de zone.`
