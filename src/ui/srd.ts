@@ -7,7 +7,8 @@ import { LAMES } from '../moteur/armes'
 import { MONSTRES } from '../moteur/monstres'
 import { carteDuSort, destinee } from '../moteur/sorts'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc } from './html'
-import type { Langue } from './textes'
+import { nomMonstre } from './noms'
+import { nb, t, type Langue } from './textes'
 
 export interface Article {
   id: string
@@ -33,7 +34,8 @@ export const ARTICLES_EN: Article[] = ARTICLES.flatMap((a) => {
 })
 const PAR_LANGUE: Record<Langue, Article[]> = { fr: ARTICLES, en: ARTICLES_EN }
 const autre = (l: Langue): Langue => (l === 'fr' ? 'en' : 'fr')
-const NOMS_LANGUES: Record<Langue, string> = { fr: 'français', en: 'anglais' }
+/** Nom de la langue `l`, écrit dans la langue de l'interface `ui`. */
+const nomLangue = (l: Langue, ui: Langue) => t(ui, l === 'fr' ? 'srd.nomLangue.fr' : 'srd.nomLangue.en')
 
 /** `langue` : celle que le joueur a choisie. `pile` : les articles ouverts l'un depuis l'autre, le dernier est à l'écran. `lecture` : langue des articles ouverts, quand la recherche a trouvé dans l'autre langue. */
 export const recherche = { texte: '', partie: '', tout: false, pile: [] as string[], langue: 'fr' as Langue, lecture: null as Langue | null }
@@ -131,29 +133,31 @@ export function mettreEnPage(texte: string, ici?: string, titre = 'Tableau', lan
   return html.join('')
 }
 
-const SORTIES = { combat: 'Jouable, fidèle au SRD.', simplifie: 'Jouable, en version simplifiée.', long: 'Pas de carte : trop long à lancer pendant un combat.', utilitaire: 'Pas de carte : sans usage pendant un combat.' }
+const SORTIES = { combat: 'srd.sortie.combat', simplifie: 'srd.sortie.simplifie', long: 'srd.sortie.long', utilitaire: 'srd.sortie.utilitaire' } as const
 
-/** Ce que le jeu fait d'un sort, d'un monstre ou d'un objet : une ligne chacun. */
-export function dansLeJeu(a: Article): string[] {
+/** Ce que le jeu fait d'un sort, d'un monstre ou d'un objet : une ligne chacun. `langue` : celle de l'interface ; les noms de cartes et d'objets et leurs descriptions restent ceux du jeu. */
+export function dansLeJeu(a: Article, langue: Langue = 'fr'): string[] {
   const noms = a.srd ?? []
   if (a.partie === 'Sorts') return noms.map((n) => {
     const carte = CARTES[carteDuSort(n) ?? '']
-    return `${SORTIES[destinee(n)]}${carte ? ` Carte « ${carte.nom} » : ${carte.texte}` : ''}`
+    return `${t(langue, SORTIES[destinee(n)])}${carte ? t(langue, 'srd.carte', { nom: carte.nom, texte: carte.texte }) : ''}`
   })
-  if (a.partie === 'Monstres') return MONSTRES.filter((m) => noms.includes(m.srd)).map((m) => `« ${m.nom} », ${m.simplifie?.length ? 'en version simplifiée : certaines de ses capacités ne sont pas jouées' : 'fidèle au SRD'}.`)
+  if (a.partie === 'Monstres') return MONSTRES.filter((m) => noms.includes(m.srd)).map((m) => t(langue, m.simplifie?.length ? 'srd.monstre.simplifie' : 'srd.monstre.fidele', { nom: nomMonstre(m, langue) }))
   if (a.partie !== 'Objets magiques') return []
+  const objet = (nom: string, simplifie: boolean | undefined, texte: string) => t(langue, simplifie ? 'srd.objet.simplifie' : 'srd.objet.fidele', { nom, texte })
   return [
-    ...Object.entries(LAMES).filter(([, l]) => noms.includes(l.srd)).map(([id, l]) => `« ${l.nom} »${l.simplifie ? ', en version simplifiée' : ''} : ${decrireLame(id, CARTES)}`),
-    ...Object.entries(OBJETS).filter(([, o]) => o.genre !== 'parchemin' && o.srd.some((n) => noms.includes(n))).map(([id, o]) => `« ${o.nom} »${o.simplifie ? ', en version simplifiée' : ''} : ${decrireObjet(id)}`),
+    ...Object.entries(LAMES).filter(([, l]) => noms.includes(l.srd)).map(([id, l]) => objet(l.nom, l.simplifie, decrireLame(id, CARTES))),
+    ...Object.entries(OBJETS).filter(([, o]) => o.genre !== 'parchemin' && o.srd.some((n) => noms.includes(n))).map(([id, o]) => objet(o.nom, o.simplifie, decrireObjet(id))),
   ]
 }
 
-/** Nombre de résultats, dans un élément qui reste en place : les lecteurs d'écran annoncent son changement. */
+/** Nombre de résultats, dans un élément qui reste en place : les lecteurs d'écran annoncent son changement. Dans la langue choisie. */
 export function vueCompte(): string {
   const { articles: { length: n }, langue } = trouver()
-  if (!n) return 'Rien ne correspond, ni en français ni en anglais. Essayez un seul mot, ou toutes les parties.'
-  const compte = `${n} article${n > 1 ? 's' : ''}`
-  return langue === recherche.langue ? compte : `Rien en ${NOMS_LANGUES[recherche.langue]}. ${compte} en ${NOMS_LANGUES[langue]} :`
+  const ui = recherche.langue
+  if (!n) return t(ui, 'srd.rienDuTout')
+  const compte = nb(ui, n, 'srd.compte')
+  return langue === ui ? compte : t(ui, 'srd.rienEn', { langue: nomLangue(ui, ui), compte, autre: nomLangue(langue, ui) })
 }
 
 /** Résultats de la recherche en cours. */
@@ -161,12 +165,13 @@ export function vueResultats(): string {
   const { articles: l, langue } = trouver()
   const montres = recherche.tout ? l : l.slice(0, MONTRES)
   return `<ul class="articles" lang="${langue}">${montres.map((a) => `<li><button type="button" data-a="srd-lire" data-id="${a.id}" data-langue="${langue}"><strong>${esc(a.nom)}</strong><small>${esc([recherche.partie ? '' : nomPartie(a.partie, langue), a.groupe, a.sous].filter(Boolean).join(', '))}</small></button></li>`).join('')}</ul>
-    ${montres.length < l.length ? `<button type="button" class="secondaire" data-a="srd-tout">Montrer les ${l.length - montres.length} autres</button>` : ''}`
+    ${montres.length < l.length ? `<button type="button" class="secondaire" data-a="srd-tout">${t(recherche.langue, 'srd.montrerAutres', { n: l.length - montres.length })}</button>` : ''}`
 }
 
-const source = (l: Langue) => `<p class="source">Texte officiel ${NOMS_LANGUES[l]}, mis en page pour le jeu. ${l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION}</p>`
+/** `l` : langue du texte lu ; `ui` : langue de l'interface. */
+const source = (l: Langue, ui: Langue) => `<p class="source">${t(ui, 'srd.source', { langue: nomLangue(l, ui) })} ${l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION}</p>`
 
-const choixLangue = (l: Langue) => `<div class="langues" role="group" aria-label="Langue du SRD">${(['fr', 'en'] as const).map((x) => `<button type="button" class="secondaire" data-a="srd-langue" data-id="${x}" lang="${x}" aria-pressed="${x === l}">${x === 'fr' ? 'Français' : 'English'}</button>`).join('')}</div>`
+const choixLangue = (l: Langue) => `<div class="langues" role="group" aria-label="${t(l, 'srd.langueGroupe')}">${(['fr', 'en'] as const).map((x) => `<button type="button" class="secondaire" data-a="srd-langue" data-id="${x}" lang="${x}" aria-pressed="${x === l}">${x === 'fr' ? 'Français' : 'English'}</button>`).join('')}</div>`
 
 /** Un article peut citer plusieurs fois le même sort : le rang distingue ces renvois, pour revenir au bon. */
 const numeroter = (html: string) => {
@@ -175,13 +180,15 @@ const numeroter = (html: string) => {
 }
 
 function vueArticle(a: Article, l: Langue): string {
-  const jeu = dansLeJeu(a)
+  // `l` : langue du texte lu ; l'interface suit toujours la langue choisie, même pour un article lu par repli.
+  const ui = recherche.langue
+  const jeu = dansLeJeu(a, ui)
   const avant = PAR_ID[l].get(recherche.pile.at(-2) ?? '')
   const traduit = PAR_ID[autre(l)].get(a.id)
-  return `<div class="srd"><div class="tete"><button type="button" class="secondaire" data-a="srd-retour">${avant ? `Retour : <span lang="${l}">${esc(avant.nom)}</span>` : 'Retour à la recherche'}</button>${choixLangue(l)}<button type="button" class="secondaire" data-a="fermer">Fermer</button></div>
-    <article><h2 id="titre-dialogue" tabindex="-1" lang="${l}">${esc(a.nom)}</h2><p class="fil"><span lang="${l}">${esc([nomPartie(a.partie, l), a.groupe].filter(Boolean).join(', '))}</span>${traduit ? `. En ${NOMS_LANGUES[autre(l)]} : <span lang="${autre(l)}">${esc(traduit.nom)}</span>` : ''}</p>
-    ${jeu.length > 3 ? `<details class="jeu"><summary>Dans le jeu : ${jeu.length} versions</summary><ul>${jeu.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : jeu.length ? `<div class="jeu"><strong>Dans le jeu</strong>${jeu.map((x) => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
-    <div lang="${l}">${numeroter(mettreEnPage(a.texte, a.id, a.nom, l))}</div></article>${source(l)}</div>`
+  return `<div class="srd"><div class="tete"><button type="button" class="secondaire" data-a="srd-retour">${avant ? t(ui, 'srd.retourNom', { nom: `<span lang="${l}">${esc(avant.nom)}</span>` }) : t(ui, 'srd.retour')}</button>${choixLangue(ui)}<button type="button" class="secondaire" data-a="fermer">${t(ui, 'srd.fermer')}</button></div>
+    <article><h2 id="titre-dialogue" tabindex="-1" lang="${l}">${esc(a.nom)}</h2><p class="fil"><span lang="${l}">${esc([nomPartie(a.partie, l), a.groupe].filter(Boolean).join(', '))}</span>${traduit ? `. ${t(ui, 'srd.enAutre', { langue: nomLangue(autre(l), ui), nom: `<span lang="${autre(l)}">${esc(traduit.nom)}</span>` })}` : ''}</p>
+    ${jeu.length > 3 ? `<details class="jeu"><summary>${t(ui, 'srd.versions', { n: jeu.length })}</summary><ul>${jeu.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : jeu.length ? `<div class="jeu"><strong>${t(ui, 'srd.dansLeJeu')}</strong>${jeu.map((x) => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+    <div lang="${l}">${numeroter(mettreEnPage(a.texte, a.id, a.nom, l))}</div></article>${source(l, ui)}</div>`
 }
 
 /** Contenu du dialogue : l'article ouvert, ou la recherche. */
@@ -189,8 +196,8 @@ export function vueSrd(): string {
   const a = PAR_ID[langueLue()].get(recherche.pile.at(-1) ?? '')
   if (a) return vueArticle(a, langueLue())
   const l = recherche.langue
-  return `<div class="srd"><div class="tete"><h2 id="titre-dialogue">Consulter le SRD</h2>${choixLangue(l)}<button type="button" class="secondaire" data-a="fermer">Fermer</button></div>
-    <div class="filtres"><label>Chercher<input type="search" data-srd="texte" value="${esc(recherche.texte)}" placeholder="${l === 'en' ? 'fireball, prone…' : 'boule de feu, à terre…'}" autocomplete="off" autofocus></label>
-      <label>Partie<select data-srd="partie"><option value="">Toutes</option>${ORDRE.map((x) => `<option value="${x}" ${recherche.partie === x ? 'selected' : ''}>${nomPartie(x, l)}</option>`).join('')}</select></label></div>
-    <p id="srd-compte" class="compte" role="status">${vueCompte()}</p><div id="srd-resultats">${vueResultats()}</div>${source(l)}</div>`
+  return `<div class="srd"><div class="tete"><h2 id="titre-dialogue">${t(l, 'srd.titre')}</h2>${choixLangue(l)}<button type="button" class="secondaire" data-a="fermer">${t(l, 'srd.fermer')}</button></div>
+    <div class="filtres"><label>${t(l, 'srd.chercher')}<input type="search" data-srd="texte" value="${esc(recherche.texte)}" placeholder="${t(l, 'srd.exemple')}" autocomplete="off" autofocus></label>
+      <label>${t(l, 'srd.partie')}<select data-srd="partie"><option value="">${t(l, 'srd.toutes')}</option>${ORDRE.map((x) => `<option value="${x}" ${recherche.partie === x ? 'selected' : ''}>${nomPartie(x, l)}</option>`).join('')}</select></label></div>
+    <p id="srd-compte" class="compte" role="status">${vueCompte()}</p><div id="srd-resultats">${vueResultats()}</div>${source(l, l)}</div>`
 }
