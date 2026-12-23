@@ -579,7 +579,7 @@ const EN: Record<Cle, string> = {
   'combat.srd': 'SRD',
   'combat.quitter': 'Quit',
   'combat.quitter.titre': 'Quit the fight?',
-  'combat.quitter.texte': 'This fight will be lost… The sheets keep the values they had before the fight.',
+  'combat.quitter.texte': 'This fight will be lost, and the sheets keep their pre-fight values.',
   'combat.quitter.continuer': 'Keep playing',
   'combat.fin.titre': 'End the round?',
   'combat.fin.un': '{liste} has not used their action. It will be lost.',

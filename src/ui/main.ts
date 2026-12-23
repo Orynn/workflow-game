@@ -12,8 +12,8 @@ import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
 import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
-import { BASE,carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
@@ -26,16 +26,19 @@ const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
+let vue: VueCombat | null = null
+
 /** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
   r.langue = recherche.langue = l
+  // Le SRD ouvert depuis le combat change la langue : la barre du haut la suit au prochain affichage.
+  if (vue) vue.langue = l
   recherche.lecture = null
   recherche.tout = false
   if (enregistrer) sauver(r)
 }
 appliquerLangue(r.langue, false)
 
-let vue: VueCombat | null = null
 const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
