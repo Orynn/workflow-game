@@ -88,9 +88,9 @@ describe('fenêtre « Réagir ? » traduite', () => {
     const boule = liche.attaques[iBoule]
     const degats = texteAttaque(boule)
     const avant = vueReaction(vue(partieSort(iBoule, 'avant'), 'en'))
-    expect(avant).toContain(`<p lang="en">Liche casts <strong>Boule de feu</strong> on the front row: ${degats} damage.</p>`)
+    expect(avant).toContain(`<p lang="en">Liche casts <strong>Boule de feu</strong> on the front: ${degats} damage.</p>`)
     expect(avant).toContain('Let the spell through')
-    expect(vueReaction(vue(partieSort(iBoule, 'arriere'), 'en'))).toContain('on the back row: ')
+    expect(vueReaction(vue(partieSort(iBoule, 'arriere'), 'en'))).toContain('on the back: ')
     expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toMatch(/Liche casts <strong>Doigt de mort<\/strong> on Brunehaut: [\d.]+ damage\./)
     expect(vueReaction(vue(partieSort(iBoule, 'avant'), 'fr'))).toContain(`Liche lance <strong>Boule de feu</strong> sur l’avant : ${degats} dégâts.`)
     // sans dégâts et soutien : le profil est modifié le temps du test
