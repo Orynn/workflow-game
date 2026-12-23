@@ -17,14 +17,14 @@ const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort
 describe('barre du haut du combat', () => {
   it('1. en anglais, aucun mot français', () => {
     const h = entete(vueCombat(vue('en')))
-    for (const x of ['Group’s fate : 20 cards, 10 above 10', 'Monsters’ fate : 20 cards, 10 above 10', 'Normal animations', 'Log', 'Rules', 'SRD', 'Quit']) expect(h).toContain(x)
+    for (const x of ['Party’s fate: 20 cards, 10 above 10', 'Monsters’ fate: 20 cards, 10 above 10', 'Normal animations', 'Log', 'Rules', 'SRD', 'Quit']) expect(h).toContain(x)
     for (const x of ['Destin', 'Animations normales', 'Journal', 'Règles', 'Quitter', 'cartes']) expect(h).not.toContain(x)
     expect(entete(vueCombat(vue('en', true)))).toContain('Fast animations')
   })
   it('1. le compte du destin suit la pioche', () => {
     const v = vue('en')
     v.partie.destin.heros = [3, 12, 15]
-    expect(entete(vueCombat(v))).toContain('Group’s fate : 3 cards, 2 above 10')
+    expect(entete(vueCombat(v))).toContain('Party’s fate: 3 cards, 2 above 10')
   })
   it('4. en français, rendu identique à l’ancien', () => {
     const h = entete(vueCombat(vue('fr')))
@@ -92,7 +92,7 @@ describe('fenêtres du combat', () => {
   it('2. « Quitter le combat ? »', () => {
     expect(confirmation()).toBe('<h2 id="titre-dialogue">Quitter le combat ?</h2><p>Ce combat sera perdu, et les fiches gardent leurs valeurs d’avant le combat.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="quitter">Quitter</button></div>')
     const en = confirmation('en')
-    for (const x of ['Quit the fight?', 'This fight will be lost', 'Keep playing', '>Quit</button>']) expect(en).toContain(x)
+    for (const x of ['Quit the combat?', 'This combat will be lost', 'Keep playing', '>Quit</button>']) expect(en).toContain(x)
     expect(en).not.toMatch(/Quitter|Continuer|combat/)
     expect(actions(en)).toEqual(['fermer', 'quitter'])
     expect(en.match(/lang="en"/g)).toHaveLength(4)

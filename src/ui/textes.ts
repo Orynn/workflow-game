@@ -7,6 +7,8 @@
  * 3. écrire `t(langue, 'accueil.titre')` dans la vue, avec la langue de `Reglages.langue`.
  * Une valeur peut contenir `{nom}` : `t(langue, 'cle', { nom: 'x' })` le remplace.
  * Pour un nombre, `nb(langue, n, 'cle')` choisit entre `cle.un` et `cle.plusieurs`.
+ * En anglais, garder partout les mêmes mots : groupe = party, combat = combat, rencontre = encounter, manche = round, rang = rank (front, back),
+ * destin = fate, couvert = cover, zone dangereuse = hazard zone, piège = trap, journal = log ; ceux du SRD sinon. Pas d'espace avant « : », « ? » ou « ! ».
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
 export type Langue = 'fr' | 'en'
@@ -569,17 +571,17 @@ const EN: Record<Cle, string> = {
   'regles.zero.titre': 'At 0 HP',
   'regles.zero.texte1': 'The hero draws a card each round: 10 or more is a success. Three successes, and they are stable; three failures, and they die. Healing brings them back up at once, and they can still act.',
 
-  'combat.destin.groupe': 'Group’s fate',
+  'combat.destin.groupe': 'Party’s fate',
   'combat.destin.monstres': 'Monsters’ fate',
-  'combat.destin.reste': '{nom} : {reste} cards, {hautes} above 10',
+  'combat.destin.reste': '{nom}: {reste} cards, {hautes} above 10',
   'combat.vitesse.rapide': 'Fast animations',
   'combat.vitesse.normale': 'Normal animations',
   'combat.journal': 'Log',
   'combat.regles': 'Rules',
   'combat.srd': 'SRD',
   'combat.quitter': 'Quit',
-  'combat.quitter.titre': 'Quit the fight?',
-  'combat.quitter.texte': 'This fight will be lost, and the sheets keep their pre-fight values.',
+  'combat.quitter.titre': 'Quit the combat?',
+  'combat.quitter.texte': 'This combat will be lost, and the sheets keep the values they had before it.',
   'combat.quitter.continuer': 'Keep playing',
   'combat.fin.titre': 'End the round?',
   'combat.fin.un': '{liste} has not used their action. It will be lost.',
