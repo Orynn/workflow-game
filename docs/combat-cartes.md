@@ -32,7 +32,7 @@ La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est 
 
 Limites : les noms sont en anglais, comme dans l'export (en français, seulement classes, espèces, historiques et sorts qui ont une carte). Quelques sorts et objets que le SRD a renommés sont dits absents sous leur nom d'origine.
 
-Les données viennent de 5etools, réduit par `npm run srd -- <dossier data de 5etools>` aux entrées marquées comme faisant partie du SRD 5.2.1 : ni les autres livres, ni les textes des règles ne sont dans ce dépôt.
+Les données viennent de 5etools, réduit par `npm run srd -- <dossier data de 5etools>` aux entrées marquées comme faisant partie du SRD 5.2.1 : les autres livres ne sont pas dans ce dépôt. Le texte français, lui, vient du PDF officiel (voir « Consulter le SRD »).
 
 Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus partent au combat.
 
@@ -235,6 +235,14 @@ Le héros est inconscient et tire une carte du destin au début de chaque manche
 
 La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ramener ou non le personnage reste une décision du meneur.
 
+### Consulter le SRD
+Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles (règles, classes, origines, dons, équipement, sorts, glossaire, objets magiques, monstres). On l'ouvre depuis l'accueil ou pendant un combat, sans rien y changer ; une carte de sort et le profil d'un monstre mènent droit à leur article.
+- La recherche ignore accents et majuscules, accepte les noms anglais des sorts, monstres et objets, et place le nom exact en tête, puis les autres noms, puis le texte.
+- Les sorts, objets et monstres cités deviennent des liens ; le retour ramène au lien quitté.
+- Chaque sort, monstre et objet dit ce que le jeu en fait : fidèle, simplifié ou sans carte. Son nom dans le jeu peut différer du nom officiel.
+
+`scripts/srd-texte.py` tire ces articles du PDF officiel (polices, positions et fonds gris, car le PDF n'est pas balisé) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -250,6 +258,7 @@ La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ram
 12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
 13. Au survol ou au focus clavier, une infobulle explique cartes, combattants, états, commandes et monstres de l'accueil. Ses chiffres viennent du moteur (`mesures`) ; elle se ferme au clic ou avec Échap. Au doigt, il n'y en a pas : toucher agit déjà.
 14. Finir la manche demande confirmation si un héros debout a encore son action ; pas pour une action bonus, un déplacement ou une réaction.
+15. Tout le texte du SRD se cherche et se lit dans le jeu, à l'accueil comme en combat, sans changer la partie en cours.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 

@@ -6,7 +6,7 @@ import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, decrireBase, lamePossible, LAMES } from '../moteur/armes'
 import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
 import type { Fiche, ProfilMonstre } from '../moteur/types'
-import { esc, icone, signe } from './html'
+import { ATTRIBUTION, esc, icone, signe } from './html'
 import type { Controle, Lecture } from '../import/feuille'
 import type { Reglages } from './stockage'
 
@@ -93,7 +93,7 @@ export function vueAccueil(r: Reglages): string {
   <header class="titre">
     <h1>Lames et destin</h1>
     <p>Vos fiches de personnage, des cartes à la place des dés. Composez le groupe, choisissez l’ennemi, battez-vous.</p>
-    <button class="secondaire" data-a="regles" data-cle="regles">Lire les règles</button>
+    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles">Lire les règles</button><button class="secondaire" data-a="srd" data-cle="srd">Consulter le SRD</button></div>
   </header>
   <section aria-labelledby="t-groupe">
     <div class="entete"><h2 id="t-groupe">Le groupe</h2>${r.fiches.some(fatigue) ? '<button class="secondaire" data-a="repos" data-cle="repos">Repos long : tout récupérer</button>' : ''}</div>
@@ -120,7 +120,7 @@ export function vueAccueil(r: Reglages): string {
   </main>`
 }
 
-const mentions = `<footer><p>Jeu de fans, compatible 5E. Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Règles adaptées en jeu de cartes. Icônes : <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
+const mentions = `<footer><p>Jeu de fans, compatible 5E. ${ATTRIBUTION} Règles adaptées en jeu de cartes. Icônes : <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
 
 
 export interface OptionsFiche {

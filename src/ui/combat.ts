@@ -160,12 +160,14 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(pr, m.volontes).map((x) => `<li>${x}</li>`).join('')}</ul></div>`
+    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(pr, m.volontes).map((x) => `<li>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, 'Lire son profil dans le SRD')}</div>`
   }
   const carte = carteChoisie(v)
   const texte = v.message || (carte ? (carte.cible === 'ennemi' ? 'Choisissez un ennemi en surbrillance.' : carte.cible === 'allie' ? 'Choisissez un héros en surbrillance.' : 'Confirmez sur la carte.') : 'Les monstres ont annoncé leurs coups. Jouez vos héros dans l’ordre que vous voulez.')
-  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p></div>`
+  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p>${carte?.srd ? lireSrd(carte.srd, 'Lire ce sort dans le SRD') : ''}</div>`
 }
+
+const lireSrd = (nom: string, texte: string) => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom">${texte}</button>`
 
 function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte): string {
   const p = v.partie
@@ -230,7 +232,7 @@ export function vueCombat(v: VueCombat): string {
   const joue = !v.scene && p.phase === 'heros'
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
     <header class="barre-haut">${destin('Destin du groupe', p.destin.heros, 'heros')}${destin('Destin des monstres', p.destin.monstres, 'monstres')}
-      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}">${v.rapide ? 'Animations rapides' : 'Animations normales'}</button><button class="lien" data-a="journal" data-cle="journal">Journal</button><button class="lien" data-a="regles" data-cle="regles">Règles</button><button class="lien" data-a="abandonner" data-cle="abandonner">Quitter</button></div></header>
+      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}">${v.rapide ? 'Animations rapides' : 'Animations normales'}</button><button class="lien" data-a="journal" data-cle="journal">Journal</button><button class="lien" data-a="regles" data-cle="regles">Règles</button><button class="lien" data-a="srd" data-cle="srd">SRD</button><button class="lien" data-a="abandonner" data-cle="abandonner">Quitter</button></div></header>
     <div class="plateau">
       ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
       ${scene(v)}

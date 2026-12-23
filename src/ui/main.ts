@@ -16,6 +16,7 @@ import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
 import { vueRegles } from './regles'
+import { articleDe, recherche, vueCompte, vueResultats, vueSrd } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
 
 const racine = document.getElementById('jeu')!
@@ -178,6 +179,27 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles()),
+  srd: () => ouvrirSrd(),
+  'srd-lire': ({ id, rang }) => lireSrd(id!, rang),
+  'srd-nom': ({ nom }) => {
+    const id = articleDe(nom!)
+    if (!id) return
+    recherche.pile = []
+    lireSrd(id)
+  },
+  'srd-retour': () => {
+    const quitte = recherche.pile.pop()
+    montrer(vueSrd())
+    const { haut, rang } = positions.pop() ?? { haut: 0 }
+    dialogue.scrollTop = haut
+    dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`)?.focus({ preventScroll: true })
+  },
+  'srd-tout': () => {
+    const { length } = dialogue.querySelectorAll('.articles li')
+    recherche.tout = true
+    dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+    dialogue.querySelectorAll<HTMLElement>('.articles button')[length]?.focus()
+  },
   journal: () => vue && montrer(vueJournal(vue.partie)),
   fiche: ({ id }) => ouvrirFiche(r.fiches.find((f) => f.id === id)!, { supprimable: r.fiches.length > 1 }),
   creer: () => {
@@ -258,6 +280,37 @@ function toucherActif(id: string) {
   Object.assign(vue!, { actif: id, choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   afficher()
 }
+
+// ---------- SRD ----------
+
+/** Défilement et renvoi suivi dans chaque page quittée, pour y revenir au même endroit. */
+let positions: { haut: number; rang?: string }[] = []
+
+function ouvrirSrd() {
+  recherche.pile = []
+  positions = []
+  montrer(vueSrd())
+}
+
+function lireSrd(id: string, rang?: string) {
+  // Ouvert depuis le combat, l'article n'a pas de page à retrouver.
+  if (!recherche.pile.length) positions = []
+  positions.push({ haut: dialogue.open ? dialogue.scrollTop : 0, rang })
+  recherche.pile.push(id)
+  montrer(vueSrd())
+  dialogue.querySelector<HTMLElement>('#titre-dialogue')!.focus({ preventScroll: true })
+}
+
+/** Seule la liste change, pour ne pas gêner la saisie. */
+dialogue.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement | HTMLSelectElement
+  const nom = champ.dataset.srd as 'texte' | 'partie' | undefined
+  if (!nom) return
+  recherche[nom] = champ.value
+  recherche.tout = false
+  dialogue.querySelector('#srd-compte')!.textContent = vueCompte()
+  dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+})
 
 /** Recherche de monstres : seule la liste change, pour ne pas gêner la saisie. */
 racine.addEventListener('input', (e) => {
