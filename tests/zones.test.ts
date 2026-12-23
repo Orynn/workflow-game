@@ -298,7 +298,7 @@ describe('zone dangereuse : sauvegarde et textes', () => {
 
 describe('zone dangereuse : ce que voit le joueur', () => {
   const vue = (p: Partie) => ({ partie: p, actif: p.heros[0].id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false }) as never
-  const reglages = { fiches: [], rencontre: 'libre' } as never
+  const reglages = { fiches: [], rencontre: 'libre', langue: 'fr' } as never
   it('étiquette le rang, lisible au clavier, avec les dégâts', () => {
     const html = vueCombat(vue(partie(['guerrier'], ['gobelin-archer'], ARRIERE_EN_FEU)))
     expect(html).toContain('class="zone" tabindex="0" data-bulle="zone|monstres|arriere"')
