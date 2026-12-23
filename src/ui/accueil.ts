@@ -1,5 +1,6 @@
 import { BORNES, CARACS, CLASSES, emplacementsMax, GROUPE_MAX, INFOS, maitrise, NIVEAU_MAX, NOMS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { decrireTerrain, type Terrain } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
 import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
 import { lanceur, sortsMax } from '../moteur/classes'
@@ -20,6 +21,15 @@ export const niveauxDuGroupe = (r: Reglages) => {
 /** Monstres de la rencontre choisie, adaptés au groupe. */
 export const monstresChoisis = (r: Reglages): string[] =>
   r.rencontre === 'libre' ? r.libre : composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
+
+/** Terrain de la rencontre prête choisie, ou `null` en rencontre libre : il est alors tiré au sort au lancement. Une rencontre prête sans couvert donne un terrain vide. */
+export const terrainChoisi = (r: Reglages): Terrain | null =>
+  r.rencontre === 'libre' ? null : (RENCONTRES.find((x) => x.id === r.rencontre)?.terrain ?? {})
+
+const textTerrain = (r: Reglages) => {
+  const t = terrainChoisi(r)
+  return t ? decrireTerrain(t) || 'Terrain : tout le monde est à découvert.' : 'Terrain : un couvert, ou aucun, est tiré au sort au début du combat.'
+}
 
 const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))
 
@@ -111,7 +121,8 @@ export function vueAccueil(r: Reglages): string {
       : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre')}</ul>
-      ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}</div>
+      ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}
+      <p class="terrain-accueil" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>Lancer le combat</button>
     </div>
     ${pret.length ? '' : '<p class="alerte">Il faut au moins un héros en état de combattre dans le groupe.</p>'}

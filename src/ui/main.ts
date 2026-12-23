@@ -7,10 +7,11 @@ import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } 
 import { DANS_PAQUET, FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
+import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
-import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
@@ -91,9 +92,12 @@ function poursuivre(resolue: Partie) {
   avancer()
 }
 
-function demarrer(monstres: string[]) {
-  const partie = nouvellePartie(groupePret(r), monstres, crypto.getRandomValues(new Int32Array(1))[0])
-  r.depart = { fiches: r.fiches, monstres }
+/** `terrain` : celui de la rencontre prête, ou celui du combat qu'on rejoue. Absent : tiré au hasard, y compris aucun couvert. */
+function demarrer(monstres: string[], terrain?: Terrain) {
+  const graine = crypto.getRandomValues(new Int32Array(1))[0]
+  const lieu = terrain ?? terrainAuHasard({ graine })
+  const partie = nouvellePartie(groupePret(r), monstres, graine, lieu)
+  r.depart = { fiches: r.fiches, monstres, terrain: lieu }
   r.partie = partie
   sauver(r)
   vue = ouvrir(partie)
@@ -162,13 +166,13 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
 }
 
 const directes: Record<string, (d: DOMStringMap) => void> = {
-  lancer: () => demarrer(monstresChoisis(r)),
+  lancer: () => demarrer(monstresChoisis(r), terrainChoisi(r) ?? undefined),
   rejouer: () => {
     // La fin du combat a mis les fiches à jour : on repart de leur état de départ.
     if (!r.depart) return quitter()
     const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
     r.fiches = r.fiches.map((f) => avant.get(f.id) ?? f)
-    demarrer(r.depart.monstres)
+    demarrer(r.depart.monstres, r.depart.terrain ?? {})
   },
   quitter: () => { dialogue.close(); quitter() },
   abandonner: () => {

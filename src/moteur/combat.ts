@@ -5,6 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { PROFILS } from './monstres'
+import { bonusCouvert, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
@@ -65,6 +66,9 @@ const fureur = (niveau: number) => (niveau >= 16 ? 4 : niveau >= 9 ? 3 : 2)
 /** Encore dans le combat : ni à terre à 0 PV, ni banni. */
 const present = (c: Combattant) => debout(c) && !c.etats.banni
 export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0)
+
+/** CA d'une cible contre une attaque : avec le couvert de son rang si l'attaque est un tir ou un sort à cible unique (`vise`). */
+export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActuelle(c) + bonusCouvert(p, c, vise)
 export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse || m.etats.interdit || m.etats.etourdi || m.etats.banni)
 /** En mêlée, tout coup qui touche une cible sans défense est critique. */
 const sansDefense = (c: Combattant) => !!(c.etats.endormi || c.etats.paralyse)
@@ -358,6 +362,8 @@ export interface Apercu {
   suite: number
   pour: string[]
   contre: string[]
+  /** CA ajoutée par le couvert de la cible : 0 sans couvert, contre la mêlée ou une zone. */
+  couvert: number
   /** Caractéristique que la cible rate sa sauvegarde, pour un sort à sauvegarde. */
   sauvegarde?: Carac
 }
@@ -371,7 +377,7 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   h = tenant(h, base)
   // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
   if (carte.concentration && !enMaintien(h, base)) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, suite: 0, pour: [] as string[], contre: [] as string[] }
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
   if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
   if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
   if (carte.sauvegarde) {
@@ -389,12 +395,14 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   if (!carte.attaque) return vide
   const a = carte.attaque
   const c = contexteHeros(p, h, a, estMelee(h, carte), cible)
-  const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre }
+  // Un tir ou un sort à cible unique est gêné par le couvert ; la mêlée et les zones, non.
+  const ca = caContre(p, cible, !c.melee && !carte.zone)
+  const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre, couvert: ca - caActuelle(cible) }
   const critiqueOffice = c.melee && sansDefense(cible)
   let premiereDeviee = 0
   for (const [v, pr] of h.etats.chance ? new Map([[20, 1]]) : distributionDe(p, h, c.mode)) {
-    let res = resultatPour(v, v + c.bonus + effort * EFFORT, caActuelle(cible), c.critique)
-    if (devie(cible, c.melee, res, v + c.bonus + effort * EFFORT, caActuelle(cible))) {
+    let res = resultatPour(v, v + c.bonus + effort * EFFORT, ca, c.critique)
+    if (devie(cible, c.melee, res, v + c.bonus + effort * EFFORT, ca)) {
       res = 'effleure'
       premiereDeviee += pr
     }
@@ -412,8 +420,8 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     let deviee = 0
     for (const [v, pr] of distributionDe(p, h, d.mode)) {
       const total = v + d.bonus + effort * EFFORT
-      const res = resultatPour(v, total, caActuelle(cible), d.critique)
-      if (devie(cible, c.melee, res, total, caActuelle(cible))) deviee += pr
+      const res = resultatPour(v, total, ca, d.critique)
+      if (devie(cible, c.melee, res, total, ca)) deviee += pr
       else if (res === 'touche' || res === 'critique') nette += pr
     }
     // La parade ne sert qu'une fois : moyenne des attaques suivantes, selon la chance qu'elle ait déjà servi.
@@ -778,7 +786,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const c = contexteHeros(p, h, a, melee, cible)
     const t = h.etats.chance ? { tirees: [20], gardee: 20 } : tirer(p, 'heros', c.mode, h)
     const bonus = c.bonus + effort * EFFORT
-    const ca = caActuelle(cible)
+    const ca = caContre(p, cible, !melee && !carte.zone)
     let r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
     if (devie(cible, melee, r, t.gardee + bonus, ca)) {
       r = 'effleure'
@@ -1100,7 +1108,7 @@ function optionsReaction(p: Partie, m: Monstre, a: AttaqueMonstre, cible: Heros,
       if (r?.riposte === 'arme' && (a.type !== 'melee' || !ciblesPossibles(p, h, baseDe(h)).includes(m.id))) return false
       if (!r || (r.pour !== 'tous' && (r.pour === 'soi') !== (h.id === cible.id)) || emplacementUtilise(h, carte) === null) return false
       // Une carte de CA n'est proposée que si elle change l'issue.
-      return !r.ca || resultatPour(naturel, total, caActuelle(cible) + (carteDe(h, carte).reaction!.ca as number)) !== resultat
+      return !r.ca || resultatPour(naturel, total, caContre(p, cible, a.type === 'distance') + (carteDe(h, carte).reaction!.ca as number)) !== resultat
     }).map((c) => ({ heros: h.id, uid: c.uid })),
   )
 }
@@ -1238,7 +1246,7 @@ function derouler(p: Partie, opportunite: boolean) {
     const t = tirer(p, 'monstres', c.mode)
     const bonus = a.bonus - (m.etats.maudit ? 2 : 0)
     const total = t.gardee + bonus
-    const ca = caActuelle(h) + (a.type === 'distance' && possede(h, 'arrow-catching-shield') ? 2 : 0)
+    const ca = caContre(p, h, a.type === 'distance') + (a.type === 'distance' && possede(h, 'arrow-catching-shield') ? 2 : 0)
     let resultat = resultatPour(t.gardee, total, ca)
     if (resultat === 'critique' && possede(h, 'adamantine-armor')) resultat = 'touche'
     delete m.etats.gene
@@ -1282,7 +1290,7 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
   if (r.ca) {
     const m = monstreDe(p, x.coup.monstre)!
     const cible = herosDe(p, x.cible)!
-    resultat = resultatPour(x.naturel, x.total, caActuelle(cible) + (r.ca as number))
+    resultat = resultatPour(x.naturel, x.total, caContre(p, cible, profilDe(m).attaques[x.coup.attaque].type === 'distance') + (r.ca as number))
     degats = degatsMonstre(m, cible, profilDe(m).attaques[x.coup.attaque], resultat, x.avantage)
   }
   if (r.moitie) degats = Math.floor(degats / 2)
@@ -1466,10 +1474,10 @@ function destinee(p: Partie, h: Heros) {
 /** Protections permanentes : résistance à un élément du druide, de l'ensorceleur et de l'occultiste. */
 const gardes = (f: Pick<Fiche, 'classe' | 'niveau'>): Heros['etats'] => ((f.classe === 'druide' || f.classe === 'occultiste') && f.niveau >= 10) || (f.classe === 'ensorceleur' && f.niveau >= 6) ? { isole: { jusqua: null } } : {}
 
-export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number): Partie {
+export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number, terrain: Terrain = {}): Partie {
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
-  const p: Partie = { graine: graine | 0, manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
+  const p: Partie = { graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
   p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
     let n = 0
     const equipement = equipementDe(f)
