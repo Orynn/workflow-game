@@ -147,7 +147,7 @@ describe('fouille : interface', () => {
 
   it('infobulle et règles en bref l’expliquent', () => {
     const p = partie(['guerrier'], {})
-    expect(bulle('aide|fouiller-arriere', vue(p), { auto: [] } as never)).toMatch(/12/)
+    expect(bulle('aide|fouiller-arriere', vue(p), { auto: [], langue: 'fr' } as never)).toMatch(/12/)
     expect(vueRegles()).toContain('fouiller')
   })
 })
