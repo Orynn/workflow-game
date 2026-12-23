@@ -142,6 +142,45 @@ export function vueFin(v: VueCombat): string {
       <button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`
 }
 
+/** Fenêtre « Réagir ? », dans la langue de la vue ; les noms de cartes, de monstres et d'attaques restent en français. */
+export function vueReaction(v: VueCombat): string {
+  const p = v.partie
+  const langue = v.langue ?? 'fr'
+  const l = attrLang(langue)
+  const x = p.attente!
+  const m = p.monstres.find((y) => y.id === x.coup.monstre)!
+  const h = p.heros.find((y) => y.id === x.cible)!
+  const vues = new Set<string>()
+  const options = x.options.filter((o) => {
+    const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
+    return !vues.has(k) && vues.add(k)
+  })
+  const a = profilDe(m).attaques[x.coup.attaque]
+  const monstre = esc(m.nom)
+  let annonce = ''
+  if (x.sort) {
+    const attaque = `<strong>${a.nom}</strong>`
+    if (a.type === 'soutien') annonce = t(langue, 'combat.reagir.sort.soutien', { monstre, attaque })
+    else {
+      const cible = a.type === 'souffle' && !a.seul ? t(langue, h.rang === 'avant' ? 'combat.reagir.rang.avant' : 'combat.reagir.rang.arriere') : esc(h.nom)
+      annonce = a.des + a.plus > 0
+        ? t(langue, 'combat.reagir.sort.cible.degats', { monstre, attaque, cible, degats: t(langue, 'combat.reagir.degats', { n: texteAttaque(a) }) })
+        : t(langue, 'combat.reagir.sort.cible', { monstre, attaque, cible })
+    }
+  } else {
+    const cle = x.resultat === 'effleure' ? 'combat.reagir.effleure' : x.resultat === 'critique' ? 'combat.reagir.critique' : 'combat.reagir.touche'
+    annonce = t(langue, cle, { monstre, heros: esc(h.nom), degats: t(langue, 'combat.reagir.degats', { n: x.degats }), pv: h.pv })
+  }
+  return `<div class="scene reagir"><h2${l}>${t(langue, 'combat.reagir.titre')}</h2><p${l}>${annonce}</p>
+      ${options.map((o) => {
+        const qui = p.heros.find((y) => y.id === o.heros)!
+        const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
+        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
+      }).join('')}
+      <button class="secondaire" data-a="laisser" data-cle="laisser"${l}>${t(langue, x.sort ? 'combat.reagir.laisser' : 'combat.reagir.encaisser')}</button>
+      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(p.heros.find((y) => y.id === id)!.nom) })}</button>`).join('')}</div>`
+}
+
 function scene(v: VueCombat): string {
   const p = v.partie
   if (v.scene) {
@@ -152,26 +191,7 @@ function scene(v: VueCombat): string {
         <p class="verdict">${e.resultat ? RESULTATS[e.resultat] : ''}</p><p class="calcul">${d.gardee} ${d.bonus < 0 ? '−' : '+'} ${Math.abs(d.bonus)} = ${d.total} contre ${d.contre}</p>` : ''}
       <p>${esc(e.texte)}</p><button class="secondaire" data-a="passer" data-cle="passer">Passer</button></div>`
   }
-  if (p.phase === 'reaction') {
-    const x = p.attente!
-    const m = p.monstres.find((y) => y.id === x.coup.monstre)!
-    const h = p.heros.find((y) => y.id === x.cible)!
-    const vues = new Set<string>()
-    const options = x.options.filter((o) => {
-      const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
-      return !vues.has(k) && vues.add(k)
-    })
-    const a = profilDe(m).attaques[x.coup.attaque]
-    const annonce = x.sort ? `${esc(m.nom)} lance <strong>${a.nom}</strong>${a.type === 'soutien' ? '' : ` sur ${a.type === 'souffle' && !a.seul ? `l’${h.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h.nom)}${a.des + a.plus > 0 ? ` : ${texteAttaque(a)} dégâts` : ''}`}.` : ''
-    return `<div class="scene reagir"><h2>Réagir ?</h2><p>${annonce || `${esc(m.nom)} ${x.resultat === 'effleure' ? 'effleure' : x.resultat === 'critique' ? 'porte un coup critique à' : 'touche'} ${esc(h.nom)} : <strong>${x.degats} dégâts</strong> (il reste ${h.pv} PV).`}</p>
-      ${options.map((o) => {
-        const qui = p.heros.find((y) => y.id === o.heros)!
-        const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
-        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${emplacementUtilise(qui, c)! + 1}.` : ''}</small></span></button>`
-      }).join('')}
-      <button class="secondaire" data-a="laisser" data-cle="laisser">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
-      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
-  }
+  if (p.phase === 'reaction') return vueReaction(v)
   if (p.phase === 'victoire' || p.phase === 'defaite') return vueFin(v)
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
