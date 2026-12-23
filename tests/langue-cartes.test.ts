@@ -179,8 +179,8 @@ describe('cadre des cartes du combat : langue', () => {
     // Les autres infobulles ne changent pas.
     const v = vue('en', 'magicien', 5, 'depart')
     const h = v.partie.heros[0]
-    // L'infobulle d'un héros est traduite depuis le ticket #55 ; celle d'un monstre reste française.
-    expect(bulle(`figure|${v.partie.monstres[0].id}`, v, reglages('en'))).not.toContain('lang=')
+    // Les infobulles des héros (#55) et des monstres (#59) sont traduites ; celle du terrain reste sans langue.
+    expect(bulle('terrain|x', v, reglages('en'))).not.toContain('lang=')
     h.etats.gene = { valeur: 0, jusqua: null } as never
     // L'infobulle d'état est traduite depuis le ticket #53 (voir `langue-etats.test.ts`) ; celle de la figure reste française.
     expect(bulle(`etat|${h.id}|gene`, v, reglages('en'))).toContain('>Hindered</strong>')

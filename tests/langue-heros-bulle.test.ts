@@ -95,13 +95,11 @@ describe('infobulle d’un héros : langue', () => {
     expect(rendu('clerc', 3, 'concentre', 'figure', 'fr')).not.toContain('lang=')
   })
 
-  it('7. figure| et onglet| d’un monstre restent français, sans `lang` ; data-bulle et échappement inchangés', () => {
+  it('7. figure| d’un monstre suit la langue (depuis le #59) ; échappement du nom inchangé', () => {
     const p = nouvellePartie([nouvelleFiche('guerrier', 3)], ['ogre'], 3)
-    for (const genre of ['figure', 'onglet']) {
-      const h = bulle(`${genre}|${p.monstres[0].id}`, vue(p), reglages('en'))!
-      expect(h).toContain(' PV, CA ')
-      expect(h).not.toContain('lang=')
-    }
+    const h0 = bulle(`figure|${p.monstres[0].id}`, vue(p), reglages('en'))!
+    expect(h0).toContain(' HP, AC ')
+    expect(bulle(`figure|${p.monstres[0].id}`, vue(p), reglages('fr'))).toContain(' PV, CA ')
     p.heros[0].nom = 'A<b>&"'
     const h = bulle(`figure|${p.heros[0].id}`, vue(p), reglages('en'))!
     expect(h).toContain('>A&#60;b&#62;&#38;&#34;</strong>')
