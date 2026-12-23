@@ -1396,9 +1396,9 @@ function finManche(p: Partie) {
   for (const h of p.heros) {
     const z = zoneDe(p, h)
     if (!z || !debout(h)) continue
-    const n = jet(z)
-    noter(p, { genre: 'info', cible: h.id, texte: `${z.etiquette} : ${h.nom} subit ${n} dégâts.` })
-    blesserHeros(p, h, Math.floor(n * facteurDe(h, z.degats)))
+    const n = Math.floor(jet(z) * facteurDe(h, z.degats))
+    noter(p, { genre: 'info', cible: h.id, texte: n > 0 ? `${z.etiquette} : ${h.nom} subit ${n} dégâts.` : `${z.etiquette} : ${h.nom} y résiste.` })
+    blesserHeros(p, h, n)
     if (verifierFin(p)) return
   }
   for (const m of p.monstres) {

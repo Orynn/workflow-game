@@ -111,7 +111,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .couvert { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed var(--accent); border-radius: 999px; font-size: 14px; color: var(--accent); cursor: help }
 .couvert svg, .zone svg { width: 1.1em; height: 1.1em; flex: none }
 .zone { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed #e5593c; border-radius: 999px; font-size: 14px; color: #ff8a6b; cursor: help }
-.rang[data-zone="true"] > div { box-shadow: inset 0 -10px 18px -12px #e5593c }
+.rang[data-danger="true"] > div { box-shadow: inset 0 -10px 18px -12px #e5593c }
 .terrain-accueil { margin: 6px 0 0; color: var(--doux) }
 .figure { width: 180px; flex: 0 1 180px; display: grid; grid-template-columns: 58px 1fr; gap: 0 14px; padding: 6px; text-align: start; line-height: 1.2; border-radius: 12px; transition: transform .15s, background .15s; align-items: start }
 .figure:hover { background: #ffffff14 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agir, debout, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
+import { RENCONTRES } from '../src/moteur/monstres'
 import { decrireTerrain, terrainAuHasard, ZONES, zoneDe, type Terrain } from '../src/moteur/terrain'
 import type { Classe, Partie } from '../src/moteur/types'
 import { bulle } from '../src/ui/bulles'
@@ -119,8 +120,32 @@ describe('zone dangereuse : la règle', () => {
     const p = partie(['guerrier'], ['ogre'], { danger: { heros: { avant: 'feu' } } })
     p.heros[0].resistances = ['feu']
     const q = finDeManche(p)
-    const jet = Number(/subit (\d+) dégâts/.exec(q.journal.find((e) => e.texte.startsWith('Rang en feu'))!.texte)![1])
-    expect(p.heros[0].pv - q.heros[0].pv).toBe(Math.floor(jet / 2))
+    expect(p.heros[0].pv - q.heros[0].pv).toBeLessThanOrEqual(3)
+    const sans = partie(['guerrier'], ['ogre'], { danger: { heros: { avant: 'feu' } } })
+    expect(finDeManche(sans).heros[0].pv).toBeLessThanOrEqual(q.heros[0].pv)
+  })
+
+  it('un héros immunisé au feu n’est pas blessé, et le journal le dit', () => {
+    const p = partie(['guerrier'], ['ogre'], { danger: { heros: { avant: 'feu' } } })
+    p.heros[0].equipement.immunise = ['feu']
+    const q = finDeManche(p)
+    expect(q.heros[0].pv).toBe(p.heros[0].pv)
+    expect(q.journal.some((e) => e.texte.includes('y résiste'))).toBe(true)
+    expect(q.journal.some((e) => e.texte.includes('subit'))).toBe(false)
+  })
+
+  it('le journal montre la zone avant la manche suivante, et s’additionne à un couvert du même rang', () => {
+    const p = partie(['guerrier'], ['gobelin-archer', 'ogre'], { monstres: { arriere: 'tonneaux' }, danger: { monstres: { arriere: 'braises' } } })
+    expect(zoneDe(p, p.monstres[0])?.id).toBe('braises')
+    p.monstres.find((m) => m.rang === 'avant')!.pv = 9999
+    const q = finDeManche(p)
+    const i = q.journal.findIndex((e) => e.texte.startsWith('Rang de braises'))
+    expect(i).toBeGreaterThan(-1)
+    expect(q.journal.findIndex((e) => e.texte === 'Manche 2')).toBeGreaterThan(i)
+  })
+
+  it('aucune rencontre prête n’a de zone dangereuse', () => {
+    for (const r of RENCONTRES) expect(r.terrain?.danger).toBeUndefined()
   })
 
   it('rejoue à l’identique avec la même graine', () => {
@@ -187,7 +212,9 @@ describe('zone dangereuse : ce que voit le joueur', () => {
     expect(html).toContain('class="zone" tabindex="0" data-bulle="zone|monstres|arriere"')
     expect(html).toContain('Rang en feu : 1d6 feu par manche')
     expect(html).toContain('zone dangereuse (feu)')
-    expect(html).toContain('data-zone="true"')
+    expect(html).toContain('data-danger="true"')
+    // `data-zone` sert déjà à l'aperçu des sorts de zone : le rang ne doit pas le porter.
+    expect(html).not.toContain('class="rang monstres arriere" data-couvert="false" data-zone')
   })
   it('ne montre rien sans zone', () => {
     expect(vueCombat(vue(partie(['guerrier'], ['gobelin-archer'])))).not.toContain('class="zone"')
