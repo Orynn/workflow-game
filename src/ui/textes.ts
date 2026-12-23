@@ -7,6 +7,8 @@
  * 3. écrire `t(langue, 'accueil.titre')` dans la vue, avec la langue de `Reglages.langue`.
  * Une valeur peut contenir `{nom}` : `t(langue, 'cle', { nom: 'x' })` le remplace.
  * Pour un nombre, `nb(langue, n, 'cle')` choisit entre `cle.un` et `cle.plusieurs`.
+ * En anglais, garder partout les mêmes mots : groupe = party, combat = combat, rencontre = encounter, manche = round, rang = rank (front, back),
+ * destin = fate, couvert = cover, zone dangereuse = hazard zone, piège = trap, journal = log ; ceux du SRD sinon. Pas d'espace avant « : », « ? » ou « ! ».
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
 export type Langue = 'fr' | 'en'
@@ -280,6 +282,26 @@ const FR = {
   'regles.legendaires.texte1': 'Dès le niveau 11, certains monstres frappent plusieurs fois par manche et peuvent refuser d’office un effet (sommeil, paralysie, etc.) quelques fois par combat. Touchez un monstre sans carte choisie pour voir ses attaques, ses résistances et ses volontés restantes.',
   'regles.zero.titre': 'À 0 PV',
   'regles.zero.texte1': 'Le héros tire une carte à chaque manche : 10 ou plus est un succès. Trois succès, il est stable ; trois échecs, il meurt. Un soin le relève aussitôt, et il peut encore agir.',
+
+  'combat.destin.groupe': 'Destin du groupe',
+  'combat.destin.monstres': 'Destin des monstres',
+  'combat.destin.reste': '{nom} : {reste} cartes, dont {hautes} au-dessus de 10',
+  'combat.vitesse.rapide': 'Animations rapides',
+  'combat.vitesse.normale': 'Animations normales',
+  'combat.journal': 'Journal',
+  'combat.regles': 'Règles',
+  'combat.srd': 'SRD',
+  'combat.quitter': 'Quitter',
+  'combat.quitter.titre': 'Quitter le combat ?',
+  'combat.quitter.texte': 'Ce combat sera perdu, et les fiches gardent leurs valeurs d’avant le combat.',
+  'combat.quitter.continuer': 'Continuer à jouer',
+  'combat.fin.titre': 'Finir la manche ?',
+  'combat.fin.un': '{liste} n’a pas utilisé son action. Elle sera perdue.',
+  'combat.fin.plusieurs': '{liste} n’ont pas utilisé leur action. Elle sera perdue.',
+  'combat.fin.liste': '{debut} et {dernier}',
+  'combat.fin.continuer': 'Continuer à jouer',
+  'combat.fin.finir': 'Finir la manche',
+  'combat.journal.titre': 'Journal du combat',
 } as const
 
 export type Cle = keyof typeof FR
@@ -548,6 +570,26 @@ const EN: Record<Cle, string> = {
   'regles.legendaires.texte1': 'From level 11, some monsters strike several times per round and can automatically shrug off an effect (sleep, paralysis, etc.) a few times per combat. Touch a monster with no card chosen to see its attacks, its resistances and its remaining resolve.',
   'regles.zero.titre': 'At 0 HP',
   'regles.zero.texte1': 'The hero draws a card each round: 10 or more is a success. Three successes, and they are stable; three failures, and they die. Healing brings them back up at once, and they can still act.',
+
+  'combat.destin.groupe': 'Party’s fate',
+  'combat.destin.monstres': 'Monsters’ fate',
+  'combat.destin.reste': '{nom}: {reste} cards, {hautes} above 10',
+  'combat.vitesse.rapide': 'Fast animations',
+  'combat.vitesse.normale': 'Normal animations',
+  'combat.journal': 'Log',
+  'combat.regles': 'Rules',
+  'combat.srd': 'SRD',
+  'combat.quitter': 'Quit',
+  'combat.quitter.titre': 'Quit the combat?',
+  'combat.quitter.texte': 'This combat will be lost, and the sheets keep the values they had before it.',
+  'combat.quitter.continuer': 'Keep playing',
+  'combat.fin.titre': 'End the round?',
+  'combat.fin.un': '{liste} has not used their action. It will be lost.',
+  'combat.fin.plusieurs': '{liste} have not used their action. It will be lost.',
+  'combat.fin.liste': '{debut} and {dernier}',
+  'combat.fin.continuer': 'Keep playing',
+  'combat.fin.finir': 'End the round',
+  'combat.journal.titre': 'Combat log',
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */
@@ -586,6 +628,9 @@ export function nb(langue: Langue, n: number, cle: string, valeurs: Record<strin
   const un = langue === 'fr' ? n <= 1 : n === 1
   return t(langue, `${cle}.${un ? 'un' : 'plusieurs'}` as Cle, { n, ...valeurs })
 }
+
+/** Attribut `lang` d'un texte traduit : le combat garde `<html lang="fr">`, donc l'anglais se marque élément par élément. */
+export const attrLang = (langue: Langue) => (langue === 'en' ? ' lang="en"' : '')
 
 /** Toutes les clés d'un dictionnaire, pour les tests. */
 export const CLES = Object.keys(FR) as Cle[]

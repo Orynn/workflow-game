@@ -13,6 +13,7 @@ import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
 import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
+import { confirmation, vueJournal } from './dialogues'
 import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
@@ -25,23 +26,26 @@ const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
+let vue: VueCombat | null = null
+
 /** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
   r.langue = recherche.langue = l
+  // Le SRD ouvert depuis le combat change la langue : la barre du haut la suit au prochain affichage.
+  if (vue) vue.langue = l
   recherche.lecture = null
   recherche.tout = false
   if (enregistrer) sauver(r)
 }
 appliquerLangue(r.langue, false)
 
-let vue: VueCombat | null = null
 const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
 
 function ouvrir(partie: Partie): VueCombat {
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto }
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto, langue: r.langue }
 }
 
 function afficher() {
@@ -136,12 +140,6 @@ function montrer(html: string) {
   dialogue.scrollTop = 0
 }
 
-function vueJournal(p: Partie) {
-  return `<h2 id="titre-dialogue">Journal du combat</h2><ol class="journal">${p.journal.map((e) => (e.genre === 'manche' ? `<li class="manche">${esc(e.texte)}</li>` : `<li>${esc(e.texte)}${e.destin ? ` <small>Destin ${e.destin.tirees.join(' et ')}, total ${e.destin.total} contre ${e.destin.contre}.</small>` : ''}</li>`)).join('')}</ol><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`
-}
-
-const confirmation = `<h2 id="titre-dialogue">Quitter le combat ?</h2><p>Ce combat sera perdu, et les fiches gardent leurs valeurs d’avant le combat.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="quitter">Quitter</button></div>`
-
 // ---------- Commandes ----------
 
 function toucherFigure(id: string) {
@@ -192,7 +190,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
     const phase = (suite?.partie ?? vue!.partie).phase
     if (phase === 'victoire' || phase === 'defaite') quitter()
-    else montrer(confirmation)
+    else montrer(confirmation(r.langue))
   },
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles(r.langue)),
@@ -236,7 +234,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
     dialogue.querySelectorAll<HTMLElement>('.articles button')[length]?.focus()
   },
-  journal: () => vue && montrer(vueJournal(vue.partie)),
+  journal: () => vue && montrer(vueJournal(vue.partie, r.langue)),
   fiche: ({ id }) => ouvrirFiche(r.fiches.find((f) => f.id === id)!, { supprimable: r.fiches.length > 1 }),
   creer: () => {
     if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
@@ -301,7 +299,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   fouiller: ({ id }) => faire({ type: 'fouiller', heros: vue!.actif, rang: id as Rang }),
   fin: () => {
     if (!vue || suite) return
-    const demande = vueFinManche(vue.partie)
+    const demande = vueFinManche(vue.partie, r.langue)
     if (demande) montrer(demande)
     else faire({ type: 'fin' })
   },

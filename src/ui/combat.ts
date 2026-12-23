@@ -4,6 +4,7 @@ import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, textDegatsZone, zoneDe } from '../moteur/terrain'
 import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
+import { attrLang, nb, t, type Langue } from './textes'
 
 export const BASE = 'base'
 
@@ -22,6 +23,8 @@ export interface VueCombat {
   rapide: boolean
   /** Héros dont les réactions sont automatiques. */
   auto: string[]
+  /** Langue des éléments fixes du combat (barre du haut, fenêtres) ; absente : français. */
+  langue?: Langue
 }
 
 export const TYPES = { action: 'Action', bonus: 'Action bonus', reaction: 'Réaction', libre: 'Libre' }
@@ -77,18 +80,19 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
-export function vueFinManche(p: Partie): string | null {
-  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => h.nom)
+export function vueFinManche(p: Partie, langue: Langue = 'fr'): string | null {
+  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => esc(h.nom))
   if (!noms.length) return null
-  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0]
-  return `<h2 id="titre-dialogue">Finir la manche ?</h2><p>${esc(liste)} ${noms.length > 1 ? 'n’ont pas utilisé leur' : 'n’a pas utilisé son'} action. Elle sera perdue.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="fin-confirmee">Finir la manche</button></div>`
+  const liste = noms.length > 1 ? t(langue, 'combat.fin.liste', { debut: noms.slice(0, -1).join(', '), dernier: noms.at(-1)! }) : noms[0]
+  const l = attrLang(langue)
+  return `<h2 id="titre-dialogue"${l}>${t(langue, 'combat.fin.titre')}</h2><p${l}>${nb(langue, noms.length, 'combat.fin', { liste })}</p><div class="actions"><button class="secondaire" data-a="fermer"${l}>${t(langue, 'combat.fin.continuer')}</button><button class="principal" data-a="fin-confirmee"${l}>${t(langue, 'combat.fin.finir')}</button></div>`
 }
 
 /** Les 20 cartes du destin : pleines si elles restent dans la pioche. */
-function destin(nom: string, pioche: number[], camp: string) {
+function destin(nom: string, pioche: number[], camp: string, langue: Langue) {
   const reste = pioche.length || 20
   const hautes = pioche.length ? pioche.filter((x) => x > 10).length : 10
-  return `<div class="pioche" data-bulle="aide|destin-${camp}"><span>${nom} : ${reste} cartes, dont ${hautes} au-dessus de 10</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}"></i>`).join('')}</span></div>`
+  return `<div class="pioche" data-bulle="aide|destin-${camp}"><span${attrLang(langue)}>${t(langue, 'combat.destin.reste', { nom, reste, hautes })}</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}"></i>`).join('')}</span></div>`
 }
 
 export const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
@@ -236,9 +240,11 @@ export function vueCombat(v: VueCombat): string {
   const h = p.heros.find((x) => x.id === v.actif)!
   const cibles = carte && !refusCarte(p, h, carte) ? ciblesPossibles(p, h, carte) : []
   const joue = !v.scene && p.phase === 'heros'
+  const langue = v.langue ?? 'fr'
+  const l = attrLang(langue)
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
-    <header class="barre-haut">${destin('Destin du groupe', p.destin.heros, 'heros')}${destin('Destin des monstres', p.destin.monstres, 'monstres')}
-      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}">${v.rapide ? 'Animations rapides' : 'Animations normales'}</button><button class="lien" data-a="journal" data-cle="journal">Journal</button><button class="lien" data-a="regles" data-cle="regles">Règles</button><button class="lien" data-a="srd" data-cle="srd">SRD</button><button class="lien" data-a="abandonner" data-cle="abandonner">Quitter</button></div></header>
+    <header class="barre-haut">${destin(t(langue, 'combat.destin.groupe'), p.destin.heros, 'heros', langue)}${destin(t(langue, 'combat.destin.monstres'), p.destin.monstres, 'monstres', langue)}
+      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, 'combat.quitter')}</button></div></header>
     <div class="plateau">
       ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
       ${scene(v)}
