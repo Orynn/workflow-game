@@ -402,6 +402,8 @@ export interface ProfilMonstre {
   invisible?: 'toujours' | 'debut'
   /** CA ajoutée contre un coup de mêlée par manche ; à partir de 5, contre n'importe quelle attaque. */
   parade?: number
+  /** La parade est le sort Bouclier : elle vaut aussi à distance, et le silence l'empêche. */
+  bouclier?: boolean
   /** Avantage quand il a perdu la moitié de ses PV, ou contre un héros déjà blessé. */
   fureur?: 'soi' | 'cible'
   /** Dégâts à qui le touche en mêlée. */

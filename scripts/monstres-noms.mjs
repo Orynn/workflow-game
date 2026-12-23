@@ -231,7 +231,7 @@ Spirit Naga|Naga spirituel|cobra
 Sprite|Esprit follet|fairy
 Spy|Espion|spy
 Steam Mephit|Méphite de vapeur|steam
-Stirge|Stirge|insect-jaws
+Stirge|Strige|insect-jaws
 Storm Giant|Géant des tempêtes|thor-hammer
 Succubus|Succube|female-vampire
 Swarm of Bats|Nuée de chauves-souris|bat
@@ -329,7 +329,7 @@ Greataxe|Grande hache
 Dissolving Pseudopod|Pseudopode dissolvant
 Gore|Cornes
 Infernal Sting|Dard infernal
-Javelin|Javeline
+Javelin|Javelot
 Morningstar|Morgenstern
 Quick Grapple|Saisie rapide
 Grab|Saisie
@@ -475,3 +475,9 @@ Handaxe|Hachette
 Tusk|Défense
 Shock|Décharge
 Consume Life|Vol de vie`.trim().split('\n').map((l) => l.split('|')))
+
+/** Noms d'attaque qui changent avec l'anatomie du monstre. */
+const DEFENSES = { Gore: 'Défenses' }
+const PINCE = { Claw: 'Pince' }
+const SERRES = { Rend: 'Serres et bec' }
+export const PROPRES = { Boar: DEFENSES, 'Giant Boar': DEFENSES, Elephant: DEFENSES, Mammoth: DEFENSES, Crab: PINCE, 'Giant Crab': PINCE, 'Giant Scorpion': PINCE, 'Giant Eagle': SERRES, Griffon: SERRES, Hippogriff: SERRES, Owlbear: SERRES }

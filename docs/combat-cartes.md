@@ -196,11 +196,13 @@ Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche p
 
 | Monstres du SRD | Nombre |
 |---|---|
-| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 223 |
-| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 108 |
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 161 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 170 |
 
 Règles communes de conversion :
-- **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés, bonus et effets.
+- **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
+- **« Attaque et utilise un pouvoir »** : l'un ou l'autre à chaque manche (noté « Multiattack »).
+- **Élan** : sans course préalable, ni dégâts en plus ni chute (noté « Charge »). **Dégâts à chaque tour suivant** : pas joués (noté « Ongoing damage »).
 - **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
 - **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
 - **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
@@ -212,7 +214,7 @@ Règles communes de conversion :
 
 ### Contre la magie
 - **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.
-- **Silence** : les monstres du rang visé ne lancent plus de sorts. **Globe d'invulnérabilité** : les sorts de niveau 1 à 5 n'atteignent plus le groupe. **Champ antimagie** : aucun sort n'atteint le lanceur, qui n'en lance plus.
+- **Silence** : les monstres du rang visé ne lancent plus de sorts. **Globe d'invulnérabilité** : les sorts de niveau 1 à 5 n'atteignent plus le groupe. **Champ antimagie** : aucun sort n'atteint le lanceur, qui n'en lance plus, attaque de base magique comprise. Ces trois cartes, comme Esprit impénétrable, ne se jouent que si un ennemi s'y prête.
 - **Esprit impénétrable** : ni charme ni dégâts psychiques. **Dissipation de la magie** et **Délivrance des malédictions** libèrent un héros.
 - Non-détection reste sans carte : aucun monstre ne se sert de divination en combat.
 
@@ -229,7 +231,7 @@ Toucher un monstre montre tout cela.
 Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches de départ n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
 
 ### À 0 PV
-Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout.
+Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.
 
 La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ramener ou non le personnage reste une décision du meneur.
 

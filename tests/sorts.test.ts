@@ -247,7 +247,7 @@ describe('chaque sort, en jeu', () => {
   }
   it.each(CARTES_SORTS.map((c) => [c.nom, c.id]))('%s', (_, sort) => {
     for (let g = 0; g < 6; g++) {
-      let p = partie([sort, sort], ['ogre', 'loup', 'momie', 'mage'], g)
+      let p = partie([sort, sort], ['ogre', CARTES[sort].effets?.some((e) => e.etat === 'esprit') ? 'harpy' : 'loup', 'momie', 'mage'], g)
       p.monstres.forEach((m) => { m.pv = m.pvMax = 150 })
       p.heros[1].pv = 40
       if (CARTES[sort].special === 'ranimer') Object.assign(p.heros[1], { pv: 0, mort: true })

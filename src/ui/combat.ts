@@ -96,7 +96,7 @@ function detailAttaque(a: AttaqueMonstre): string {
 
 /** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes. */
 function particularites(m: Monstre): string[] {
-  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, epines, explosion, fureur, trait } = profilDe(m)
+  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, bouclier, epines, explosion, fureur, trait } = profilDe(m)
   const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom} : ${l.map((t) => DEGATS[t]).join(', ')}`] : [])
   return [
     ...(legendaire?.coups ? [`Coups légendaires : ${legendaire.coups} par manche, sur n’importe quel héros à portée`] : []),
@@ -105,7 +105,7 @@ function particularites(m: Monstre): string[] {
     ...(trait === 'meute' ? ['Avantage quand un autre monstre tient l’avant'] : []),
     ...(trait === 'robuste' ? ['Peut rester à 1 PV au lieu de tomber'] : []),
     ...(fureur ? [fureur === 'soi' ? 'Avantage quand il a perdu la moitié de ses PV' : 'Avantage contre un héros blessé'] : []),
-    ...(parade ? [`Parade : +${parade} CA contre un coup${parade >= 5 ? '' : ' de mêlée'} par manche`] : []),
+    ...(parade ? [`Parade : +${parade} CA contre un coup${bouclier ? '' : ' de mêlée'} par manche`] : []),
     ...(epines ? [`Le toucher en mêlée coûte ${Math.floor(epines.des)} PV (${DEGATS[epines.degats]})`] : []),
     ...(explosion ? [`Explose en tombant : ${Math.floor(explosion.des)} dégâts à l’avant, sauvegarde ${explosion.sauvegarde!.dd}`] : []),
     ...(resistanceMagie ? ['Avantage aux sauvegardes contre les sorts'] : []),

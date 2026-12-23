@@ -91,7 +91,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
+    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Multiattack', 'Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], description: 'Lente, mais son poing pourrit la chair. Craint le feu.',
     attaques: [
       { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
@@ -120,7 +120,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Multiattack', 'Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
       { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
@@ -131,7 +131,7 @@ const ECRITS: ProfilMonstre[] = [
   },
   {
     id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell', 'Legendary Actions'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
-    immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: { volontes: 4, coups: 1 }, parade: 5, description: 'Mage immortel. Ses sorts atteignent n’importe qui.',
+    immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: { volontes: 4, coups: 1 }, parade: 5, bouclier: true, description: 'Mage immortel. Ses sorts atteignent n’importe qui.',
     attaques: [
       { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, element: { degats: 'force' }, poids: 3 },
       { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', magie: true, nombre: 1, bonus: 0, des: 31.5, plus: 0, niveau: 9, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, element: { degats: 'necrotique' }, poids: 1 },

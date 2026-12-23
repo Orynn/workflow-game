@@ -3,7 +3,7 @@
 // Ce que le jeu ne sait pas jouer est relevé dans « simplifie », jamais perdu en silence.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ATTAQUES, NOMS } from './monstres-noms.mjs'
+import { ATTAQUES, NOMS, PROPRES } from './monstres-noms.mjs'
 
 const dossier = process.argv[2]
 if (!dossier) throw new Error('Indiquez le dossier « data » de 5etools.')
@@ -24,17 +24,19 @@ const XP = { 0: 10, '1/8': 25, '1/4': 50, '1/2': 100, 1: 200, 2: 450, 3: 700, 4:
 /** États que les monstres infligent, du plus grave au plus léger, et leur forme dans le jeu. Un héros ne perd jamais son tour. */
 const INFLIGES = [
   [/\b(Paralyzed|Petrified|Unconscious|Stunned|Incapacitated)\b/, 'entrave'], [/\bRestrained\b/, 'entrave'], [/\bBlinded\b/, 'aveugle'], [/\bPoisoned\b/, 'empoisonne'], [/\bFrightened\b/, 'effraye'],
-  [/\bGrappled\b/, 'entrave'], [/\bCharmed\b/, 'charme'], [/\bProne\b/, 'aTerre'], [/cursed/, 'maudit'], [/Disadvantage on (?:the )?(?:its )?(?:next )?(?:attack|ability|D20|Strength)|can't take Reactions/, 'gene'],
+  [/next attack roll made against the target.*Advantage/, 'vise'], [/\bGrappled\b/, 'entrave'], [/\bCharmed\b/, 'charme'], [/\bProne\b/, 'aTerre'], [/cursed/, 'maudit'], [/Disadvantage on (?:the )?(?:its )?(?:next )?(?:attack|ability|D20|Strength)|can't take Reactions/, 'gene'],
 ]
 /** Sans usage dans ce jeu : déplacement, exploration, apparence, règles de résurrection. */
-const SANS_USAGE = /^(Amphibious|Spider Climb|Water Breathing|Diabolical Restoration|Demonic Restoration|Hellish Restoration|Undead Restoration|Fiendish Restoration|Elemental Restoration|Exalted Restoration|Celestial Restoration|Eldritch Restoration|Hold Breath|Web Walker|Illumination|Amorphous|Siege Monster|Incorporeal Movement|Immutable Form|Ice Walk|Standing Leap|Running Leap|Wishes|Tunneler|Mimicry|Inscrutable|Ethereal Sight|Earth Glide|Divine Awareness|Air Form|Water Form|Fire Form|Abduct|Treasure Sense|Transparent|Training|Telepathic Bond|Succubus Form|Incubus Form|Spirit Jar|Speak with Beasts and Plants|Soul Bag|Shielded Mind|Shark Telepathy|Sense Magic|Reflective Carapace|Probing Telepathy|Ooze Cube|Magic Rope|Limited Amphibiousness|Jumper|Iron Scent|Freeze|Compression|Bound|Beast of Burden|Swarm|Flyby|Agile|Multiple Heads|Shape-Shift|Leap|Teleport|Ethereal Jaunt|Ethereal Stride|Tree Stride|Reel|Swoop|Charge|Aquatic Charge|Bubble Dash|Destroy Metal|Heart Sight|Ignited Illumination|Sunlight Sensitivity|Sunlight Weakness|Light Sensitivity|Vampire Weakness|Vampiric Connection|Misty Escape|Water Susceptibility|Create Specter|Hasten|Spell Storing|Prowl|Adhesive|False Appearance)$/
+const SANS_USAGE = /^(Amphibious|Spider Climb|Water Breathing|Diabolical Restoration|Demonic Restoration|Hellish Restoration|Undead Restoration|Fiendish Restoration|Elemental Restoration|Exalted Restoration|Celestial Restoration|Eldritch Restoration|Hold Breath|Web Walker|Illumination|Amorphous|Siege Monster|Incorporeal Movement|Immutable Form|Ice Walk|Standing Leap|Running Leap|Wishes|Tunneler|Mimicry|Inscrutable|Ethereal Sight|Earth Glide|Divine Awareness|Air Form|Water Form|Abduct|Treasure Sense|Transparent|Training|Telepathic Bond|Succubus Form|Incubus Form|Spirit Jar|Speak with Beasts and Plants|Soul Bag|Shielded Mind|Shark Telepathy|Sense Magic|Probing Telepathy|Ooze Cube|Magic Rope|Limited Amphibiousness|Jumper|Iron Scent|Freeze|Compression|Bound|Beast of Burden|Swarm|Flyby|Agile|Shape-Shift|Leap|Teleport|Ethereal Jaunt|Ethereal Stride|Tree Stride|Reel|Swoop|Charge|Aquatic Charge|Bubble Dash|Destroy Metal|Heart Sight|Ignited Illumination|Sunlight Sensitivity|Sunlight Weakness|Light Sensitivity|Vampire Weakness|Vampiric Connection|Misty Escape|Water Susceptibility|Create Specter|Hasten|Spell Storing|Prowl|False Appearance)$/
 
 const brut = (e) => (typeof e === 'string' ? e : Array.isArray(e) ? e.map(brut).join(' ') : e && typeof e === 'object' ? `${e.name ? `${e.name}. ` : ''}${brut(e.entries ?? e.items ?? e.entry ?? '')}` : '')
 /** « {@condition Prone|XPHB} » : seul le mot reste. Les balises qui portent une règle gardent un repère. */
 const clair = (e) => brut(e).replace(/damage of the type chosen/g, 'Fire damage').replace(/\{@actSave (\w+)\}/g, 'SAVE:$1').replace(/\{@actSaveFail( \d)?\}/g, 'FAIL:').replace(/\{@actSaveSuccess\}/g, 'OK:').replace(/\{@actSaveSuccessOrFail\}/g, 'BOTH:').replace(/\{@atkr ([^}]*)\}/g, 'ATK:$1').replace(/\{@hit (\d+)\}/g, '+$1').replace(/\{@h\}/g, 'HIT: ')
   .replace(/\{@\w+ ([^|}]*)[^}]*\}/g, '$1')
+/** Élan pris juste avant le coup : sans déplacement libre, il n'existe pas ici. */
+const COURSE = /moved \d+\+ feet/
 /** Suites d'un coup que le jeu ne joue pas. */
-const SUITES = [[/Hit Point maximum/, 'Hit Point maximum'], [/regains? /, 'Drain'], [/can't regain/, 'No healing'], [/Exhaustion/, 'Exhaustion'], [/swallow/i, 'Swallow'], [/penalty to/, 'Corrosion']]
+const SUITES = [[/Hit Points? maximum/, 'Hit Point maximum'], [/regains? /, 'Drain'], [/can't regain/, 'No healing'], [/Exhaustion/, 'Exhaustion'], [/swallow/i, 'Swallow'], [/penalty to/, 'Corrosion'], [/\d\)?[^.]*(?:damage|Hit Points) at the (?:start|end) of each/, 'Ongoing damage'], [/becomes? an? Were/, 'Lycanthropy'], [/ is Bloodied/, 'Bloodied'], [/from its damage rolls/, 'Weakening'], [/not both/, 'Slowing'], [/is possessed/, 'Possession'], [/\d+ Hit Points or fewer/, 'Unconscious'], [COURSE, 'Charge'], [/instead if|if the \w+ had Advantage/, 'Advantage']]
 const nomCourt = (s) => s.replace(/\s*[{(].*$/, '').trim()
 
 const moyenne = (des) => { const m = des.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/); return m ? { des: (Number(m[1]) * (Number(m[2]) + 1)) / 2, plus: m[4] ? Number(m[4]) * (m[3] === '-' ? -1 : 1) : 0 } : undefined }
@@ -45,7 +47,7 @@ function degats(texte) {
   for (const m of texte.matchAll(/(\d+)(?: \(([^)]*d[^)]*)\))? (Acid|Bludgeoning|Cold|Fire|Force|Lightning|Necrotic|Piercing|Slashing|Poison|Psychic|Radiant|Thunder)(?:, [A-Z][a-z]+)*(?:,? or [A-Z][a-z]+)? damage/g)) {
     const avant = texte.slice(Math.max(0, m.index - 60), m.index)
     // Ni les dégâts d'une situation à part, ni ceux des tours suivants.
-    if (/\bor $/.test(avant) || /start of each|at the end of each|takes an extra|instead/.test(texte.slice(m.index, m.index + 120).split('.')[0]) && r.des + r.plus) continue
+    if (/\bor $|takes an extra $/.test(avant) || /start of each|at the end of each|takes an extra|instead/.test(texte.slice(m.index, m.index + 120).split('.')[0]) && r.des + r.plus) continue
     const x = m[2] ? moyenne(m[2]) : { des: Number(m[1]), plus: 0 }
     r.des += x.des
     r.plus += x.plus
@@ -60,12 +62,15 @@ function degats(texte) {
 /** Premier état grave que le texte inflige à la cible. */
 function etatInflige(texte) {
   // Ce qui n'arrive qu'à une cible tombée à 0 PV ne compte pas.
-  texte = texte.split(/(?<=\.) /).filter((x) => !/reduces? (?:the target|it|a creature) to 0|drops to 0/.test(x)).join(' ')
+  const phrases = texte.split(/(?<=\.) /)
+  const mourant = (x) => /reduces? (?:the target|it|a creature) to 0|drops to 0/.test(x ?? '')
+  // Une course préalable n'existe pas ici ; la lycanthropie ne change rien avant 0 PV.
+  texte = phrases.filter((x, i) => !mourant(x) && !(mourant(phrases[i - 1]) && /^While/.test(x)) && !COURSE.test(x) && !/\d+ Hit Points or fewer/.test(x) && !(/is cursed\.$/.test(x) && mourant(phrases[i + 1]))).join(' ')
   const trouve = INFLIGES.find(([motif]) => motif.test(texte))
   if (!trouve) return undefined
   if (trouve[1] === 'charme') return { etat: 'gene', duree: null, charme: true }
   const etat = trouve[1]
-  return { etat, duree: ['aTerre', 'gene', 'maudit'].includes(etat) ? null : /repeats the save|1 minute|1 hour|24 hours|until (?:the grapple|it|the web|the rope|the aboleth|this)|10 minutes/.test(texte) ? 2 : 1 }
+  return { etat, ...(/\bCharmed\b/.test(texte) && { charme: true }), duree: ['aTerre', 'gene', 'maudit'].includes(etat) ? null : /repeats the save|1 minute|1 hour|24 hours|until (?:the grapple|it|the web|the rope|the aboleth|this)|10 minutes/.test(texte) ? 2 : 1 }
 }
 
 const ICONES = { melee: 'claw-slashes', distance: 'high-shot', souffle: 'dragon-breath', Bite: 'fangs', Bites: 'fangs', Claw: 'claw-slashes', Slam: 'fist', Fist: 'fist', Tail: 'spiked-tail', Longbow: 'bow-arrow', Shortbow: 'bow-arrow', Sting: 'scorpion-tail', Hooves: 'horseshoe', Gore: 'bull-horns', Beak: 'eagle-head' }
@@ -97,7 +102,7 @@ function jetDAttaque(nom, texte, omis) {
   const formes = m[1].split(',').map((x) => (x.trim() === 'r' ? 'distance' : 'melee'))
   for (const [motif, x] of SUITES) if (motif.test(touche)) omis.add(x)
   const d = degats(touche)
-  const e = etatInflige(touche.replace(/If the target is an? [^.]*?(?=,)/g, ''))
+  const e = etatInflige(touche.split(/(?<=\.) /).filter((x) => !COURSE.test(x)).join(' ').replace(/If the target is an? [^.]*?(?=,)/g, ''))
   return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...(e && { surTouche: e }) }))
 }
 
@@ -145,17 +150,18 @@ const SORTS = {
   'Ice Knife': (n) => ({ nom: 'Couteau de glace', icone: 'ice-spear', ...jds('dex', D(1 + n, 6), 'froid') }), 'Magic Missile': (n) => ({ nom: 'Projectile magique', icone: 'bolt-spell-cast', des: (2 + n) * 3.5, degats: 'force', seul: true }),
   Thunderwave: (n) => ({ nom: 'Vague tonnante', icone: 'sonic-boom', ...jds('con', D(1 + n, 8), 'tonnerre') }), Moonbeam: (n) => ({ nom: 'Rayon de lune', icone: 'moon', ...jds('con', D(n, 10), 'radiant', { seul: true }) }),
   'Wall of Fire': (n) => ({ nom: 'Mur de feu', icone: 'fire-wave', ...jds('dex', D(1 + n, 8), 'feu') }), 'Spirit Guardians': (n) => ({ nom: 'Esprits gardiens', icone: 'ghost', ...jds('sag', D(n, 8), 'necrotique') }),
+  'Wall of Ice': (n) => ({ nom: 'Mur de glace', icone: 'ice-spear', ...jds('dex', D(4 + n, 6) , 'froid') }), Web: () => ({ nom: 'Toile d’araignée', icone: 'spider-web', carac: 'dex', etat: 'entrave' }), 'Faerie Fire': () => ({ nom: 'Lueurs féeriques', icone: 'moon', carac: 'dex', etat: 'vise' }),
   'Spiritual Weapon': (n) => ({ nom: 'Arme spirituelle', icone: 'spinning-sword', attaque: 1, des: D(n - 1, 8) + 3, degats: 'force' }),
   'Hold Person': () => ({ nom: 'Immobilisation de personne', icone: 'imprisoned', carac: 'sag', etat: 'entrave', duree: 2, seul: true }), 'Hold Monster': () => ({ nom: 'Immobilisation de monstre', icone: 'imprisoned', carac: 'sag', etat: 'entrave', duree: 2, seul: true }),
-  Fear: () => ({ nom: 'Terreur', icone: 'evil-eyes', carac: 'sag', etat: 'effraye', duree: 2 }), Command: () => ({ nom: 'Injonction', icone: 'sonic-screech', carac: 'sag', etat: 'aTerre', seul: true }), 'Hypnotic Pattern': () => ({ nom: 'Motif hypnotique', icone: 'psychic-waves', carac: 'sag', etat: 'entrave' }),
+  Fear: () => ({ nom: 'Terreur', icone: 'evil-eyes', carac: 'sag', etat: 'effraye', duree: 2 }), Command: () => ({ nom: 'Injonction', icone: 'sonic-screech', carac: 'sag', etat: 'aTerre', seul: true }), 'Hypnotic Pattern': () => ({ nom: 'Motif hypnotique', icone: 'psychic-waves', carac: 'sag', etat: 'entrave', charme: true }),
   Confusion: () => ({ nom: 'Confusion', icone: 'psychic-waves', carac: 'sag', etat: 'effraye', duree: 2 }), Entangle: () => ({ nom: 'Enchevêtrement', icone: 'curled-tentacle', carac: 'for', etat: 'entrave' }), Sleep: () => ({ nom: 'Sommeil', icone: 'night-sleep', carac: 'sag', etat: 'entrave' }),
   'Power Word Stun': () => ({ nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', carac: 'con', etat: 'entrave', duree: 2, seul: true }), 'Charm Person': () => ({ nom: 'Charme-personne', icone: 'evil-eyes', carac: 'sag', etat: 'gene', charme: true, seul: true }), 'Charm Monster': () => ({ nom: 'Charme-monstre', icone: 'evil-eyes', carac: 'sag', etat: 'gene', charme: true, seul: true }),
-  'Dominate Person': () => ({ nom: 'Domination', icone: 'evil-eyes', carac: 'sag', etat: 'entrave', duree: 2, seul: true }), Telekinesis: () => ({ nom: 'Télékinésie', icone: 'psychic-waves', carac: 'for', etat: 'entrave', seul: true }),
+  'Dominate Person': () => ({ nom: 'Domination', icone: 'evil-eyes', carac: 'sag', etat: 'entrave', duree: 2, charme: true, seul: true }), Telekinesis: () => ({ nom: 'Télékinésie', icone: 'psychic-waves', carac: 'for', etat: 'entrave', seul: true }),
   'Cure Wounds': (n) => ({ nom: 'Soins', icone: 'healing', soin: D(2 * n, 8) + 4 }), 'Healing Word': (n) => ({ nom: 'Mot de guérison', icone: 'healing', soin: D(2 * n, 4) + 3 }),
 }
 const NIVEAUX = lire('spells/spells-xphb.json').spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
 /** Sorts de combat que les monstres du jeu ne lancent pas : relevés comme simplifiés. Les autres ne servent pas dans un combat. */
-const SORTS_OMIS = ['Counterspell', 'Shield', 'Bless', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Darkness', 'Fog Cloud', 'Fly', 'Misty Step', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image']
+const SORTS_OMIS = ['Counterspell', 'Shield', 'Bless', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Darkness', 'Fog Cloud', 'Fly', 'Misty Step', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image', 'Slow', 'Magic Circle', 'Resurrection']
 
 function sortsDe(m, omis) {
   const r = []
@@ -168,8 +174,8 @@ function sortsDe(m, omis) {
     const fp = Number(typeof m.cr === 'string' ? m.cr : m.cr.cr) || 0
     const dd = Number(texte.match(/save (?:DC )?(\d+)/)?.[1] ?? 8 + Math.floor((m[s.ability] - 10) / 2) + Math.max(2, Math.ceil(fp / 4) + 1))
     const bonus = Number(texte.match(/\+(\d+) to hit/)?.[1] ?? dd - 8)
-    const listes = [...(s.will ?? []).map((x) => [x, undefined]), ...Object.entries(s.daily ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])])), ...Object.entries(s.restLong ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])]))]
-    for (const [entree, fois] of listes) {
+    const listes = [...(s.will ?? []).map((x) => [x, undefined]), ...Object.entries(s.daily ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])])), ...Object.entries(s.restLong ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])])), ...Object.entries(s.recharge ?? {}).flatMap(([n, l]) => l.map((x) => [x, undefined, (7 - Number(n)) / 6]))]
+    for (const [entree, fois, recharge] of listes) {
       const ecrit = clair(typeof entree === 'string' ? entree : entree.entry)
       const nom = ecrit.replace(/ \(.*/, '')
       const niveau = Number(ecrit.match(/level (\d) version/)?.[1] ?? NIVEAUX[nom])
@@ -179,7 +185,7 @@ function sortsDe(m, omis) {
       const commun = { srd: nom, nom: x.nom, icone: x.icone, magie: true, niveau, ...(fois && { fois }) }
       if (x.soin) r.push({ ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 })
       else if (x.attaque) r.push({ ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) })
-      else r.push({ ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(!x.des && !fois && { recharge: 1 / 3 }) })
+      else r.push({ ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) })
     }
   }
   return r
@@ -202,8 +208,11 @@ function reunir(liste) {
   const noms = [...new Set(liste.map((a) => a.nom))]
   const { element: _, surTouche: __, ...premiere } = liste[0]
   const etat = liste.map((a) => a.surTouche).find(Boolean)
-  return { ...premiere, nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }) }
+  return { ...premiere, compose: liste.map((a) => a.srd), nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }) }
 }
+
+/** Attaques de remplacement données dans la phrase d'après : « It can replace one attack with a Tail attack ». */
+const suivantes = (texte, phrase) => [...(texte.split(phrase)[1] ?? '').matchAll(/^\. It can replace (?:one|any) attacks? with (?:an?|one) ([A-Z][\w' ]*?) attack/g)].map((x) => x[1])
 
 function attaquesMultiples(texte, attaques, tetes) {
   const formes = (nom, type) => attaques.filter((a) => a.srd === nom && (!type || a.type === type))
@@ -220,7 +229,16 @@ function attaquesMultiples(texte, attaques, tetes) {
     // Une combinaison par portée : tout en mêlée, ou tout à distance.
     for (const type of ['melee', 'distance']) {
       const choix = listees.map(([n, l]) => l.flatMap((x) => formes(x, type)).sort((a, b) => degatsDe(b) - degatsDe(a)).slice(0, 1).map((a) => ({ ...a, nombre: n }))[0])
-      if (choix.every(Boolean)) r.push(reunir(choix))
+      if (choix.every(Boolean)) {
+        r.push(reunir(choix))
+        // Une attaque à effet qui peut en remplacer une autre donne une seconde combinaison.
+        const remplace = [...phrase.matchAll(/replace (?:one|any) attacks? with (?:an?|one) ([A-Z][\w' ]*?) attack/g)].map((x) => x[1])
+        const autres = [...new Set([...(melange ?? []), ...remplace, ...suivantes(texte, phrase)])].flatMap((x) => formes(x, type)).filter((a) => a.surTouche && !choix.some((c) => c.srd === a.srd))
+        for (const a of autres) {
+          const i = choix.findLastIndex((c) => c.nombre > 1)
+          r.push(i < 0 ? reunir([...choix.slice(0, -1), { ...a, nombre: 1 }]) : reunir([...choix.map((c, j) => (j === i ? { ...c, nombre: c.nombre - 1 } : c)), { ...a, nombre: 1 }]))
+        }
+      }
       else if (type === 'melee' && choix.some(Boolean)) r.push(reunir(listees.map(([n, l], i) => choix[i] ?? { ...l.flatMap((x) => formes(x))[0], nombre: n }).filter((x) => x.srd)))
     }
   }
@@ -269,11 +287,15 @@ function profil(m) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Le requin et le piranha mordent mieux une proie blessée ; les autres avantages de ce genre ne sont pas joués.
+    if (/with Advantage if the target doesn't have all its Hit Points/.test(texte)) p.fureur = 'cible'
+    else if (/ATK:[^.]*with Advantage if/.test(texte)) omis.add('Advantage')
     const jets = jetDAttaque(nom, texte, omis)
     const x = jets ? undefined : ATTAQUES[nom] ? pouvoir(nom, texte, a.name, omis) : undefined
-    if (jets) simples.push(...jets)
+    if (/First Roar/.test(texte)) for (const rugit of texte.split(/(?:First|Second|Third) Roar\. /).slice(1)) pouvoirs.push({ ...pouvoir(nom, rugit, '', omis), recharge: undefined, fois: 1 })
+    else if (jets) simples.push(...jets)
     else if (x) pouvoirs.push(x)
-    else if (nom === 'Charm' && /Dominate Person/.test(texte)) pouvoirs.push({ srd: 'Dominate Person', ...SORTS['Dominate Person'](8), type: 'souffle', magie: true, niveau: 8, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 15 }, seul: true, surTouche: { etat: 'entrave', duree: 2 }, recharge: 1 / 3, carac: undefined, etat: undefined, duree: undefined })
+    else if (nom === 'Charm' && /Dominate Person/.test(texte)) pouvoirs.push({ srd: 'Dominate Person', ...SORTS['Dominate Person'](8), type: 'souffle', magie: true, niveau: 8, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 15 }, seul: true, surTouche: { etat: 'entrave', duree: 2, charme: true }, recharge: 1 / 3, carac: undefined, etat: undefined, duree: undefined })
     else if (nom === 'Spellcasting' || SANS_USAGE.test(nom)) continue
     else omis.add(nom)
   }
@@ -295,7 +317,10 @@ function profil(m) {
   attaques = attaques.filter((a) => a.type !== 'melee' || degatsDe(a) >= meilleure('melee') * 0.6 || a.surTouche)
   // Un monstre qui sait se rendre invisible commence le combat ainsi ; son premier coup le révèle.
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
-  if (omis.delete('Shield')) p.parade = 5
+  if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
+  for (const a of simples) if (a.surTouche && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
+  // « Attaque et utilise X » : le jeu fait l'un ou l'autre.
+  if (multiple && / and (?:uses|it uses|can use|casts)\b/.test(multiple.replace(/uses (?:Spellcasting to cast )?(?:Teleport|Shape-Shift)/g, ''))) omis.add('Multiattack')
   const fortes = [...pouvoirs, ...sorts]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
@@ -310,10 +335,13 @@ function profil(m) {
     // Le jeu les joue toutes avec l'attaque principale.
     if (m.legendary.some((x) => !/makes? (?:one|two)/.test(clair(x.entries)))) omis.add('Legendary Actions')
   }
-  for (const a of p.attaques) for (const k of ['srd', 'charme', 'carac', 'degats', 'etat', 'duree', 'soin', 'attaque', 'part']) delete a[k]
+  for (const a of p.attaques) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
+  for (const a of p.attaques) for (const k of ['srd', 'compose', 'charme', 'carac', 'degats', 'etat', 'duree', 'soin', 'attaque', 'part']) delete a[k]
   if (p.coups || p.volontes) p.legendaire = { volontes: p.volontes ?? 0, coups: p.coups ?? 0 }
   delete p.volontes
   delete p.coups
+  // Le jeu ne sépare pas le tranchant du perforant.
+  if ([m.immune, m.resist, m.vulnerable].some((l) => l?.includes('slashing') !== l?.includes('piercing'))) omis.add('Slashing or Piercing only')
   if (omis.size) p.simplifie = [...omis]
   for (const k of ['resistances']) if (!p[k].length) delete p[k]
   return p

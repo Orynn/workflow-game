@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BASES, CARTES } from '../src/moteur/cartes'
-import { agir, apercu, cibleReelle, issueReaction, nouvellePartie, refus } from '../src/moteur/combat'
+import { agir, apercu, cibleReelle, issueReaction, nouvellePartie, refus, refusCarte } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES, PROFILS } from '../src/moteur/monstres'
@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 108, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 170, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {
@@ -129,6 +129,19 @@ describe('capacités des monstres', () => {
     const q = agir(p, { type: 'base', heros: 'guerrier', cible: 'm0' })
     expect(q.journal.filter((e) => e.genre === 'attaque').map((e) => e.resultat)).toEqual(['effleure', 'touche'])
   })
+  it('la chance des attaques suivantes tient compte de la parade', () => {
+    const p = partie(['guerrier'], ['archmage'], {}, 5)
+    delete p.monstres[0].etats.invisible
+    let touches = 0
+    const n = 4000
+    for (let g = 0; g < n; g++) {
+      const q = structuredClone(p)
+      q.graine = g * 7919 + 1
+      const coups = agir(q, { type: 'base', heros: 'guerrier', cible: 'm0' }).journal.filter((e) => e.genre === 'attaque')
+      touches += Number(['touche', 'critique'].includes(coups[1].resultat!))
+    }
+    expect(Math.abs(apercu(p, p.heros[0], BASES.guerrier!, p.monstres[0]).suite - touches / n)).toBeLessThan(0.05)
+  })
   it('toucher en mêlée une créature de feu brûle, une fois par carte', () => {
     const p = partie(['guerrier'], ['fire-elemental'], { heros: [15, 15, 15] }, 11)
     const q = agir(p, { type: 'base', heros: 'guerrier', cible: 'm0' })
@@ -156,6 +169,26 @@ describe('capacités des monstres', () => {
     const q = agir(p, { type: 'fin' })
     expect(q.manche).toBe(2)
     expect(q.heros[0].pv).toBe(q.heros[0].pvMax)
+  })
+})
+
+describe('conversion depuis le SRD', () => {
+  const des = (id: string, i = 0) => PROFILS[id].attaques[i]
+  it('ne compte pas les dégâts d’élan, et le note', () => {
+    expect(des('triceratops')).toMatchObject({ nombre: 2, des: 13, plus: 6 })
+    expect(des('triceratops').surTouche).toBeUndefined()
+    expect(PROFILS.triceratops.simplifie).toContain('Charge')
+  })
+  it('garde les sorts à recharge et les attaques de remplacement à effet', () => {
+    expect(PROFILS['pit-fiend'].attaques.find((a) => a.nom === 'Boule de feu')).toMatchObject({ niveau: 5, des: 35, recharge: 0.5 })
+    expect(PROFILS['dragon-turtle'].attaques.some((a) => a.nombre === 3 && a.surTouche?.etat === 'aTerre')).toBe(true)
+  })
+  it('sépare les trois rugissements du sphinx, un usage chacun', () => {
+    const cris = PROFILS['sphinx-of-valor'].attaques.filter((a) => a.nom === 'Rugissement')
+    expect(cris.map((a) => [a.fois, a.des, a.sauvegarde?.carac, a.surTouche?.etat])).toEqual([[1, 0, 'sag', 'effraye'], [1, 0, 'sag', 'entrave'], [1, 44, 'con', 'aTerre']])
+  })
+  it('un effet qui n’arrive qu’à 0 PV n’est pas appliqué avant', () => {
+    expect(des('phase-spider').surTouche).toBeUndefined()
   })
 })
 
@@ -211,6 +244,45 @@ describe('contre la magie', () => {
     p.monstres[0].intention = null
     p.monstres[1].intention = { attaque: boule(), cible: 'guerrier' }
     expect(agir(p, { type: 'fin' }).phase).not.toBe('reaction')
+  })
+  it('ne se propose pas contre un sort déjà arrêté par un champ', () => {
+    const p = mage()
+    donner(p, 1, 's-counterspell')
+    p.heros[1].etats.globe = { jusqua: null }
+    expect(agir(p, { type: 'fin' }).phase).not.toBe('reaction')
+  })
+  it('laisser passer un sort ne fait pas tirer deux fois la confusion', () => {
+    let partis = 0
+    let annonces = 0
+    for (let g = 0; g < 300; g++) {
+      const p = mage()
+      p.graine = g * 7919 + 1
+      donner(p, 1, 's-counterspell')
+      p.monstres[0].etats.confus = { jusqua: null }
+      const q = agir(p, { type: 'fin' })
+      if (q.phase !== 'reaction') continue
+      annonces++
+      partis += agir(q, { type: 'laisser' }).monstres[0].usages[boule()] ?? 0
+    }
+    expect(annonces).toBeGreaterThan(30)
+    expect(partis).toBe(annonces)
+  })
+  it('les cartes contre la magie se refusent quand aucun ennemi n’en use', () => {
+    const p = partie(['magicien'], ['loup'], {}, 17)
+    for (const c of ['s-silence', 's-globe-of-invulnerability', 's-antimagic-field', 's-mind-blank']) expect(refusCarte(p, p.heros[0], CARTES[c]), c).toMatch(/Aucun ennemi/)
+    const q = partie(['magicien'], ['mage'], {}, 17)
+    for (const c of ['s-silence', 's-globe-of-invulnerability', 's-antimagic-field']) expect(refusCarte(q, q.heros[0], CARTES[c]), c).toBeNull()
+  })
+  it('une résistance au froid ne réduit que la part de froid d’une grêle', () => {
+    const id = MONSTRES.find((m) => m.attaques.some((a) => a.nom === 'Tempête de grêle'))!.id
+    const i = numero(id, (a) => a.nom === 'Tempête de grêle')
+    const a = PROFILS[id].attaques[i]
+    const p = partie(['guerrier'], [id], { heros: [1] }, 8)
+    p.heros[0].resistances = ['froid']
+    p.monstres[0].intention = { attaque: i, cible: 'guerrier' }
+    const q = agir(p, { type: 'fin' })
+    // Le sort d'abord ; un coup légendaire peut suivre.
+    expect(q.journal.find((e) => e.genre === 'degats' && e.cible === 'guerrier')?.montant).toBe(Math.floor(a.des - a.element!.des! / 2))
   })
   it('le silence empêche les sorts annoncés, puis le monstre fait autre chose', () => {
     const p = mage()

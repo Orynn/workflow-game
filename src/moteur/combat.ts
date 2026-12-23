@@ -291,8 +291,8 @@ function renforts(h: Heros, a: Attaque, cible: Monstre, critique: boolean, melee
 
 /** Le monstre dévie une touche que quelques points de CA auraient évitée, une fois par manche. */
 const devie = (m: Monstre, melee: boolean, r: Resultat, total: number, ca: number) => {
-  const { parade = 0 } = profilDe(m)
-  return r === 'touche' && (melee || parade >= 5) && !m.pare && !agitPas(m) && total < ca + parade
+  const { parade = 0, bouclier } = profilDe(m)
+  return r === 'touche' && (bouclier ? !m.etats.silence : melee) && !m.pare && !agitPas(m) && total < ca + parade
 }
 
 function degatsSelon(r: Resultat, des: number, plus: number): number {
@@ -371,9 +371,13 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   const c = contexteHeros(p, h, a, estMelee(h, carte), cible)
   const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre }
   const critiqueOffice = c.melee && sansDefense(cible)
+  let premiereDeviee = 0
   for (const [v, pr] of h.etats.chance ? new Map([[20, 1]]) : distributionDe(p, h, c.mode)) {
     let res = resultatPour(v, v + c.bonus + effort * EFFORT, caActuelle(cible), c.critique)
-    if (devie(cible, c.melee, res, v + c.bonus + effort * EFFORT, caActuelle(cible))) res = 'effleure'
+    if (devie(cible, c.melee, res, v + c.bonus + effort * EFFORT, caActuelle(cible))) {
+      res = 'effleure'
+      premiereDeviee += pr
+    }
     if (res === 'touche' && critiqueOffice) res = 'critique'
     if ((res === 'rate' || res === 'effleure') && prouesse(h)) res = 'touche'
     if (res === 'rate' && a.demi) res = 'effleure'
@@ -384,7 +388,20 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   if (a.nombre > 1) {
     const ensuite = sansEtats(cible, (e) => e === 'vise')
     const d = contexteHeros(p, sansEtats(h, (e) => e === 'chance' || e === 'avantage' || e === 'gene' || e === 'inspire'), a, c.melee, ensuite)
-    for (const [v, pr] of distributionDe(p, h, d.mode)) if (['touche', 'critique'].includes(resultatPour(v, v + d.bonus + effort * EFFORT, caActuelle(cible), d.critique))) r.suite += pr
+    let nette = 0
+    let deviee = 0
+    for (const [v, pr] of distributionDe(p, h, d.mode)) {
+      const total = v + d.bonus + effort * EFFORT
+      const res = resultatPour(v, total, caActuelle(cible), d.critique)
+      if (devie(cible, c.melee, res, total, caActuelle(cible))) deviee += pr
+      else if (res === 'touche' || res === 'critique') nette += pr
+    }
+    // La parade ne sert qu'une fois : moyenne des attaques suivantes, selon la chance qu'elle ait déjà servi.
+    let servie = premiereDeviee
+    for (let i = 1; i < a.nombre; i++) {
+      r.suite += (nette + deviee * servie) / (a.nombre - 1)
+      servie += (1 - servie) * deviee
+    }
   }
   const plus = a.mod ? modDe(h, a.genre) : 0
   const critique = critiqueOffice || !!h.etats.chance
@@ -430,12 +447,25 @@ export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
   return []
 }
 
+/** Attaques encore possibles contre le groupe. */
+const menaces = (p: Partie) => p.monstres.filter(debout).flatMap((m) => profilDe(m).attaques)
+/** Une protection contre la magie ou les charmes ne sert que si un ennemi s'en sert. */
+function protectionInutile(p: Partie, carte: Carte): string | null {
+  const etats = [...(carte.effets ?? []), ...(carte.impose ?? [])].map((e) => e.etat)
+  if (etats.some((e) => e === 'silence' || e === 'antimagie') && !menaces(p).some((a) => a.magie)) return 'Aucun ennemi ne lance de sorts.'
+  if (etats.includes('globe') && !menaces(p).some((a) => a.magie && (a.niveau ?? 9) <= 5)) return 'Aucun ennemi ne lance de sort de niveau 1 à 5.'
+  if (etats.includes('esprit') && !menaces(p).some((a) => a.surTouche?.charme || a.element?.degats === 'psychique')) return 'Aucun ennemi n’attaque l’esprit.'
+  return null
+}
+
 /** Raison pour laquelle une carte ne peut pas être jouée maintenant, sans regarder la cible. */
 export function refusCarte(p: Partie, h: Heros, carte: Carte): string | null {
   if (!debout(h)) return `${h.nom} est inconscient.`
   if (carte.type === 'reaction') return 'Une réaction se joue quand un coup porte.'
   const type = typeDe(h, carte)
   if (h.etats.antimagie && estMagique(h, carte) && carte.attaque?.genre !== 'arme') return 'Le champ antimagie étouffe ses sorts.'
+  const sansObjet = protectionInutile(p, carte)
+  if (sansObjet) return sansObjet
   if (type === 'action' && !h.action) return 'Action déjà utilisée cette manche.'
   if (type === 'bonus' && !h.bonus) return 'Action bonus déjà utilisée cette manche.'
   if (emplacementUtilise(h, carte) === null) return `Plus d’emplacement de sort de niveau ${carte.emplacement}.`
@@ -830,6 +860,9 @@ function dureDeja(p: Partie, m: Monstre, e: Effet): boolean {
 
 const TEXTES: Record<Resultat, string> = { critique: 'coup critique', touche: 'touche', effleure: 'effleure', rate: 'raté' }
 
+/** Le sort est instantané, ou son lanceur s'y concentre toujours. */
+const maintenu = (h: Heros, carte: Carte) => !carte.concentration || h.concentration === carte.id
+
 function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | undefined, effort: number) {
   const s = carte.sauvegarde!
   const dd = ddSorts(h) + effort * EFFORT
@@ -843,7 +876,8 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
     const reussie = (effets.length > 0 && volonte(p, m)) || sauver(p, m, s.carac, dd, carte.nom, estMagique(h, carte))
     const plein = Math.floor(s.des)
     blesserMonstre(p, m, reussie ? (s.moitie ? Math.floor(plein / 2) : 0) : plein, s.degats)
-    if (!reussie) for (const e of effets) poserEtat(p, m, e, dd, carte.concentration ? h.id : undefined, estMagique(h, carte), h)
+    // La mort d'une cible peut rompre la concentration : l'effet n'a plus personne pour le maintenir.
+    if (!reussie && maintenu(h, carte)) for (const e of effets) poserEtat(p, m, e, dd, carte.concentration ? h.id : undefined, estMagique(h, carte), h)
   }
 }
 
@@ -858,7 +892,7 @@ function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, e
     else blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
   }
   if (carte.impose) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) {
-    for (const e of carte.impose) poserEtat(p, m, e, ddSorts(h), carte.concentration ? h.id : undefined, true, h)
+    if (maintenu(h, carte)) for (const e of carte.impose) poserEtat(p, m, e, ddSorts(h), carte.concentration ? h.id : undefined, true, h)
   }
 }
 
@@ -1034,6 +1068,7 @@ function optionsReaction(p: Partie, m: Monstre, a: AttaqueMonstre, cible: Heros,
       const carte = CARTES[c.carte]
       const r = carte.reaction
       if (r?.contresort) return false
+      if (h.etats.antimagie && estMagique(h, carte)) return false
       if (r?.contre && r.contre !== a.type) return false
       if (r?.riposte && degats >= h.pv + h.temporaires) return false
       // Une riposte à l'arme demande un attaquant au contact.
@@ -1075,13 +1110,21 @@ function subir(p: Partie, x: Heros, a: AttaqueMonstre, affaibli: number) {
   const ok = !!s && sauver(p, x, s.carac, s.dd, a.nom, a.magie, a.surTouche?.etat, !a.magie)
   // Esquive totale du roublard : rien au lieu de la moitié, la moitié au lieu du plein.
   const agile = (x.classe === 'roublard' || x.classe === 'moine') && x.niveau >= 7 && s?.carac === 'dex' && !a.toutOuRien
-  const recus = Math.max(0, a.des + a.plus - affaibli) * (ok ? (agile || a.toutOuRien ? 0 : 0.5) : agile ? 0.5 : 1)
-  blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, facteurDe(x, a.element?.degats))))
+  const entier = a.des + a.plus
+  const recus = Math.max(0, entier - affaibli) * (ok ? (agile || a.toutOuRien ? 0 : 0.5) : agile ? 0.5 : 1)
+  // Seule la part de cet élément profite d'une résistance.
+  const part = a.element?.des && entier ? Math.min(1, a.element.des / entier) : 1
+  blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, 1 - part + part * facteurDe(x, a.element?.degats))))
   if (!ok) infliger(p, x, a)
 }
 
+/** Héros pris dans un souffle ou un pouvoir, ou seule cible d'une attaque. */
+const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang))
+
 /** Réactions qui peuvent faire échouer un sort avant qu'il parte. */
 function optionsContresort(p: Partie, a: AttaqueMonstre, cible: Heros): Attente['options'] {
+  // Un sort qui n'atteindrait personne ne vaut pas une réaction.
+  if (a.type !== 'soutien' && visesPar(p, a, cible).every((h) => horsMagie(h, a))) return []
   return p.heros.filter((h) => debout(h) && h.reaction).flatMap((h) => h.main.filter((c) => {
     const contre = CARTES[c.carte].reaction?.contresort
     if (!contre || emplacementUtilise(h, CARTES[c.carte]) === null || (h.etats.antimagie && estMagique(h, CARTES[c.carte]))) return false
@@ -1119,7 +1162,7 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     const a = profilDe(m).attaques[coup.attaque]
-    const egare = m.etats.confus && !coup.opportunite ? alea(p) : 1
+    const egare = m.etats.confus && !coup.opportunite && !coup.passe ? alea(p) : 1
     const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7)
     if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && !coup.premier && !coup.opportunite)) {
       if (trahit) trahir(p, m, a)
@@ -1156,7 +1199,7 @@ function derouler(p: Partie, opportunite: boolean) {
       m.epuisees.push(coup.attaque)
       if (m.etats.invisible?.fragile) delete m.etats.invisible
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, texte: `${m.nom} : ${a.nom} sur ${a.seul ? h.nom : `le rang ${h.rang === 'avant' ? 'avant' : 'arrière'}`}.` })
-      for (const x of a.seul ? [h] : p.heros.filter((y) => debout(y) && y.rang === h.rang)) subir(p, x, a, m.etats.affaibli?.valeur ?? 0)
+      for (const x of visesPar(p, a, h)) subir(p, x, a, m.etats.affaibli?.valeur ?? 0)
       if (verifierFin(p)) return
       finTourMonstre(p, m)
       continue
