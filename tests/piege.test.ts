@@ -127,6 +127,29 @@ describe('piège caché : la règle', () => {
     expect(nouvellePartie([nouvelleFiche('guerrier', 3)], ['ogre'], 1, depart).terrain?.piege).toBe('arriere')
   })
 
+  it('une carte qui change de rang (Bond instinctif) déclenche aussi le piège, une seule fois', () => {
+    const p = partie(['barbare'], ['ogre'], { piege: 'arriere' })
+    p.heros[0].main = [{ uid: 'b1', carte: 'bond' }]
+    const q = agir(p, { type: 'carte', heros: p.heros[0].id, uid: 'b1' })
+    expect(q.heros[0].rang).toBe('arriere')
+    expect(q.heros[0].pv).toBeLessThan(p.heros[0].pv)
+    expect(q.terrain?.piege).toBeUndefined()
+    expect(dansJournal(q)).toHaveLength(1)
+  })
+
+  it('un héros qui survit à la fosse subit ensuite l’attaque d’opportunité ; un héros tombé, non', () => {
+    const p = partie(['guerrier', 'clerc'], ['ogre'], { piege: 'arriere' })
+    const vivant = agir(p, { type: 'rang', heros: p.heros[0].id })
+    expect(vivant.journal.findIndex((e) => e.texte.startsWith('Piège'))).toBeGreaterThan(-1)
+    expect(vivant.journal.some((e) => e.auteur === 'm0' || e.texte.includes('Ogre'))).toBe(true)
+    const q = partie(['guerrier', 'clerc'], ['ogre'], { piege: 'arriere' })
+    q.heros[0].pv = 1
+    const tombe = agir(q, { type: 'rang', heros: q.heros[0].id })
+    expect(debout(tombe.heros[0])).toBe(false)
+    expect(tombe.phase).toBe('heros')
+    expect(degatsDe(tombe, q.heros[0].id)).toHaveLength(1)
+  })
+
   it('aucune rencontre prête n’a de piège', () => {
     for (const r of RENCONTRES) expect(r.terrain?.piege).toBeUndefined()
   })

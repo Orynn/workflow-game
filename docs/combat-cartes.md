@@ -138,7 +138,7 @@ Ticket #8 : un premier piège caché, sur un rang du groupe.
 
 **Cas limites** : piège sur le rang quitté (rien) ; héros seul tué par la fosse (défaite) ; immunité ; sauvegarde abîmée (piège inconnu ignoré) ; partie sans terrain.
 
-**Conception.** `Terrain.piege?: Rang` (rang du groupe), donc il suit `Partie.terrain`, la sauvegarde et le rejeu (`Reglages.depart.terrain` garde l'original, la partie travaille sur une copie où le piège est effacé au déclenchement). `terrain.ts` : `PIEGE` (2d6 contondants) et le tirage dans `terrainAuHasard`. `combat.ts` : `declencherPiege`, appelée par l'action `rang`. `lireTerrain` relit `piege`. `decrireTerrain` ne le dit pas, l'interface ne l'affiche pas ; seules les règles en bref l'expliquent. Tests : `tests/piege.test.ts`.
+**Conception.** `Terrain.piege?: Rang` (rang du groupe), donc il suit `Partie.terrain`, la sauvegarde et le rejeu (`Reglages.depart.terrain` garde l'original, la partie travaille sur une copie où le piège est effacé au déclenchement). `terrain.ts` : `PIEGE` (2d6 contondants) et le tirage dans `terrainAuHasard`. `combat.ts` : `declencherPiege`, appelée par l'action `rang` et par les deux cartes qui changent de rang (Bond instinctif, bottes de vitesse), relevées par la relecture. `lireTerrain` relit `piege`. `decrireTerrain` ne le dit pas, l'interface ne l'affiche pas ; seules les règles en bref l'expliquent. Tests : `tests/piege.test.ts`.
 
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.

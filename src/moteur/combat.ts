@@ -984,7 +984,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
   switch (carte.special) {
     case 'fougue': h.action = true; h.sournoise = false; break
     case 'arret-temps': h.action = h.bonus = true; piocher(p, h, 3); break
-    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; break
+    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); break
     case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: 1, succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
     case 'stabiliser': Object.assign(herosDe(p, cible!)!, { succes: 3, echecs: 0 }); break
     case 'chance': poserEtat(p, h, { etat: 'chance', duree: 0 }, 0); break
@@ -992,7 +992,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     case 'recharge': h.emplacements[emplacementARendre(h, carte)]++; piocher(p, h, 1); break
     case 'visee': h.mouvement = false; poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); break
     case 'cacher': poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0); break
-    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; piocher(p, h, 1); break
+    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); piocher(p, h, 1); break
     case 'benediction': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'beni', duree: null }, 0, h.id); break
     case 'defi': {
       const m = monstreDe(p, cible!)!
