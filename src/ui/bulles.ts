@@ -6,11 +6,11 @@ import { CARACS, INFOS, NOMS } from '../moteur/fiches'
 import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
-import { couvertDe, EFFET_COUVERT, effetZone, zoneDe, type Camp } from '../moteur/terrain'
+import { BONUS_COUVERT, couvertDe, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
-import type { AttaqueMonstre, Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, TypeDegats } from '../moteur/types'
+import type { AttaqueMonstre, Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
-import { BASE, DEGATS, detailAttaque, particularites, TYPES, type VueCombat } from './combat'
+import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, TYPES, type VueCombat } from './combat'
 import { esc, signe } from './html'
 import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
 import type { Reglages } from './stockage'
@@ -232,15 +232,16 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'terrain') return { titre: t(l, 'bulle.terrain.titre'), lignes: [t(l, 'bulle.terrain.couvert'), t(l, 'bulle.terrain.zone'), t(l, 'bulle.terrain.mobile')] }
     if (!v) return null
     const p = v.partie
+    const sousRang = (camp: string, rang: Rang, langue: Langue) => t(langue, 'combat.couvert.sous', { camp: t(langue, camp === 'heros' ? 'combat.camp.groupe' : 'combat.camp.monstres'), rang: rangBas(rang, langue) })
     if (genre === 'couvert') {
       const rang = suite === 'avant' ? 'avant' : 'arriere'
       const couvert = couvertDe(p, { camp: id as Camp, rang })
-      return couvert ? { titre: couvert.nom, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [EFFET_COUVERT] } : null
+      return couvert ? { titre: nomCouvert(couvert, l), sous: sousRang(id, rang, l), lignes: [t(l, 'combat.couvert.effet', { bonus: BONUS_COUVERT })] } : null
     }
     if (genre === 'zone') {
       const rang = suite === 'avant' ? 'avant' : 'arriere'
       const zone = zoneDe(p, { camp: id as Camp, rang })
-      return zone ? { titre: zone.etiquette, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [effetZone(zone, !!p.terrain?.dangerMobile)] } : null
+      return zone ? { titre: t(l, `combat.zone.etiquette.${zone.id}` as Cle), sous: sousRang(id, rang, l), lignes: [t(l, p.terrain?.dangerMobile ? 'combat.zone.effet.mobile' : 'combat.zone.effet.fixe', { degats: degatsZone(zone, l) })] } : null
     }
     if (genre === 'aide') return bulleAide(id, v, l)
     const h = p.heros.find((x) => x.id === id)
@@ -255,8 +256,8 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  // Seules les infobulles `aide|` sont traduites : les autres restent françaises, sans attribut.
-  return b && html(b, genre === 'aide' ? r.langue : 'fr')
+  // Seules les infobulles `aide|`, `couvert|` et `zone|` sont traduites : les autres restent françaises, sans attribut.
+  return b && html(b, ['aide', 'couvert', 'zone'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------

@@ -48,11 +48,11 @@ describe('barre du haut du combat', () => {
     for (const attr of ['data-cle', 'data-bulle']) expect(en.match(new RegExp(`${attr}="[^"]*"`, 'g'))).toEqual(fr.match(new RegExp(`${attr}="[^"]*"`, 'g')))
     expect(entete(en)).toContain('data-a="abandonner"')
   })
-  it('hors de la barre et du pupitre, le combat reste français', () => {
+  it('hors de la barre, du pupitre et des rangs, le combat reste français', () => {
     const corps = vueCombat(vue('en')).replace(entete(vueCombat(vue('en'))), '')
     const plateau = corps.slice(0, corps.indexOf('<section class="pupitre'))
-    expect(plateau).toContain('Arrière')
-    expect(plateau).not.toContain('lang="en"')
+    expect(plateau).toContain('Mélusine')
+    expect(plateau.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
     expect(corps).toContain('End the round')
     expect(corps).not.toContain('Finir la manche')
   })
