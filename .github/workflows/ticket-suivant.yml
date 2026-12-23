@@ -9,8 +9,8 @@ name: Ticket suivant
 #
 # Pour que les tickets s'ouvrent sans lancer l'équipe, créez la variable de
 # dépôt AGENTS_AUTO_LABEL = false (Settings > Secrets and variables > Actions >
-# Variables). Le plafond AGENTS_MAX_TOURS_5H (6 par défaut) limite le nombre de
-# tours sur 5 heures : au-delà, le ticket part en « agents-en-attente » et le
+# Variables). Le nombre de tours est sans limite. La variable AGENTS_MAX_TOURS_5H
+# permet d'en fixer une sur 5 heures : au-delà, le ticket part en « agents-en-attente » et le
 # workflow « Reprise » le lance plus tard.
 
 on:
