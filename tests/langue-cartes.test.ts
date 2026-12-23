@@ -181,7 +181,8 @@ describe('cadre des cartes du combat : langue', () => {
     const h = v.partie.heros[0]
     expect(bulle(`figure|${h.id}`, v, reglages('en'))).not.toContain('lang=')
     h.etats.gene = { valeur: 0, jusqua: null } as never
-    expect(bulle(`etat|${h.id}|gene`, v, reglages('en'))).not.toContain('lang=')
+    // L'infobulle d'état est traduite depuis le ticket #53 (voir `langue-etats.test.ts`) ; celle de la figure reste française.
+    expect(bulle(`etat|${h.id}|gene`, v, reglages('en'))).toContain('>Hindered</strong>')
   })
 
   it('9. data-bulle, data-cle, classes, data-court et data-refus ne changent pas entre les langues', () => {
