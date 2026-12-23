@@ -56,7 +56,9 @@ utilisable à la souris, au doigt et au clavier, dès 360 px de large.
 ### 4. Test
 
 Lance `npm test` puis `npm run build`. Note le nombre de tests passés et échoués. Si le
-changement touche l'équilibre des combats, lance aussi `npm run equilibrage`.
+changement touche l'équilibre des combats ou ajoute une rencontre, lance aussi
+`npm run equilibrage` et compare avec les rencontres existantes. Pour une nouvelle
+rencontre, vérifie aussi où se placent les monstres : il en faut à l'avant.
 
 Commite et pousse ensuite ta branche, avant la relecture : la machine est effacée à la
 fin du tour, et ce qui n'est pas poussé est perdu.

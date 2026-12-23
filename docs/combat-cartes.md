@@ -81,6 +81,25 @@ La cible pioche une carte du destin et ajoute son modificateur, contre le DD (de
 - Reculer de l'avant à l'arrière provoque une attaque d'opportunité d'un monstre de l'avant (un monstre n'en fait qu'une par manche).
 - Une intention dont la cible n'est plus atteignable se reporte sur une autre cible.
 
+### Couvert
+Ticket #2 : une première touche de terrain, sans zones dangereuses ni pièges.
+
+**Besoin reformulé.** Au début d'un combat, un rang peut avoir un couvert (muret, rochers, arbres, tonneaux). Un héros ou un monstre derrière un couvert est plus difficile à toucher à distance ou par un sort qui vise une seule cible. Le jeu montre quel rang a un couvert et ce que ça change.
+
+**Hypothèses** (lecture la plus probable, faciles à revoir) :
+- le couvert donne **+2 à la CA** du rang, comme l'abri partiel du SRD (sans son bonus aux sauvegardes de Dextérité), valable pour tous ses occupants, des deux camps ;
+- il joue contre les attaques à distance et les sorts d'attaque à cible unique. Il ne joue ni contre la mêlée (y compris l'attaque d'opportunité), ni contre les souffles et les sorts à sauvegarde, ni contre les sorts de zone ;
+- un seul couvert au plus par rang, fixé au début du combat : il ne bouge pas, ne se détruit pas et ne se déplace pas avec un héros qui change de rang (c'est le rang qui l'a, pas le combattant) ;
+- une rencontre prête décide de son terrain. « Le camp des bandits » (4 niveaux, de 1 à 17) met des tonneaux à l'arrière des monstres, et toujours au moins un combattant de mêlée à l'avant : sans lui, la mêlée atteindrait l'arrière et le couvert ne protégerait de rien ; les autres rencontres prêtes n'ont aucun couvert ;
+- en rencontre libre, une chance sur trois de n'avoir aucun couvert, sinon un couvert de nature tirée au sort sur l'un des quatre rangs ;
+- « Rejouer ce combat » garde le même terrain.
+
+**Hors périmètre** : zones dangereuses, pièges, couvert détruit ou à choisir, abri supérieur (+5), couvert qui dépend de la taille.
+
+**Cas limites** : rang vide ; héros qui passe d'un rang à l'autre (il prend le couvert du rang où il arrive) ; attaque à distance d'un héros à l'avant contre un monstre à couvert (désavantage et couvert se cumulent) ; carte de réaction qui ajoute à la CA (le couvert compte aussi pour savoir si elle change l'issue) ; combat enregistré avant le terrain (à découvert) ; sauvegarde abîmée (couverts inconnus ignorés).
+
+**Conception.** `src/moteur/terrain.ts` : les couverts, `Terrain` (couvert de chaque rang de chaque camp), `bonusCouvert`, `terrainAuHasard` et les textes. `Partie.terrain` est optionnel. `caContre(partie, cible, vise)` ajoute le bonus à `caActuelle` ; il sert à l'aperçu (`apercu.couvert`), au jet d'un héros, au jet d'un monstre et aux deux endroits où une réaction compare la CA (`attaquer`, `contexteMonstre` et suivants, `issueReaction`). Un tir ou sort à cible unique est `!melee && !carte.zone` pour un héros, et `type === 'distance'` pour un monstre. L'interface étiquette le rang (`couvert|camp|rang`), ajoute « couvert : CA +2 » dans les chances affichées et le dit dans les règles en bref et à l'accueil. `Reglages.depart.terrain` sert à rejouer.
+
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 
@@ -260,11 +279,18 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 14. Finir la manche demande confirmation si un héros debout a encore son action ; pas pour une action bonus, un déplacement ou une réaction.
 15. Tout le texte du SRD se cherche et se lit dans le jeu, à l'accueil comme en combat, sans changer la partie en cours.
 
+16. Un rang peut avoir un couvert au début du combat : muret, rochers, arbres ou tonneaux. Il ne change pas pendant le combat.
+17. Contre un rang à couvert, une attaque à distance ou un sort d'attaque à cible unique doit battre la CA + 2 ; l'aperçu des chances, le jet et les cartes de réaction en tiennent compte. Rien ne change contre la mêlée, un souffle, un sort à sauvegarde ou une zone.
+18. Le combat montre quel rang a un couvert (étiquette de rang, lisible au clavier) et ce que ça change (infobulle, chances affichées, règles en bref).
+19. « Le camp des bandits » met des tonneaux à l'arrière des monstres, à chaque niveau. En rencontre libre, le terrain est tiré au sort : aucun couvert une fois sur trois, sinon un seul, sur un rang au hasard. L'accueil dit ce qui est prévu.
+20. Rejouer un combat garde son terrain ; un combat enregistré avant le terrain se relit sans couvert.
+
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
+- `src/moteur/terrain.ts` : couverts et terrain d'un combat (voir « Couvert »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
@@ -272,4 +298,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Multijoueur en ligne, initiative individuelle, terrain, résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle, zones dangereuses et pièges (le couvert est fait), résistances aux armes, création de cartes dans l'interface.

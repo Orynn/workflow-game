@@ -1,3 +1,5 @@
+import type { Terrain } from './terrain'
+
 export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha'
 export type Classe = 'barbare' | 'barde' | 'clerc' | 'druide' | 'ensorceleur' | 'guerrier' | 'magicien' | 'moine' | 'occultiste' | 'paladin' | 'rodeur' | 'roublard'
 export type Rang = 'avant' | 'arriere'
@@ -464,6 +466,8 @@ export interface Attente {
 
 export interface Partie {
   graine: number
+  /** Couvert de chaque rang. Absent dans les combats enregistrés avant le terrain : tout y est à découvert. */
+  terrain?: Terrain
   manche: number
   phase: 'heros' | 'reaction' | 'victoire' | 'defaite'
   heros: Heros[]

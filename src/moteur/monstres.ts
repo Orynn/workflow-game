@@ -1,4 +1,5 @@
 import donnees from '../donnees/monstres.json'
+import type { Terrain } from './terrain'
 import type { Etat, Mods, ProfilMonstre, TypeMonstre } from './types'
 
 const mods = (f: number, d: number, c: number, i: number, s: number, ch: number): Mods => ({ for: f, dex: d, con: c, int: i, sag: s, cha: ch })
@@ -311,7 +312,7 @@ export interface Palier {
   noyaux: string[][]
   renforts: string[]
 }
-export interface Rencontre { id: string; paliers: Palier[] }
+export interface Rencontre { id: string; paliers: Palier[]; /** Couvert posé au début du combat. Absent : tout le monde est à découvert. */ terrain?: Terrain }
 
 export const RENCONTRES: Rencontre[] = [
   { id: 'embuscade', paliers: [
@@ -337,6 +338,13 @@ export const RENCONTRES: Rencontre[] = [
     { depuis: 5, nom: 'Le nid du dragon', texte: 'Il a grandi, et son trésor aussi.', noyaux: [['jeune-dragon-rouge'], ['jeune-dragon-blanc'], ['dragon-blanc', 'dragon-blanc']], renforts: ['chef-gobelin', 'dragon-blanc', 'ogre'] },
     { depuis: 11, nom: 'L’antre du dragon', texte: 'Un dragon adulte, dans toute sa force.', noyaux: [['dragon-rouge-adulte'], ['dragon-blanc-adulte'], ['jeune-dragon-rouge']], renforts: ['jeune-dragon-blanc', 'geant-collines'] },
     { depuis: 17, nom: 'Le dragon des légendes', texte: 'Les chansons parlent de lui depuis des siècles.', noyaux: [['dragon-rouge-ancien'], ['dragon-blanc-ancien'], ['dragon-rouge-adulte']], renforts: ['jeune-dragon-blanc', 'jeune-dragon-rouge', 'geant-feu'] },
+  ] },
+  { id: 'bandits', terrain: { monstres: { arriere: 'tonneaux' } }, paliers: [
+    // Chaque noyau a un combattant de mêlée : sans personne à l'avant, la mêlée passerait derrière le couvert.
+    { depuis: 1, nom: 'Le camp des bandits', texte: 'Des chiens et des loups montent la garde, les archers tirent derrière des tonneaux.', noyaux: [['mastiff', 'bandit']], renforts: ['bandit', 'mastiff', 'dire-wolf', 'bandit-captain'] },
+    { depuis: 5, nom: 'Le repaire du capitaine', texte: 'Le chef a engagé des brutes pour tenir devant, et des tireurs à l’abri.', noyaux: [['bandit-captain', 'berserker'], ['bandit-captain', 'tough']], renforts: ['tough', 'scout', 'berserker', 'warrior-veteran', 'tough-boss'] },
+    { depuis: 11, nom: 'La guilde des ombres', texte: 'Un assassin mène la bande, et ses tireurs ne ratent pas.', noyaux: [['assassin', 'tough-boss'], ['gladiator', 'berserker']], renforts: ['berserker', 'warrior-veteran', 'tough-boss', 'gladiator', 'assassin'] },
+    { depuis: 17, nom: 'Le sanctuaire du mage noir', texte: 'Un mage puissant, protégé par ses golems et ses tueurs.', noyaux: [['archmage', 'clay-golem'], ['mage', 'shield-guardian']], renforts: ['shield-guardian', 'assassin', 'clay-golem', 'mage', 'archmage'] },
   ] },
 ]
 
