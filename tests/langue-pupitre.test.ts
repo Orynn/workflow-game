@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nouvellePartie } from '../src/moteur/combat'
+import { CARTES } from '../src/moteur/cartes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { vueCombat, vuePupitre, type VueCombat } from '../src/ui/combat'
 import { CLES, dictionnaire } from '../src/ui/textes'
@@ -122,7 +123,8 @@ describe('pupitre du combat', () => {
     expect(fr).toContain('Fouiller l’arrière</button>')
     expect(fr).toContain('Finir la manche</button>')
     expect(fr).toContain('Déplacement<span class="sr"> disponible</span>')
-    expect(fr).toMatch(/<p>Attaque \+\d, DD \d+\. Pioche \d+, défausse \d+\.<\/p>/)
+    expect(statut(fr)).toBe('<div class="etat-heros"><button class="secondaire bascule" data-a="auto" data-id="guerrier" data-cle="auto" data-bulle="aide|auto" aria-pressed="false">Réactions auto : non</button><p>Attaque +5, DD 13. Pioche 6, défausse 0.</p></div>')
+    expect(statut(vuePupitre(vue('fr', 2)))).toContain('<p>Attaque +5, DD 13. Sorts : niv. 1 ×2. Pioche 4, défausse 0.</p>')
     expect(fr).not.toContain('lang=')
     expect(sansLang(deux(0).en)).not.toBe(fr)
   })
@@ -163,17 +165,20 @@ describe('pupitre du combat', () => {
     expect(en).not.toContain('class="carte')
   })
   it('héros sans carte de réaction : pas de bouton auto ; avec : oui / non', () => {
-    const h = actif(vue('en', 0))
-    const avec = [...h.main, ...h.pioche, ...h.defausse].some((c) => c.carte === 'riposte' || false)
-    void avec
     const bouton = (h: string) => h.match(/data-a="auto"[^>]*>([^<]*)</)?.[1]
-    const lesTrois = [0, 1, 2].map((i) => bouton(deux(i).en))
-    for (const b of lesTrois) expect([undefined, 'Auto reactions: off']).toContain(b)
-    expect(lesTrois.some((b) => b)).toBe(true)
-    const i = lesTrois.findIndex((b) => b)
+    const i = [0, 1, 2].find((k) => bouton(deux(k).en))!
+    expect(i).toBeDefined()
+    expect(bouton(deux(i).en)).toBe('Auto reactions: off')
     expect(bouton(deux(i, (v) => { v.auto = [actif(v).id] }).en)).toBe('Auto reactions: on')
     expect(bouton(deux(i, (v) => { v.auto = [actif(v).id] }).fr)).toBe('Réactions auto : oui')
     expect(bouton(deux(i).fr)).toBe('Réactions auto : non')
+    const sans: Modif = (v) => {
+      const h = actif(v)
+      const ok = (c: { carte: string }) => !CARTES[c.carte].reaction
+      h.main = h.main.filter(ok); h.pioche = h.pioche.filter(ok); h.defausse = h.defausse.filter(ok)
+    }
+    expect(bouton(deux(i, sans).en)).toBeUndefined()
+    expect(bouton(deux(i, sans).fr)).toBeUndefined()
   })
   it('à l’avant avec un monstre qui menace : « expose à un coup » ; reculer / avancer', () => {
     const { en, fr } = deux(0, (v) => { actif(v).rang = 'avant' })
