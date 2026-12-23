@@ -28,6 +28,8 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 
 Un ticket du propriétaire étiqueté `agents` lance l'équipe d'agents, qui ouvre une PR. Quand une PR de Claude est fusionnée, le ticket suivant s'ouvre tout seul, choisi dans [docs/evolutions.md](docs/evolutions.md), et l'équipe le traite. La chaîne s'arrête à trois tours par tranche de 5 heures ; le ticket en trop attend sa place, parfois quelques heures. Étiqueter soi-même un ticket lance un tour tout de suite, sans ce plafond.
 
+Le tableau [docs/suivi/index.html](docs/suivi/index.html) montre l'avancement en direct : l'étape de l'équipe, les tickets et PR ouverts, la suite prévue et ce qui est livré. Il s'ouvre dans un navigateur, sans installation, et lit les données publiques de GitHub.
+
 L'[application Claude](https://github.com/apps/claude) doit être installée sur ce dépôt. Dans Settings > Secrets and variables > Actions :
 - secret `CLAUDE_CODE_OAUTH_TOKEN` (obligatoire) : créé avec `claude setup-token` ;
 - variable `AGENTS_AUTO_LABEL` = `false` : les tickets s'ouvrent encore, mais sans lancer l'équipe ;
