@@ -142,6 +142,12 @@ describe('couvert : la rencontre des bandits', () => {
       for (const id of l) expect(PROFILS[id], id).toBeDefined()
     }
   })
+  it('a toujours quelqu’un devant et quelqu’un derrière les tonneaux', () => {
+    for (let niveau = 1; niveau <= 20; niveau++) for (const d of ['faible', 'modérée', 'élevée', 'extrême'] as const) for (const taille of [1, 3, 4]) {
+      const rangs = composer(bandits, Array(taille).fill(niveau), d).map((id) => PROFILS[id].rang)
+      expect(new Set(rangs), `${taille} héros de niveau ${niveau}, ${d}`).toEqual(new Set(['avant', 'arriere']))
+    }
+  })
   it('les archers de l’arrière sont plus difficiles à toucher', () => {
     const p = partie(['clerc'], composer(bandits, [3], 'modérée'), bandits.terrain)
     const derriere = p.monstres.filter((m) => m.rang === 'arriere')

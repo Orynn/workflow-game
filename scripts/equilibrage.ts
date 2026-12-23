@@ -1,5 +1,5 @@
 // Fait jouer le joueur automatique et affiche le taux de victoire de chaque rencontre.
-// Usage : npm run equilibrage [parties] [classes séparées par des virgules, ou 3 ou 4] [niveaux séparés par des virgules] [difficultés]
+// Usage : npm run equilibrage [parties] [classes séparées par des virgules, ou 3 ou 4] [niveaux séparés par des virgules] [difficultés] [rencontres]
 import { agir, nouvellePartie } from '../src/moteur/combat'
 import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
@@ -10,14 +10,15 @@ import type { Classe } from '../src/moteur/types'
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
+const CHOISIES = process.argv[6]?.split(',')
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
 for (const voulue of DIFFICULTES) {
   for (const niveau of NIVEAUX) {
-    for (const r of RENCONTRES) {
+    for (const r of RENCONTRES.filter((x) => !CHOISIES || CHOISIES.includes(x.id))) {
       const monstres = composer(r, groupe.map(() => niveau), voulue)
       let victoires = 0, manches = 0, pv = 0, coups = 0
       for (let g = 0; g < PARTIES; g++) {
-        let p = nouvellePartie(groupe.map((c) => nouvelleFiche(c, niveau)), monstres, g)
+        let p = nouvellePartie(groupe.map((c) => nouvelleFiche(c, niveau)), monstres, g, r.terrain)
         while (p.phase === 'heros' || p.phase === 'reaction') { p = agir(p, choisir(p)); if (++coups > 1e6) throw new Error('partie sans fin') }
         if (p.phase === 'victoire') victoires++
         manches += p.manche

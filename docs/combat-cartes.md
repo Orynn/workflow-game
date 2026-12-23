@@ -87,14 +87,14 @@ Ticket #2 : une première touche de terrain, sans zones dangereuses ni pièges.
 **Besoin reformulé.** Au début d'un combat, un rang peut avoir un couvert (muret, rochers, arbres, tonneaux). Un héros ou un monstre derrière un couvert est plus difficile à toucher à distance ou par un sort qui vise une seule cible. Le jeu montre quel rang a un couvert et ce que ça change.
 
 **Hypothèses** (lecture la plus probable, faciles à revoir) :
-- le couvert donne **+2 à la CA** du rang, valable pour tous ses occupants, des deux camps ;
+- le couvert donne **+2 à la CA** du rang, comme l'abri partiel du SRD (sans son bonus aux sauvegardes de Dextérité), valable pour tous ses occupants, des deux camps ;
 - il joue contre les attaques à distance et les sorts d'attaque à cible unique. Il ne joue ni contre la mêlée (y compris l'attaque d'opportunité), ni contre les souffles et les sorts à sauvegarde, ni contre les sorts de zone ;
 - un seul couvert au plus par rang, fixé au début du combat : il ne bouge pas, ne se détruit pas et ne se déplace pas avec un héros qui change de rang (c'est le rang qui l'a, pas le combattant) ;
-- une rencontre prête décide de son terrain. « Le camp des bandits » (4 niveaux, de 1 à 17) met des tonneaux à l'arrière des monstres ; les autres rencontres prêtes n'ont aucun couvert ;
+- une rencontre prête décide de son terrain. « Le camp des bandits » (4 niveaux, de 1 à 17) met des tonneaux à l'arrière des monstres, et toujours au moins un combattant de mêlée à l'avant : sans lui, la mêlée atteindrait l'arrière et le couvert ne protégerait de rien ; les autres rencontres prêtes n'ont aucun couvert ;
 - en rencontre libre, une chance sur trois de n'avoir aucun couvert, sinon un couvert de nature tirée au sort sur l'un des quatre rangs ;
 - « Rejouer ce combat » garde le même terrain.
 
-**Hors périmètre** : zones dangereuses, pièges, couvert détruit ou à choisir, couvert partiel (+5), couvert qui dépend de la taille.
+**Hors périmètre** : zones dangereuses, pièges, couvert détruit ou à choisir, abri supérieur (+5), couvert qui dépend de la taille.
 
 **Cas limites** : rang vide ; héros qui passe d'un rang à l'autre (il prend le couvert du rang où il arrive) ; attaque à distance d'un héros à l'avant contre un monstre à couvert (désavantage et couvert se cumulent) ; carte de réaction qui ajoute à la CA (le couvert compte aussi pour savoir si elle change l'issue) ; combat enregistré avant le terrain (à découvert) ; sauvegarde abîmée (couverts inconnus ignorés).
 
