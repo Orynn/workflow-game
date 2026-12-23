@@ -212,10 +212,10 @@ describe('SRD en anglais', () => {
     expect(vueResultats()).toContain('data-langue="en"')
     Object.assign(recherche, { texte: 'boule de feu', langue: 'en' })
     expect(trouver().langue).toBe('fr')
-    expect(vueCompte()).toMatch(/^Rien en anglais\. \d+ articles? en français/)
+    expect(vueCompte()).toMatch(/^Nothing in English\. \d+ articles? in French:$/)
     recherche.texte = 'xyzzy'
     expect(trouver().articles).toEqual([])
-    expect(vueCompte()).toContain('ni en français ni en anglais')
+    expect(vueCompte()).toContain('Nothing matches, in English or in French')
     Object.assign(recherche, { texte: '', langue: 'fr' })
   })
 
@@ -223,7 +223,7 @@ describe('SRD en anglais', () => {
     Object.assign(recherche, { pile: ['sorts-boule-de-feu'], langue: 'en', lecture: null })
     const html = vueSrd()
     expect(html).toContain('>Fireball</h2>')
-    expect(html).toContain('En français : <span lang="fr">Boule de feu</span>')
+    expect(html).toContain('In French: <span lang="fr">Boule de feu</span>')
     expect(html).toContain('This work includes material from the System Reference Document 5.2.1')
     expect(html).toMatch(/data-id="en" lang="en" aria-pressed="true"/)
     recherche.lecture = 'fr'
