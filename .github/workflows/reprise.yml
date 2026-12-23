@@ -2,7 +2,7 @@ name: Reprise
 
 # Environ toutes les heures (GitHub espace parfois davantage), relance le plus ancien ticket « agents-en-attente »,
 # s'il reste une place dans le plafond de tours sur 5 heures
-# (variable AGENTS_MAX_TOURS_5H, 3 par défaut).
+# (variable AGENTS_MAX_TOURS_5H, 6 par défaut).
 # Si l'abonnement est encore bloqué, cette relance échoue sans rien casser et
 # on réessaie l'heure suivante.
 
