@@ -213,10 +213,12 @@ describe('pupitre du combat', () => {
       expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))
     }
   })
-  it('les messages, le détail et les cartes restent en français', () => {
+  it('les messages, le détail, les noms et les textes des cartes restent en français ; le cadre de la carte est traduit (ticket #50)', () => {
     const { en } = deux(0, (v) => { v.message = 'Il manque une cible.' })
     expect(en).toContain('<p class="detail">Il manque une cible.</p>')
     expect(en).toContain('class="ruban"')
-    expect(en).toContain('<span>Action</span>')
+    expect(en).toContain('<span lang="en">Action</span>')
+    expect(en).toContain('<strong>Épée longue</strong>')
+    expect(en).toContain('<span class="texte">Attaque de mêlée.</span>')
   })
 })
