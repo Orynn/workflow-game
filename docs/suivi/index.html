@@ -88,6 +88,7 @@ footer { color: var(--doux); padding-block: 8px 32px; font-size: 15px }
   <h2 id="direct-titre">Chargement…</h2>
   <p id="direct-texte"></p>
   <ol class="roles" id="roles" hidden></ol>
+  <p id="ensuite" hidden></p>
   <div class="chiffres" id="chiffres"></div>
 </div>
 <main>
@@ -130,7 +131,11 @@ const deLEquipe = t => t.fichier === 'equipe-agents.yml'
 // « skipped » : une autre étiquette a été posée, l'équipe n'a pas travaillé.
 const vraiTour = t => deLEquipe(t) && !['skipped', 'cancelled'].includes(t.resultat)
 const tourDe = ticket => d.tours.find(t => vraiTour(t) && t.titre === ticket.titre && t.debut >= ticket.cree)
-const tickets = () => d.tickets.filter(t => !t.pr && t.ouvert && t.etiquettes.some(e => e.startsWith('agents')))
+// « agents-prepare » : ticket déjà cadré et conçu, que l'équipe prendra à la prochaine fusion.
+const DONNES = ['agents', 'agents-en-attente', 'agents-echec']
+const tickets = () => d.tickets.filter(t => !t.pr && t.ouvert && t.etiquettes.some(e => DONNES.includes(e)))
+const prepare = () => d.tickets.find(t => !t.pr && t.ouvert && t.etiquettes.includes('agents-prepare') && !t.etiquettes.some(e => DONNES.includes(e)))
+const enPreparation = () => d.tours.some(t => t.fichier === 'preparation.yml' && actif(t))
 const prs = () => d.tickets.filter(t => t.pr && t.ouvert)
 
 async function lire() {
@@ -245,6 +250,9 @@ function direct() {
     titre.replaceChildren('Rien en cours')
     texte.replaceChildren("L'équipe repart à la prochaine fusion ou au prochain ticket.")
   }
+  const pret = prepare(), ensuite = $('ensuite')
+  ensuite.hidden = !pret && !enPreparation()
+  ensuite.replaceChildren(...(pret ? ['Ensuite : ', lien(pret.titre, pret.url), '. Cadrage et conception sont déjà faits.'] : ['Pendant ce temps, un agent prépare le ticket suivant.']))
   if (!d.lu) { if (erreur) titre.replaceChildren('Pas encore de données'); return }
   const l = placeLibre()
   $('chiffres').replaceChildren(
@@ -259,7 +267,8 @@ const vide = texte => el('li', { className: 'vide', textContent: texte })
 
 function colonnes() {
   if (!d.lu) return
-  const venir = []
+  const venir = [], pret = prepare()
+  if (pret) venir.push(carte(pret.titre, 'Prochain ticket, déjà cadré et conçu', pret.url, 'cours'))
   let theme = '', posé = '', n = 0
   for (const ligne of d.plan.split('\n')) {
     if (ligne.startsWith('## ')) { theme = ligne.slice(3).trim(); continue }
@@ -270,8 +279,8 @@ function colonnes() {
     venir.push(carte(m[1], detail && detail[0].toUpperCase() + detail.slice(1)))
     n++
   }
-  $('venir').replaceChildren(...(n ? venir : [vide('La liste des évolutions est vide.')]))
-  $('n-venir').textContent = n
+  $('venir').replaceChildren(...(venir.length ? venir : [vide('La liste des évolutions est vide.')]))
+  $('n-venir').textContent = n + !!pret
 
   const t = tickets(), seules = prs().filter(p => !t.some(x => x.n === p.ferme))
   const cours = [
