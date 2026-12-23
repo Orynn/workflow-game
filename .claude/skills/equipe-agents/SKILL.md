@@ -58,9 +58,13 @@ utilisable à la souris, au doigt et au clavier, dès 360 px de large.
 Lance `npm test` puis `npm run build`. Note le nombre de tests passés et échoués. Si le
 changement touche l'équilibre des combats, lance aussi `npm run equilibrage`.
 
+Commite et pousse ensuite ta branche, avant la relecture : la machine est effacée à la
+fin du tour, et ce qui n'est pas poussé est perdu.
+
 ### 5. Qualité (relecteur indépendant)
 
-Lance un sous-agent (outil Agent ou Task) qui n'a pas vu ton travail. Donne-lui
+Lance un sous-agent (outil Agent ou Task) qui n'a pas vu ton travail, et attends sa
+réponse. Ne termine jamais ton tour tant qu'il travaille : rien ne te réveillerait. Donne-lui
 seulement : le texte du ticket, le chemin de la documentation, et la liste des
 fichiers modifiés. Ne lui donne pas ton avis. Demande-lui de relire le code et les
 tests contre les critères d'acceptation, de chercher les bugs, les cas oubliés et les
@@ -79,6 +83,8 @@ Décide :
   dans la PR, sous « Points d'attention ».
 
 ## Livraison
+
+Le tour n'est fini que lorsque la PR est ouverte, validée ou en brouillon.
 
 1. Commite sur la branche de travail avec des messages courts en français, puis
    pousse-la.
