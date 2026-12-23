@@ -130,6 +130,18 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
   ]
 }
 
+/** Écran de fin du combat (victoire ou défaite), dans la langue de la vue ; le nom d'un héros n'est jamais traduit. */
+export function vueFin(v: VueCombat): string {
+  const p = v.partie
+  const langue = v.langue ?? 'fr'
+  const l = attrLang(langue)
+  const gagne = p.phase === 'victoire'
+  const morts = p.heros.filter((h) => h.mort).map((h) => h.nom)
+  const resume = gagne ? nb(langue, p.manche, 'combat.fin.duree') : t(langue, 'combat.fin.perdu')
+  return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume} ${t(langue, 'combat.fin.reportes')}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
+      <button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`
+}
+
 function scene(v: VueCombat): string {
   const p = v.partie
   if (v.scene) {
@@ -160,12 +172,7 @@ function scene(v: VueCombat): string {
       <button class="secondaire" data-a="laisser" data-cle="laisser">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
       ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
   }
-  if (p.phase === 'victoire' || p.phase === 'defaite') {
-    const gagne = p.phase === 'victoire'
-    const morts = p.heros.filter((h) => h.mort).map((h) => h.nom)
-    return `<div class="scene fin"><h2>${gagne ? 'Victoire' : 'Défaite'}</h2><p>${gagne ? `Le combat a duré ${p.manche} manche${p.manche > 1 ? 's' : ''}.` : 'Plus aucun héros n’est debout.'} PV et sorts restants sont reportés sur les fiches.${morts.length ? ` ${esc(morts.join(', '))} : mort au combat, au meneur de décider de la suite.` : ''}</p>
-      <button class="principal" data-a="quitter" data-cle="quitter-fin">Retour au groupe</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">Rejouer ce combat</button></div>`
-  }
+  if (p.phase === 'victoire' || p.phase === 'defaite') return vueFin(v)
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
