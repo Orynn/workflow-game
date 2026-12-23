@@ -14,7 +14,7 @@ import { BASE, DEGATS, detailAttaque, particularites, TYPES, type VueCombat } fr
 import { esc, signe } from './html'
 import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
 import type { Reglages } from './stockage'
-import { t, type Cle, type Langue } from './textes'
+import { attrLang, t, type Cle, type Langue } from './textes'
 
 type Texte = string | ((v: number, e: EtatActif) => string)
 const pv = (v: number, e: EtatActif) => `${Math.floor(v)} dégâts${e.degats && e.degats !== 'arme' ? ` (${DEGATS[e.degats]})` : ''}`
@@ -66,7 +66,11 @@ export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat): string
 /** `lignes` : du texte ; un couple donne un intitulé et sa valeur. */
 interface Bulle { titre: string; sous?: string; alerte?: string | null; lignes: (string | [string, string])[] }
 
-const html = ({ titre, sous, alerte, lignes }: Bulle) => `<strong class="titre-bulle">${esc(titre)}</strong>${sous ? `<span class="sous">${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle">${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne">${typeof l === 'string' ? esc(l) : `<b>${esc(l[0])}</b> ${esc(l[1])}`}</span>`).join('')}`
+/** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
+const html = ({ titre, sous, alerte, lignes }: Bulle, langue: Langue = 'fr') => {
+  const a = attrLang(langue)
+  return `<strong class="titre-bulle"${a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? esc(l) : `<b>${esc(l[0])}</b> ${esc(l[1])}`}</span>`).join('')}`
+}
 
 const etatsDe = (p: Partie, c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [`${majuscule(nomEtat(c, e))} :`, expliquerEtat(p, c, e)])
 
@@ -180,29 +184,33 @@ function bulleFiche(f: Fiche, l: Langue = 'fr'): Bulle {
 const troupe = (liste: string[], l: Langue = 'fr') => [...new Set(liste)].map((id) => `${liste.filter((x) => x === id).length} × ${nomMonstre(PROFILS[id], l)}`).join(', ')
 
 /** Commandes et repères du combat. */
-function bulleAide(nom: string, v: VueCombat): Bulle | null {
+function bulleAide(nom: string, v: VueCombat, l: Langue): Bulle | null {
   const p = v.partie
   const h = p.heros.find((x) => x.id === v.actif)!
-  const reste = (l: number[]) => (l.length ? [...l].sort((a, b) => a - b).join(', ') : 'toutes : le paquet vient d’être mélangé')
-  const pret = (oui: boolean) => (oui ? null : 'Déjà utilisé cette manche.')
+  const reste = (liste: number[]) => (liste.length ? [...liste].sort((a, b) => a - b).join(', ') : t(l, 'bulle.aide.destin.toutes'))
+  const pret = (oui: boolean) => (oui ? null : t(l, 'bulle.aide.utilise'))
+  const action = t(l, 'bulle.aide.jeton.sous.action')
   switch (nom) {
-    case 'esquive': return { titre: 'Esquiver', sous: 'Action', alerte: refus(p, { type: 'esquive', heros: h.id }), lignes: ['Jusqu’à la prochaine manche, les attaques contre ce héros ont un désavantage.'] }
-    case 'rang': return { titre: h.rang === 'avant' ? 'Reculer' : 'Avancer', sous: 'Déplacement', alerte: refus(p, { type: 'rang', heros: h.id }), lignes: [h.rang === 'avant' ? 'Passe à l’arrière, hors de portée de la mêlée tant qu’un héros tient l’avant. Un monstre au contact peut frapper au passage.' : 'Passe à l’avant, pour frapper en mêlée et couvrir l’arrière.'] }
+    case 'esquive': return { titre: t(l, 'combat.pupitre.esquiver'), sous: action, alerte: refus(p, { type: 'esquive', heros: h.id }), lignes: [t(l, 'bulle.aide.esquive.texte')] }
+    case 'rang': return { titre: t(l, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer'), sous: t(l, 'bulle.aide.jeton.sous.deplacement'), alerte: refus(p, { type: 'rang', heros: h.id }), lignes: [t(l, h.rang === 'avant' ? 'bulle.aide.rang.reculer.texte' : 'bulle.aide.rang.avancer.texte')] }
     case 'fouiller-avant': case 'fouiller-arriere': {
       const rang = nom === 'fouiller-avant' ? 'avant' : 'arriere'
-      return { titre: `Fouiller ${rang === 'avant' ? 'l’avant' : 'l’arrière'}`, sous: 'Action', alerte: refus(p, { type: 'fouiller', heros: h.id, rang }), lignes: ['Carte du destin + modificateur de Sagesse : à 12 ou plus, un piège caché sur ce rang est trouvé et désamorcé.', 'Sinon, « rien trouvé » : on ne sait pas si le piège est ailleurs ou si le jet a échoué. Sans piège, l’action est dépensée pour rien.'] }
+      return { titre: t(l, rang === 'avant' ? 'bulle.aide.fouiller.avant' : 'bulle.aide.fouiller.arriere'), sous: action, alerte: refus(p, { type: 'fouiller', heros: h.id, rang }), lignes: [t(l, 'bulle.aide.fouiller.texte1'), t(l, 'bulle.aide.fouiller.texte2')] }
     }
-    case 'fin': return { titre: 'Finir la manche', lignes: ['Les monstres portent les coups annoncés, puis chaque héros récupère ses actions et pioche 2 cartes.', ...(p.heros.some((x) => debout(x) && x.action) ? [`Action encore disponible : ${p.heros.filter((x) => debout(x) && x.action).map((x) => x.nom).join(', ')}.`] : [])] }
-    case 'action': return { titre: 'Action', alerte: pret(h.action), lignes: ['Une par manche : attaquer, lancer la plupart des sorts ou esquiver.'] }
-    case 'bonus': return { titre: 'Action bonus', alerte: pret(h.bonus), lignes: ['Une par manche, en plus de l’action, pour les cartes « Action bonus ».'] }
-    case 'mouvement': return { titre: 'Déplacement', alerte: pret(h.mouvement), lignes: ['Un par manche : passer de l’avant à l’arrière, ou l’inverse.'] }
-    case 'reaction': return { titre: 'Réaction', alerte: pret(h.reaction), lignes: ['Une par manche, pendant le tour des monstres, pour les cartes « Réaction ».'] }
-    case 'auto': return { titre: 'Réactions automatiques', lignes: ['Le héros réagit seul quand sa carte épargne assez de PV ou évite une chute. Sinon il garde sa carte.'] }
-    case 'destin-heros': case 'destin-monstres': return { titre: nom === 'destin-heros' ? 'Destin du groupe' : 'Destin des monstres', lignes: ['Vingt cartes, de 1 à 20, remplacent le dé. Le paquet est mélangé quand il est vide.', ['Restent :', reste(nom === 'destin-heros' ? p.destin.heros : p.destin.monstres)]] }
-    case 'effort': return { titre: 'Sacrifier une carte', lignes: [`Défausse cette carte pour donner +${EFFORT} à l’attaque, ou au DD du sort. ${EFFORT_MAX} cartes au plus.`] }
-    case 'avant': return { titre: 'Avant', lignes: ['Frappe en mêlée et la subit. Tirer d’ici face à un ennemi au contact donne un désavantage.'] }
-    case 'arriere': return { titre: 'Arrière', lignes: ['Hors de portée de la mêlée tant que quelqu’un du même camp tient l’avant.'] }
-    case 'vitesse': return { titre: 'Vitesse des animations', lignes: ['Passe de normale à rapide, et inversement.'] }
+    case 'fin': {
+      const libres = p.heros.filter((x) => debout(x) && x.action).map((x) => x.nom)
+      return { titre: t(l, 'combat.fin.finir'), lignes: [t(l, 'bulle.aide.fin.texte'), ...(libres.length ? [t(l, 'bulle.aide.fin.action', { noms: libres.join(', ') })] : [])] }
+    }
+    case 'action': return { titre: t(l, 'combat.pupitre.jeton.action'), alerte: pret(h.action), lignes: [t(l, 'bulle.aide.action.texte')] }
+    case 'bonus': return { titre: t(l, 'bulle.aide.bonus.titre'), alerte: pret(h.bonus), lignes: [t(l, 'bulle.aide.bonus.texte')] }
+    case 'mouvement': return { titre: t(l, 'combat.pupitre.jeton.deplacement'), alerte: pret(h.mouvement), lignes: [t(l, 'bulle.aide.mouvement.texte')] }
+    case 'reaction': return { titre: t(l, 'combat.pupitre.jeton.reaction'), alerte: pret(h.reaction), lignes: [t(l, 'bulle.aide.reaction.texte')] }
+    case 'auto': return { titre: t(l, 'bulle.aide.auto.titre'), lignes: [t(l, 'bulle.aide.auto.texte')] }
+    case 'destin-heros': case 'destin-monstres': return { titre: t(l, nom === 'destin-heros' ? 'combat.destin.groupe' : 'combat.destin.monstres'), lignes: [t(l, 'bulle.aide.destin.texte'), [t(l, 'bulle.aide.destin.restent'), reste(nom === 'destin-heros' ? p.destin.heros : p.destin.monstres)]] }
+    case 'effort': return { titre: t(l, 'bulle.aide.effort.titre'), lignes: [t(l, 'bulle.aide.effort.texte', { n: EFFORT, max: EFFORT_MAX })] }
+    case 'avant': return { titre: t(l, 'bulle.aide.avant.titre'), lignes: [t(l, 'bulle.aide.avant.texte')] }
+    case 'arriere': return { titre: t(l, 'bulle.aide.arriere.titre'), lignes: [t(l, 'bulle.aide.arriere.texte')] }
+    case 'vitesse': return { titre: t(l, 'bulle.aide.vitesse.titre'), lignes: [t(l, 'bulle.aide.vitesse.texte')] }
   }
   return null
 }
@@ -212,7 +220,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
   // Une même chose affichée à deux endroits a deux clés : l'infobulle reste près de celle que l'on survole.
   const [genre, id = '', suite = ''] = cle.split('|')
   const b = ((): Bulle | null => {
-    // L'accueil suit la langue choisie ; le combat reste en français pour l'instant.
+    // L'accueil et les infobulles `aide|` du combat suivent la langue choisie ; les autres infobulles du combat restent en français.
     const l = r.langue
     if (genre === 'profil' || genre === 'troupe') return PROFILS[id] ? bulleProfil(PROFILS[id], undefined, undefined, l) : null
     if (genre === 'fiche') { const f = r.fiches.find((x) => x.id === id); return f ? bulleFiche(f, l) : null }
@@ -234,7 +242,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
       const zone = zoneDe(p, { camp: id as Camp, rang })
       return zone ? { titre: zone.etiquette, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [effetZone(zone, !!p.terrain?.dangerMobile)] } : null
     }
-    if (genre === 'aide') return bulleAide(id, v)
+    if (genre === 'aide') return bulleAide(id, v, l)
     const h = p.heros.find((x) => x.id === id)
     const m = p.monstres.find((x) => x.id === id)
     if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h) : m ? bulleProfil(profilDe(m), m, p) : null
@@ -247,7 +255,8 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  return b && html(b)
+  // Seules les infobulles `aide|` sont traduites : les autres restent françaises, sans attribut.
+  return b && html(b, genre === 'aide' ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------
