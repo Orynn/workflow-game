@@ -33,7 +33,6 @@ export const TYPES = { action: 'Action', bonus: 'Action bonus', reaction: 'Réac
 
 /** Type d'une carte (action, action bonus…) dans la langue. */
 export const typeCarte = (type: keyof typeof TYPES, langue: Langue) => t(langue, `carte.type.${type}` as Cle)
-const RESULTATS = { critique: 'Critique', touche: 'Touché', effleure: 'Effleuré', rate: 'Raté', reussie: 'Résiste', manquee: 'Échec' }
 
 export function carteChoisie(v: VueCombat): Carte | null {
   const h = v.partie.heros.find((x) => x.id === v.actif)
@@ -203,13 +202,18 @@ export function vueReaction(v: VueCombat): string {
 
 function scene(v: VueCombat): string {
   const p = v.partie
+  const langue = v.langue ?? 'fr'
+  const l = attrLang(langue)
+  /** Texte écrit par le moteur ou par `main.ts` : il reste français, et le dit en anglais. */
+  const fr = (s: string) => (langue === 'en' ? `<span lang="fr">${esc(s)}</span>` : esc(s))
   if (v.scene) {
     const e = v.scene
     const d = e.destin
+    const calcul = d ? t(langue, 'combat.scene.calcul', { carte: d.gardee, signe: d.bonus < 0 ? '−' : '+', bonus: Math.abs(d.bonus), total: d.total, contre: d.contre }) : ''
     return `<div class="scene" data-res="${e.resultat ?? ''}">
       ${d ? `<div class="tirage">${d.tirees.map((x, i) => `<span class="carte-destin" data-perdue="${d.tirees.length > 1 && i !== d.tirees.indexOf(d.gardee)}">${x}</span>`).join('')}</div>
-        <p class="verdict">${e.resultat ? RESULTATS[e.resultat] : ''}</p><p class="calcul">${d.gardee} ${d.bonus < 0 ? '−' : '+'} ${Math.abs(d.bonus)} = ${d.total} contre ${d.contre}</p>` : ''}
-      <p>${esc(e.texte)}</p><button class="secondaire" data-a="passer" data-cle="passer">Passer</button></div>`
+        <p class="verdict"${l}>${e.resultat ? t(langue, `combat.scene.verdict.${e.resultat}`) : ''}</p><p class="calcul"${l}>${calcul}</p>` : ''}
+      <p>${fr(e.texte)}</p><button class="secondaire" data-a="passer" data-cle="passer"${l}>${t(langue, 'combat.scene.passer')}</button></div>`
   }
   if (p.phase === 'reaction') return vueReaction(v)
   if (p.phase === 'victoire' || p.phase === 'defaite') return vueFin(v)
@@ -219,9 +223,9 @@ function scene(v: VueCombat): string {
     return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(pr, m.volontes).map((x) => `<li>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, 'Lire son profil dans le SRD')}</div>`
   }
   const carte = carteChoisie(v)
-  const texte = v.message || (carte ? (carte.cible === 'ennemi' ? 'Choisissez un ennemi en surbrillance.' : carte.cible === 'allie' ? 'Choisissez un héros en surbrillance.' : 'Confirmez sur la carte.') : 'Les monstres ont annoncé leurs coups. Jouez vos héros dans l’ordre que vous voulez.')
-  const langue = v.langue ?? 'fr'
-  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
+  const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : 'depart'
+  const texte = v.message ? fr(v.message) : t(langue, `combat.scene.invite.${invite}`)
+  return `<div class="scene repos"><p class="manche"${l}>${t(langue, 'combat.scene.manche', { n: p.manche })}</p><p role="status"${l}>${texte}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
 }
 
 const lireSrd = (nom: string, texte: string, lang = '') => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom"${lang}>${texte}</button>`
