@@ -117,7 +117,8 @@ describe('rangs : attributs et marques', () => {
   })
   it('8. les autres infobulles ne changent pas', () => {
     const v = vue(TOUT, 'en')
-    expect(bulle(`figure|${v.partie.heros[0].id}`, v, reglages('en'))).not.toContain('lang=')
+    // L'infobulle d'un héros est traduite depuis le ticket #55 ; celle d'un monstre reste française.
+    expect(bulle(`figure|${v.partie.monstres[0].id}`, v, reglages('en'))).not.toContain('lang=')
   })
   it('le nom du rang dit comme le titre de l’infobulle d’aide', () => {
     const v = vue({}, 'en')

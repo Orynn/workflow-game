@@ -1,8 +1,8 @@
 // Infobulles : ce que montre le survol à la souris, ou le focus au clavier, d'un élément marqué `data-bulle`.
 // La clé dit de quoi il s'agit ; le contenu n'est calculé qu'au moment de l'afficher.
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, nomEtat, profilDe, refus, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
-import { CARACS, INFOS, NOMS } from '../moteur/fiches'
+import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, profilDe, refus, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { CARACS, INFOS } from '../moteur/fiches'
 import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
@@ -78,7 +78,7 @@ const html = ({ titre, titreFr, sous, sousFr, alerte, alerteFr, lignes }: Bulle,
   return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${sousFr ? '' : a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
 }
 
-const etatsDe = (p: Partie, c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [`${majuscule(nomEtat(c, e))} :`, expliquerEtat(p, c, e)])
+const etatsDe = (p: Partie, c: Heros | Monstre, l: Langue = 'fr') => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [t(l, 'bulle.heros.etat', { nom: majuscule(nomEtatDe(c, e, l)) }), expliquerEtat(p, c, e, l)])
 
 function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l: Langue): Bulle {
   const m = mesures(h, c, niveau)
@@ -155,20 +155,23 @@ function bulleProfil(pr: ProfilMonstre, m?: Monstre, p?: Partie, l: Langue = 'fr
   }
 }
 
-function bulleHeros(p: Partie, h: Heros): Bulle {
+function bulleHeros(p: Partie, h: Heros, l: Langue = 'fr'): Bulle {
   const i = INFOS[h.classe]
-  const sorts = h.emplacements.flatMap((n, k) => (n ? [`niv. ${k + 1} ×${n}`] : [])).join(', ')
+  const sorts = h.emplacements.flatMap((n, k) => (n ? [t(l, 'bulle.heros.emplacements.niveau', { n: k + 1, k: n })] : [])).join(', ')
+  const dispo = ([[h.action, 'action'], [h.bonus, 'bonus'], [h.mouvement, 'deplacement'], [h.reaction, 'reaction']] as [boolean, string][]).filter(([oui]) => oui).map(([, cle]) => t(l, `bulle.heros.dispo.${cle}` as Cle))
+  const valeurs = { classe: nomClasse(h.classe, l), niveau: h.niveau, pv: h.pv, pvMax: h.pvMax, temp: h.temporaires, ca: caActuelle(h) }
   return {
-    titre: h.nom, sous: `${i.nom} de niveau ${h.niveau}. ${h.pv}/${h.pvMax} PV${h.temporaires ? ` et ${h.temporaires} temporaires` : ''}, CA ${caActuelle(h)}`,
-    alerte: h.mort ? 'Mort.' : !debout(h) ? `Inconscient : ${h.succes} succès, ${h.echecs} échec${h.echecs > 1 ? 's' : ''}. À trois succès il est stable, à trois échecs il meurt. Un soin le relève.` : null,
+    // Le nom du héros reste français : en anglais il porte `lang="fr"`, comme le nom d'une carte.
+    titre: h.nom, titreFr: true, sous: t(l, h.temporaires ? 'bulle.heros.sous.temporaires' : 'bulle.heros.sous', valeurs),
+    alerte: h.mort ? t(l, 'bulle.heros.mort') : !debout(h) ? t(l, 'bulle.heros.inconscient', { succes: nb(l, h.succes, 'bulle.heros.succes'), echecs: nb(l, h.echecs, 'bulle.heros.echec') }) : null,
     lignes: [
-      ...etatsDe(p, h),
-      ['Attaque :', `${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0))}. DD de ses pouvoirs : ${ddSorts(h)}`],
-      ['Modificateurs :', CARACS.map((c) => `${NOMS[c].slice(0, 3)}. ${signe(h.mods[c])}`).join(', ')],
-      ...(i.progression ? [['Emplacements :', sorts || 'aucun'] as [string, string]] : []),
-      ...(h.concentration ? [['Concentration :', CARTES[h.concentration].nom] as [string, string]] : []),
-      ...(h.resistances.length ? [['Moitié des dégâts :', h.resistances.map((t) => DEGATS[t]).join(', ')] as [string, string]] : []),
-      ['Encore disponible :', [h.action && 'action', h.bonus && 'action bonus', h.mouvement && 'déplacement', h.reaction && 'réaction'].filter(Boolean).join(', ') || 'rien'],
+      ...etatsDe(p, h, l),
+      [t(l, 'bulle.heros.attaque'), t(l, 'bulle.heros.attaque.valeur', { toucher: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0)), dd: ddSorts(h) })],
+      [t(l, 'bulle.modificateurs'), CARACS.map((c) => `${nomCarac(c, l).slice(0, 3)}. ${signe(h.mods[c])}`).join(', ')],
+      ...(i.progression ? [[t(l, 'bulle.heros.emplacements'), sorts || t(l, 'bulle.heros.emplacements.aucun')] as [string, string]] : []),
+      ...(h.concentration ? [[t(l, 'bulle.heros.concentration'), marquerFr(CARTES[h.concentration].nom)] as [string, string]] : []),
+      ...(h.resistances.length ? [[t(l, 'bulle.heros.resistances'), h.resistances.map((x) => (l === 'fr' ? DEGATS[x] : DEGATS_EN[x])).join(', ')] as [string, string]] : []),
+      [t(l, 'bulle.heros.disponible'), dispo.join(', ') || t(l, 'bulle.heros.dispo.rien')],
     ],
   }
 }
@@ -254,7 +257,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'aide') return bulleAide(id, v, l)
     const h = p.heros.find((x) => x.id === id)
     const m = p.monstres.find((x) => x.id === id)
-    if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h) : m ? bulleProfil(profilDe(m), m, p) : null
+    if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h, l) : m ? bulleProfil(profilDe(m), m, p) : null
     const c = h ?? m
     if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtatDe(c, suite as Etat, l)), sous: c.nom, sousFr: true, lignes: [expliquerEtat(p, c, suite as Etat, l)] } : null
     if (genre === 'carte' && h) {
@@ -264,8 +267,9 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  // Seules les infobulles `aide|`, `couvert|`, `zone|`, `carte|` et `etat|` sont traduites : les autres restent françaises, sans attribut.
-  return b && html(b, ['aide', 'couvert', 'zone', 'carte', 'etat'].includes(genre) ? r.langue : 'fr')
+  // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `carte|`, `etat|`, et `figure|` ou `onglet|` d'un héros : les autres (dont celles d'un monstre) restent françaises, sans attribut.
+  const heros = (genre === 'figure' || genre === 'onglet') && !!v?.partie.heros.some((x) => x.id === id)
+  return b && html(b, heros || ['aide', 'couvert', 'zone', 'carte', 'etat'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------

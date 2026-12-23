@@ -130,9 +130,8 @@ describe('infobulles du combat : langue', () => {
     expect(aide('esquive', p, 'en')).toMatch(/<span class="sous" lang="en">/)
     expect(aide('fin', p, 'fr')).not.toContain('lang=')
     const v = vue(p)
-    const id = p.heros[0].id
-    // Les infobulles de cartes sont traduites depuis le ticket #50 (voir `langue-cartes.test.ts`).
-    for (const cle of [`figure|${id}`, 'figure|m0']) expect(bulle(cle, v, reglages('en')), cle).not.toContain('lang=')
+    // Les infobulles de cartes sont traduites depuis le ticket #50, celles des héros depuis le #55 : seul le monstre reste français.
+    for (const cle of ['figure|m0']) expect(bulle(cle, v, reglages('en')), cle).not.toContain('lang=')
   })
 
   it('9. la structure et le HTML échappé ne changent pas', () => {
