@@ -66,7 +66,8 @@ describe('règles en bref : langue', () => {
     for (const mot of ['Armor Class (AC)', 'HP', 'Concentration', 'Opportunity Attack', 'Advantage', 'Disadvantage', 'critical hit', 'Wisdom']) expect(en).toContain(mot)
   })
   it('critère 6 : les boutons et les cartes du combat sont cités par leur nom français', () => {
-    expect(en).toMatch(/« Réactions auto » button \(automatic reactions\)/)
+    expect(en).toContain('The “Auto reactions” button lets a hero react on its own')
+    expect(en).not.toContain('Réactions auto')
     expect(en).toContain('Contresort (Counterspell)')
   })
   it('critère 7 : les clés regles.* existent dans les deux dictionnaires, avec les mêmes marques', () => {
