@@ -6,7 +6,7 @@ import { CARACS, INFOS, NOMS } from '../moteur/fiches'
 import { NOMS_TYPES, palierDe, composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
-import { couvertDe, EFFET_COUVERT, type Camp } from '../moteur/terrain'
+import { couvertDe, EFFET_COUVERT, effetZone, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
 import type { Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre } from '../moteur/types'
 import { niveauxDuGroupe } from './accueil'
@@ -177,13 +177,18 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
       if (!x) return null
       return { titre: genre === 'rencontre' ? palierDe(x, niveauxDuGroupe(r)).nom : `Difficulté ${id}`, lignes: [['Pour ce groupe :', troupe(composer(x, niveauxDuGroupe(r), genre === 'rencontre' ? r.difficulte : (id as Difficulte)))]] }
     }
-    if (genre === 'terrain') return { titre: 'Couvert', lignes: [EFFET_COUVERT, 'Il est posé sur un rang au début du combat et ne bouge pas.'] }
+    if (genre === 'terrain') return { titre: 'Terrain', lignes: [`Couvert : ${EFFET_COUVERT}`, 'Zone dangereuse : à la fin de chaque manche, les combattants d’un rang en feu, de braises ou de ronces perdent quelques PV.', 'Couvert et zone sont posés sur un rang au début du combat et ne bougent pas.'] }
     if (!v) return null
     const p = v.partie
     if (genre === 'couvert') {
       const rang = suite === 'avant' ? 'avant' : 'arriere'
       const couvert = couvertDe(p, { camp: id as Camp, rang })
       return couvert ? { titre: couvert.nom, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [EFFET_COUVERT] } : null
+    }
+    if (genre === 'zone') {
+      const rang = suite === 'avant' ? 'avant' : 'arriere'
+      const zone = zoneDe(p, { camp: id as Camp, rang })
+      return zone ? { titre: zone.etiquette, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [effetZone(zone)] } : null
     }
     if (genre === 'aide') return bulleAide(id, v)
     const h = p.heros.find((x) => x.id === id)

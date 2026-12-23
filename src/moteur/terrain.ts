@@ -1,5 +1,5 @@
 import { alea } from './hasard'
-import type { Combattant, Partie, Rang } from './types'
+import type { Combattant, Partie, Rang, TypeDegats } from './types'
 
 /** Bonus de classe d'armure d'un rang à couvert, contre un tir ou un sort qui vise une seule cible. */
 export const BONUS_COUVERT = 2
@@ -15,8 +15,20 @@ export const COUVERTS: Record<string, Couvert> = {
 
 export type Camp = 'heros' | 'monstres'
 
-/** Couvert de chaque rang de chaque camp, par son identifiant dans `COUVERTS`. Un rang absent est à découvert. */
-export type Terrain = { [C in Camp]?: { [R in Rang]?: string } }
+/** Une zone dangereuse : à la fin de chaque manche, chaque occupant du rang subit `des` dés à `faces` faces de dégâts. */
+export interface Zone { id: string; nom: string; /** Pour l'étiquette du rang : « Rang en feu ». */ etiquette: string; icone: string; /** Avec son article, pour les phrases : « des ronces ». */ de: string; des: number; faces: number; degats: TypeDegats }
+
+export const ZONES: Record<string, Zone> = {
+  feu: { id: 'feu', nom: 'Feu', etiquette: 'Rang en feu', icone: 'fire-wave', de: 'du feu', des: 1, faces: 6, degats: 'feu' },
+  braises: { id: 'braises', nom: 'Braises', etiquette: 'Rang de braises', icone: 'fire-ring', de: 'des braises', des: 1, faces: 6, degats: 'feu' },
+  ronces: { id: 'ronces', nom: 'Ronces', etiquette: 'Rang de ronces', icone: 'berry-bush', de: 'des ronces', des: 1, faces: 4, degats: 'arme' },
+}
+
+/** Identifiant de couvert (ou de zone) de chaque rang de chaque camp. Un rang absent n'en a pas. */
+export type Rangs = { [C in Camp]?: { [R in Rang]?: string } }
+
+/** Couvert de chaque rang (par son identifiant dans `COUVERTS`) et, sous `danger`, zone dangereuse de chaque rang (`ZONES`). */
+export type Terrain = Rangs & { danger?: Rangs }
 
 /** Terrain de la partie : les anciennes sauvegardes n'en ont pas, tout y est à découvert. */
 export const terrainDe = (p: Pick<Partie, 'terrain'>): Terrain => p.terrain ?? {}
@@ -27,26 +39,52 @@ export function couvertDe(p: Pick<Partie, 'terrain'>, c: Pick<Combattant, 'rang'
   return id ? COUVERTS[id] : undefined
 }
 
+/** Zone dangereuse du rang où se trouve ce combattant, s'il y en a une. */
+export function zoneDe(p: Pick<Partie, 'terrain'>, c: Pick<Combattant, 'rang'> & { camp: Camp }): Zone | undefined {
+  const id = terrainDe(p).danger?.[c.camp]?.[c.rang]
+  return id ? ZONES[id] : undefined
+}
+
+/** Dégâts de la zone en notation de dés : « 1d6 feu ». */
+export const textDegatsZone = (z: Zone) => `${z.des}d${z.faces} ${z.degats === 'arme' ? 'perforants' : z.degats}`
+
 /** CA gagnée contre une attaque : seulement un tir ou un sort à cible unique (`vise`), jamais la mêlée ni une zone. */
 export const bonusCouvert = (p: Pick<Partie, 'terrain'>, cible: Pick<Combattant, 'rang'> & { camp: Camp }, vise: boolean) => (vise && couvertDe(p, cible) ? BONUS_COUVERT : 0)
 
-/** Une chance sur trois de n'avoir aucun couvert, sinon un couvert au hasard sur l'un des quatre rangs. */
+const RANGS: [Camp, Rang][] = [['heros', 'avant'], ['heros', 'arriere'], ['monstres', 'avant'], ['monstres', 'arriere']]
+
+/** Une chance sur trois de n'avoir aucun couvert, sinon un couvert au hasard sur l'un des quatre rangs. Ensuite, une chance sur quatre d'avoir aussi une zone dangereuse sur un rang. */
 export function terrainAuHasard(source: { graine: number }): Terrain {
-  if (alea(source) < 1 / 3) return {}
-  const rangs: [Camp, Rang][] = [['heros', 'avant'], ['heros', 'arriere'], ['monstres', 'avant'], ['monstres', 'arriere']]
-  const [camp, rang] = rangs[Math.floor(alea(source) * rangs.length)]
-  const ids = Object.keys(COUVERTS)
-  return { [camp]: { [rang]: ids[Math.floor(alea(source) * ids.length)] } }
+  const t: Terrain = {}
+  if (alea(source) >= 1 / 3) {
+    const [camp, rang] = RANGS[Math.floor(alea(source) * RANGS.length)]
+    const ids = Object.keys(COUVERTS)
+    t[camp] = { [rang]: ids[Math.floor(alea(source) * ids.length)] }
+  }
+  // Les tirages de la zone viennent après ceux du couvert.
+  if (alea(source) < 1 / 4) {
+    const [camp, rang] = RANGS[Math.floor(alea(source) * RANGS.length)]
+    const ids = Object.keys(ZONES)
+    t.danger = { [camp]: { [rang]: ids[Math.floor(alea(source) * ids.length)] } }
+  }
+  return t
 }
+
+const ou = (rang: Rang, camp: Camp) => `${rang === 'avant' ? 'à l’avant' : 'à l’arrière'} ${camp === 'heros' ? 'du groupe' : 'des monstres'}`
 
 /** Le terrain en une phrase, pour l'accueil. */
 export function decrireTerrain(t: Terrain): string {
-  const l = (['heros', 'monstres'] as Camp[]).flatMap((camp) => (['avant', 'arriere'] as Rang[]).flatMap((rang) => {
-    const id = t[camp]?.[rang]
-    return id ? [`${COUVERTS[id].de} ${rang === 'avant' ? 'à l’avant' : 'à l’arrière'} ${camp === 'heros' ? 'du groupe' : 'des monstres'}`] : []
+  const liste = (noms: Record<string, { de: string }>, l: Rangs | undefined) => (['heros', 'monstres'] as Camp[]).flatMap((camp) => (['avant', 'arriere'] as Rang[]).flatMap((rang) => {
+    const id = l?.[camp]?.[rang]
+    return id ? [`${noms[id].de} ${ou(rang, camp)}`] : []
   }))
-  return l.length ? `Couvert : ${l.join(', ')}.` : ''
+  const c = liste(COUVERTS, t)
+  const z = liste(ZONES, t.danger)
+  return [c.length && `Couvert : ${c.join(', ')}.`, z.length && `Zone dangereuse : ${z.join(', ')}.`].filter(Boolean).join(' ')
 }
+
+/** Ce que fait une zone dangereuse, pour les infobulles et les règles. */
+export const effetZone = (z: Zone) => `À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd ${textDegatsZone(z)}, un jet par combattant. Les résistances et les immunités comptent. La zone reste là tout le combat : on s’en protège en changeant de rang.`
 
 /** Ce que change un couvert, pour les infobulles et les règles. */
 export const EFFET_COUVERT = `+${BONUS_COUVERT} à la classe d’armure contre les attaques à distance et les sorts d’attaque qui visent une seule cible. Aucun effet contre la mêlée, les souffles et les sorts de zone.`
