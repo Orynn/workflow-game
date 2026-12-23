@@ -16,7 +16,7 @@ commentaires) est en français simple.
   lecture des feuilles. Les cartes et monstres sont des données.
 - `docs/combat-cartes.md` décrit les règles, les critères d'acceptation et
   l'architecture : lis-le avant de commencer, et tiens-le à jour.
-- `docs/evolutions.md` liste la suite envisagée : coche un point quand ta PR le termine.
+- `docs/evolutions.md` liste la suite envisagée : coche un point quand ta PR le termine, sans inventer de reste à faire.
 - Tests Vitest dans `tests/`. La CI lance `npm test` et `npm run build` à chaque PR.
 - Pas de nouvelle dépendance sans raison écrite dans la conception.
 

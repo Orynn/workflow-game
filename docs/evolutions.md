@@ -1,9 +1,9 @@
 # Évolutions envisagées
 
-Le client simulé prend le premier point ni coché ni « à décider », et le demande par petites tranches. L'équipe coche un point quand il est entièrement livré. Changer l'ordre de cette liste change la suite du travail.
+Le client simulé prend le premier point ni coché ni « à décider », et le demande par petites tranches. L'équipe coche un point quand il est entièrement livré, sans lui ajouter de nouvelle suite. Changer l'ordre de cette liste change la suite du travail.
 
 ## Des combats plus tactiques
-- [ ] **Terrain** : couvert, zones dangereuses, pièges. Le couvert est livré (ticket #2) et une première zone dangereuse fixe sur un rang (ticket #6) ; un premier piège caché sur un rang du groupe (ticket #8) ; fouiller un rang pour trouver et désamorcer le piège (ticket #10) ; un piège caché sur un rang des monstres (ticket #13) ; restent les zones qui bougent.
+- [x] **Terrain** : couvert, zones dangereuses, pièges. Le couvert est livré (ticket #2) et une première zone dangereuse fixe sur un rang (ticket #6) ; un premier piège caché sur un rang du groupe (ticket #8) ; fouiller un rang pour trouver et désamorcer le piège (ticket #10) ; un piège caché sur un rang des monstres (ticket #13) ; une première zone qui passe d'un rang à l'autre à chaque manche (ticket #16).
 
 ## Français et anglais
 Demande du propriétaire, à faire juste après le terrain.

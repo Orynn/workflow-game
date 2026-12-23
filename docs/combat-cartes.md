@@ -117,6 +117,26 @@ Ticket #6 : une première zone dangereuse, sur un rang.
 
 **Cas limites** : rang vide ; héros qui change de rang (il quitte la zone ou y entre, la zone est évaluée à la fin de la manche) ; héros ou monstre à 0 PV ; dernier ennemi ou dernier héros tué par la zone ; immunité ; combat enregistré avant les zones (aucune zone) ; sauvegarde abîmée (zones inconnues ignorées).
 
+#### Zone qui bouge
+Ticket #16 : la zone passe d'un rang à l'autre.
+
+**Besoin reformulé.** La zone ne reste plus sur le même rang : à la fin de chaque manche, après ses dégâts, elle passe à l'autre rang du même camp (avant → arrière → avant…). Il y a toujours une seule zone. Le joueur voit où elle est (l'étiquette suit), le journal dit qu'elle a changé de rang, les règles en bref et l'accueil l'expliquent. Rejouer remet la zone à son rang de départ ; un combat enregistré avec une zone fixe continue de marcher.
+
+**Critères d'acceptation.**
+1. À la fin de la manche, les occupants du rang de la zone subissent les dégâts, puis la zone passe à l'autre rang du même camp ; la manche suivante, ce sont les occupants de ce rang.
+2. La zone ne change jamais de camp et reste unique.
+3. L'étiquette du rang, l'infobulle et la description du rang (aria) suivent la zone.
+4. Le journal note « … : la zone passe à l'avant/à l'arrière du groupe/des monstres » après les dégâts, avant la manche suivante.
+5. Les règles en bref, l'infobulle du terrain et l'accueil disent qu'elle se déplace.
+6. Rejouer : la zone repart de son rang de départ.
+7. Une zone fixe (terrain sans `dangerMobile`, donc toute sauvegarde ancienne) ne bouge pas.
+
+**Hypothèses.** Toutes les zones tirées au sort en rencontre libre sont mobiles ; les rencontres prêtes n'ont toujours pas de zone. Le tirage au sort ne change pas (une graine garde son terrain). Si le combat se termine pendant les dégâts de zone, elle ne bouge pas.
+
+**Hors périmètre** : plusieurs zones, déplacement aléatoire ou choisi, zone qui change de camp, zone qui grandit.
+
+**Conception.** `Terrain.dangerMobile` (drapeau, relu par `lireTerrain`) distingue la zone mobile de la zone fixe. `deplacerZone(terrain)` (`terrain.ts`) déplace la zone ; `finManche` l'appelle après les dégâts et écrit la ligne de journal. `Partie.terrain` est une copie : `Reglages.depart.terrain` garde le rang de départ pour rejouer. Tests : `tests/zones.test.ts`, bloc « zone mobile ».
+
 **Conception.** `Terrain` reçoit une clé `danger`, de même forme que le couvert (`danger.monstres.arriere = 'feu'`), ce qui fait suivre la zone à `Partie.terrain`, aux rencontres, à la sauvegarde et au rejeu sans autre changement. `src/moteur/terrain.ts` : `ZONES`, `zoneDe`, `textDegatsZone`, `effetZone`, `terrainAuHasard` (tirage de la zone après celui du couvert), `decrireTerrain`. `src/moteur/combat.ts` : `finManche` est appelée par `derouler` quand les coups des monstres sont tous résolus, avant `debutManche`. Les dés viennent de la graine de la partie. Interface : étiquette `zone|camp|rang` sur le rang (focalisable, avec infobulle), aria-label du rang, bordure rouge, paragraphe dans les règles en bref, phrase d'accueil. `lireTerrain` relit `danger`. Tests : `tests/zones.test.ts`.
 
 ### Piège caché
@@ -365,7 +385,7 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 18. Le combat montre quel rang a un couvert (étiquette de rang, lisible au clavier) et ce que ça change (infobulle, chances affichées, règles en bref).
 19. « Le camp des bandits » met des tonneaux à l'arrière des monstres, à chaque niveau. En rencontre libre, le terrain est tiré au sort : aucun couvert une fois sur trois, sinon un seul, sur un rang au hasard. L'accueil dit ce qui est prévu.
 20. Rejouer un combat garde son terrain ; un combat enregistré avant le terrain se relit sans couvert.
-21. Un rang peut être une zone dangereuse (feu, braises ou ronces) : à la fin de chaque manche, chaque héros et chaque monstre debout de ce rang perd 1d6 (1d4 pour les ronces), un jet chacun, résistances comprises. La zone appartient au rang : un héros qui change de rang la quitte ou y entre. Elle ne change pas pendant le combat.
+21. Un rang peut être une zone dangereuse (feu, braises ou ronces) : à la fin de chaque manche, chaque héros et chaque monstre debout de ce rang perd 1d6 (1d4 pour les ronces), un jet chacun, résistances comprises. La zone appartient au rang : un héros qui change de rang la quitte ou y entre. Une zone tirée au sort change de rang à chaque manche, après ses dégâts (voir « Zone qui bouge »).
 22. Le combat montre quel rang est dangereux et ce que ça fait (étiquette de rang lisible au clavier, infobulle, journal, règles en bref, accueil). Rejouer garde la zone ; un combat enregistré avant les zones se relit sans zone.
 23. En rencontre libre, une zone est tirée une fois sur quatre ; les rencontres prêtes n'en ont pas.
 24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
@@ -385,4 +405,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Multijoueur en ligne, initiative individuelle et zones mobiles (le couvert, les zones fixes, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle et zones qui s'agrandissent (le couvert, les zones dont une qui change de rang à chaque manche, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.
