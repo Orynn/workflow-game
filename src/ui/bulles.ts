@@ -150,6 +150,10 @@ function bulleAide(nom: string, v: VueCombat): Bulle | null {
   switch (nom) {
     case 'esquive': return { titre: 'Esquiver', sous: 'Action', alerte: refus(p, { type: 'esquive', heros: h.id }), lignes: ['Jusqu’à la prochaine manche, les attaques contre ce héros ont un désavantage.'] }
     case 'rang': return { titre: h.rang === 'avant' ? 'Reculer' : 'Avancer', sous: 'Déplacement', alerte: refus(p, { type: 'rang', heros: h.id }), lignes: [h.rang === 'avant' ? 'Passe à l’arrière, hors de portée de la mêlée tant qu’un héros tient l’avant. Un monstre au contact peut frapper au passage.' : 'Passe à l’avant, pour frapper en mêlée et couvrir l’arrière.'] }
+    case 'fouiller-avant': case 'fouiller-arriere': {
+      const rang = nom === 'fouiller-avant' ? 'avant' : 'arriere'
+      return { titre: `Fouiller ${rang === 'avant' ? 'l’avant' : 'l’arrière'}`, sous: 'Action', alerte: refus(p, { type: 'fouiller', heros: h.id, rang }), lignes: ['Carte du destin + modificateur de Sagesse : à 12 ou plus, un piège caché sur ce rang est trouvé et désamorcé.', 'Sinon, « rien trouvé » : on ne sait pas si le piège est ailleurs ou si le jet a échoué. Sans piège, l’action est dépensée pour rien.'] }
+    }
     case 'fin': return { titre: 'Finir la manche', lignes: ['Les monstres portent les coups annoncés, puis chaque héros récupère ses actions et pioche 2 cartes.', ...(p.heros.some((x) => debout(x) && x.action) ? [`Action encore disponible : ${p.heros.filter((x) => debout(x) && x.action).map((x) => x.nom).join(', ')}.`] : [])] }
     case 'action': return { titre: 'Action', alerte: pret(h.action), lignes: ['Une par manche : attaquer, lancer la plupart des sorts ou esquiver.'] }
     case 'bonus': return { titre: 'Action bonus', alerte: pret(h.bonus), lignes: ['Une par manche, en plus de l’action, pour les cartes « Action bonus ».'] }

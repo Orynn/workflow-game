@@ -483,6 +483,7 @@ export type Action =
   | { type: 'base'; heros: string; cible: string; effort?: string[] }
   | { type: 'esquive'; heros: string }
   | { type: 'rang'; heros: string }
+  | { type: 'fouiller'; heros: string; rang: Rang }
   | { type: 'reagir'; heros: string; uid: string; auto?: boolean }
   | { type: 'laisser' }
   | { type: 'fin' }

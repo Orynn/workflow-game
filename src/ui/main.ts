@@ -10,7 +10,7 @@ import type { Difficulte } from '../moteur/monstres'
 import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
-import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
+import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
 import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
@@ -266,6 +266,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   jouer: () => faire({ type: 'carte', heros: vue!.actif, uid: vue!.choisie!, effort: vue!.effort, emplacement: vue!.emplacement }),
   esquive: () => faire({ type: 'esquive', heros: vue!.actif }),
   rang: () => faire({ type: 'rang', heros: vue!.actif }),
+  fouiller: ({ id }) => faire({ type: 'fouiller', heros: vue!.actif, rang: id as Rang }),
   fin: () => {
     if (!vue || suite) return
     const demande = vueFinManche(vue.partie)

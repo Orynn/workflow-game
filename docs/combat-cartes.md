@@ -134,11 +134,31 @@ Ticket #8 : un premier piège caché, sur un rang du groupe.
 
 **Hypothèses.** Dégâts contondants (résistances et immunités comptent, 0 dégât si immunisé : le piège est quand même utilisé) ; le piège se déclenche avant l'attaque d'opportunité d'un monstre, et un héros mis à terre par la fosse n'est plus frappé ; en rencontre libre, une chance sur cinq d'avoir un piège, sur l'un des deux rangs du groupe (tirage après ceux du couvert et de la zone : une graine garde son terrain) ; les rencontres prêtes n'en ont pas.
 
-**Hors périmètre** : détection, désamorçage, piège côté monstres, plusieurs pièges, autre façon d'arriver sur un rang (déplacement forcé).
+**Hors périmètre** (la détection et le désamorçage sont venus avec le ticket #10) : piège côté monstres, plusieurs pièges, autre façon d'arriver sur un rang (déplacement forcé).
 
 **Cas limites** : piège sur le rang quitté (rien) ; héros seul tué par la fosse (défaite) ; immunité ; sauvegarde abîmée (piège inconnu ignoré) ; partie sans terrain.
 
 **Conception.** `Terrain.piege?: Rang` (rang du groupe), donc il suit `Partie.terrain`, la sauvegarde et le rejeu (`Reglages.depart.terrain` garde l'original, la partie travaille sur une copie où le piège est effacé au déclenchement). `terrain.ts` : `PIEGE` (2d6 contondants) et le tirage dans `terrainAuHasard`. `combat.ts` : `declencherPiege`, appelée par l'action `rang` et par les deux cartes qui changent de rang (Bond instinctif, bottes de vitesse), relevées par la relecture. `lireTerrain` relit `piege`. `decrireTerrain` ne le dit pas, l'interface ne l'affiche pas ; seules les règles en bref l'expliquent. Tests : `tests/piege.test.ts`.
+
+### Fouiller un rang
+Ticket #10 : chercher le piège caché et le désamorcer.
+
+**Besoin reformulé.** Un héros peut dépenser son action pour fouiller un rang du groupe (avant ou arrière). Il pioche une carte du destin et ajoute son modificateur de Sagesse. À 12 ou plus, il trouve le piège s'il est sur ce rang et le désamorce aussitôt : le piège disparaît sans blesser personne et le journal le raconte. Si le piège n'est pas sur ce rang, ou si le jet échoue, le journal dit seulement « rien trouvé » : le joueur ne sait pas laquelle des deux raisons s'applique. Sans piège dans le combat, la fouille reste permise et l'action est dépensée.
+
+**Critères d'acceptation.**
+25. Fouiller coûte l'action du héros (pas son déplacement ni son action bonus) ; refusée avec une raison lisible s'il n'a plus d'action, s'il est à terre ou si le rang est inconnu, sans modifier la partie.
+26. Le jet est une carte du destin du groupe + le modificateur de Sagesse du héros ; 12 ou plus réussit.
+27. Réussite sur le rang piégé : le piège disparaît, personne n'est blessé, le journal le raconte ; un héros qui change ensuite de rang n'est plus touché.
+28. Piège sur l'autre rang, jet raté ou combat sans piège : le journal écrit exactement le même « rien trouvé », et la pioche du destin avance pareil.
+29. Deux boutons (« Fouiller l'avant », « Fouiller l'arrière »), au clavier comme à la souris, grisés sans action, avec infobulle ; l'écran est identique avec ou sans piège. Les règles en bref l'expliquent.
+
+**Hypothèses.** Le jeton « action » suffit : un héros fouille un seul rang par manche. Le modificateur de Sagesse est celui de la fiche (équipement compris). Le journal ne montre ni la carte tirée ni le total, pour ne pas révéler l'échec du jet. La carte vient du paquet du groupe, avec la Chance du halfelin comme pour les autres jets. Pas d'avantage ni de désavantage, pas d'effort.
+
+**Hors périmètre** : pièges côté monstres, zones qui bougent, plusieurs pièges, fouiller le camp adverse.
+
+**Cas limites** : héros à terre ; rang inconnu ; partie sans terrain ; combat sans piège ; piège déjà déclenché ou désamorcé ; jet réussi sur le mauvais rang.
+
+**Conception.** `Action` reçoit `{ type: 'fouiller'; heros; rang }`. `terrain.ts` : `FOUILLE` (Sagesse, seuil 12). `combat.ts` : `refus` vérifie l'action, `fouiller` pioche toujours une carte (`tirer`), puis efface `terrain.piege` si le total atteint 12 et que le piège est sur le rang fouillé. Interface : deux boutons dans `pupitre`, action `fouiller` dans `main.ts` (le rang est dans `data-id`), infobulle `aide|fouiller-avant|arriere`, paragraphe dans les règles en bref. L'IA des tests ne fouille pas. Tests : `tests/fouille.test.ts`.
 
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
@@ -328,6 +348,7 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 22. Le combat montre quel rang est dangereux et ce que ça fait (étiquette de rang lisible au clavier, infobulle, journal, règles en bref, accueil). Rejouer garde la zone ; un combat enregistré avant les zones se relit sans zone.
 23. En rencontre libre, une zone est tirée une fois sur quatre ; les rencontres prêtes n'en ont pas.
 24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
+25 à 29. Fouiller un rang pour trouver et désamorcer le piège : voir « Fouiller un rang » (critères numérotés dans cette section).
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
@@ -342,4 +363,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Multijoueur en ligne, initiative individuelle, pièges cachés et zones mobiles (le couvert et les zones fixes sont faits), résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle, pièges côté monstres et zones mobiles (le couvert, les zones fixes, le piège caché et sa fouille sont faits), résistances aux armes, création de cartes dans l'interface.

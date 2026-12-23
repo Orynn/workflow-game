@@ -5,7 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { PROFILS } from './monstres'
-import { bonusCouvert, PIEGE, terrainDe, zoneDe, type Terrain } from './terrain'
+import { bonusCouvert, FOUILLE, PIEGE, terrainDe, zoneDe, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
@@ -540,6 +540,7 @@ export function refus(p: Partie, a: Action): string | null {
   if (!debout(h)) return `${h.nom} est inconscient.`
   if (a.type === 'esquive') return h.action ? null : 'Action déjà utilisée cette manche.'
   if (a.type === 'rang') return h.mouvement ? null : 'Déplacement déjà utilisé cette manche.'
+  if (a.type === 'fouiller') return a.rang !== 'avant' && a.rang !== 'arriere' ? 'Rang inconnu.' : h.action ? null : 'Action déjà utilisée cette manche.'
 
   const enJeu = a.type === 'carte' ? h.main.find((c) => c.uid === a.uid) : null
   if (a.type === 'carte' && !enJeu) return 'Cette carte n’est pas dans la main.'
@@ -1399,6 +1400,21 @@ function declencherPiege(p: Partie, h: Heros) {
   blesserHeros(p, h, n)
 }
 
+/**
+ * Un héros fouille un rang du groupe. La carte est toujours piochée, piège ou non, et le journal ne dit que « rien trouvé » :
+ * le joueur ne sait pas si le piège est ailleurs ou si le jet a échoué.
+ */
+function fouiller(p: Partie, h: Heros, rang: Rang) {
+  const nom = rang === 'avant' ? 'l’avant' : 'l’arrière'
+  const t = tirer(p, 'heros', 0, h)
+  if (t.gardee + h.mods[FOUILLE.carac] >= FOUILLE.seuil && terrainDe(p).piege === rang) {
+    delete p.terrain!.piege
+    noter(p, { genre: 'info', auteur: h.id, texte: `${h.nom} fouille ${nom} : une fosse cachée ! Elle est désamorcée, personne n’est blessé.` })
+  } else {
+    noter(p, { genre: 'info', auteur: h.id, texte: `${h.nom} fouille ${nom} : rien trouvé.` })
+  }
+}
+
 /** Fin de manche : chaque combattant debout sur un rang dangereux en subit les dégâts, héros d'abord. */
 function finManche(p: Partie) {
   if (p.phase !== 'heros' || !terrainDe(p).danger) return
@@ -1563,6 +1579,9 @@ export function agir(avant: Partie, a: Action): Partie {
   if (a.type === 'esquive') {
     h.action = false
     poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0)
+  } else if (a.type === 'fouiller') {
+    h.action = false
+    fouiller(p, h, a.rang)
   } else if (a.type === 'rang') {
     h.mouvement = false
     const recule = h.rang === 'avant'
