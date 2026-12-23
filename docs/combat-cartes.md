@@ -160,6 +160,27 @@ Ticket #10 : chercher le piège caché et le désamorcer.
 
 **Conception.** `Action` reçoit `{ type: 'fouiller'; heros; rang }`. `terrain.ts` : `FOUILLE` (Sagesse, seuil 12). `combat.ts` : `refus` vérifie l'action, `fouiller` pioche toujours une carte (`tirer`), puis efface `terrain.piege` si le total atteint 12 et que le piège est sur le rang fouillé. Interface : deux boutons dans `pupitre`, action `fouiller` dans `main.ts` (le rang est dans `data-id`), infobulle `aide|fouiller-avant|arriere`, paragraphe dans les règles en bref. L'IA des tests ne fouille pas. Tests : `tests/fouille.test.ts`.
 
+### Piège caché côté monstres
+Ticket #13 : un rang des monstres peut cacher une fosse, invisible pour le joueur.
+
+**Besoin reformulé.** Un rang des monstres (avant ou arrière) peut cacher un piège. Le premier monstre qui change de rang pour arriver sur ce rang le déclenche : il subit les dégâts une seule fois, puis le piège disparaît, et le journal le raconte. Un monstre qui reste à son rang ne déclenche rien ; un combat sans piège de ce côté se joue comme avant.
+
+**Critères d'acceptation.**
+30. `Terrain.piegeMonstres` (avant ou arrière) cache une fosse sur un rang des monstres ; le joueur ne la voit nulle part (ni accueil, ni rangs, ni infobulles), seules les règles en bref l'expliquent.
+31. Le premier monstre qui change de rang pour arriver sur ce rang subit 2d6 contondants (résistances et immunités comptent), une seule fois ; le piège disparaît et le journal le raconte. Les monstres suivants ne perdent rien de plus.
+32. Un monstre qui reste à son rang ne déclenche rien ; sans piège de ce côté, les monstres ne changent jamais de rang et le combat se joue comme avant.
+33. Un monstre tué par la fosse est vaincu, et le combat peut s'arrêter là.
+34. Rejouer garde le piège (caché de nouveau) ; la sauvegarde le garde ; une valeur abîmée ou absente est ignorée. En rencontre libre, une chance sur cinq, tirée après tout le reste (une graine garde son terrain) ; les rencontres prêtes n'en ont pas.
+35. Le piège des monstres et celui du groupe sont indépendants : un héros ne déclenche pas le premier, un monstre pas le second.
+
+**Hypothèses.** Aujourd'hui les monstres ne changent jamais de rang : il fallait une règle de déplacement. Elle ne joue que tant qu'une fosse cache le rang des monstres, pour ne pas changer les autres combats. À l'avant : un monstre de l'arrière qui a une attaque au contact avance (un tireur ne bouge pas). À l'arrière : un monstre de l'avant tombé à la moitié de ses PV ou moins recule. Le déplacement se fait au début de la manche, avant l'annonce des attaques, sans attaque d'opportunité des héros. Un monstre qui ne peut pas agir ne bouge pas. Dégâts identiques à la fosse du groupe (2d6 contondants).
+
+**Hors périmètre** : plusieurs pièges, fouiller ou désamorcer côté monstres, déplacement forcé des monstres par un sort, déplacements de monstres sans piège.
+
+**Cas limites** : monstre déjà sur le rang piégé ; tireur à l'arrière ; monstre étourdi ; monstre tué par la fosse ; immunité ; sauvegarde abîmée ; partie sans terrain.
+
+**Conception.** `Terrain.piegeMonstres?: Rang`, mêmes règles de copie que `piege`. `terrain.ts` : tirage en dernier dans `terrainAuHasard`. `combat.ts` : `deplacerMonstre`, appelée pour chaque monstre juste avant `annoncer` dans `debutManche`, qui décide du déplacement, efface le piège, note au journal et blesse via `blesserMonstre` ; la fin du combat est vérifiée ensuite. `lireTerrain` relit `piegeMonstres`. Paragraphe dans les règles en bref. Tests : `tests/piege-monstres.test.ts`.
+
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 
@@ -349,6 +370,7 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 23. En rencontre libre, une zone est tirée une fois sur quatre ; les rencontres prêtes n'en ont pas.
 24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
 25 à 29. Fouiller un rang pour trouver et désamorcer le piège : voir « Fouiller un rang » (critères numérotés dans cette section).
+30 à 35. Piège caché sur un rang des monstres : voir « Piège caché côté monstres ».
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
@@ -363,4 +385,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Multijoueur en ligne, initiative individuelle, pièges côté monstres et zones mobiles (le couvert, les zones fixes, le piège caché et sa fouille sont faits), résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle et zones mobiles (le couvert, les zones fixes, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.

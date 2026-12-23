@@ -1401,6 +1401,24 @@ function declencherPiege(p: Partie, h: Heros) {
 }
 
 /**
+ * Tant qu'une fosse cache le rang des monstres, un monstre qui n'est pas dessus peut s'y rendre : à l'avant, un monstre
+ * de l'arrière qui frappe au contact ; à l'arrière, un monstre de l'avant qui a perdu la moitié de ses PV. Sans fosse, les monstres ne bougent pas.
+ */
+function deplacerMonstre(p: Partie, m: Monstre): boolean {
+  const rang = terrainDe(p).piegeMonstres
+  if (!rang || !present(m) || agitPas(m) || m.rang === rang) return false
+  const veut = rang === 'avant' ? profilDe(m).attaques.some(auContact) : m.pv <= m.pvMax / 2
+  if (!veut) return false
+  m.rang = rang
+  noter(p, { genre: 'info', auteur: m.id, texte: `${m.nom} passe à l’${rang === 'avant' ? 'avant' : 'arrière'}.` })
+  delete p.terrain!.piegeMonstres
+  const jet = Array.from({ length: PIEGE.des }, () => Math.floor(alea(p) * PIEGE.faces) + 1).reduce((a, b) => a + b, 0)
+  noter(p, { genre: 'info', cible: m.id, texte: `Piège ! ${m.nom} tombe dans une fosse cachée. Le piège est utilisé.` })
+  blesserMonstre(p, m, jet, PIEGE.degats)
+  return true
+}
+
+/**
  * Un héros fouille un rang du groupe. La carte est toujours piochée, piège ou non, et le journal ne dit que « rien trouvé » :
  * le joueur ne sait pas si le piège est ailleurs ou si le jet a échoué.
  */
@@ -1497,6 +1515,7 @@ function debutManche(p: Partie) {
       noter(p, { genre: 'soin', cible: m.id, montant: gain, texte: `${m.nom} régénère ${gain} PV.` })
     }
     m.brule = false
+    if (debout(m) && deplacerMonstre(p, m) && verifierFin(p)) return
     if (debout(m)) annoncer(p, m)
   }
 }
