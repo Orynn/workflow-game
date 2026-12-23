@@ -11,7 +11,7 @@ import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
 import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
-import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
+import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
@@ -240,7 +240,16 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   jouer: () => faire({ type: 'carte', heros: vue!.actif, uid: vue!.choisie!, effort: vue!.effort, emplacement: vue!.emplacement }),
   esquive: () => faire({ type: 'esquive', heros: vue!.actif }),
   rang: () => faire({ type: 'rang', heros: vue!.actif }),
-  fin: () => faire({ type: 'fin' }),
+  fin: () => {
+    if (!vue || suite) return
+    const demande = vueFinManche(vue.partie)
+    if (demande) montrer(demande)
+    else faire({ type: 'fin' })
+  },
+  'fin-confirmee': () => {
+    dialogue.close()
+    faire({ type: 'fin' })
+  },
   reagir: ({ id, uid }) => faire({ type: 'reagir', heros: id!, uid: uid! }),
   laisser: () => faire({ type: 'laisser' }),
 }

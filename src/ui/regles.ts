@@ -1,7 +1,7 @@
 export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
 <div class="regles">
 <h3>Une manche</h3>
-<p>Les monstres annoncent leurs coups. Vous jouez vos héros dans l’ordre que vous voulez, puis vous finissez la manche et les monstres agissent. Chaque héros a une action, une action bonus, un déplacement et une réaction. Il pioche 2 cartes par manche, 7 en main au maximum.</p>
+<p>Les monstres annoncent leurs coups. Vous jouez vos héros dans l’ordre que vous voulez, puis vous finissez la manche et les monstres agissent. Chaque héros a une action, une action bonus, un déplacement et une réaction. Il pioche 2 cartes par manche, 7 en main au maximum. S’il reste une action à un héros, le jeu demande confirmation avant de finir la manche.</p>
 <h3>Le destin remplace le dé</h3>
 <p>Chaque camp a un paquet de 20 cartes numérotées de 1 à 20, remélangé quand il est vide. Après trois mauvais tirages, les bonnes cartes sont encore dans la pioche : la chance affichée en tient compte. Avec l’avantage, on tire deux cartes et on garde la meilleure ; avec un désavantage, la pire.</p>
 <h3>Toucher</h3>

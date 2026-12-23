@@ -249,6 +249,7 @@ La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ram
 11. Importer une feuille remplit la fiche sans rien ajouter avant validation ; le joueur voit ce qui manque, ce qui a changé et ce qui est laissé de côté.
 12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
 13. Au survol ou au focus clavier, une infobulle explique cartes, combattants, états, commandes et monstres de l'accueil. Ses chiffres viennent du moteur (`mesures`) ; elle se ferme au clic ou avec Échap. Au doigt, il n'y en a pas : toucher agit déjà.
+14. Finir la manche demande confirmation si un héros debout a encore son action ; pas pour une action bonus, un déplacement ou une réaction.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 

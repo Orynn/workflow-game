@@ -71,6 +71,14 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
   return `<div class="rang ${camp} ${r}" role="group" aria-label="${camp === 'heros' ? 'Héros' : 'Monstres'}, ${r === 'avant' ? 'avant' : 'arrière'}"><span class="nom-rang" data-bulle="aide|${r}|${camp}">${r === 'avant' ? 'Avant' : 'Arrière'}</span><div>${l.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
 }
 
+/** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
+export function vueFinManche(p: Partie): string | null {
+  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => h.nom)
+  if (!noms.length) return null
+  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0]
+  return `<h2 id="titre-dialogue">Finir la manche ?</h2><p>${esc(liste)} ${noms.length > 1 ? 'n’ont pas utilisé leur' : 'n’a pas utilisé son'} action. Elle sera perdue.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="fin-confirmee">Finir la manche</button></div>`
+}
+
 /** Les 20 cartes du destin : pleines si elles restent dans la pioche. */
 function destin(nom: string, pioche: number[], camp: string) {
   const reste = pioche.length || 20

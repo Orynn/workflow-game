@@ -2,13 +2,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { groupePret, monstresChoisis, vueAccueil, vueFiche } from '../src/ui/accueil'
-import { vueCombat } from '../src/ui/combat'
+import { vueCombat, vueFinManche } from '../src/ui/combat'
 import { charger, sauver } from '../src/ui/stockage'
 
 let contenu: string | null = null
 beforeEach(() => {
   contenu = null
   vi.stubGlobal('localStorage', { getItem: () => contenu, setItem: (_: string, v: string) => { contenu = v } })
+})
+
+describe('fin de manche', () => {
+  const partie = () => nouvellePartie([nouvelleFiche('guerrier'), nouvelleFiche('clerc'), nouvelleFiche('magicien')], ['ogre'], 1)
+  it('demande confirmation tant qu’une action reste, en nommant les héros', () => {
+    const p = partie()
+    expect(vueFinManche(p)).toContain('Brunehaut, Anselme et Mélusine n’ont pas utilisé leur action')
+    p.heros[0].action = p.heros[1].action = false
+    expect(vueFinManche(p)).toContain('Mélusine n’a pas utilisé son action')
+  })
+  it('ne demande rien pour une action bonus, un déplacement ou un héros à terre', () => {
+    const p = partie()
+    p.heros[0].action = p.heros[1].action = false
+    p.heros[2].pv = 0
+    expect(p.heros[0]).toMatchObject({ bonus: true, mouvement: true, reaction: true })
+    expect(vueFinManche(p)).toBeNull()
+  })
 })
 
 describe('sauvegarde', () => {
