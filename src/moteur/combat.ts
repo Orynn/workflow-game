@@ -5,7 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { PROFILS } from './monstres'
-import { bonusCouvert, terrainDe, zoneDe, type Terrain } from './terrain'
+import { bonusCouvert, PIEGE, terrainDe, zoneDe, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
@@ -984,7 +984,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
   switch (carte.special) {
     case 'fougue': h.action = true; h.sournoise = false; break
     case 'arret-temps': h.action = h.bonus = true; piocher(p, h, 3); break
-    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; break
+    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); break
     case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: 1, succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
     case 'stabiliser': Object.assign(herosDe(p, cible!)!, { succes: 3, echecs: 0 }); break
     case 'chance': poserEtat(p, h, { etat: 'chance', duree: 0 }, 0); break
@@ -992,7 +992,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     case 'recharge': h.emplacements[emplacementARendre(h, carte)]++; piocher(p, h, 1); break
     case 'visee': h.mouvement = false; poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); break
     case 'cacher': poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0); break
-    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; piocher(p, h, 1); break
+    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); piocher(p, h, 1); break
     case 'benediction': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'beni', duree: null }, 0, h.id); break
     case 'defi': {
       const m = monstreDe(p, cible!)!
@@ -1389,6 +1389,16 @@ function aPortee(p: Partie, carte: Carte, rang?: Rang): Monstre[] {
   return la.length ? la : l
 }
 
+/** Un héros arrive sur le rang qui cache une fosse : il perd 2d6 PV, une seule fois, et le piège disparaît. */
+function declencherPiege(p: Partie, h: Heros) {
+  if (!debout(h) || terrainDe(p).piege !== h.rang) return
+  delete p.terrain!.piege
+  const jet = Array.from({ length: PIEGE.des }, () => Math.floor(alea(p) * PIEGE.faces) + 1).reduce((a, b) => a + b, 0)
+  const n = Math.floor(jet * facteurDe(h, PIEGE.degats))
+  noter(p, { genre: 'info', cible: h.id, texte: n > 0 ? `Piège ! ${h.nom} tombe dans une fosse cachée et subit ${n} dégâts. Le piège est utilisé.` : `Piège ! ${h.nom} tombe dans une fosse cachée mais n’a rien. Le piège est utilisé.` })
+  blesserHeros(p, h, n)
+}
+
 /** Fin de manche : chaque combattant debout sur un rang dangereux en subit les dégâts, héros d'abord. */
 function finManche(p: Partie) {
   if (p.phase !== 'heros' || !terrainDe(p).danger) return
@@ -1558,7 +1568,9 @@ export function agir(avant: Partie, a: Action): Partie {
     const recule = h.rang === 'avant'
     h.rang = recule ? 'arriere' : 'avant'
     noter(p, { genre: 'info', auteur: h.id, texte: `${h.nom} passe à l’${recule ? 'arrière' : 'avant'}.` })
-    const m = recule && !possede(h, 'voyage') ? menace(p) : undefined
+    declencherPiege(p, h)
+    if (verifierFin(p)) return p
+    const m = recule && debout(h) && !possede(h, 'voyage') ? menace(p) : undefined
     if (m) {
       m.opportunite = false
       p.file = [{ monstre: m.id, attaque: profilDe(m).attaques.findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]

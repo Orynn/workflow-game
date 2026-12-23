@@ -43,6 +43,8 @@ export function lireTerrain(lu: unknown): Terrain {
     const zone = (lu as Terrain | null | undefined)?.danger?.[camp]?.[rang]
     if (typeof zone === 'string' && Object.hasOwn(ZONES, zone)) ((t.danger ??= {})[camp] ??= {})[rang] = zone
   }
+  const piege = (lu as Terrain | null | undefined)?.piege
+  if (piege === 'avant' || piege === 'arriere') t.piege = piege
   return t
 }
 

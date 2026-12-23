@@ -28,7 +28,14 @@ export const ZONES: Record<string, Zone> = {
 export type Rangs = { [C in Camp]?: { [R in Rang]?: string } }
 
 /** Couvert de chaque rang (par son identifiant dans `COUVERTS`) et, sous `danger`, zone dangereuse de chaque rang (`ZONES`). */
-export type Terrain = Rangs & { danger?: Rangs }
+export type Terrain = Rangs & {
+  danger?: Rangs
+  /** Rang du groupe qui cache une fosse. Jamais montré au joueur ; effacé dès qu'un héros l'a déclenchée. */
+  piege?: Rang
+}
+
+/** Dégâts de la fosse cachée : 2d6 contondants, une seule fois. */
+export const PIEGE = { des: 2, faces: 6, degats: 'contondant' as TypeDegats }
 
 /** Terrain de la partie : les anciennes sauvegardes n'en ont pas, tout y est à découvert. */
 export const terrainDe = (p: Pick<Partie, 'terrain'>): Terrain => p.terrain ?? {}
@@ -67,6 +74,8 @@ export function terrainAuHasard(source: { graine: number }): Terrain {
     const ids = Object.keys(ZONES)
     t.danger = { [camp]: { [rang]: ids[Math.floor(alea(source) * ids.length)] } }
   }
+  // Le tirage du piège vient après les autres : une graine garde son couvert et sa zone. Une chance sur cinq, sur un rang du groupe.
+  if (alea(source) < 1 / 5) t.piege = alea(source) < 0.5 ? 'avant' : 'arriere'
   return t
 }
 

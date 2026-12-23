@@ -164,7 +164,7 @@ describe('couvert : la rencontre des bandits', () => {
 
 describe('couvert : rencontre libre', () => {
   // Seuls les couverts comptent ici : les zones dangereuses ont leurs tests dans zones.test.ts.
-  const tirages = Array.from({ length: 600 }, (_, i) => { const t = terrainAuHasard({ graine: i * 7919 }); delete t.danger; return t })
+  const tirages = Array.from({ length: 600 }, (_, i) => { const t = terrainAuHasard({ graine: i * 7919 }); delete t.danger; delete t.piege; return t })
   const nombre = (t: Terrain) => Object.values(t).flatMap((r) => Object.values(r)).length
 
   it('met au plus un couvert, connu, et parfois aucun', () => {

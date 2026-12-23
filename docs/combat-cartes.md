@@ -119,6 +119,27 @@ Ticket #6 : une première zone dangereuse, sur un rang.
 
 **Conception.** `Terrain` reçoit une clé `danger`, de même forme que le couvert (`danger.monstres.arriere = 'feu'`), ce qui fait suivre la zone à `Partie.terrain`, aux rencontres, à la sauvegarde et au rejeu sans autre changement. `src/moteur/terrain.ts` : `ZONES`, `zoneDe`, `textDegatsZone`, `effetZone`, `terrainAuHasard` (tirage de la zone après celui du couvert), `decrireTerrain`. `src/moteur/combat.ts` : `finManche` est appelée par `derouler` quand les coups des monstres sont tous résolus, avant `debutManche`. Les dés viennent de la graine de la partie. Interface : étiquette `zone|camp|rang` sur le rang (focalisable, avec infobulle), aria-label du rang, bordure rouge, paragraphe dans les règles en bref, phrase d'accueil. `lireTerrain` relit `danger`. Tests : `tests/zones.test.ts`.
 
+### Piège caché
+Ticket #8 : un premier piège caché, sur un rang du groupe.
+
+**Besoin reformulé.** Au début d'un combat, un rang du groupe (avant ou arrière) peut cacher une fosse que le joueur ne voit pas. Le premier héros qui change de rang pour arriver sur ce rang la déclenche : il perd 2d6 PV, une seule fois, puis le piège disparaît. Le journal raconte ce qui s'est passé.
+
+**Critères d'acceptation.**
+1. Un héros qui arrive par un changement de rang sur le rang piégé perd 2d6 PV (de 2 à 12) et le journal le dit.
+2. Le piège ne se déclenche qu'une fois : ensuite il n'existe plus, aucun autre héros n'est touché.
+3. Un héros qui reste à son rang ne déclenche rien ; un combat sans piège se joue comme avant.
+4. Rien n'indique le piège avant qu'il se déclenche (accueil, rangs, infobulles, règles : seulement une explication générale).
+5. Au plus un piège par combat ; il peut s'ajouter à un couvert ou à une zone.
+6. Rejouer le combat garde le même piège, de nouveau caché ; la sauvegarde le garde ; un combat enregistré avant le piège n'en a pas.
+
+**Hypothèses.** Dégâts contondants (résistances et immunités comptent, 0 dégât si immunisé : le piège est quand même utilisé) ; le piège se déclenche avant l'attaque d'opportunité d'un monstre, et un héros mis à terre par la fosse n'est plus frappé ; en rencontre libre, une chance sur cinq d'avoir un piège, sur l'un des deux rangs du groupe (tirage après ceux du couvert et de la zone : une graine garde son terrain) ; les rencontres prêtes n'en ont pas.
+
+**Hors périmètre** : détection, désamorçage, piège côté monstres, plusieurs pièges, autre façon d'arriver sur un rang (déplacement forcé).
+
+**Cas limites** : piège sur le rang quitté (rien) ; héros seul tué par la fosse (défaite) ; immunité ; sauvegarde abîmée (piège inconnu ignoré) ; partie sans terrain.
+
+**Conception.** `Terrain.piege?: Rang` (rang du groupe), donc il suit `Partie.terrain`, la sauvegarde et le rejeu (`Reglages.depart.terrain` garde l'original, la partie travaille sur une copie où le piège est effacé au déclenchement). `terrain.ts` : `PIEGE` (2d6 contondants) et le tirage dans `terrainAuHasard`. `combat.ts` : `declencherPiege`, appelée par l'action `rang` et par les deux cartes qui changent de rang (Bond instinctif, bottes de vitesse), relevées par la relecture. `lireTerrain` relit `piege`. `decrireTerrain` ne le dit pas, l'interface ne l'affiche pas ; seules les règles en bref l'expliquent. Tests : `tests/piege.test.ts`.
+
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 
@@ -306,13 +327,14 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 21. Un rang peut être une zone dangereuse (feu, braises ou ronces) : à la fin de chaque manche, chaque héros et chaque monstre debout de ce rang perd 1d6 (1d4 pour les ronces), un jet chacun, résistances comprises. La zone appartient au rang : un héros qui change de rang la quitte ou y entre. Elle ne change pas pendant le combat.
 22. Le combat montre quel rang est dangereux et ce que ça fait (étiquette de rang lisible au clavier, infobulle, journal, règles en bref, accueil). Rejouer garde la zone ; un combat enregistré avant les zones se relit sans zone.
 23. En rencontre libre, une zone est tirée une fois sur quatre ; les rencontres prêtes n'en ont pas.
+24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
-- `src/moteur/terrain.ts` : couverts, zones dangereuses et terrain d'un combat (voir « Couvert » et « Zone dangereuse »).
+- `src/moteur/terrain.ts` : couverts, zones dangereuses, piège caché et terrain d'un combat (voir « Couvert », « Zone dangereuse » et « Piège caché »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
