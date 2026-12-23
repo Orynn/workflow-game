@@ -4,6 +4,13 @@ Le client simulé prend le premier point ni coché ni « à décider », et le d
 
 ## Des combats plus tactiques
 - [ ] **Terrain** : couvert, zones dangereuses, pièges. Le couvert est livré (ticket #2) et une première zone dangereuse fixe sur un rang (ticket #6) ; un premier piège caché sur un rang du groupe (ticket #8) ; fouiller un rang pour trouver et désamorcer le piège (ticket #10) ; restent les pièges côté monstres et les zones qui bougent.
+
+## Français et anglais
+Demande du propriétaire, à faire juste après le terrain.
+- [ ] **SRD dans les deux langues** : le texte anglais du SRD 5.2.1 se lit aussi dans le jeu. Il vient du PDF officiel anglais (https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf, CC-BY-4.0, avec son attribution), extrait comme le français par `scripts/srd-texte.py`. Une recherche regarde d'abord dans la langue choisie. Si elle ne trouve rien, elle regarde dans l'autre langue et le dit clairement au joueur.
+- [ ] **Choix de la langue** : le joueur choisit français ou anglais, et le jeu s'en souvient. Tout suit ce choix : boutons, cartes, monstres, objets, journal, infobulles, règles et SRD.
+
+## Des combats plus riches
 - [ ] **Boss en plusieurs phases**, avec des règles propres à chaque combat.
 - [ ] **Cartes combinées** entre héros, pour récompenser le jeu d'équipe.
 
