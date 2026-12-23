@@ -63,13 +63,14 @@ const compteur = (r: Reglages, m: ProfilMonstre) => {
   const n = r.libre.filter((x) => x === m.id).length
   const l = r.langue
   const nom = nomMonstre(m, l)
-  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${nom}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small></span>
+  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${esc(nom)}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small></span>
     <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom }))}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="${esc(t(l, 'rencontre.ajouterNom', { nom }))}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
 }
 
 /** Résultats de la recherche : les premiers, puis tous à la demande. */
 export function vueTrouves(r: Reglages): string {
-  const trouves = trouver(filtre)
+  // `trouver` classe par nom français ; en anglais, l'ordre des noms affichés suit l'alphabet anglais.
+  const trouves = r.langue === 'fr' ? trouver(filtre) : trouver(filtre).sort((a, b) => a.xp - b.xp || nomMonstre(a, 'en').localeCompare(nomMonstre(b, 'en'), 'en'))
   const montres = filtre.tout ? trouves : trouves.slice(0, MONTRES)
   return `<p class="compte" role="status">${trouves.length ? nb(r.langue, trouves.length, 'libre.compte') : t(r.langue, 'libre.aucun')}</p>
     <ul class="compteurs">${montres.map((m) => compteur(r, m)).join('')}</ul>

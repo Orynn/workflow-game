@@ -200,6 +200,16 @@ const FR = {
   'fiche.main': 'Saisir le personnage à la main',
   'retirer.nom': 'Retirer : {nom}',
 
+  'dialogue.supprimer.titre': 'Supprimer {nom} ?',
+  'dialogue.supprimer.texte': 'La fiche sera effacée de cet appareil.',
+  'dialogue.garder': 'Garder',
+  'dialogue.complet.titre': 'Camp complet',
+  'dialogue.complet.texte': 'Le jeu garde {max} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.',
+  'dialogue.complet.import': 'Le jeu garde {max} personnages au plus. Ces feuilles n’ont pas été importées :',
+  'dialogue.lecture.titre': 'Lecture en cours',
+  'dialogue.lecture.texte': 'Lecture de la feuille…',
+  'dialogue.illisible': 'le fichier n’a pas pu être lu.',
+
   'genre.potion': 'Potions et huiles',
   'genre.materiel': 'Fioles, poisons et matériel',
   'genre.porte': 'Objets portés',
@@ -395,6 +405,16 @@ const EN: Record<Cle, string> = {
   'fiche.fermer': 'Close',
   'fiche.main': 'Enter the character by hand',
   'retirer.nom': 'Remove: {nom}',
+
+  'dialogue.supprimer.titre': 'Delete {nom}?',
+  'dialogue.supprimer.texte': 'The sheet will be erased from this device.',
+  'dialogue.garder': 'Keep',
+  'dialogue.complet.titre': 'Camp full',
+  'dialogue.complet.texte': 'The game keeps {max} characters at most. Delete one from its sheet to make room.',
+  'dialogue.complet.import': 'The game keeps {max} characters at most. These sheets were not imported:',
+  'dialogue.lecture.titre': 'Reading',
+  'dialogue.lecture.texte': 'Reading the sheet…',
+  'dialogue.illisible': 'the file could not be read.',
 
   'genre.potion': 'Potions and oils',
   'genre.materiel': 'Vials, poisons and gear',

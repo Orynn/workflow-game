@@ -82,7 +82,7 @@ function vueControles(c: Controle[], l: Langue): string {
   const ligne = ({ nom, connus, absents }: Controle) => {
     const total = connus.length + absents.length
     const lus = total > 6 ? t(l, 'fiche.sur', { n: connus.length, total }) : connus.join(', ')
-    return `<li>${nom} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">${esc(t(l, 'fiche.absentSrd', { liste: absents.join(', ') }))}</span>` : ''}</li>`
+    return `<li>${esc(nom)} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">${esc(t(l, 'fiche.absentSrd', { liste: absents.join(', ') }))}</span>` : ''}</li>`
   }
   const absents = c.some((x) => x.absents.length)
   return `<h3>${t(l, 'fiche.controle')}</h3><ul class="puces">${c.map(ligne).join('')}</ul>${absents ? `<p>${t(l, 'fiche.absentNote')}</p>` : ''}`
