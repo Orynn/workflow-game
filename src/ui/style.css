@@ -293,11 +293,13 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .heros-onglets, .boutons { width: 100% }
   .heros-onglets button { flex: 1; padding: 3px 6px; font-size: 15px }
   .heros-onglets small { font-size: 13px }
-  .boutons { flex: 1 }
-  .boutons button { flex: 1; justify-content: center; padding: 4px 8px }
+  .boutons { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  .boutons button { justify-content: center; padding: 4px 6px; gap: 6px; min-width: 0 }
+  .boutons svg { width: 20px; height: 20px }
   .boutons small { display: none }
   .fin { padding: 8px 12px; line-height: 1.1 }
 }
+@media (max-width: 350px) { .boutons svg { display: none } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
 
 /* Choix des sorts */
