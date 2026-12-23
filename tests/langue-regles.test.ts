@@ -14,7 +14,7 @@ describe('règles en bref : langue', () => {
   it('critère 1 : l’anglais n’a plus de français (titre, 12 titres de section, paragraphes, bouton)', () => {
     expect(en).toContain('<h2 id="titre-dialogue">Rules in brief</h2>')
     expect(en).toContain('>Close</button>')
-    expect(titres(en)).toEqual(['A round', 'Fate replaces the die', 'Hit rolls', 'Sacrificing cards', 'Reactions', 'Front and back', 'Cover', 'Danger zone', 'Hidden trap', 'Spells', 'Legendary monsters', 'At 0 HP'])
+    expect(titres(en)).toEqual(['A round', 'Fate replaces the die', 'Hit rolls', 'Sacrificing cards', 'Reactions', 'Front and back', 'Cover', 'Hazard zone', 'Hidden trap', 'Spells', 'Legendary monsters', 'At 0 HP'])
     for (const mot of ['Règles', 'manche', 'héros', 'Fermer', 'Couvert', 'Une ', 'Piège']) expect(en).not.toContain(mot)
     expect(en).not.toMatch(/\brangs?\b/)
   })
