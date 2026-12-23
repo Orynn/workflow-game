@@ -19,6 +19,7 @@ import { esc } from './html'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
+import { t } from './textes'
 
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
@@ -48,6 +49,7 @@ function afficher() {
   const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   racine.innerHTML = vue ? vueCombat(vue) : vueAccueil(r)
+  document.title = t(r.langue, 'accueil.titre')
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
   if (cle) {
@@ -392,7 +394,7 @@ let enAttente: string[] = []
 function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts: string[] = []) {
   enAttente = sorts.filter((id) => !fiche.sorts?.includes(id))
   ouverte = { fiche, options, relire }
-  montrer(vueFiche(fiche, options))
+  montrer(vueFiche(fiche, options, r.langue))
 }
 
 const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
@@ -418,7 +420,7 @@ async function importer(fichiers: File[]) {
       etapes.push({ fichier: f.name, montrer: montrerFiche })
     } catch (e) {
       const raison = e instanceof FeuilleIllisible ? e.message : 'le fichier n’a pas pu être lu.'
-      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison)) })
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison, r.langue)) })
     }
   }
   if (lectureEnCours !== jeton) return
