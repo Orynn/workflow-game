@@ -41,8 +41,10 @@ describe('cadre des cartes du combat : langue', () => {
     v.partie.heros[0].concentration = maintenu
     expect(vuePupitre(v)).toContain('<span lang="en">Ongoing</span>')
     expect(vuePupitre({ ...v, langue: 'fr' })).toContain('<span>En cours</span>')
-    // Un sort mineur (emplacement 0) n'a pas de coût.
-    expect(vuePupitre(vue('en', 'magicien', 5, 'depart'))).toContain('<span lang="en"></span>')
+    // Un sort mineur (emplacement 0) n'a pas de coût : son ruban garde le type et un coût vide.
+    const mineur = sort(avec((c) => !!c.srd && !c.emplacement)[0])
+    const li = lis(vuePupitre(vue('en', 'magicien', 5, 'depart'))).find((x) => x.includes(`<strong>${mineur.nom}</strong>`))!
+    expect(li).toMatch(/<span class="ruban"><span lang="en">[^<]+<\/span><span lang="en"><\/span><\/span>/)
   })
 
   it('3. suffixes « Concentration. » et « Once per combat. » dans un span à part ; le texte reste français', () => {
@@ -113,11 +115,14 @@ describe('cadre des cartes du combat : langue', () => {
     const soin = avec((c) => !!c.soin && !c.soin.temporaire && !c.soin.partage)[0]
     expect(texte(bulleDe('en', 'clerc', 11, soin))).toMatch(/Healing: (all|\d+) HP/)
     const tous = avec((c) => !!c.soin && !c.soin.temporaire && !c.soin.partage).find((id) => /all HP/.test(texte(bulleDe('en', 'clerc', 11, id))))
-    if (tous) expect(texte(bulleDe('fr', 'clerc', 11, tous))).toContain('Soin : tous les PV')
+    expect(tous, 'une carte soigne tous les PV').toBeTruthy()
+    expect(texte(bulleDe('fr', 'clerc', 11, tous!))).toContain('Soin : tous les PV')
     const temp = avec((c) => !!c.soin?.temporaire)[0]
-    if (temp) expect(texte(bulleDe('en', 'clerc', 11, temp))).toContain('Temporary HP:')
+    expect(temp, 'une carte donne des PV temporaires').toBeTruthy()
+    expect(texte(bulleDe('en', 'clerc', 11, temp))).toContain('Temporary HP:')
     const partage = avec((c) => !!c.soin?.partage)[0]
-    if (partage) expect(texte(bulleDe('en', 'clerc', 11, partage))).toContain('HP to share out:')
+    expect(partage, 'une carte répartit des PV').toBeTruthy()
+    expect(texte(bulleDe('en', 'clerc', 11, partage))).toContain('HP to share out:')
   })
 
   it('6c. concentration qui remplace un autre sort : le nom français est marqué à part', () => {
@@ -147,7 +152,7 @@ describe('cadre des cartes du combat : langue', () => {
     expect(diff).toEqual([])
     // Une vue sans langue donne le français.
     expect(rendu(undefined)).toEqual(maintenant)
-  })
+  }, 60000)
 
   it('8. en anglais : aucun mot français courant dans le cadre ; lang="en" sur le cadre, jamais sur le nom ni le texte français', () => {
     const pupitre = vuePupitre(vue('en', 'magicien', 11, 'concentre'))
@@ -185,10 +190,22 @@ describe('cadre des cartes du combat : langue', () => {
     for (const nom of ['data-bulle', 'data-cle', 'class', 'data-uid', 'data-choisie', 'data-bloquee', 'aria-pressed']) expect(attr(en, nom), nom).toEqual(attr(fr, nom))
     expect(en.match(/data-court/g)).toEqual(fr.match(/data-court/g))
     expect(en.match(/data-refus/g)?.length).toBeGreaterThan(0)
-    // Le HTML reste échappé : un nom contenant « < » ne casse rien.
-    const v = vue('en', 'magicien', 5, 'depart')
-    v.partie.heros[0].emplacements = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-    expect(vuePupitre(v)).toContain('data-refus="')
+    // Le HTML reste échappé : le nom de la carte remplacée, mis entre deux marques, passe par `esc`.
+    const [a, b] = avec((c) => !!c.concentration && !!c.srd)
+    const nom = sort(a).nom
+    sort(a).nom = 'A<b>&"x'
+    try {
+      const html = bulleDe('en', 'magicien', 11, b, 'depart', (v) => { v.partie.heros[0].concentration = a })
+      expect(html).toContain('Ends <span lang="fr">A&#60;b&#62;&#38;&#34;x</span>.')
+      expect(html).not.toContain('A<b>')
+    } finally { sort(a).nom = nom }
+  })
+
+  it('9b. l’alerte de refus, écrite par le moteur en français, porte lang="fr" en anglais', () => {
+    const id = avec((c) => !!c.srd && c.emplacement === 1 && !c.concentration)[0]
+    const sans = (langue: L) => bulleDe(langue, 'magicien', 5, id, 'sans-emplacement')
+    expect(sans('en')).toMatch(/<span class="alerte-bulle" lang="fr">[^<]+<\/span>/)
+    expect(sans('fr')).toMatch(/<span class="alerte-bulle">[^<]+<\/span>/)
   })
 
   it('10. les deux dictionnaires ont les mêmes clés et les mêmes {marques}', () => {

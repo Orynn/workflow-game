@@ -70,6 +70,8 @@ interface Bulle {
   titreFr?: boolean
   sous?: string
   alerte?: string | null
+  /** L'alerte vient du moteur, en français (`refusCarte`) : en anglais, elle porte `lang="fr"`. */
+  alerteFr?: boolean
   lignes: (string | [string, string])[]
 }
 
@@ -78,10 +80,10 @@ const [DEBUT_FR, FIN_FR] = ['', '']
 const marquerFr = (s: string) => `${DEBUT_FR}${s}${FIN_FR}`
 
 /** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
-const html = ({ titre, titreFr, sous, alerte, lignes }: Bulle, langue: Langue = 'fr') => {
+const html = ({ titre, titreFr, sous, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
   const a = attrLang(langue)
   const marques = (x: string) => (langue === 'en' ? x.replaceAll(DEBUT_FR, '<span lang="fr">').replaceAll(FIN_FR, '</span>') : x.replaceAll(DEBUT_FR, '').replaceAll(FIN_FR, ''))
-  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
+  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
 }
 
 const etatsDe = (p: Partie, c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [`${majuscule(nomEtat(c, e))} :`, expliquerEtat(p, c, e)])
@@ -95,7 +97,7 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
   return {
     titre: c.nom, titreFr: true,
     sous: `${typeCarte(typeDe(h, c), l)}${portee ? `, ${t(l, `bulle.carte.sous.${portee}` as Cle)}` : ''}${c.srd ? `, ${c.emplacement ? t(l, 'bulle.carte.sous.niveau', { n: c.emplacement }) : t(l, 'bulle.carte.sous.mineur')}` : ''}`,
-    alerte: c.type === 'reaction' ? null : refusCarte(p, h, c),
+    alerte: c.type === 'reaction' ? null : refusCarte(p, h, c), alerteFr: true,
     lignes: [
       `${marquerFr(c.texte)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
       ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
