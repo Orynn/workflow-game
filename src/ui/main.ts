@@ -17,12 +17,13 @@ import { sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
 import { vueRegles } from './regles'
-import { articleDe, recherche, vueCompte, vueResultats, vueSrd } from './srd'
+import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
 
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
+recherche.langue = r.langue
 
 let vue: VueCombat | null = null
 const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
@@ -184,15 +185,31 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles()),
   srd: () => ouvrirSrd(),
-  'srd-lire': ({ id, rang }) => lireSrd(id!, rang),
+  'srd-lire': ({ id, rang, langue }) => {
+    // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
+    if (langue) recherche.lecture = langue as Langue
+    lireSrd(id!, rang)
+  },
+  'srd-langue': ({ id }) => {
+    const haut = recherche.pile.length ? 0 : dialogue.scrollTop
+    recherche.langue = r.langue = id as Langue
+    recherche.lecture = null
+    recherche.tout = false
+    sauver(r)
+    montrer(vueSrd())
+    dialogue.scrollTop = haut
+    dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`)?.focus({ preventScroll: true })
+  },
   'srd-nom': ({ nom }) => {
     const id = articleDe(nom!)
     if (!id) return
     recherche.pile = []
+    recherche.lecture = null
     lireSrd(id)
   },
   'srd-retour': () => {
     const quitte = recherche.pile.pop()
+    if (!recherche.pile.length) recherche.lecture = null
     montrer(vueSrd())
     const { haut, rang } = positions.pop() ?? { haut: 0 }
     dialogue.scrollTop = haut
@@ -293,6 +310,7 @@ let positions: { haut: number; rang?: string }[] = []
 
 function ouvrirSrd() {
   recherche.pile = []
+  recherche.lecture = null
   positions = []
   montrer(vueSrd())
 }

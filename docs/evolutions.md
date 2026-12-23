@@ -7,8 +7,8 @@ Le client simulé prend le premier point ni coché ni « à décider », et le d
 
 ## Français et anglais
 Demande du propriétaire, à faire juste après le terrain.
-- [ ] **SRD dans les deux langues** : le texte anglais du SRD 5.2.1 se lit aussi dans le jeu. Il vient du PDF officiel anglais (https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf, CC-BY-4.0, avec son attribution), extrait comme le français par `scripts/srd-texte.py`. Une recherche regarde d'abord dans la langue choisie. Si elle ne trouve rien, elle regarde dans l'autre langue et le dit clairement au joueur.
-- [ ] **Choix de la langue** : le joueur choisit français ou anglais, et le jeu s'en souvient. Tout suit ce choix : boutons, cartes, monstres, objets, journal, infobulles, règles et SRD.
+- [x] **SRD dans les deux langues** : le texte anglais du SRD 5.2.1 se lit aussi dans le jeu. Il vient du PDF officiel anglais (https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf, CC-BY-4.0, avec son attribution), extrait comme le français par `scripts/srd-texte.py`. Une recherche regarde d'abord dans la langue choisie. Si elle ne trouve rien, elle regarde dans l'autre langue et le dit clairement au joueur.
+- [ ] **Choix de la langue** : le joueur choisit français ou anglais, et le jeu s'en souvient. Le SRD a déjà ce choix (`Reglages.langue`) : il devient celui de tout le jeu. Tout suit ce choix : boutons, cartes, monstres, objets, journal, infobulles, règles et SRD.
 
 ## Des combats plus riches
 - [ ] **Boss en plusieurs phases**, avec des règles propres à chaque combat.
