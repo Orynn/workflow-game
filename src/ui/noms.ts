@@ -3,9 +3,9 @@
  * Le français est celui des données. L'anglais est le nom du SRD 5.2.1 (le champ `srd`), sauf pour les classes,
  * les caractéristiques, les types, les dégâts, les états et les héros d'exemple, qui ont leur table ici.
  */
-import type { Carac, Classe, Etat, Fiche, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
+import type { Carac, Classe, Etat, Fiche, Heros, Monstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
 import { INFOS, NOMS } from '../moteur/fiches'
-import { NOMS_ETATS } from '../moteur/combat'
+import { nomEtat, NOMS_ETATS } from '../moteur/combat'
 import { NOMS_TYPES } from '../moteur/monstres'
 import type { Langue } from './textes'
 
@@ -50,7 +50,9 @@ export const nomSousClasse = (c: Classe, l: Langue) => (l === 'fr' ? INFOS[c].so
 export const nomCarac = (c: Carac, l: Langue) => (l === 'fr' ? NOMS[c] : CARACS_EN[c])
 export const nomType = (t: TypeMonstre, l: Langue) => (l === 'fr' ? NOMS_TYPES[t] : TYPES_EN[t])
 export const nomEtatEn = (e: Etat, l: Langue) => (l === 'fr' ? NOMS_ETATS[e] : ETATS_EN[e])
-export const nomMonstre = (m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langue) => (l === 'fr' ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
+/** Nom d'un état pour son porteur : en français, « en fuite » (monstre) ou « effrayé » (héros) ; en anglais, « frightened » pour les deux. */
+export const nomEtatDe = (c: Heros | Monstre, e: Etat, l: Langue) => (l === 'fr' ? nomEtat(c, e) : ETATS_EN[e])
+export const nomMonstre =(m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langue) => (l === 'fr' ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
 
 /** Un héros d'exemple prend son nom anglais ; un nom saisi par le joueur ne change jamais. */
 export const nomHeros = (f: Pick<Fiche, 'classe' | 'nom'>, l: Langue) => (l === 'en' && f.nom === INFOS[f.classe].exemple ? EXEMPLES_EN[f.classe] : f.nom)

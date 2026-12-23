@@ -1,9 +1,10 @@
 import { baseDe, CARTES } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, nomEtat, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
+import { nomEtatDe } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
 export const BASE = 'base'
@@ -42,7 +43,7 @@ export function carteChoisie(v: VueCombat): Carte | null {
   return c ? CARTES[c.carte] : null
 }
 
-const etats = (c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e) => `<span class="etat" data-bulle="etat|${c.id}|${e}">${nomEtat(c, e)}</span>`).join('')
+const etats = (c: Heros | Monstre, langue: Langue) => (Object.keys(c.etats) as Etat[]).map((e) => `<span class="etat" data-bulle="etat|${c.id}|${e}"${attrLang(langue)}>${nomEtatDe(c, e, langue)}</span>`).join('')
 
 const barre = (pv: number, max: number) => `<span class="barre"><i style="width:${(pv / max) * 100}%"></i></span>`
 
@@ -70,7 +71,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${c.nom}, ${pv} PV sur ${c.pvMax}, classe d’armure ${caActuelle(c)}${cible ? ', cible possible' : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c)}</span></span>
+    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, v.langue ?? 'fr')}</span></span>
   </button>`
 }
 

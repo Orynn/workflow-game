@@ -12,54 +12,44 @@ import type { AttaqueMonstre, Carte, Etat, EtatActif, Fiche, Heros, Monstre, Par
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
 import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
-import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
+import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEtatDe, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
 import type { Reglages } from './stockage'
-import { attrLang, t, type Cle, type Langue } from './textes'
+import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
-type Texte = string | ((v: number, e: EtatActif) => string)
-const pv = (v: number, e: EtatActif) => `${Math.floor(v)} dégâts${e.degats && e.degats !== 'arme' ? ` (${DEGATS[e.degats]})` : ''}`
+/** « 3 dégâts (feu) » : la valeur arrondie et le type de dégâts, sauf pour l'arme. */
+const pv = (l: Langue, v: number, e: EtatActif) => t(l, 'bulle.etat.degats', { n: Math.floor(v), type: e.degats && e.degats !== 'arme' ? ` (${l === 'fr' ? DEGATS[e.degats] : DEGATS_EN[e.degats]})` : '' })
 
-/** Effet de chaque état sur celui qui le porte. */
-const EXPLICATIONS: Record<Etat, Texte> = {
-  gene: 'Désavantage à sa prochaine attaque.', vise: 'La prochaine attaque contre lui a l’avantage.', aTerre: 'Les attaques de mêlée contre lui ont l’avantage, les tirs un désavantage.',
-  empoisonne: 'Désavantage à ses attaques.', entrave: 'Désavantage à ses attaques, avantage à celles qui le visent.', aveugle: 'Désavantage à ses attaques, avantage à celles qui le visent.',
-  endormi: 'Perd ses tours jusqu’à la prochaine blessure. Les attaques contre lui ont l’avantage ; en mêlée, toucher est toujours un critique.',
-  paralyse: 'Ne peut pas agir. Les attaques contre lui ont l’avantage ; en mêlée, toucher est toujours un critique.',
-  etourdi: 'Ne peut pas agir. Les attaques contre lui ont l’avantage.', effraye: 'Ne peut pas agir jusqu’à la prochaine blessure.', fascine: 'Ne peut pas agir jusqu’à la prochaine blessure.', interdit: 'Perd son tour.',
-  banni: 'Hors du combat. Revient s’il ne reste que lui.', domine: 'Frappe les siens.', confus: 'Une fois sur deux, il ne fait rien ; une fois sur cinq, il frappe les siens.', souleve: 'Aucune attaque de mêlée.',
-  ralenti: 'Une seule attaque par tour, −2 à la CA et aux sauvegardes de Dextérité.', maudit: '−2 à ses attaques et à ses sauvegardes.', affaibli: (v) => `Ses coups font ${Math.floor(v)} dégâts de moins.`,
-  illumine: 'Les attaques contre lui ont l’avantage.', marque: (v, e) => `${pv(v, e)} de plus à chaque touche de celui qui l’a marqué.`, ronge: (v, e) => `${pv(v, e)} au début de chaque manche.`,
-  tenu: 'Aucune attaque d’opportunité.', silence: 'Ne peut lancer aucun sort.',
-  esquive: 'Désavantage aux attaques qui le visent.', avantage: 'Avantage à sa prochaine attaque.', invisible: 'Avantage à ses attaques, désavantage à celles qui le visent.', aura: 'Désavantage aux attaques qui le visent, avantage à ses sauvegardes.',
-  chance: 'Sa prochaine attaque compte comme un 20.', bouclier: '+5 à la CA.', foi: '+2 à la CA.', abri: '+2 à la CA.', armure: (v) => `CA de ${Math.floor(v)} au moins.`, hate: '+2 à la CA et une attaque d’arme de plus par action.',
-  lien: '+1 à la CA. Le lanceur prend la moitié de ses dégâts à sa place.', beni: '+2 à ses attaques et à ses sauvegardes.', inspire: (v) => `+${Math.floor(v)} à sa prochaine attaque ou sauvegarde.`,
-  arme: (v, e) => `${pv(v, e)} de plus à chaque touche d’arme.`, armeMagique: (v) => `+${v} pour toucher et aux dégâts d’arme.`, sacree: (v) => `+${v} pour toucher avec son arme.`,
-  essaim: (v, e) => `${pv(v, e)} de plus à chaque attaque qui touche.`, chatiment: (v, e) => `${pv(v, e)} de plus à la prochaine touche d’arme.`, geant: (v, e) => (v ? `${pv(v, e)} de plus à la prochaine touche.` : 'La prochaine touche a un effet de plus.'),
-  enduit: (v, e) => (v ? `${pv(v, e)}${e.epreuve ? ', selon une sauvegarde,' : ' de plus'} à la prochaine touche d’arme.` : 'La prochaine touche d’arme a un effet de plus.'),
-  rage: 'Plus de dégâts d’arme, et moitié des dégâts des armes.', temeraire: 'Avantage à ses attaques d’arme, mais aussi à celles qui le visent.', vol: 'Hors de portée de la mêlée tant qu’un autre héros reste au sol.',
-  mirage: (v) => `${v} image${v > 1 ? 's' : ''} : chacune prend un coup à sa place.`, sanctuaire: 'N’est pas pris pour cible tant qu’un autre héros peut l’être.', epines: (v, e) => `Qui le frappe en mêlée subit ${pv(v, e)}.`,
-  peau: (v, e) => (e.degats === 'arme' ? 'Les coups d’arme ne le blessent plus.' : `Chaque coup fait ${Math.floor(v)} dégâts de moins.`), resistance: 'Moitié des dégâts de mêlée et de tir.', isole: 'Moitié des dégâts des souffles, sorts et pouvoirs qui ne visent pas la CA.',
-  sursis: 'Reste à 1 PV la première fois qu’il devrait tomber.', heroisme: (v) => `${Math.floor(v)} PV temporaires au début de chaque manche.`, auraVie: 'Relève les héros à 0 PV au début de chaque manche.', espoir: 'Soins reçus plus forts de moitié, avantage aux sauvegardes.',
-  rempart: 'Désavantage aux attaques des aberrations, célestes, élémentaires, fées, fiélons et morts-vivants.', antidote: 'Avantage aux sauvegardes contre l’empoisonnement.', libre: 'Ne peut être ni entravé ni paralysé.',
-  innee: 'Avantage à ses attaques de sort, +1 au DD de ses sorts.', intensifie: '+4 au DD de son prochain sort à sauvegarde.', surcharge: 'Son prochain sort de dégâts, de niveau 5 au plus, fait 70 % de dégâts en plus.',
-  globe: 'Les sorts de niveau 1 à 5 ne l’atteignent pas.', antimagie: 'Aucun sort ne l’atteint, et il n’en lance pas.', esprit: 'Ni charme ni dégâts psychiques.',
+/** Clé de l'effet d'un état, avec ses valeurs : l'état, ou sa variante (héros, valeur absente, type d'arme…). */
+function effetEtat(c: Heros | Monstre, etat: Etat, e: EtatActif): [string, Record<string, number>] | [string] {
+  const v = e.valeur ?? 0
+  const heros = c.camp === 'heros'
+  if (etat === 'effraye' && heros) return ['effraye.heros']
+  if (etat === 'aTerre' && heros) return ['aTerre.heros']
+  if (etat === 'peau' && e.degats === 'arme') return ['peau.arme']
+  if ((etat === 'geant' || etat === 'enduit') && !v) return [`${etat}.vide`]
+  if (etat === 'enduit' && e.epreuve) return ['enduit.epreuve', { n: v }]
+  return [etat, { n: v }]
 }
 
 const majuscule = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-/** Effet d'un état, puis ce qui y met fin. */
-export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat): string {
+/** Effet d'un état, puis ce qui y met fin, dans la langue (le nom du lanceur reste tel quel). */
+export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat, l: Langue = 'fr'): string {
   const e = c.etats[etat]!
-  const x = EXPLICATIONS[etat]
-  const effet = etat === 'effraye' && c.camp === 'heros' ? 'Désavantage à ses attaques.' : etat === 'aTerre' && c.camp === 'heros' ? `${EXPLICATIONS.aTerre} Se relever lui coûtera son déplacement.` : typeof x === 'string' ? x : x(e.valeur ?? 0, e)
+  const [id, valeurs = {}] = effetEtat(c, etat, e)
+  const v = valeurs.n ?? 0
+  const degats = pv(l, v, e)
+  // `{n}` est arrondi comme avant, sauf pour « +{n} » des armes magique et sacrée et pour le nombre d'images du mirage, qui gardent la valeur.
+  const n = ['armeMagique', 'sacree', 'mirage'].includes(id) ? v : Math.floor(v)
+  const effet = id === 'mirage' ? nb(l, v, 'bulle.etat.mirage', { n }) : t(l, `bulle.etat.${id}` as Cle, { n, degats })
   const lanceur = e.source && p.heros.find((h) => h.id === e.source)
   const reste = e.jusqua === null ? 0 : e.jusqua - p.manche + 1
   return [
     effet,
-    ...(e.fragile ? [`Prend fin ${c.camp === 'heros' ? 'dès qu’il attaque ou lance un sort offensif' : 'dès qu’il attaque'}.`] : []),
-    ...(reste > 0 ? [reste === 1 ? 'Jusqu’à la fin de la manche.' : `Encore ${reste} manches.`] : []),
-    ...(e.sauvegarde && c.camp === 'monstres' ? [`Sauvegarde de ${NOMS[e.sauvegarde.carac]} (DD ${e.sauvegarde.dd}) à la fin de chaque tour pour s’en libérer.`] : []),
-    ...(lanceur ? [`Tient par la concentration de ${lanceur.nom}.`] : []),
+    ...(e.fragile ? [t(l, c.camp === 'heros' ? 'bulle.etat.fin.heros' : 'bulle.etat.fin.monstre')] : []),
+    ...(reste > 0 ? [reste === 1 ? t(l, 'bulle.etat.manche') : t(l, 'bulle.etat.reste', { n: reste })] : []),
+    ...(e.sauvegarde && c.camp === 'monstres' ? [t(l, 'bulle.etat.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd })] : []),
+    ...(lanceur ? [t(l, 'bulle.etat.concentration', { nom: lanceur.nom })] : []),
   ].join(' ')
 }
 
@@ -69,6 +59,8 @@ interface Bulle {
   /** Le titre est un nom français (celui d'une carte) : en anglais, il porte `lang="fr"` et non `lang="en"`. */
   titreFr?: boolean
   sous?: string
+  /** Le sous-titre est un nom de combattant (français) : il ne porte pas `lang="en"`. */
+  sousFr?: boolean
   alerte?: string | null
   /** L'alerte vient du moteur, en français (`refusCarte`) : en anglais, elle porte `lang="fr"`. */
   alerteFr?: boolean
@@ -80,10 +72,10 @@ const [DEBUT_FR, FIN_FR] = ['', '']
 const marquerFr = (s: string) => `${DEBUT_FR}${s}${FIN_FR}`
 
 /** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
-const html = ({ titre, titreFr, sous, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
+const html = ({ titre, titreFr, sous, sousFr, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
   const a = attrLang(langue)
   const marques = (x: string) => (langue === 'en' ? x.replaceAll(DEBUT_FR, '<span lang="fr">').replaceAll(FIN_FR, '</span>') : x.replaceAll(DEBUT_FR, '').replaceAll(FIN_FR, ''))
-  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
+  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${sousFr ? '' : a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
 }
 
 const etatsDe = (p: Partie, c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [`${majuscule(nomEtat(c, e))} :`, expliquerEtat(p, c, e)])
@@ -264,7 +256,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     const m = p.monstres.find((x) => x.id === id)
     if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h) : m ? bulleProfil(profilDe(m), m, p) : null
     const c = h ?? m
-    if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtat(c, suite as Etat)), sous: c.nom, lignes: [expliquerEtat(p, c, suite as Etat)] } : null
+    if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtatDe(c, suite as Etat, l)), sous: c.nom, sousFr: true, lignes: [expliquerEtat(p, c, suite as Etat, l)] } : null
     if (genre === 'carte' && h) {
       const enJeu = h.main.find((x) => x.uid === suite)
       const carte = suite === BASE ? baseDe(h) : enJeu && CARTES[enJeu.carte]
@@ -272,8 +264,8 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  // Seules les infobulles `aide|`, `couvert|`, `zone|` et `carte|` sont traduites : les autres restent françaises, sans attribut.
-  return b && html(b, ['aide', 'couvert', 'zone', 'carte'].includes(genre) ? r.langue : 'fr')
+  // Seules les infobulles `aide|`, `couvert|`, `zone|`, `carte|` et `etat|` sont traduites : les autres restent françaises, sans attribut.
+  return b && html(b, ['aide', 'couvert', 'zone', 'carte', 'etat'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------
