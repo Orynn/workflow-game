@@ -64,6 +64,16 @@ describe('fouille : la règle', () => {
     expect(aucun).toBe(rate)
   })
 
+  it('l’événement d’échec ne porte ni carte tirée, ni cible, ni résultat qui trahirait le jet', () => {
+    for (const [terrain, carte] of [[{ piege: 'arriere' as Rang }, 1], [{ piege: 'avant' as Rang }, 20], [{}, 20]] as const) {
+      const e = fouille(partie(['clerc'], terrain, carte), 'clerc', 'arriere').journal.at(-1)!
+      expect(e.destin).toBeUndefined()
+      expect(e.resultat).toBeUndefined()
+      expect(e.cible).toBeUndefined()
+      expect(e.genre).toBe('info')
+    }
+  })
+
   it('la pioche du destin avance de la même façon avec ou sans piège', () => {
     const avec = fouille(partie(['clerc'], { piege: 'arriere' }, 20), 'clerc', 'arriere')
     const sans = fouille(partie(['clerc'], {}, 20), 'clerc', 'arriere')
