@@ -107,7 +107,7 @@ const CLE = 'suivi-lames-et-destin', MIN = 60e3, H5 = 5 * 3600e3
 const $ = id => document.getElementById(id)
 
 // Ce qu'on a lu en dernier, gardé pour qu'un rechargement ne coûte pas de lecture.
-let d = { lu: 0, listeLue: 0, signature: '', tours: [], tickets: [], suivi: null, plan: '', max: 6, reste: 60, remise: 0 }
+let d = { lu: 0, listeLue: 0, signature: '', tours: [], tickets: [], suivi: null, plan: '', reste: 60, remise: 0 }
 try { d = { ...d, ...JSON.parse(localStorage.getItem(CLE)) } } catch {}
 let prochain = 0, occupe = false, erreur = '', tout = false
 
@@ -139,13 +139,11 @@ const enPreparation = () => d.tours.some(t => t.fichier === 'preparation.yml' &&
 const prs = () => d.tickets.filter(t => t.pr && t.ouvert)
 
 async function lire() {
-  const [tours, plan, places] = await Promise.all([
+  const [tours, plan] = await Promise.all([
     api('/actions/runs?per_page=100'),
     brut('docs/evolutions.md').catch(() => d.plan),
-    brut('.github/scripts/places-libres.sh').catch(() => ''),
   ])
   d.plan = plan
-  d.max = +(places.match(/\|\| max=(\d+)/)?.[1] ?? d.max)
   d.tours = tours.workflow_runs.map(t => ({
     id: t.id, fichier: t.path.split('/').pop().split('@')[0], titre: t.display_title,
     etat: t.status, resultat: t.conclusion, debut: Date.parse(t.run_started_at ?? t.created_at), url: t.html_url,
@@ -209,7 +207,6 @@ const jour = t => new Date(t).toDateString() === new Date().toDateString() ? `au
 const duree = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` }
 
 const recents = () => d.tours.filter(t => vraiTour(t) && t.debut > Date.now() - H5)
-const placeLibre = () => { const r = recents(); return r.length < d.max ? 0 : r.map(t => t.debut).sort((a, b) => b - a)[d.max - 1] + H5 }
 
 function etape(ticket) {
   const tour = tourDe(ticket), pr = prs().find(p => p.ferme === ticket.n)
@@ -219,7 +216,7 @@ function etape(ticket) {
     const faits = d.suivi?.tour === tour.id ? d.suivi.faits : []
     return { nom: "L'équipe y travaille", faits, role: ROLES.find(r => !faits.includes(r)), tour, travaille: true }
   }
-  if (ticket.etiquettes.includes('agents-en-attente')) { const l = placeLibre(); return { nom: l ? `Attend une place, libre vers ${heure(l)}` : 'En attente, une place est libre' } }
+  if (ticket.etiquettes.includes('agents-en-attente')) return { nom: 'En attente, repart tout seul dans les heures qui viennent' }
   return { nom: tour ? 'Tour terminé' : "Attend le départ de l'équipe", tour }
 }
 
@@ -254,10 +251,8 @@ function direct() {
   ensuite.hidden = !pret && !enPreparation()
   ensuite.replaceChildren(...(pret ? ['Ensuite : ', lien(pret.titre, pret.url), '. Cadrage et conception sont déjà faits.'] : ['Pendant ce temps, un agent prépare le ticket suivant.']))
   if (!d.lu) { if (erreur) titre.replaceChildren('Pas encore de données'); return }
-  const l = placeLibre()
   $('chiffres').replaceChildren(
-    el('span', {}, el('b', { textContent: `${recents().length} sur ${d.max}` }), " tours de l'équipe utilisés sur 5 heures"),
-    el('span', {}, l ? 'Prochaine place vers ' : 'Une place est libre', l ? el('b', { textContent: heure(l) }) : null))
+    el('span', {}, el('b', { textContent: recents().length }), " tours de l'équipe sur les 5 dernières heures"))
 }
 
 function carte(titre, detail, url, classe = '') {
