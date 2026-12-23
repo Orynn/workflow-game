@@ -189,8 +189,8 @@ describe('pupitre du combat', () => {
     expect(a.fr).toContain('Avancer</button>')
     const sansMouv = deux(0, (v) => { const h = actif(v); h.rang = 'avant'; h.mouvement = false })
     expect(sansMouv.en).not.toContain('exposes')
-    expect(en).toContain('Search the front row</button>')
-    expect(en).toContain('Search the back row</button>')
+    expect(en).toContain('Search front</button>')
+    expect(en).toContain('Search back</button>')
   })
   it('nom de héros échappé', () => {
     const f: Modif = (v) => { actif(v).nom = 'A<b>&Co'; actif(v).pv = 0 }
