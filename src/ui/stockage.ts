@@ -45,6 +45,8 @@ export function lireTerrain(lu: unknown): Terrain {
   }
   const piege = (lu as Terrain | null | undefined)?.piege
   if (piege === 'avant' || piege === 'arriere') t.piege = piege
+  const piegeMonstres = (lu as Terrain | null | undefined)?.piegeMonstres
+  if (piegeMonstres === 'avant' || piegeMonstres === 'arriere') t.piegeMonstres = piegeMonstres
   return t
 }
 

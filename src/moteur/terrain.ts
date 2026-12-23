@@ -32,6 +32,8 @@ export type Terrain = Rangs & {
   danger?: Rangs
   /** Rang du groupe qui cache une fosse. Jamais montré au joueur ; effacé dès qu'un héros l'a déclenchée. */
   piege?: Rang
+  /** Rang des monstres qui cache une fosse. Même règle : jamais montré, effacé dès qu'un monstre l'a déclenchée. */
+  piegeMonstres?: Rang
 }
 
 /** Dégâts de la fosse cachée : 2d6 contondants, une seule fois. */
@@ -79,6 +81,8 @@ export function terrainAuHasard(source: { graine: number }): Terrain {
   }
   // Le tirage du piège vient après les autres : une graine garde son couvert et sa zone. Une chance sur cinq, sur un rang du groupe.
   if (alea(source) < 1 / 5) t.piege = alea(source) < 0.5 ? 'avant' : 'arriere'
+  // Celui des monstres vient en dernier : une graine garde tout le reste. Une chance sur cinq aussi.
+  if (alea(source) < 1 / 5) t.piegeMonstres = alea(source) < 0.5 ? 'avant' : 'arriere'
   return t
 }
 
