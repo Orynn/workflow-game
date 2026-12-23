@@ -31,7 +31,7 @@ Un ticket du propriétaire étiqueté `agents` lance l'équipe d'agents, qui ouv
 L'[application Claude](https://github.com/apps/claude) doit être installée sur ce dépôt. Dans Settings > Secrets and variables > Actions :
 - secret `CLAUDE_CODE_OAUTH_TOKEN` (obligatoire) : créé avec `claude setup-token` ;
 - variable `AGENTS_AUTO_LABEL` = `false` : les tickets s'ouvrent encore, mais sans lancer l'équipe ;
-- variable `AGENTS_MAX_TOURS_5H` : autre plafond que 3.
+- variable `AGENTS_MAX_TOURS_5H` : autre plafond que 6.
 
 Si la chaîne s'arrête, un commentaire le dit sur la PR ou le ticket. Pour la relancer : Actions > Ticket suivant > Run workflow, avec le numéro de la dernière PR fusionnée. GitHub coupe la reprise horaire d'un dépôt public après 60 jours sans activité ; elle se réactive dans Actions.
 
