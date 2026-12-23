@@ -27,7 +27,11 @@ export interface VueCombat {
   langue?: Langue
 }
 
+/** Ruban des cartes en français : le moteur et les anciens tests s'en servent. Pour l'affichage, voir `typeCarte`. */
 export const TYPES = { action: 'Action', bonus: 'Action bonus', reaction: 'Réaction', libre: 'Libre' }
+
+/** Type d'une carte (action, action bonus…) dans la langue. */
+export const typeCarte = (type: keyof typeof TYPES, langue: Langue) => t(langue, `carte.type.${type}` as Cle)
 const RESULTATS = { critique: 'Critique', touche: 'Touché', effleure: 'Effleuré', rate: 'Raté', reussie: 'Résiste', manquee: 'Échec' }
 
 export function carteChoisie(v: VueCombat): Carte | null {
@@ -215,10 +219,11 @@ function scene(v: VueCombat): string {
   }
   const carte = carteChoisie(v)
   const texte = v.message || (carte ? (carte.cible === 'ennemi' ? 'Choisissez un ennemi en surbrillance.' : carte.cible === 'allie' ? 'Choisissez un héros en surbrillance.' : 'Confirmez sur la carte.') : 'Les monstres ont annoncé leurs coups. Jouez vos héros dans l’ordre que vous voulez.')
-  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p>${carte?.srd ? lireSrd(carte.srd, 'Lire ce sort dans le SRD') : ''}</div>`
+  const langue = v.langue ?? 'fr'
+  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
 }
 
-const lireSrd = (nom: string, texte: string) => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom">${texte}</button>`
+const lireSrd = (nom: string, texte: string, lang = '') => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom"${lang}>${texte}</button>`
 
 function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue): string {
   const p = v.partie
@@ -228,13 +233,15 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue
   const selection = carteChoisie(v)
   const sacrifiee = v.effort.includes(uid)
   const offre = uid !== BASE && !choisie && selection && accepteEffort(selection)
-  const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? 'En cours' : `Sort niv. ${c.emplacement}`
+  const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? t(langue, 'carte.cout.encours') : t(langue, 'carte.cout.sort', { n: c.emplacement })
+  // Le texte de la carte reste français : en anglais, seuls ses suffixes sont traduits, chacun dans son `<span lang="en">`.
+  const suffixe = (cle: Cle) => (langue === 'fr' ? ` ${t(langue, cle)}` : ` <span${l}>${t(langue, cle)}</span>`)
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
-      <span class="ruban"><span>${TYPES[typeDe(h, c)]}</span><span>${cout}</span></span>
+      <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span></span>
       <span class="vignette"${c.texte.length + c.nom.length + (c.unique ? 22 : 0) > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
       <strong>${c.nom}</strong>
-      <span class="texte">${c.texte}${c.concentration ? ' Concentration.' : ''}${c.unique ? ' Une fois par combat.' : ''}</span>
+      <span class="texte">${c.texte}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>
     </button>
     ${choisie && c.cible !== 'ennemi' && c.cible !== 'allie' ? `<button class="pose principal" data-a="jouer" data-cle="jouer"${l}>${t(langue, 'combat.pupitre.jouer')}</button>` : ''}
     ${offre ? `<button class="pose" data-a="effort" data-uid="${uid}" data-cle="effort-${uid}" data-bulle="aide|effort|${uid}" aria-pressed="${sacrifiee}" ${sacrifiee || v.effort.length < EFFORT_MAX ? '' : 'disabled'}${l}>${t(langue, sacrifiee ? 'combat.pupitre.sacrifiee' : 'combat.pupitre.sacrifier', { n: EFFORT })}</button>` : ''}

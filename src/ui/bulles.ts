@@ -10,7 +10,7 @@ import { BONUS_COUVERT, couvertDe, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
 import type { AttaqueMonstre, Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
-import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, TYPES, type VueCombat } from './combat'
+import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
 import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
 import type { Reglages } from './stockage'
@@ -64,34 +64,50 @@ export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat): string
 }
 
 /** `lignes` : du texte ; un couple donne un intitulé et sa valeur. */
-interface Bulle { titre: string; sous?: string; alerte?: string | null; lignes: (string | [string, string])[] }
+interface Bulle {
+  titre: string
+  /** Le titre est un nom français (celui d'une carte) : en anglais, il porte `lang="fr"` et non `lang="en"`. */
+  titreFr?: boolean
+  sous?: string
+  alerte?: string | null
+  /** L'alerte vient du moteur, en français (`refusCarte`) : en anglais, elle porte `lang="fr"`. */
+  alerteFr?: boolean
+  lignes: (string | [string, string])[]
+}
+
+/** Bornes d'un morceau français (nom ou texte de carte) au milieu d'une ligne traduite : `html` en fait un `<span lang="fr">` en anglais, et les retire en français. */
+const [DEBUT_FR, FIN_FR] = ['', '']
+const marquerFr = (s: string) => `${DEBUT_FR}${s}${FIN_FR}`
 
 /** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
-const html = ({ titre, sous, alerte, lignes }: Bulle, langue: Langue = 'fr') => {
+const html = ({ titre, titreFr, sous, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
   const a = attrLang(langue)
-  return `<strong class="titre-bulle"${a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? esc(l) : `<b>${esc(l[0])}</b> ${esc(l[1])}`}</span>`).join('')}`
+  const marques = (x: string) => (langue === 'en' ? x.replaceAll(DEBUT_FR, '<span lang="fr">').replaceAll(FIN_FR, '</span>') : x.replaceAll(DEBUT_FR, '').replaceAll(FIN_FR, ''))
+  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
 }
 
 const etatsDe = (p: Partie, c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [`${majuscule(nomEtat(c, e))} :`, expliquerEtat(p, c, e)])
 
-function bulleCarte(p: Partie, h: Heros, c: Carte, niveau?: number): Bulle {
+function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l: Langue): Bulle {
   const m = mesures(h, c, niveau)
-  const element = (t: Parameters<typeof esc>[0]) => (t && t !== 'arme' ? ` (${DEGATS[t as keyof typeof DEGATS]})` : '')
+  const element = (x: TypeDegats | undefined) => (x && x !== 'arme' ? ` (${l === 'fr' ? DEGATS[x] : DEGATS_EN[x]})` : '')
   const cout = emplacementUtilise(h, c, niveau)
-  const portee = c.portee === 'melee' ? 'mêlée, depuis l’avant' : c.portee === 'souple' ? 'mêlée ou distance' : c.portee === 'distance' ? 'distance' : ''
+  const portee = c.portee === 'melee' ? 'melee' : c.portee === 'souple' ? 'souple' : c.portee === 'distance' ? 'distance' : ''
+  const ligne = (cle: Cle, valeur: string): [string, string] => [t(l, cle), valeur]
   return {
-    titre: c.nom, sous: `${TYPES[typeDe(h, c)]}${portee ? `, ${portee}` : ''}${c.srd ? `, ${c.emplacement ? `sort de niveau ${c.emplacement}` : 'sort mineur'}` : ''}`,
-    alerte: c.type === 'reaction' ? null : refusCarte(p, h, c),
+    titre: c.nom, titreFr: true,
+    sous: `${typeCarte(typeDe(h, c), l)}${portee ? `, ${t(l, `bulle.carte.sous.${portee}` as Cle)}` : ''}${c.srd ? `, ${c.emplacement ? t(l, 'bulle.carte.sous.niveau', { n: c.emplacement }) : t(l, 'bulle.carte.sous.mineur')}` : ''}`,
+    alerte: c.type === 'reaction' ? null : refusCarte(p, h, c), alerteFr: true,
     lignes: [
-      `${c.texte}${c.unique ? ' Une fois par combat.' : ''}`,
-      ...(m.attaque ? [['Attaque :', `${signe(m.attaque.toucher)} pour toucher, ${m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : ''}${m.attaque.degats} dégâts${element(m.attaque.type)}`] as [string, string]] : []),
-      ...(m.sauvegarde ? [['Sauvegarde :', `${NOMS[m.sauvegarde.carac]}, DD ${m.sauvegarde.dd}${m.sauvegarde.degats ? `. Ratée : ${m.sauvegarde.degats} dégâts${element(m.sauvegarde.type)}${m.sauvegarde.moitie ? ', réussie : moitié' : ''}` : ''}`] as [string, string]] : []),
-      ...(m.auto ? [['Dégâts sans jet :', `${m.auto.degats}${element(m.auto.type)}`] as [string, string]] : []),
-      ...(m.soin ? [[c.soin!.temporaire ? 'PV temporaires :' : c.soin!.partage ? 'PV à répartir :' : 'Soin :', m.soin >= 999 ? 'tous les PV' : `${m.soin} PV`] as [string, string]] : []),
-      ...(m.epargne ? [['Dégâts évités :', `jusqu’à ${m.epargne}`] as [string, string]] : []),
-      ...(c.type === 'reaction' ? ['Se joue pendant le tour des monstres, quand elle peut servir.'] : []),
-      ...(c.concentration ? [`Concentration : un seul sort de ce genre à la fois, et une blessure peut le rompre.${h.concentration && h.concentration !== c.id ? ` Met fin à ${CARTES[h.concentration].nom}.` : ''}`] : []),
-      ...(c.emplacement && cout !== null ? [cout < 0 ? 'Ne coûte pas d’emplacement.' : `Coûte un emplacement de niveau ${cout + 1} (reste ${h.emplacements[cout]}).`] : []),
+      `${marquerFr(c.texte)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
+      ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
+      ...(m.sauvegarde ? [ligne('bulle.carte.sauvegarde', t(l, 'bulle.carte.sauvegarde.valeur', { carac: nomCarac(m.sauvegarde.carac, l), dd: m.sauvegarde.dd, suite: m.sauvegarde.degats ? t(l, 'bulle.carte.ratee', { degats: m.sauvegarde.degats, type: element(m.sauvegarde.type), moitie: m.sauvegarde.moitie ? t(l, 'bulle.carte.moitie') : '' }) : '' }))] : []),
+      ...(m.auto ? [ligne('bulle.carte.auto', `${m.auto.degats}${element(m.auto.type)}`)] : []),
+      ...(m.soin ? [ligne(c.soin!.temporaire ? 'bulle.carte.pvTemp' : c.soin!.partage ? 'bulle.carte.pvPartage' : 'bulle.carte.soin', m.soin >= 999 ? t(l, 'bulle.carte.tous') : t(l, 'bulle.carte.pv', { n: m.soin }))] : []),
+      ...(m.epargne ? [ligne('bulle.carte.evite', t(l, 'bulle.carte.evite.valeur', { n: m.epargne }))] : []),
+      ...(c.type === 'reaction' ? [t(l, 'bulle.carte.reaction')] : []),
+      ...(c.concentration ? [t(l, 'bulle.carte.concentration', { suite: h.concentration && h.concentration !== c.id ? t(l, 'bulle.carte.metFin', { carte: marquerFr(CARTES[h.concentration].nom) }) : '' })] : []),
+      ...(c.emplacement && cout !== null ? [cout < 0 ? t(l, 'bulle.carte.cout.gratuit') : t(l, 'bulle.carte.cout.emplacement', { n: cout + 1, reste: h.emplacements[cout] })] : []),
     ],
   }
 }
@@ -252,12 +268,12 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'carte' && h) {
       const enJeu = h.main.find((x) => x.uid === suite)
       const carte = suite === BASE ? baseDe(h) : enJeu && CARTES[enJeu.carte]
-      return carte ? bulleCarte(p, h, carte, v.choisie === suite ? v.emplacement : undefined) : null
+      return carte ? bulleCarte(p, h, carte, v.choisie === suite ? v.emplacement : undefined, l) : null
     }
     return null
   })()
-  // Seules les infobulles `aide|`, `couvert|` et `zone|` sont traduites : les autres restent françaises, sans attribut.
-  return b && html(b, ['aide', 'couvert', 'zone'].includes(genre) ? r.langue : 'fr')
+  // Seules les infobulles `aide|`, `couvert|`, `zone|` et `carte|` sont traduites : les autres restent françaises, sans attribut.
+  return b && html(b, ['aide', 'couvert', 'zone', 'carte'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------
