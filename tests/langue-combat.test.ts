@@ -93,7 +93,7 @@ describe('fenêtres du combat', () => {
     expect(confirmation()).toBe('<h2 id="titre-dialogue">Quitter le combat ?</h2><p>Ce combat sera perdu, et les fiches gardent leurs valeurs d’avant le combat.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="quitter">Quitter</button></div>')
     const en = confirmation('en')
     for (const x of ['Quit the combat?', 'This combat will be lost', 'Keep playing', '>Quit</button>']) expect(en).toContain(x)
-    expect(en).not.toMatch(/Quitter|Continuer|combat/)
+    expect(en).not.toMatch(/Quitter|Continuer|le combat|Ce combat/)
     expect(actions(en)).toEqual(['fermer', 'quitter'])
     expect(en.match(/lang="en"/g)).toHaveLength(4)
   })
