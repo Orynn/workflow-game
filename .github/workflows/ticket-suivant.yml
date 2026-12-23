@@ -1,0 +1,137 @@
+name: Ticket suivant
+
+# Quand une PR de Claude est fusionnée, le client simulé choisit le besoin
+# suivant dans docs/evolutions.md et ouvre un ticket étiqueté « agents » :
+# l'équipe se lance aussitôt. Rien ne s'enchaîne sans une fusion par le
+# propriétaire, et une seule chaîne avance à la fois : tant qu'un ticket de
+# l'équipe est ouvert, aucun autre n'est créé.
+#
+# Pour que les tickets s'ouvrent sans lancer l'équipe, créez la variable de
+# dépôt AGENTS_AUTO_LABEL = false (Settings > Secrets and variables > Actions >
+# Variables). Le plafond AGENTS_MAX_TOURS_5H (3 par défaut) limite le nombre de
+# tours sur 5 heures : au-delà, le ticket part en « agents-en-attente » et le
+# workflow « Reprise » le lance plus tard.
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Numéro d'une PR fusionnée"
+        required: true
+        type: number
+
+concurrency:
+  # Une fermeture sans suite a son propre groupe : elle n'annule pas une fusion qui attend.
+  group: >-
+    ticket-suivant${{ github.event_name == 'pull_request' &&
+    !(github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository) &&
+    format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  client:
+    # Une PR venue d'une copie (fork) ne compte jamais, quel que soit le nom de sa branche.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.event.pull_request.head.ref, 'claude/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+
+      - id: etiquette
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENTS_MAX_TOURS_5H: ${{ vars.AGENTS_MAX_TOURS_5H }}
+          AUTO: ${{ vars.AGENTS_AUTO_LABEL }}
+        run: |
+          ouverts="$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --paginate \
+            --jq '.[] | select(.pull_request == null) | select(any(.labels[].name; . == "agents" or . == "agents-en-attente")) | .number' | head -n 1)"
+          if [ -n "$ouverts" ]; then
+            echo "Le ticket #$ouverts est déjà en cours : pas de nouveau ticket."
+            exit 0
+          fi
+          libres="$(.github/scripts/places-libres.sh)"
+          if [ "$AUTO" = "false" ]; then
+            consigne="N'ajoute aucune étiquette : la personne lancera l'équipe elle-même."
+          elif [ "$libres" -gt 0 ]; then
+            consigne="Ajoute l'option --label agents pour que l'équipe se lance tout de suite."
+          else
+            consigne="Ajoute l'option --label agents-en-attente : le plafond de tours sur 5 heures est atteint, l'équipe le prendra plus tard."
+          fi
+          {
+            echo "consigne=$consigne"
+            echo "debut=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      # Le dépôt est public : l'agent ne lit que les tickets du propriétaire et
+      # de Claude, sans aucun commentaire, jamais ceux des autres.
+      - name: Préparer ce que le client peut lire
+        if: steps.etiquette.outputs.consigne != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number || github.event.pull_request.number }}
+        run: .github/scripts/contexte-client.sh "$PR"
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.etiquette.outputs.consigne != ''
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Tu es le client simulé de l'équipe d'agents (rôle « Cadrage » de
+            .claude/skills/equipe-agents/SKILL.md). Ta demande précédente vient
+            d'être livrée et fusionnée : PR #${{ inputs.pr_number || github.event.pull_request.number }}
+            du dépôt ${{ github.repository }}.
+
+            1. Lis .contexte/pr.md (cette PR), docs/evolutions.md (ce que le
+               propriétaire envisage, dans l'ordre), docs/combat-cartes.md et, au
+               besoin, le code de src/, pour voir ce qui existe déjà.
+            2. Lis .contexte/tickets.md (tickets ouverts et derniers fermés) pour
+               ne pas demander deux fois la même chose.
+            3. Prends le premier point de docs/evolutions.md qui n'est ni fait ni
+               « à décider ». S'il est gros, n'en demande que la prochaine tranche :
+               petite, utile seule, faisable en une PR. S'il ne reste rien, demande
+               une amélioration logique de ce qui existe.
+            4. Ouvre un seul ticket avec une commande `gh issue create` simple.
+               Titre court qui commence par un verbe. Corps en français simple,
+               écrit par le client : le besoin, un ou deux exemples, et en dernière
+               ligne « _Ticket imaginé par le client après la PR #<numéro>._ ».
+               ${{ steps.etiquette.outputs.consigne }}
+            5. Ne modifie aucun fichier. Termine en donnant le lien du ticket.
+          claude_args: |
+            --max-turns 30
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Bash(gh issue create:*)"
+            --disallowedTools "WebFetch,WebSearch"
+
+      # L'action peut aussi s'arrêter sans erreur et sans rien faire : on vérifie le résultat.
+      - name: Signaler une chaîne arrêtée
+        if: ${{ !cancelled() && (failure() || steps.etiquette.outputs.consigne != '') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number || github.event.pull_request.number }}
+          DEBUT: ${{ steps.etiquette.outputs.debut }}
+        run: |
+          crees=0
+          if [ -n "$DEBUT" ]; then
+            crees="$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=all&creator=claude%5Bbot%5D&since=${DEBUT}&per_page=100" \
+              --jq '[.[] | select(.pull_request == null and .created_at >= env.DEBUT)] | length')"
+          fi
+          if [ "$crees" -eq 0 ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Le ticket suivant n'a pas pu être ouvert. Détails : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Pour réessayer : Actions > Ticket suivant > Run workflow, avec le numéro ${PR}."
+          fi
