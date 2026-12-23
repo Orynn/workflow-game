@@ -195,7 +195,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     else montrer(confirmation)
   },
   fermer: () => dialogue.close(),
-  regles: () => montrer(vueRegles()),
+  regles: () => montrer(vueRegles(r.langue)),
   srd: () => ouvrirSrd(),
   'srd-lire': ({ id, rang, langue }) => {
     // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
