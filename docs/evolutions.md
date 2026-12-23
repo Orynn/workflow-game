@@ -3,7 +3,7 @@
 Le client simulé prend le premier point ni coché ni « à décider », et le demande par petites tranches. L'équipe coche un point quand il est entièrement livré. Changer l'ordre de cette liste change la suite du travail.
 
 ## Des combats plus tactiques
-- [ ] **Terrain** : couvert, zones dangereuses, pièges. Le couvert est livré (ticket #2) et une première zone dangereuse fixe sur un rang (ticket #6) ; un premier piège caché sur un rang du groupe (ticket #8) ; restent la détection et le désamorçage, les pièges côté monstres et les zones qui bougent.
+- [ ] **Terrain** : couvert, zones dangereuses, pièges. Le couvert est livré (ticket #2) et une première zone dangereuse fixe sur un rang (ticket #6) ; un premier piège caché sur un rang du groupe (ticket #8) ; fouiller un rang pour trouver et désamorcer le piège (ticket #10) ; restent les pièges côté monstres et les zones qui bougent.
 - [ ] **Boss en plusieurs phases**, avec des règles propres à chaque combat.
 - [ ] **Cartes combinées** entre héros, pour récompenser le jeu d'équipe.
 

@@ -59,6 +59,8 @@ Lance `npm test` puis `npm run build`. Note le nombre de tests passés et échou
 changement touche l'équilibre des combats ou ajoute une rencontre, lance aussi
 `npm run equilibrage` et compare avec les rencontres existantes. Pour une nouvelle
 rencontre, vérifie aussi où se placent les monstres : il en faut à l'avant.
+Si tu ajoutes un bouton ou une étiquette, relis aussi les règles `@media` de
+`src/ui/style.css` : tout doit rester lisible à 360 px de large.
 
 Commite et pousse ensuite ta branche, avant la relecture : la machine est effacée à la
 fin du tour, et ce qui n'est pas poussé est perdu.

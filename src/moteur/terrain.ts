@@ -37,6 +37,9 @@ export type Terrain = Rangs & {
 /** Dégâts de la fosse cachée : 2d6 contondants, une seule fois. */
 export const PIEGE = { des: 2, faces: 6, degats: 'contondant' as TypeDegats }
 
+/** Fouille d'un rang : carte du destin + modificateur de Sagesse, à atteindre ou dépasser pour trouver et désamorcer la fosse. */
+export const FOUILLE = { carac: 'sag' as const, seuil: 12 }
+
 /** Terrain de la partie : les anciennes sauvegardes n'en ont pas, tout y est à découvert. */
 export const terrainDe = (p: Pick<Partie, 'terrain'>): Terrain => p.terrain ?? {}
 
