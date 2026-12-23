@@ -50,7 +50,8 @@ const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare
 /** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
 export const filtre = { texte: '', type: '', force: '', tout: false }
 const MONTRES = 24
-const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
+/** Le premier élément sert de clé et de texte français. */
+export const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
 const uni = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, '\'')
 
 /** Monstres qui correspondent à la recherche, du plus faible au plus fort. Le nom anglais du SRD marche aussi. */
@@ -130,7 +131,7 @@ export function vueAccueil(r: Reglages): string {
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
   const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
-  return `<main class="accueil">
+  return `<main class="accueil" lang="${l}">
   <header class="titre">
     ${choixLangue(l)}
     <h1>${t(l, 'accueil.titre')}</h1>

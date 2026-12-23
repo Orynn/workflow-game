@@ -374,14 +374,14 @@ Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD ava
 - L3. Le jeu s'en souvient d'une partie à l'autre ; une valeur inconnue ou absente redonne le français.
 - L4. Les titres, boutons, consignes, groupe, choix de la rencontre (nom et texte de chaque rencontre, difficultés, rencontre libre et ses filtres), terrain annoncé et pied de page de l'accueil suivent ce choix. En anglais, le bouton de lancement dit « Start combat ».
 - L5. Le reste reste en français. Ajouter ensuite d'autres textes traduits se fait sans refaire le travail.
-- Hypothèses : le titre « Lames et destin » devient « Blades and Destiny » ; les noms de monstres, de héros et de classes, qui sont des données du jeu, restent en français pour l'instant ; la langue de la page (`<html lang>`) suit le choix ; l'attribution du SRD s'affiche dans sa version officielle de la langue choisie.
+- Hypothèses : le titre « Lames et destin » devient « Blades and Destiny » ; les noms de monstres, de héros et de classes, qui sont des données du jeu, restent en français pour l'instant ; l'accueil porte l'attribut `lang` de la langue choisie (pas la page entière, dont le combat reste en français) ; l'attribution du SRD s'affiche dans sa version officielle de la langue choisie.
 - Hors périmètre : traduire le moteur, les cartes, les monstres, les objets, le journal, les infobulles, les règles, les fiches et les chapeaux du SRD.
 
 **Conception**
 - `src/ui/textes.ts` : un dictionnaire par langue, `FR` et `EN`. `EN` est typé par les clés de `FR` : une clé oubliée ne compile pas. `t(langue, cle, valeurs)` donne le texte (`{nom}` remplacé), `nb(langue, n, cle)` choisit singulier ou pluriel selon la langue. Le mode d'emploi pour traduire un nouvel écran est en tête du fichier.
 - Les vues reçoivent la langue par `Reglages.langue` : elles restent pures, sans état global caché.
 - Les rencontres prêtes viennent des données du moteur en français ; leur version anglaise est dans `RENCONTRES_EN`, par `<id>-<niveau de départ>`. Un test vérifie qu'aucune n'est oubliée.
-- `main.ts` : `appliquerLangue` est la seule fonction qui change la langue (accueil et SRD), la range dans les réglages, l'enregistre et met à jour `<html lang>`.
+- `main.ts` : `appliquerLangue` est la seule fonction qui change la langue (accueil et SRD), la range dans les réglages et l'enregistre ; l'accueil est redessiné ensuite, y compris derrière le SRD ouvert.
 - Tests : `tests/langue.test.ts` couvre L1 à L4 (défaut, anglais, bouton actif, mémoire, valeurs inconnues, rencontre libre, terrain, attribution) et l'intégrité des dictionnaires (mêmes clés, mêmes marques, une rencontre anglaise par version, familles et difficultés).
 
 ## Critères d'acceptation

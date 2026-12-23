@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOMS_TYPES, RENCONTRES } from '../src/moteur/monstres'
-import { rencontreTraduite, vueAccueil } from '../src/ui/accueil'
+import { COUVERTS, ZONES } from '../src/moteur/terrain'
+import { rencontreTraduite, TRANCHES, vueAccueil } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire, nb, RENCONTRES_EN, t, type Cle } from '../src/ui/textes'
 
@@ -49,6 +50,10 @@ describe('choix de la langue', () => {
     expect(vueAccueil(reglages('en', 'bandits'))).toContain('Cover: barrels in the back of the monsters.')
     expect(vueAccueil(reglages('en', 'crypte'))).toContain('everyone is in the open')
   })
+  it('marque la langue de l’accueil pour les lecteurs d’écran', () => {
+    expect(vueAccueil(reglages('en'))).toContain('<main class="accueil" lang="en">')
+    expect(vueAccueil(reglages('fr'))).toContain('<main class="accueil" lang="fr">')
+  })
   it('garde l’attribution française mot pour mot en français', () => {
     expect(vueAccueil(charger())).toContain('Cette œuvre inclut du matériel issu du System Reference Document 5.2.1')
   })
@@ -71,6 +76,9 @@ describe('dictionnaires', () => {
   it('chaque famille de monstres, chaque difficulté et chaque tranche a sa clé', () => {
     for (const k of Object.keys(NOMS_TYPES)) expect(CLES).toContain(`libre.type.${k}` as Cle)
     for (const d of ['faible', 'modérée', 'élevée', 'extrême']) expect(CLES).toContain(`difficulte.${d}` as Cle)
+    for (const [k] of TRANCHES) expect(CLES).toContain(`libre.tranche.${k}` as Cle)
+    for (const id of [...Object.keys(COUVERTS), ...Object.keys(ZONES)]) expect(CLES).toContain(`terrain.${id}` as Cle)
+    for (const rang of ['avant', 'arriere', 'heros', 'monstres']) expect(CLES).toContain(`terrain.${rang}` as Cle)
   })
   it('remplace les marques et accorde le pluriel selon la langue', () => {
     expect(t('fr', 'rencontre.retirerNom', { nom: 'Loup' })).toBe('Retirer : Loup')

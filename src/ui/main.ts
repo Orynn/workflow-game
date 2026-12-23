@@ -29,7 +29,6 @@ function appliquerLangue(l: Langue, enregistrer = true) {
   r.langue = recherche.langue = l
   recherche.lecture = null
   recherche.tout = false
-  document.documentElement.lang = l
   if (enregistrer) sauver(r)
 }
 appliquerLangue(r.langue, false)
@@ -206,6 +205,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'srd-langue': ({ id }) => {
     const haut = recherche.pile.length ? 0 : dialogue.scrollTop
     appliquerLangue(id as Langue)
+    // L'accueil, derrière le dialogue, suit tout de suite le même choix.
+    afficher()
     montrer(vueSrd())
     dialogue.scrollTop = haut
     dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`)?.focus({ preventScroll: true })
