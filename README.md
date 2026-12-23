@@ -26,13 +26,13 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 
 ## Équipe d'agents
 
-Un ticket du propriétaire étiqueté `agents` lance l'équipe d'agents, qui ouvre une PR. Quand une PR de Claude est fusionnée, le ticket suivant s'ouvre tout seul, choisi dans [docs/evolutions.md](docs/evolutions.md), et l'équipe le traite. La chaîne s'arrête à trois tours par tranche de 5 heures ; le ticket en trop attend sa place, parfois quelques heures. Étiqueter soi-même un ticket lance un tour tout de suite, sans ce plafond.
+Un ticket du propriétaire étiqueté `agents` lance l'équipe d'agents, qui ouvre une PR. Quand une PR de Claude est fusionnée, le ticket suivant s'ouvre tout seul, choisi dans [docs/evolutions.md](docs/evolutions.md), et l'équipe le traite. Pendant ce temps, un agent choisit, cadre et conçoit déjà le ticket d'après (étiquette `agents-prepare`) : l'équipe le prend à la fusion suivante, après avoir vérifié qu'il est encore juste. Un seul ticket est réalisé à la fois. La chaîne s'arrête à six tours par tranche de 5 heures ; le ticket en trop attend sa place, parfois quelques heures. Étiqueter soi-même un ticket lance un tour tout de suite, sans ce plafond. Une préparation ne compte pas comme un tour. Pour refuser un ticket préparé, il suffit de le fermer ; pour le changer, de modifier son texte.
 
-Le tableau [docs/suivi/index.html](docs/suivi/index.html) montre l'avancement en direct : l'étape de l'équipe, les tickets et PR ouverts, la suite prévue et ce qui est livré. Il s'ouvre dans un navigateur, sans installation, et lit les données publiques de GitHub.
+Le tableau [docs/suivi/index.html](docs/suivi/index.html) montre l'avancement en direct : l'étape de l'équipe, les tickets et PR ouverts, le ticket en préparation ou déjà prêt, la suite prévue et ce qui est livré. Il s'ouvre dans un navigateur, sans installation, et lit les données publiques de GitHub.
 
 L'[application Claude](https://github.com/apps/claude) doit être installée sur ce dépôt. Dans Settings > Secrets and variables > Actions :
 - secret `CLAUDE_CODE_OAUTH_TOKEN` (obligatoire) : créé avec `claude setup-token` ;
-- variable `AGENTS_AUTO_LABEL` = `false` : les tickets s'ouvrent encore, mais sans lancer l'équipe ;
+- variable `AGENTS_AUTO_LABEL` = `false` : les tickets s'ouvrent encore, mais sans lancer l'équipe, et rien n'est préparé d'avance ;
 - variable `AGENTS_MAX_TOURS_5H` : autre plafond que 6.
 
 Si la chaîne s'arrête, un commentaire le dit sur la PR ou le ticket. Pour la relancer : Actions > Ticket suivant > Run workflow, avec le numéro de la dernière PR fusionnée. GitHub coupe la reprise horaire d'un dépôt public après 60 jours sans activité ; elle se réactive dans Actions.

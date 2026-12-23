@@ -1,0 +1,124 @@
+name: Préparation
+
+# Pendant que l'équipe traite un ticket, un agent choisit le besoin suivant,
+# le cadre et le conçoit. Le résultat est un ticket « agents-prepare » : son
+# texte contient le cadrage et la conception. Rien n'est écrit dans le code.
+# À la fusion, « Ticket suivant » vérifie ce ticket et le donne à l'équipe.
+#
+# Une préparation ne compte pas dans AGENTS_MAX_TOURS_5H : elle fait en avance
+# un travail que l'équipe n'a plus à faire. Un seul ticket est préparé à la fois.
+# Si elle échoue, rien n'est bloqué : la fusion choisit un ticket comme avant.
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: "Numéro du ticket que l'équipe traite en ce moment"
+        required: true
+        type: number
+
+concurrency:
+  # Même groupe que « Ticket suivant » : une fusion attend la fin de la préparation, puis s'en sert.
+  # Les autres étiquettes ont leur propre groupe : elles n'annulent rien.
+  group: >-
+    ticket-suivant${{ github.event_name == 'issues' && github.event.label.name != 'agents' &&
+    format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  preparer:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'agents' &&
+       (github.event.sender.login == github.repository_owner || github.event.sender.login == 'claude[bot]') &&
+       (github.event.issue.user.login == github.repository_owner || github.event.issue.user.login == 'claude[bot]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      TICKET: ${{ inputs.ticket || github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - id: choix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO: ${{ vars.AGENTS_AUTO_LABEL }}
+        run: |
+          if [ "$AUTO" = "false" ]; then
+            echo "Enchaînement coupé (AGENTS_AUTO_LABEL) : rien à préparer."
+            exit 0
+          fi
+          prepare="$(.github/scripts/ticket-prepare.sh)"
+          if [ -n "$prepare" ]; then
+            echo "Le ticket #$prepare est déjà prêt."
+            exit 0
+          fi
+          if [ "$(gh api "repos/${GITHUB_REPOSITORY}/issues/${TICKET}" --jq .state)" != "open" ]; then
+            echo "Le ticket #$TICKET est déjà livré : « Ticket suivant » s'occupe de la suite."
+            exit 0
+          fi
+          .github/scripts/contexte-client.sh ticket "$TICKET"
+          echo "faire=oui" >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.choix.outputs.faire == 'oui'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            Tu prépares le prochain ticket de l'équipe d'agents pendant qu'elle
+            réalise le ticket #${{ env.TICKET }}. Tu joues le client, puis les rôles
+            « Cadrage » et « Conception » de .claude/skills/equipe-agents/SKILL.md.
+            Tu n'écris pas de code.
+
+            1. Lis .contexte/ticket.md (le ticket en cours : fais comme s'il était
+               livré en entier), .contexte/tickets.md (tickets ouverts et fermés),
+               docs/evolutions.md (ce que le propriétaire envisage, dans l'ordre),
+               docs/combat-cartes.md, puis le code de src/ et tests/ concerné.
+            2. Prends le premier point de docs/evolutions.md qui ne sera ni fait, ni
+               « à décider », une fois le ticket en cours livré. S'il est gros, ne
+               prends que la prochaine tranche : petite, utile seule, faisable en une
+               PR. S'il ne reste rien, choisis une amélioration logique de ce qui existe.
+               Préfère une tranche qui dépend peu des choix du ticket en cours.
+            3. Écris le texte du ticket dans le fichier .contexte/prepare.md (outil
+               d'écriture de fichier), en français simple, 120 lignes au plus :
+               - le besoin, écrit par le client, avec un ou deux exemples ;
+               - `## Cadrage préparé` : critères d'acceptation vérifiables, cas
+                 limites, hypothèses, hors périmètre ;
+               - `## Conception préparée` : fichiers et fonctions à changer,
+                 algorithme, liste des tests à écrire ;
+               - `## À vérifier au départ` : ce qui dépend du ticket en cours, ou
+                 pourrait avoir changé quand l'équipe commencera ;
+               - en dernière ligne : « _Ticket préparé pendant le ticket #${{ env.TICKET }}._ ».
+            4. Ouvre un seul ticket avec cette commande simple, sur une ligne :
+               gh issue create --title "<titre court qui commence par un verbe>" --label agents-prepare --body-file .contexte/prepare.md
+            5. Ne modifie aucun autre fichier. Termine en donnant le lien du ticket.
+          claude_args: |
+            --max-turns 60
+            --permission-mode acceptEdits
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh issue create:*)"
+            --disallowedTools "WebFetch,WebSearch"
+
+      # L'action peut s'arrêter sans erreur et sans rien faire : on vérifie le résultat.
+      - name: Vérifier que le ticket est prêt
+        if: steps.choix.outputs.faire == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prepare="$(.github/scripts/ticket-prepare.sh)"
+          if [ -z "$prepare" ]; then
+            echo "::error::Aucun ticket préparé. La prochaine fusion choisira un ticket comme d'habitude."
+            exit 1
+          fi
+          echo "Ticket #$prepare prêt."

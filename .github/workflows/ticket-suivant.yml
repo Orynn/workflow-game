@@ -2,7 +2,8 @@ name: Ticket suivant
 
 # Quand une PR de Claude est fusionnée, le client simulé choisit le besoin
 # suivant dans docs/evolutions.md et ouvre un ticket étiqueté « agents » :
-# l'équipe se lance aussitôt. Rien ne s'enchaîne sans une fusion par le
+# l'équipe se lance aussitôt. Si un ticket est déjà préparé (workflow
+# « Préparation »), il vérifie qu'il est encore utile et le donne à l'équipe. Rien ne s'enchaîne sans une fusion par le
 # propriétaire, et une seule chaîne avance à la fois : tant qu'un ticket de
 # l'équipe est ouvert, aucun autre n'est créé.
 #
@@ -66,7 +67,14 @@ jobs:
             echo "Le ticket #$ouverts est déjà en cours : pas de nouveau ticket."
             exit 0
           fi
+          prepare="$(.github/scripts/ticket-prepare.sh)"
+          if [ -n "$prepare" ] && [ "$AUTO" = "false" ]; then
+            echo "Le ticket #$prepare est prêt : la personne lancera l'équipe elle-même."
+            exit 0
+          fi
           libres="$(.github/scripts/places-libres.sh)"
+          etiquette=agents
+          [ "$libres" -gt 0 ] || etiquette=agents-en-attente
           if [ "$AUTO" = "false" ]; then
             consigne="N'ajoute aucune étiquette : la personne lancera l'équipe elle-même."
           elif [ "$libres" -gt 0 ]; then
@@ -76,6 +84,8 @@ jobs:
           fi
           {
             echo "consigne=$consigne"
+            echo "prepare=$prepare"
+            echo "etiquette=$etiquette"
             echo "debut=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_OUTPUT"
 
@@ -86,10 +96,46 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr_number || github.event.pull_request.number }}
-        run: .github/scripts/contexte-client.sh "$PR"
+          PREPARE: ${{ steps.etiquette.outputs.prepare }}
+        run: |
+          .github/scripts/contexte-client.sh pr "$PR"
+          if [ -n "$PREPARE" ]; then .github/scripts/contexte-client.sh ticket "$PREPARE"; fi
+
+      # Le ticket a été préparé avant cette fusion : on vérifie qu'il est encore à faire.
+      # L'équipe corrigera les détails de la conception que la fusion a changés.
+      - name: Donner le ticket préparé à l'équipe
+        if: steps.etiquette.outputs.prepare != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Le ticket #${{ steps.etiquette.outputs.prepare }} (.contexte/ticket.md) a été préparé avant la
+            fusion de la PR décrite dans .contexte/pr.md. Lis ces deux fichiers et
+            docs/evolutions.md, puis lance une seule des deux commandes :
+            - le besoin reste à faire, même si des détails ont changé :
+              gh issue edit ${{ steps.etiquette.outputs.prepare }} --remove-label agents-prepare --add-label ${{ steps.etiquette.outputs.etiquette }}
+            - le besoin est déjà livré en entier, ou a été retiré de docs/evolutions.md :
+              gh issue close ${{ steps.etiquette.outputs.prepare }} --reason "not planned"
+            Ne fais rien d'autre.
+          claude_args: |
+            --max-turns 15
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Bash(gh issue edit ${{ steps.etiquette.outputs.prepare }} --remove-label agents-prepare --add-label ${{ steps.etiquette.outputs.etiquette }}),Bash(gh issue close ${{ steps.etiquette.outputs.prepare }}:*)"
+            --disallowedTools "WebFetch,WebSearch"
+
+      # Ticket préparé écarté ou absent : le client en choisit un autre.
+      - id: suite
+        if: steps.etiquette.outputs.consigne != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARE: ${{ steps.etiquette.outputs.prepare }}
+        run: |
+          if [ -z "$PREPARE" ] || [ "$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PREPARE}" --jq .state)" = "closed" ]; then
+            echo "choisir=oui" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: anthropics/claude-code-action@v1
-        if: steps.etiquette.outputs.consigne != ''
+        if: steps.suite.outputs.choisir == 'oui'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
@@ -126,7 +172,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr_number || github.event.pull_request.number }}
           DEBUT: ${{ steps.etiquette.outputs.debut }}
+          PREPARE: ${{ steps.etiquette.outputs.prepare }}
         run: |
+          if [ -n "$PREPARE" ] && gh api "repos/${GITHUB_REPOSITORY}/issues/${PREPARE}" \
+            --jq '.labels[].name' | grep -qxE 'agents|agents-en-attente'; then
+            exit 0
+          fi
           crees=0
           if [ -n "$DEBUT" ]; then
             crees="$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=all&creator=claude%5Bbot%5D&since=${DEBUT}&per_page=100" \
