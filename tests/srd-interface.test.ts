@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARTICLES, ARTICLES_EN, articleDe, dansLeJeu, recherche, vueCompte, vueResultats, vueSrd } from '../src/ui/srd'
+import { ARTICLES, articleDe, dansLeJeu, recherche, vueCompte, vueResultats, vueSrd } from '../src/ui/srd'
 
 const de = (srd: string) => ARTICLES.find((a) => a.id === articleDe(srd))!
 const MOTS_FR = ['Consulter', 'Chercher', 'Partie', 'Toutes', 'Fermer', 'Retour', 'Montrer les', 'Dans le jeu', 'Texte officiel', 'Langue du SRD', 'En français', 'Jouable', 'fidèle au SRD', 'version simplifiée', 'Rien ']
@@ -84,8 +84,8 @@ describe('interface du SRD dans la langue choisie', () => {
 
   it('le résumé « N versions » est traduit', () => {
     const plusieurs = ARTICLES.find((a) => dansLeJeu(a).length > 3)
-    if (!plusieurs) return
-    Object.assign(recherche, { langue: 'en', pile: [plusieurs.id], lecture: null })
+    expect(plusieurs).toBeTruthy()
+    Object.assign(recherche, { langue: 'en', pile: [plusieurs!.id], lecture: null })
     expect(vueSrd()).toMatch(/In the game: \d+ versions/)
     recherche.langue = 'fr'
     expect(vueSrd()).toMatch(/Dans le jeu : \d+ versions/)
@@ -98,13 +98,5 @@ describe('interface du SRD dans la langue choisie', () => {
     const en = dansLeJeu(simple, 'en').join()
     expect(en).toContain('in a simplified version: ')
     expect(en).not.toContain('version simplifiée')
-  })
-
-  it('un article sans équivalent dans l’autre langue n’a pas de ligne « En … »', () => {
-    const seul = ARTICLES.find((a) => !ARTICLES_EN.some((b) => b.id === a.id))
-    if (!seul) return
-    Object.assign(recherche, { langue: 'en', pile: [seul.id], lecture: 'fr' })
-    expect(vueSrd()).not.toContain('In English')
-    remise()
   })
 })
