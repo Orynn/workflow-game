@@ -70,7 +70,7 @@ export function charger(): Reglages {
     h.consommes ??= []
   }
   // Ni, avant le terrain, de couvert : tout y est à découvert.
-  if (lu.partie) lu.partie.terrain = lireTerrain(lu.partie.terrain)
+  if (lu.partie && typeof lu.partie === 'object') lu.partie.terrain = lireTerrain(lu.partie.terrain)
   if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
     m.volontes ??= 0
     m.brule ??= false

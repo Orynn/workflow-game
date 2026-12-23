@@ -75,6 +75,26 @@ describe('couvert : la règle', () => {
     expect(tirer({ heros: { avant: 'muret', arriere: 'muret' } }).resultat).toBe('effleure')
   })
 
+  it('une carte de réaction à la CA s’ajoute au couvert, et n’est proposée que si elle change l’issue', () => {
+    // Archer gobelin : +4. Un 13 donne 17 ; CA 12 : touche. Bouclier (+5) : 17 contre 17, touche encore, donc rien à proposer.
+    // Avec le couvert (+2), 17 contre 19 : le coup effleure, donc le jeu propose la carte.
+    const coup = (terrain: Terrain) => {
+      const p = partie(['magicien'], ['gobelin-archer'], terrain)
+      const h = p.heros[0]
+      h.ca = 12
+      h.main = [{ uid: 'b1', carte: 'bouclier' }]
+      p.monstres[0].intention = { attaque: 0, cible: h.id }
+      p.destin.monstres = [13]
+      return { q: agir(p, { type: 'fin' }), h }
+    }
+    expect(coup({}).q.phase).toBe('heros')
+    const { q, h } = coup({ heros: { avant: 'muret', arriere: 'muret' } })
+    expect(q.phase).toBe('reaction')
+    expect(q.attente).toMatchObject({ resultat: 'touche' })
+    const apres = agir(q, { type: 'reagir', heros: h.id, uid: 'b1' })
+    expect(apres.journal.filter((e) => e.texte.startsWith('Le coup devient')).at(-1)!.texte).toContain('effleure')
+  })
+
   it('un héros à couvert n’est pas mieux protégé contre un monstre de mêlée', () => {
     const p = partie(['guerrier'], ['ogre'], { heros: { avant: 'muret', arriere: 'muret' } })
     p.heros[0].ca = 14
