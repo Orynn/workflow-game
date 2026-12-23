@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi de Lames et destin</title>
+<!--
+  Tableau d'avancement, sans serveur ni jeton : la page lit les données publiques
+  du dépôt sur GitHub et s'actualise seule. Sans compte, GitHub accepte 60 lectures
+  par heure et par adresse IP : la page répartit celles qui restent.
+  Le dépôt est public : on n'affiche que ce que le propriétaire et claude[bot]
+  ont écrit, et toujours comme du texte, jamais comme du HTML.
+-->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --fond: #2b0c18; --table: #4a1529; --pli: #64203a; --os: #f5eee4; --encre: #230a13; --clair: #f8e9e6; --doux: #dcb3bb;
+  --accent: #66dcbc; --sang: #ff7a83;
+  --titre: 'Grenze Gotisch', Georgia, serif;
+  --texte: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif;
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--fond); color: var(--clair); font: 17px/1.45 var(--texte); overflow-wrap: anywhere }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+h1, h2 { font-family: var(--titre); font-weight: 600; line-height: 1.05; text-wrap: balance }
+h1 { font-size: 34px }
+h2 { font-size: 32px }
+a { color: inherit; text-underline-offset: 3px }
+small { font-size: 15px }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--doux); padding: 8px 16px; min-height: 44px; cursor: pointer }
+button:hover:enabled { background: #ffffff1c }
+button:disabled { opacity: .5; cursor: default }
+header, main, footer, .direct { padding-inline: max(16px, calc((100vw - 1240px) / 2)) }
+header { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; padding-block: 16px }
+.etat { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--doux) }
+.alerte { background: var(--sang); color: var(--encre); font-weight: 700; padding: 10px 14px; border-radius: 8px; margin: 0 max(16px, calc((100vw - 1240px) / 2)) 16px }
+
+.direct { background: var(--table); padding-block: 28px; display: grid; gap: 18px }
+.direct h2 { font-size: clamp(34px, 5vw, 52px) }
+.direct > p { font-size: 19px; max-width: 70ch }
+.pouls { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); margin-inline-end: 10px; animation: pouls 1.6s infinite }
+@keyframes pouls { 50% { opacity: .25 } }
+@media (prefers-reduced-motion: reduce) { .pouls { animation: none } }
+.roles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px }
+.roles li { background: var(--pli); border-radius: 10px; padding: 12px; display: grid; align-content: start }
+.roles small { color: var(--doux) }
+.roles .fait { background: var(--os); color: var(--encre) }
+.roles .fait small { color: #6b3a48 }
+.roles .actif { background: var(--accent); color: #06281f }
+.roles .actif small { color: inherit }
+.chiffres { display: flex; flex-wrap: wrap; gap: 6px 28px; color: var(--doux) }
+.chiffres b { color: var(--clair) }
+
+main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-block: 28px; align-items: start }
+section > h2 { display: flex; justify-content: space-between; margin-bottom: 14px }
+section > ol { display: grid; gap: 10px }
+.theme { color: var(--doux); font-weight: 700; margin-top: 8px }
+.carte { background: var(--table); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px }
+.carte h3 { font-size: 18px; line-height: 1.25 }
+.carte small { color: var(--doux) }
+.cours { background: var(--os); color: var(--encre) }
+.cours small { color: #6b3a48 }
+.echec { box-shadow: inset 0 0 0 3px var(--sang) }
+.echec small { color: #a3182a; font-weight: 700 }
+.vide { color: var(--doux) }
+section > button { margin-top: 12px }
+footer { color: var(--doux); padding-block: 8px 32px; font-size: 15px }
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr }
+  #cours { order: -1 }
+  .roles { grid-template-columns: repeat(3, 1fr) }
+}
+@media (max-width: 480px) { .roles { grid-template-columns: repeat(2, 1fr) } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lames et destin, suivi</h1>
+  <div class="etat"><span id="fraicheur" role="status">Lecture de GitHub…</span><button id="actualiser">Actualiser</button></div>
+</header>
+<p class="alerte" id="alerte" role="alert" hidden></p>
+<div class="direct">
+  <h2 id="direct-titre">Chargement…</h2>
+  <p id="direct-texte"></p>
+  <ol class="roles" id="roles" hidden></ol>
+  <div class="chiffres" id="chiffres"></div>
+</div>
+<main>
+  <section><h2>À venir <span id="n-venir"></span></h2><ol id="venir"></ol></section>
+  <section id="cours"><h2>En cours <span id="n-cours"></span></h2><ol id="en-cours"></ol></section>
+  <section><h2>Terminé <span id="n-fini"></span></h2><ol id="fini"></ol><button id="plus" hidden>Tout afficher</button></section>
+</main>
+<footer>Données publiques de <a href="https://github.com/Orynn/workflow-game">Orynn/workflow-game</a>. La page s'actualise seule tant qu'elle est visible, à un rythme réglé sur la limite de lecture de GitHub.</footer>
+
+<script>
+{
+const DEPOT = 'Orynn/workflow-game', AUTEURS = ['orynn', 'claude[bot]']
+const API = `https://api.github.com/repos/${DEPOT}`, BRUT = `https://raw.githubusercontent.com/${DEPOT}/main`
+const ROLES = ['Cadrage', 'Conception', 'Réalisation', 'Test', 'Qualité', 'Chef de projet']
+const CLE = 'suivi-lames-et-destin', MIN = 60e3, H5 = 5 * 3600e3
+const $ = id => document.getElementById(id)
+
+// Ce qu'on a lu en dernier, gardé pour qu'un rechargement ne coûte pas de lecture.
+let d = { lu: 0, listeLue: 0, signature: '', tours: [], tickets: [], suivi: null, plan: '', max: 6, reste: 60, remise: 0 }
+try { d = { ...d, ...JSON.parse(localStorage.getItem(CLE)) } } catch {}
+let prochain = 0, occupe = false, erreur = '', tout = false
+
+async function api(chemin) {
+  const r = await fetch(API + chemin, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+  const reste = r.headers.get('x-ratelimit-remaining')
+  if (reste !== null) { d.reste = +reste; d.remise = +r.headers.get('x-ratelimit-reset') * 1000 }
+  if (r.ok) return r.json()
+  const attente = +r.headers.get('retry-after') * 1000
+  if (attente) { d.reste = 0; d.remise = Date.now() + attente }
+  throw Error(r.status === 429 || (r.status === 403 && d.reste === 0) ? 'limite' : `GitHub répond ${r.status}`)
+}
+async function brut(chemin) {
+  const r = await fetch(`${BRUT}/${chemin}`)
+  if (!r.ok) throw Error(`GitHub répond ${r.status}`)
+  return r.text()
+}
+
+const actif = t => t.etat !== 'completed'
+const deLEquipe = t => t.fichier === 'equipe-agents.yml'
+// « skipped » : une autre étiquette a été posée, l'équipe n'a pas travaillé.
+const vraiTour = t => deLEquipe(t) && !['skipped', 'cancelled'].includes(t.resultat)
+const tourDe = ticket => d.tours.find(t => vraiTour(t) && t.titre === ticket.titre && t.debut >= ticket.cree)
+const tickets = () => d.tickets.filter(t => !t.pr && t.ouvert && t.etiquettes.some(e => e.startsWith('agents')))
+const prs = () => d.tickets.filter(t => t.pr && t.ouvert)
+
+async function lire() {
+  const [tours, plan, places] = await Promise.all([
+    api('/actions/runs?per_page=100'),
+    brut('docs/evolutions.md').catch(() => d.plan),
+    brut('.github/scripts/places-libres.sh').catch(() => ''),
+  ])
+  d.plan = plan
+  d.max = +(places.match(/\|\| max=(\d+)/)?.[1] ?? d.max)
+  d.tours = tours.workflow_runs.map(t => ({
+    id: t.id, fichier: t.path.split('/').pop().split('@')[0], titre: t.display_title,
+    etat: t.status, resultat: t.conclusion, debut: Date.parse(t.run_started_at ?? t.created_at), url: t.html_url,
+  }))
+  // Tickets et PR ne changent guère sans qu'un tour bouge : on ne les relit qu'alors, ou toutes les 10 minutes.
+  const signature = d.tours.slice(0, 30).map(t => t.id + t.etat).join()
+  if (signature !== d.signature || Date.now() - d.listeLue > 10 * MIN) {
+    const liste = await api('/issues?state=all&per_page=100')
+    d.tickets = liste.filter(t => AUTEURS.includes(t.user?.login.toLowerCase())).map(t => ({
+      n: t.number, titre: t.title, url: t.html_url, ouvert: t.state === 'open', pr: !!t.pull_request,
+      brouillon: !!t.draft, fusion: Date.parse(t.pull_request?.merged_at) || 0, cree: Date.parse(t.created_at),
+      etiquettes: t.labels.map(e => e.name), ferme: +(t.body?.match(/Closes #(\d+)/i)?.[1] ?? 0),
+    }))
+    d.signature = signature
+    d.listeLue = Date.now()
+  }
+  const ticket = tickets().find(t => { const tour = tourDe(t); return tour && actif(tour) })
+  if (ticket) {
+    const tour = tourDe(ticket)
+    const depuis = new Date(tour.debut).toISOString()
+    const c = (await api(`/issues/${ticket.n}/comments?per_page=100&since=${depuis}`))
+      .filter(c => c.user?.login === 'claude[bot]' && c.body.includes(`/runs/${tour.id}`)).pop()
+    d.suivi = { tour: tour.id, faits: c ? roles(c.body) : [] }
+  }
+  d.lu = Date.now()
+}
+
+// Cases du commentaire de suivi : « - [x] **Cadrage** : … »
+const roles = texte => ROLES.filter(r => texte.split('\n').some(l => /^\s*[-*] \[x\]/i.test(l) && l.replace(/\*/g, '').replace(/^\s*- \[x\]\s*(\d+\.\s*)?/i, '').startsWith(r)))
+
+function delai() {
+  const maintenant = Date.now()
+  if (d.reste <= 3 && d.remise > maintenant) return d.remise - maintenant + 5e3
+  const parPassage = d.tours.some(t => deLEquipe(t) && actif(t)) ? 2 : 1
+  // Une lecture de réserve par passage, pour la liste des tickets.
+  const passages = Math.max(1, Math.floor((d.reste - 3) / (parPassage + .3)))
+  return Math.min(10 * MIN, Math.max(MIN, (d.remise - maintenant) / passages))
+}
+
+async function actualiser() {
+  if (occupe) return
+  occupe = true
+  $('actualiser').disabled = true
+  try { await lire(); erreur = '' } catch (e) { erreur = e.message }
+  prochain = Date.now() + (erreur && erreur !== 'limite' ? 2 * MIN : delai())
+  try { localStorage.setItem(CLE, JSON.stringify({ ...d, prochain })) } catch {}
+  occupe = false
+  afficher()
+}
+
+// Affichage
+function el(nom, props, ...enfants) {
+  const e = Object.assign(document.createElement(nom), props)
+  e.append(...enfants.filter(x => x != null))
+  return e
+}
+const lien = (texte, url) => el('a', { href: url, textContent: texte })
+const heure = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const jour = t => new Date(t).toDateString() === new Date().toDateString() ? `aujourd'hui à ${heure(t)}`
+  : `le ${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heure(t)}`
+const duree = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` }
+
+const recents = () => d.tours.filter(t => vraiTour(t) && t.debut > Date.now() - H5)
+const placeLibre = () => { const r = recents(); return r.length < d.max ? 0 : r.map(t => t.debut).sort((a, b) => b - a)[d.max - 1] + H5 }
+
+function etape(ticket) {
+  const tour = tourDe(ticket), pr = prs().find(p => p.ferme === ticket.n)
+  if (ticket.etiquettes.includes('agents-echec')) return { nom: 'Tour en échec, à relancer', tour, echec: true }
+  if (pr) return { nom: pr.brouillon ? 'PR en brouillon, à reprendre' : 'PR ouverte, en relecture', pr, tour }
+  if (tour && actif(tour)) {
+    const faits = d.suivi?.tour === tour.id ? d.suivi.faits : []
+    return { nom: "L'équipe y travaille", faits, role: ROLES.find(r => !faits.includes(r)), tour, travaille: true }
+  }
+  if (ticket.etiquettes.includes('agents-en-attente')) { const l = placeLibre(); return { nom: l ? `Attend une place, libre vers ${heure(l)}` : 'En attente, une place est libre' } }
+  return { nom: tour ? 'Tour terminé' : "Attend le départ de l'équipe", tour }
+}
+
+function direct() {
+  const encours = tickets().map(t => ({ t, e: etape(t) }))
+  const x = encours.find(x => x.e.travaille) ?? encours.find(x => x.e.pr) ?? encours[0]
+  const choix = d.tours.find(t => t.fichier === 'ticket-suivant.yml' && actif(t))
+  const titre = $('direct-titre'), texte = $('direct-texte')
+  $('roles').hidden = !x?.e.travaille
+  if (x) {
+    titre.replaceChildren(x.e.travaille ? el('span', { className: 'pouls' }) : '', x.t.titre)
+    texte.replaceChildren(
+      x.e.travaille ? (x.e.role ? `L'équipe en est à l'étape « ${x.e.role} », depuis ` : "L'équipe termine, depuis ") : `${x.e.nom}. `,
+      ...(x.e.travaille ? [el('span', { id: 'chrono' }), ' au total. '] : []),
+      lien(`Ticket ${x.t.n}`, x.t.url), ...(x.e.pr ? [', ', lien(`PR ${x.e.pr.n}`, x.e.pr.url)] : []),
+      ...(x.e.tour ? [', ', lien('journal du tour', x.e.tour.url)] : []))
+    if (x.e.travaille) {
+      $('chrono').dataset.debut = x.e.tour.debut
+      $('roles').replaceChildren(...ROLES.map(r => {
+        const fait = x.e.faits.includes(r), ici = r === x.e.role
+        return el('li', { className: fait ? 'fait' : ici ? 'actif' : '' }, el('b', { textContent: r }), el('small', { textContent: fait ? 'Fait' : ici ? 'En cours' : 'Ensuite' }))
+      }))
+    }
+  } else if (choix) {
+    titre.replaceChildren(el('span', { className: 'pouls' }), 'Choix du prochain ticket')
+    texte.replaceChildren("Une PR vient d'être fusionnée : le client simulé choisit la suite dans la liste des évolutions.")
+  } else if (d.lu) {
+    titre.replaceChildren('Rien en cours')
+    texte.replaceChildren("L'équipe repart à la prochaine fusion ou au prochain ticket.")
+  }
+  if (!d.lu) { if (erreur) titre.replaceChildren('Pas encore de données'); return }
+  const l = placeLibre()
+  $('chiffres').replaceChildren(
+    el('span', {}, el('b', { textContent: `${recents().length} sur ${d.max}` }), " tours de l'équipe utilisés sur 5 heures"),
+    el('span', {}, l ? 'Prochaine place vers ' : 'Une place est libre', l ? el('b', { textContent: heure(l) }) : null))
+}
+
+function carte(titre, detail, url, classe = '') {
+  return el('li', { className: `carte ${classe}` }, el('h3', {}, url ? lien(titre, url) : titre), detail ? el('small', {}, detail) : null)
+}
+const vide = texte => el('li', { className: 'vide', textContent: texte })
+
+function colonnes() {
+  if (!d.lu) return
+  const venir = []
+  let theme = '', posé = '', n = 0
+  for (const ligne of d.plan.split('\n')) {
+    if (ligne.startsWith('## ')) { theme = ligne.slice(3).trim(); continue }
+    const m = ligne.match(/^- (?:\[ \] )?\*\*(.+?)\*\*[\s,:]*(.*)/)
+    if (!m) continue
+    if (posé !== theme) { venir.push(el('li', { className: 'theme', textContent: theme })); posé = theme }
+    const detail = m[2].split(/\. |\.$/)[0]
+    venir.push(carte(m[1], detail && detail[0].toUpperCase() + detail.slice(1)))
+    n++
+  }
+  $('venir').replaceChildren(...(n ? venir : [vide('La liste des évolutions est vide.')]))
+  $('n-venir').textContent = n
+
+  const t = tickets(), seules = prs().filter(p => !t.some(x => x.n === p.ferme))
+  const cours = [
+    ...t.map(x => { const e = etape(x); return carte(x.titre, e.role ? `${e.nom} : ${e.role}` : e.nom, x.url, e.echec ? 'cours echec' : 'cours') }),
+    ...seules.map(p => carte(p.titre, p.brouillon ? 'PR en brouillon' : 'PR ouverte, en relecture', p.url, 'cours')),
+  ]
+  $('en-cours').replaceChildren(...(cours.length ? cours : [vide('Aucun ticket ni PR ouverts.')]))
+  $('n-cours').textContent = cours.length
+
+  const fini = d.tickets.filter(x => x.fusion).sort((a, b) => b.fusion - a.fusion)
+  $('fini').replaceChildren(...(tout ? fini : fini.slice(0, 8)).map(x => carte(x.titre, `PR ${x.n}, fusionnée ${jour(x.fusion)}`, x.url)))
+  $('n-fini').textContent = fini.length
+  $('plus').hidden = tout || fini.length <= 8
+}
+
+function afficher() {
+  direct()
+  colonnes()
+  $('alerte').hidden = !erreur
+  $('alerte').textContent = erreur === 'limite' ? `GitHub limite les lectures jusqu'à ${heure(d.remise)}. La page reprendra seule.`
+    : erreur ? `Lecture impossible (${erreur}). Nouvel essai dans 2 minutes.` : ''
+  battre()
+}
+
+function battre() {
+  const c = $('chrono')
+  if (c) c.textContent = duree(Date.now() - c.dataset.debut)
+  $('fraicheur').ariaLive = 'off'
+  if (!occupe && d.lu) $('fraicheur').textContent = `Lu il y a ${duree(Date.now() - d.lu)}, prochaine lecture dans ${duree(prochain - Date.now())}`
+  $('actualiser').disabled = occupe || d.reste <= 3 && d.remise > Date.now()
+  if (!document.hidden && Date.now() >= prochain) actualiser()
+}
+
+$('actualiser').onclick = actualiser
+$('plus').onclick = () => { tout = true; colonnes() }
+document.addEventListener('visibilitychange', battre)
+prochain = d.lu ? d.prochain ?? 0 : 0
+afficher()
+setInterval(battre, 1000)
+}
+</script>
+</body>
+</html>
