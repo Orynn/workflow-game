@@ -5,7 +5,7 @@ import { MONSTRES } from '../src/moteur/monstres'
 import { OBJETS } from '../src/moteur/objets'
 import { SORTS_SRD } from '../src/moteur/sorts'
 import { SRD } from '../src/import/srd'
-import { ARTICLES, articleDe, chercher, dansLeJeu, mettreEnPage, recherche, vueSrd } from '../src/ui/srd'
+import { ARTICLES, ARTICLES_EN, articleDe, chercher, dansLeJeu, mettreEnPage, recherche, trouver, vueCompte, vueResultats, vueSrd } from '../src/ui/srd'
 
 const lire = (id: string) => ARTICLES.find((a) => a.id === id)!
 const de = (srd: string) => lire(articleDe(srd)!)
@@ -102,8 +102,8 @@ describe('extraction du PDF', () => {
 
 describe('mise en page', () => {
   it('ne laisse aucune balise du texte à l’écran, dans aucun article', () => {
-    for (const a of ARTICLES) {
-      const html = mettreEnPage(a.texte, a.id)
+    for (const [langue, a] of [...ARTICLES.map((x) => ['fr', x] as const), ...ARTICLES_EN.map((x) => ['en', x] as const)]) {
+      const html = mettreEnPage(a.texte, a.id, a.nom, langue)
       const texte = html.replace(/<[^>]*>/g, '')
       expect(texte, a.id).not.toMatch(/\*\*|\||\^|^#|^>|&gt;|undefined/)
       for (const b of ['table', 'tr', 'ul', 'li', 'p', 'strong', 'em', 'button', 'h3', 'h4']) expect((html.match(new RegExp(`<${b}[ >]`, 'g')) ?? []).length, `${a.id} ${b}`).toBe((html.match(new RegExp(`</${b}>`, 'g')) ?? []).length)
@@ -152,8 +152,84 @@ describe('recherche', () => {
     expect(vueSrd()).toContain('Retour à la recherche')
     expect(vueSrd()).toContain('Dans le jeu')
     recherche.pile = ['sorts-boule-de-feu', 'glossaire-a-terre']
-    expect(vueSrd()).toContain('Retour : Boule de feu')
+    expect(vueSrd()).toContain('Retour : <span lang="fr">Boule de feu</span>')
     expect(vueSrd()).toContain('Creative Commons')
     Object.assign(recherche, { texte: '', partie: '', pile: [] })
+  })
+})
+
+describe('SRD en anglais', () => {
+  const anglais = new Map(ARTICLES_EN.map((a) => [a.id, a]))
+  const enAnglais = (srd: string) => anglais.get(articleDe(srd)!)!
+  const chiffres = (t: string) => [...plat(t).matchAll(/\d+d\d+/g)].map((m) => m[0]).sort()
+
+  it('traduit chaque article, sous le même identifiant', () => {
+    expect(ARTICLES_EN.map((a) => a.id)).toEqual(ARTICLES.map((a) => a.id))
+    for (const a of ARTICLES_EN) expect(a.texte.length, a.id).toBeGreaterThan(20)
+  })
+
+  it('relie chaque sort au bon texte : nom, niveau, temps et concentration', () => {
+    for (const [srd, s] of Object.entries(SORTS_SRD)) {
+      const { nom, texte } = enAnglais(srd)
+      expect(nom.replace(/’/g, "'")).toBe(srd.replace(/’/g, "'"))
+      expect(Number(texte.split('\n')[0].match(/Level (\d)/)?.[1] ?? 0), srd).toBe(s.niveau)
+      expect(texte.match(/\*\*Casting Time:\*\* ?(.*)/)![1], srd).toMatch({ action: /^Action/, bonus: /^Bonus Action/, reaction: /^Reaction/, long: /minute|hour/i }[s.temps])
+      expect(/\*\*Duration:\*\* ?Concentration/.test(texte), srd).toBe(!!s.concentration)
+    }
+  })
+
+  it('relie chaque monstre au bon texte : CA, PV et puissance', () => {
+    for (const m of MONSTRES) {
+      if (m.srd === 'Psychic Gray Ooze') continue
+      const a = enAnglais(m.srd)
+      expect(plat(a.texte), m.srd).toMatch(new RegExp(`\\*\\*AC\\*\\* ${m.ca}\\b`))
+      expect(plat(a.texte), m.srd).toMatch(new RegExp(`\\*\\*HP\\*\\* ${m.pv}\\b`))
+      expect(a.sous, m.srd).toBe(`CR ${m.fp}`)
+    }
+  })
+
+  it('relie les autres articles : mêmes dés, même étiquette, même prix', () => {
+    const ETIQUETTES: Record<string, string> = { État: 'Condition', Attitude: 'Attitude', Danger: 'Hazard', Action: 'Action', 'Zone d’effet': 'Area of Effect' }
+    const ecarts: string[] = []
+    for (const a of ARTICLES) {
+      const b = anglais.get(a.id)!
+      if (a.partie === 'Glossaire') expect(b.sous, a.id).toBe(a.sous && ETIQUETTES[a.sous])
+      if (a.partie === 'Équipement' && a.sous) expect(b.sous!.replace(',', '').replace('GP', 'po').replace('SP', 'pa').replace('CP', 'pc').replace('Varies', 'variable'), a.id).toBe(a.sous.replace(/\s(?=\d)/g, '').replace(/\u00a0/g, ' '))
+      if (chiffres(a.texte).join() !== chiffres(b.texte).join()) ecarts.push(a.id)
+    }
+    // Le texte français répète un dé que l'anglais ne répète pas.
+    expect(ecarts).toEqual(['monstres-golem-de-chair'])
+  })
+
+  it('cherche dans la langue choisie, puis dans l’autre si rien n’est trouvé, et le dit', () => {
+    Object.assign(recherche, { texte: 'boule de feu', partie: '', tout: false, pile: [], langue: 'fr', lecture: null })
+    expect(trouver().langue).toBe('fr')
+    expect(vueCompte()).not.toContain('anglais')
+    recherche.texte = 'heavily obscured'
+    expect(trouver()).toMatchObject({ langue: 'en' })
+    expect(trouver().articles[0].nom).toBe('Heavily Obscured')
+    expect(vueCompte()).toMatch(/^Rien en français\. \d+ articles? en anglais/)
+    expect(vueResultats()).toContain('data-langue="en"')
+    Object.assign(recherche, { texte: 'boule de feu', langue: 'en' })
+    expect(trouver().langue).toBe('fr')
+    expect(vueCompte()).toMatch(/^Rien en anglais\. \d+ articles? en français/)
+    recherche.texte = 'xyzzy'
+    expect(trouver().articles).toEqual([])
+    expect(vueCompte()).toContain('ni en français ni en anglais')
+    Object.assign(recherche, { texte: '', langue: 'fr' })
+  })
+
+  it('montre l’article dans la langue lue, avec sa mention et ses renvois', () => {
+    Object.assign(recherche, { pile: ['sorts-boule-de-feu'], langue: 'en', lecture: null })
+    const html = vueSrd()
+    expect(html).toContain('>Fireball</h2>')
+    expect(html).toContain('En français : <span lang="fr">Boule de feu</span>')
+    expect(html).toContain('This work includes material from the System Reference Document 5.2.1')
+    expect(html).toMatch(/data-id="en" lang="en" aria-pressed="true"/)
+    recherche.lecture = 'fr'
+    expect(vueSrd()).toContain('>Boule de feu</h2>')
+    Object.assign(recherche, { pile: [], langue: 'fr', lecture: null })
+    expect(mettreEnPage('Cast *Fireball* on a **Zombie**.', undefined, '', 'en')).toContain('data-id="sorts-boule-de-feu"')
+    expect(mettreEnPage('Cast *Fireball*.')).not.toContain('<button')
   })
 })

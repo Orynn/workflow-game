@@ -21,7 +21,7 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 - `npm test` : tests du moteur et parties complètes simulées
 - `npm run equilibrage` : taux de victoire d'un joueur automatique sur chaque rencontre
 - `npm run monstres -- <données>` : reconvertit les monstres du SRD
-- `python scripts/srd-texte.py <PDF>` : extrait à nouveau le texte français du SRD (voir l'en-tête du script)
+- `python scripts/srd-texte.py <PDF français> <PDF anglais>` : extrait à nouveau le texte du SRD (voir l'en-tête du script)
 - `npm run icones` : à relancer après l'ajout d'une icône
 
 ## Équipe d'agents

@@ -1,5 +1,6 @@
-# Extrait le texte du SRD 5.2.1 en français du PDF officiel (CC-BY-4.0) vers src/donnees/srd-texte.json.
-# Usage : pip install pymupdf, puis python scripts/srd-texte.py <FR_SRD_CC_v5.2.1.pdf>
+# Extrait le texte du SRD 5.2.1 des PDF officiels (CC-BY-4.0), en français puis en anglais, vers src/donnees/srd-texte.json et src/donnees/srd-texte-en.json.
+# Usage : pip install pymupdf, puis python scripts/srd-texte.py <FR_SRD_CC_v5.2.1.pdf> <SRD_CC_v5.2.1.pdf>
+# Les deux PDF ont la même maquette : seuls les mots de `LANGUES` changent. `scripts/srd-paires.json` relie les articles que ni le nom anglais ni l'ordre ne relient.
 # Le PDF n'a ni titres ni tableaux balisés : ils se déduisent des polices, des positions et des fonds gris.
 import json
 import re
@@ -13,6 +14,49 @@ import pymupdf
 RACINE = Path(__file__).resolve().parent.parent
 GRIS_MIN = 0.85
 
+# Mots que l'extraction cherche dans chaque PDF. Les rayons (« Sorts », « Monstres ») gardent leur nom français : ce sont des clés du jeu.
+LANGUES = {
+    'fr': {
+        'groupe': r'(?=—|Distance parcourue par)[— ]*(.*?)[— ]*$',
+        'frequence': r'À volonté|\d+/jour|\d+(–\d+)?\.',
+        'numero': r'\d+\.\s',
+        'aptitudes': r'Aptitudes d',
+        'niveau1': 'Niveau 1 :',
+        'caracs': 'FOR|DEX|CON|INT|SAG|CHA',
+        'lignes_carac': ('Valeur', 'Mod.', 'JS'),
+        'fp': r'\*\*FP\*\*\s([\d/]+)', 'fp_sous': 'FP ',
+        'prix': r'(.*?)[ \xa0]\((\d.*|variable|gratuit.*)\)$',
+        'sous_classe': 'Sous-classe|Liste|Options',
+        'origines': 'Origines des personnages', 'animaux': 'Animaux', 'historiques': 'Historiques', 'especes': 'Espèces', 'dons': 'Dons',
+        'sorts': 'Description des sorts', 'objets': 'Objets magiques de A à Z', 'definitions': 'Définitions des règles', 'desc_dons': 'Description des dons',
+        'desc_historiques': 'Description des historiques', 'desc_especes': 'Description des espèces',
+        'materiel': 'Matériel d’aventurier', 'tables_equipement': ('Armes', 'Armures', 'Matériel d’aventurier'),
+        'rayons_equipement': ('Propriétés', 'Propriétés botte', 'Outils d’artisan', 'Autres outils'),
+        'entiers': {'Éléments d’historique', 'Éléments d’une espèce', 'Éléments d’un don', 'Conventions relatives au glossaire'},
+        'partie': {'Comment jouer': 'Règles', 'Création de personnage': 'Règles', 'Classes': 'Classes', 'Équipement': 'Équipement', 'Sorts': 'Règles', 'Dons': 'Dons', 'Glossaire de règles': 'Glossaire', 'Boîte à outils ludique': 'Règles', 'Objets magiques': 'Règles', 'Monstres': 'Règles', 'Monstres de A à Z': 'Monstres', 'Animaux': 'Monstres', 'Origines des personnages': 'Règles'},
+    },
+    'en': {
+        'groupe': r'(?=—|Distance Traveled)[— ]*(.*?)[— ]*$',
+        'frequence': r'At Will|\d+/Day|\d+(–\d+)?\.',
+        'numero': r'\d+[.:]\s',
+        'aptitudes': r'\w+ Features$',
+        'niveau1': 'Level 1:',
+        'caracs': 'STR|DEX|CON|INT|WIS|CHA',
+        'lignes_carac': ('Score', 'Mod.', 'Save'),
+        'fp': r'\*\*CR\*\*\s([\d/]+)', 'fp_sous': 'CR ',
+        'prix': r'(.*?)[ \xa0]\((\d.*|varies|free.*)\)$',
+        'sous_classe': r'\w+ (Subclass|Spell List)|.* Options$',
+        'origines': 'Character Origins', 'animaux': 'Animals', 'historiques': 'Backgrounds', 'especes': 'Species', 'dons': 'Feats',
+        'sorts': 'Spell Descriptions', 'objets': 'Magic Items A–Z', 'definitions': 'Rules Definitions', 'desc_dons': 'Feat Descriptions',
+        'desc_historiques': 'Background Descriptions', 'desc_especes': 'Species Descriptions',
+        'materiel': 'Adventuring Gear', 'tables_equipement': ('Weapons', 'Armor', 'Adventuring Gear'),
+        'rayons_equipement': ('Properties', 'Mastery Properties', 'Artisan’s Tools', 'Other Tools'),
+        'entiers': {'Parts of a Background', 'Parts of a Species', 'Parts of a Feat', 'Glossary Conventions'},
+        'partie': {'Playing the Game': 'Règles', 'Character Creation': 'Règles', 'Classes': 'Classes', 'Equipment': 'Équipement', 'Spells': 'Règles', 'Feats': 'Dons', 'Rules Glossary': 'Glossaire', 'Gameplay Toolbox': 'Règles', 'Magic Items': 'Règles', 'Monsters': 'Règles', 'Monsters A–Z': 'Monstres', 'Animals': 'Monstres', 'Character Origins': 'Règles'},
+    },
+}
+MOTS = LANGUES['fr']
+
 
 def police(s):
     return s['font'], round(s['size'], 1)
@@ -24,12 +68,17 @@ def nature(s):
         return {26.0: 'h1', 18.0: 'h2', 14.0: 'h3', 14.8: 'profil', 12.0: 'h4', 10.5: 'titre'}[t]
     if f == 'GillSans' and t == 12.0:
         return 'section'
+    # Le titre « Acid Splash » est en petites capitales dans le PDF anglais.
+    if f == 'GillSans-SemiBold-SC700' and s['color'] == 0x8C2220:
+        return 'h4'
     if f == 'GillSans-Bold-SC700' or f == 'GillSans-SemiBold-SC700' and t == 11.0:
         return 'encadre'
     if f.startswith('GillSans') and t in (6.0,) or t in (9.8,) or f.endswith('SC700'):
         return 'carac'
     if f == 'Cambria-Italic' and t in (10.0, 5.8):
         return 'chapeau'
+    if f.startswith('ScalaSans'):
+        return 'note'
     if f.startswith('Optima'):
         return 'profilt' if t in (9.0, 5.2) and s['color'] == 0x540000 else 'optima'
     if f.startswith('GillSans'):
@@ -86,7 +135,6 @@ def bandes(page):
     return r
 
 
-GROUPE = re.compile(r'(?=—|Distance parcourue par)[— ]*(.*?)[— ]*$')
 TITRES = ('h1', 'h2', 'h3', 'h4', 'profil', 'section', 'encadre', 'titre')
 PETIT = {'2': '²', '3': '³'}
 
@@ -126,6 +174,8 @@ class Mots:
             return a + b
         avec = (g[1] + '-' + d[0]).lower()
         sans = (g[1] + d[0]).lower()
+        if MOTS is LANGUES['en']:
+            return a + b if self.vus[avec] and self.vus[avec] >= self.vus[sans] or b[0].isupper() or b[0].isdigit() else a[:-1] + b
         if avec == 'sous-bois' or self.vus[avec] and self.vus[avec] >= self.vus[sans] or re.match(r'(t-)?(il|elle|ils|elles|on|vous|nous|le|la|les|lui|leur|en|y|ci|là|même|mêmes)$', d[0]) and not self.vus[sans] or b[0].isupper() or b[0].isdigit():
             return a + b
         return a[:-1] + b
@@ -204,7 +254,7 @@ def tableaux(ls, rects, mots, page):
         tete = [l for l in avant if l['gras']] if avant and min(avant, key=lambda l: l['y'])['gras'] else []
         reste = [l for l in avant if l not in tete]
         # Un en-tête sur deux niveaux coiffe plusieurs colonnes.
-        coiffes = [l for l in tete if GROUPE.match(''.join(s['text'] for s in l['spans']).strip())]
+        coiffes = [l for l in tete if re.match(MOTS['groupe'], ''.join(s['text'] for s in l['spans']).strip())]
         tete = [l for l in tete if l not in coiffes]
         rangees.append(('tete', tete)); rangees.append(('', reste))
         for i, g in enumerate(G):
@@ -233,7 +283,7 @@ def tableaux(ls, rects, mots, page):
         if coiffes:
             pris.add(id(coiffes[0]))
             sous = [i for l in tete if l['y'] > coiffes[0]['y'] + 5 and (l['x'] + l['x1']) / 2 > coiffes[0]['x'] - 12 for i in [max(i for i in range(len(cols)) if (l['x'] + l['x1']) / 2 >= cols[i] - 1)]]
-            haut_ = (min(sous), max(sous) - min(sous) + 1, GROUPE.match(fondre([[('', b) for _, b in spans(coiffes[0])]], mots))[1])
+            haut_ = (min(sous), max(sous) - min(sous) + 1, re.match(MOTS['groupe'], fondre([[('', b) for _, b in spans(coiffes[0])]], mots))[1])
         if not tete_ and len(cols) > 1 and all(c.startswith('**') for c in rows[0][1][:2]): tete_ = [c.replace('**', '') for c in rows.pop(0)[1]]
         L_ = ([tete_] if tete_ else []) + [r[1] for r in rows]
         while len(L_[0]) > 2 and not any(r[-1] for r in L_):
@@ -271,6 +321,12 @@ def flux(d, de, a, mots):
                 sp = spans(l); txt = ''.join(b for _, b in sp).strip()
                 gap = l['y'] - prec['y'] if prec else None
                 cur = S[-1] if S else None
+                # Dans le PDF anglais, l'italique du corps a la taille des chapeaux : seul celui qui suit un titre en est un.
+                if n == 'chapeau' and MOTS is LANGUES['en'] and not (cur and cur['k'] in TITRES + ('chapeau',) and all('Italic' in s['font'] for s in l['spans'] if s['text'].strip())):
+                    n = l['n'] = 'corps'; sp = spans(l)
+                # Et l'alinéa y est une tabulation, pas un retrait.
+                if MOTS is LANGUES['en'] and n in ('corps', 'optima', 'note') and l['spans'][0]['text'].startswith('\t'):
+                    x += 10
                 if n == 'note' and attente and (txt[0] in '*†' or bas_de_page):
                     if txt[0] in '*†' or not bas_de_page: attente.append({'k': 'p', 'n': n, 'm': [], 'page': page, 'y': l['y']})
                     attente[-1]['m'].append(sp); bas_de_page = True; continue
@@ -286,12 +342,12 @@ def flux(d, de, a, mots):
                 neuf = not cur or cur['k'] not in ('p', 'puce', 'chapeau', 'carac') or cur.get('n') != n
                 gras0 = l['spans'][0]['font'] if l['spans'][0]['text'].strip() else (l['spans'][1]['font'] if len(l['spans']) > 1 else '')
                 puce = txt.startswith('•')
-                num = re.match(r'\d+\.\s', ''.join(b for _, b in sp)) and 'Bold' in gras0 and n == 'corps'
+                num = re.match(MOTS['numero'], ''.join(b for _, b in sp)) and 'Bold' in gras0 and n == 'corps'
                 suspendu = False
                 if n == 'carac':
                     if neuf: S.append({'k': 'carac', 'n': n, 'm': [], 'page': page})
                     S[-1]['m'].append((page, col, l)); prec = l; continue
-                liste = n == 'gill' and round(l['spans'][0]['size'], 1) == 10 and not l['gras'] and (neuf or cur['k'] == 'puce') and 'Italic' not in gras0
+                liste = n == 'gill' and round(l['spans'][0]['size'], 1) == 10 and not l['gras'] and (neuf or cur['k'] == 'puce') and 'Italic' not in gras0 and 'SemiBold' not in gras0
                 fin_ = cur['m'][-1][-1][1].rstrip()[-1:] if cur and cur.get('m') and cur['k'] in ('p', 'puce') and cur['m'][-1][-1][1].strip() else ''
                 formule = n == 'gill' and round(l['spans'][0]['size'], 1) == 10 and ' = ' in txt
                 en_formule = cur and cur.get('formule') and gap is not None and gap < 14
@@ -312,7 +368,7 @@ def flux(d, de, a, mots):
                         if x < 5 and (cur.get('susp') or 'Bold' in gras0 and (cur.get('gras0') and cur['x0'] < 5 or fin_ in '.:')): neuf = True
                     elif n in ('gill', 'profilt'):
                         neuf = x < 5 and 'Bold' in gras0 or (gap is not None and (gap > 15 or gap < 1 and x > 30))
-                    elif n == 'optima' and x < 5 and re.match(r'À volonté|\d+/jour|\d+(–\d+)?\.', txt) and 'Bold' in gras0: neuf = True
+                    elif n == 'optima' and x < 5 and re.match(MOTS['frequence'], txt) and 'Bold' in gras0: neuf = True
                     elif n == 'optima' and 'Bold' in gras0 and fin_ in '.:' and re.match(r'[^.]+\.$', ''.join(b for a, b in sp if a == '**').strip()): neuf = True
                     elif n == 'optima' and cur.get('gras0') == 2 and gap is not None and gap < 13: neuf = False
                     elif n == 'optima':
@@ -347,12 +403,12 @@ def flux(d, de, a, mots):
                     break
         i += 1
     # La table d'aptitudes d'une classe se lit juste avant la première aptitude.
-    for t in [s for s in S if s.get('titre', '').replace('\xa0', ' ').startswith('Aptitudes d')]:
+    for t in [s for s in S if re.match(MOTS['aptitudes'], s.get('titre', '').replace('\xa0', ' '))]:
         i = S.index(t); S.remove(t)
-        c = [j for j, s in enumerate(S) if s['k'] == 'h4' and s['t'].startswith('Niveau 1 :')]
+        c = [j for j, s in enumerate(S) if s['k'] == 'h4' and s['t'].startswith(MOTS['niveau1'])]
         S.insert(next(j for j in sorted(c) if j >= max((k for k in range(i) if S[k]['k'] == 'h2'), default=0)), t)
     # Une autre table pleine page suit la section qui la cite.
-    for t in [s for s in S if s.get('large') and s.get('titre') and not s['titre'].replace('\xa0', ' ').startswith('Aptitudes d')]:
+    for t in [s for s in S if s.get('large') and s.get('titre') and not re.match(MOTS['aptitudes'], s['titre'].replace('\xa0', ' '))]:
         i = S.index(t)
         f = i + 1
         while f < len(S) and S[f].get('n') == 'note' and S[f]['t'][0] in '*†': f += 1
@@ -375,10 +431,11 @@ def rendre(s):
         for p, c, l in s['m']: lots.setdefault((p, c), []).append(l)
         t = ' '.join(''.join(x['text'] for x in l['spans']) for L in lots.values() for l in sorted(L, key=lambda l: (round(l['y'] / 5), l['x'])))
         t = re.sub(r'\s+', ' ', t.replace('\xa0', ' '))
-        v = re.findall(r'(FOR|DEX|CON|INT|SAG|CHA) ?(\d+) ?([+−-]\d+) ?([+−-]?\d+)', t, re.I)
+        v = re.findall('(' + MOTS['caracs'] + r') ?(\d+) ?([+−-]\d+) ?([+−-]?\d+)', t, re.I)
         s['nb'] = len(v)
         if len(v) != 6: return 'CARAC? ' + t
-        return '\n'.join('|' + '|'.join(x) + '|' for x in [['', *(a[0].capitalize() for a in v)], ['Valeur', *(a[1] for a in v)], ['Mod.', *(a[2] for a in v)], ['JS', *(a[3] if a[3][0] in '+−-' else a[2][0] + a[3] for a in v)]])
+        valeur, mod, js = MOTS['lignes_carac']
+        return '\n'.join('|' + '|'.join(x) + '|' for x in [['', *(a[0].capitalize() for a in v)], [valeur, *(a[1] for a in v)], [mod, *(a[2] for a in v)], [js, *(a[3] if a[3][0] in '+−-' else a[2][0] + a[3] for a in v)]])
     if k == 'puce': return '- ' + s['t']
     if k == 'chapeau': return '*' + s['t'] + '*'
     return {'h1': '## ', 'h2': '## ', 'h3': '## ', 'h4': '### ', 'titre': '### ', 'encadre': '### ', 'profil': '## ', 'section': '## '}.get(k, '') + s['t']
@@ -386,14 +443,9 @@ def rendre(s):
 
 
 
-# Chapitres dont chaque titre du dernier niveau est un article à part.
-FINS = {'Glossaire de règles', 'Dons', 'Objets magiques de A à Z', 'Description des sorts', 'Description des historiques', 'Description des espèces'}
-ENTIERS = {'Éléments d’historique', 'Éléments d’une espèce', 'Éléments d’un don', 'Conventions relatives au glossaire'}
-PARTIE = {'Comment jouer': 'Règles', 'Création de personnage': 'Règles', 'Classes': 'Classes', 'Équipement': 'Équipement', 'Sorts': 'Règles', 'Dons': 'Dons', 'Glossaire de règles': 'Glossaire', 'Boîte à outils ludique': 'Règles', 'Objets magiques': 'Règles', 'Monstres': 'Règles', 'Monstres de A à Z': 'Monstres', 'Animaux': 'Monstres', 'Origines des personnages': 'Règles'}
-
-
 def articles(S):
     A = []
+    PARTIE, ENTIERS = MOTS['partie'], MOTS['entiers']
     h1 = h2 = h3 = ''
     def ouvrir(partie, nom, groupe='', sous=''):
         A.append({'partie': partie, 'nom': nom, 'groupe': groupe, 'sous': sous, 'l': []})
@@ -403,24 +455,24 @@ def articles(S):
         monstres = PARTIE[h1] == 'Monstres'
         if k == 'h2':
             h2, h3 = t, ''
-            if h2 in ('Description des sorts', 'Objets magiques de A à Z', 'Définitions des règles', 'Description des dons'): ouvrir(PARTIE[h1], h1, '', ''); continue
+            if h2 in (MOTS['sorts'], MOTS['objets'], MOTS['definitions'], MOTS['desc_dons']): ouvrir(PARTIE[h1], h1, '', ''); continue
             ouvrir('Monstres' if monstres else PARTIE[h1], h2, '' if monstres or h1 == 'Classes' else h1); continue
-        if k == 'profil' and monstres: ouvrir('Monstres', t, 'Animaux' if h1 == 'Animaux' else h2 if h2 != t else ''); continue
+        if k == 'profil' and monstres: ouvrir('Monstres', t, h1 if h1 == MOTS['animaux'] else h2 if h2 != t else ''); continue
         if k == 'h3':
             h3 = t
-            if h1 == 'Classes' and re.match('Sous-classe|Liste|Options', t): ouvrir('Classes', t, h2); continue
-            if h1 == 'Dons': ouvrir('Dons', t, 'Dons' if t in ENTIERS else ''); continue
-            if h1 == 'Origines des personnages':
+            if h1 == 'Classes' and re.match(MOTS['sous_classe'], t): ouvrir('Classes', t, h2); continue
+            if PARTIE[h1] == 'Dons': ouvrir('Dons', t, h1 if t in ENTIERS else ''); continue
+            if h1 == MOTS['origines']:
                 ouvrir('Règles' if t in ENTIERS else 'Origines', t, h2); continue
         if k == 'h4':
-            if h2 == 'Description des sorts': ouvrir('Sorts', t); continue
-            if h2 == 'Objets magiques de A à Z': ouvrir('Objets magiques', t); continue
-            if h2 == 'Définitions des règles': ouvrir('Glossaire', t); continue
-            if h1 == 'Dons' and h3 not in ENTIERS: ouvrir('Dons', t, h3); continue
-            if h3 == 'Description des historiques': ouvrir('Origines', t, 'Historiques'); continue
-            if h3 == 'Description des espèces': ouvrir('Origines', t, 'Espèces'); continue
-            if h1 == 'Équipement' and (h2 == 'Matériel d’aventurier' or h3 in ('Propriétés', 'Propriétés botte', 'Outils d’artisan', 'Autres outils')): ouvrir('Équipement', t, h3 or h2); continue
-        if k == 'table' and h1 == 'Équipement' and s.get('titre') in ('Armes', 'Armures', 'Matériel d’aventurier'):
+            if h2 == MOTS['sorts']: ouvrir('Sorts', t); continue
+            if h2 == MOTS['objets']: ouvrir('Objets magiques', t); continue
+            if h2 == MOTS['definitions']: ouvrir('Glossaire', t); continue
+            if PARTIE[h1] == 'Dons' and h3 not in ENTIERS: ouvrir('Dons', t, h3); continue
+            if h3 == MOTS['desc_historiques']: ouvrir('Origines', t, MOTS['historiques']); continue
+            if h3 == MOTS['desc_especes']: ouvrir('Origines', t, MOTS['especes']); continue
+            if PARTIE[h1] == 'Équipement' and (h2 == MOTS['materiel'] or h3 in MOTS['rayons_equipement']): ouvrir('Équipement', t, h3 or h2); continue
+        if k == 'table' and PARTIE[h1] == 'Équipement' and s.get('titre') in MOTS['tables_equipement']:
             c = dict(s); c.pop('titre'); garde = A[-1]
             A.insert(-1, {'partie': 'Équipement', 'nom': s['titre'] + ' (table)', 'groupe': '', 'sous': '', 'l': [c]}); continue
         A[-1]['l'].append(s)
@@ -433,12 +485,15 @@ def articles(S):
             # Un encadré s'arrête avec ses paragraphes : la suite appartient au texte qu'il interrompt.
             aparte = s['k'] == 'encadre' or aparte and s.get('n') == 'note'
             L.append(('> ' if aparte else '') + rendre(s))
-        a['texte'] = '\n'.join(L)
-        m = re.match(r'(.*?) \[(.*)\]$', a['nom']) if a['partie'] == 'Glossaire' else re.match(r'(.*?)[ \xa0]\((\d.*|variable|gratuit.*)\)$', a['nom'], re.I) if a['partie'] == 'Équipement' else None
+        # Le titre d'un rayon qui suit le dernier article n'est pas le sien.
+        while L and re.match(r'## [^\n]*$', L[-1]): L.pop()
+        # La dernière cellule des abréviations anglaises passe à la ligne hors du tableau.
+        a['texte'] = '\n'.join(L).replace('|**XP**|Experience|\n\n- Point(s)', '|**XP**|Experience Point(s)|\n')
+        m = re.match(r'(.*?) \[(.*)\]$', a['nom']) if a['partie'] == 'Glossaire' else re.match(MOTS['prix'], a['nom'], re.I) if a['partie'] == 'Équipement' else None
         if m: a['nom'], a['sous'] = m[1], m[2]
         if a['partie'] in ('Sorts', 'Objets magiques'):
             a['sous'] = re.sub(r' \(.*', '', a['texte'].split('\n')[0].strip('*')) if a['partie'] == 'Sorts' else a['texte'].split('\n')[0].strip('*')
-        if a['partie'] == 'Monstres' and (m := re.search(r'\*\*FP\*\*\s([\d/]+)', a['texte'])): a['sous'] = 'FP ' + m[1]
+        if a['partie'] == 'Monstres' and (m := re.search(MOTS['fp'], a['texte'])): a['sous'] = MOTS['fp_sous'] + m[1]
         r.append(a)
     # Deux profils du même nom gardent des identifiants distincts.
     ids = Counter()
@@ -450,21 +505,45 @@ def articles(S):
     return [{k: a[k] for k in ('id', 'partie', 'nom', 'sous', 'groupe', 'texte') if a[k]} for a in r]
 
 
-if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        sys.exit('Indiquez le PDF français du SRD 5.2.1.')
-    d = pymupdf.open(sys.argv[1])
+def extraire(pdf, langue):
+    global MOTS
+    MOTS = LANGUES[langue]
+    d = pymupdf.open(pdf)
     mots = Mots([l for p in d for l in lignes(p)])
     # Les 4 premières pages sont la licence et la table des matières.
-    A = articles(flux(d, 5, len(d), mots))
-    # Nom anglais de chaque sort, monstre et objet : il relie l'article à ce que le jeu en fait.
+    return articles(flux(d, 5, len(d), mots))
+
+
+def ecrire(nom, A):
+    with open(RACINE / 'src/donnees' / nom, 'w', encoding='utf-8') as f:
+        f.write('[\n' + ',\n'.join(json.dumps(a, ensure_ascii=False) for a in A) + '\n]\n')
+    print(nom, len(A), 'articles :', dict(Counter(a.get('partie', '') for a in A)))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        sys.exit('Indiquez le PDF français, puis le PDF anglais du SRD 5.2.1.')
+    A = extraire(sys.argv[1], 'fr')
+    # Nom anglais de chaque sort, monstre et objet : il relie l'article à ce que le jeu en fait, et à son article anglais.
     anglais = json.loads((RACINE / 'scripts/srd-anglais.json').read_text(encoding='utf-8'))
     for a in A:
         if a['id'] in anglais:
             a['srd'] = anglais[a['id']]
-    manquants = set(anglais) - {a['id'] for a in A}
-    if manquants:
+    if manquants := set(anglais) - {a['id'] for a in A}:
         sys.exit(f'Articles attendus absents : {sorted(manquants)}')
-    with open(RACINE / 'src/donnees/srd-texte.json', 'w', encoding='utf-8') as f:
-        f.write('[\n' + ',\n'.join(json.dumps(a, ensure_ascii=False) for a in A) + '\n]\n')
-    print(len(A), 'articles :', dict(Counter(a['partie'] for a in A)))
+
+    droit = lambda n: n.replace('’', "'")
+    B = extraire(sys.argv[2], 'en')
+    parId = {b['id']: b for b in B}
+    parNom = {(b['partie'], droit(b['nom'])): b for b in B}
+    paires = json.loads((RACINE / 'scripts/srd-paires.json').read_text(encoding='utf-8'))
+    traduits, seuls = [], []
+    for a in A:
+        b = parId.get(paires.get(a['id'])) or next((b for n in a.get('srd', []) if (b := parNom.get((a['partie'], droit(n))))), None)
+        # L'article anglais prend l'identifiant du français : changer de langue garde l'article ouvert.
+        if b: traduits.append({'id': a['id'], **{k: b[k] for k in ('nom', 'sous', 'groupe', 'texte') if k in b}}); parId.pop(b['id'], None)
+        else: seuls.append(a['id'])
+    if seuls or parId:
+        sys.exit(f'Articles sans traduction : {seuls}\nArticles anglais sans français : {sorted(parId)}')
+    ecrire('srd-texte.json', A)
+    ecrire('srd-texte-en.json', traduits)

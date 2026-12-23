@@ -356,12 +356,14 @@ Le héros est inconscient et tire une carte du destin au début de chaque manche
 La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ramener ou non le personnage reste une décision du meneur.
 
 ### Consulter le SRD
-Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles (règles, classes, origines, dons, équipement, sorts, glossaire, objets magiques, monstres). On l'ouvre depuis l'accueil ou pendant un combat, sans rien y changer ; une carte de sort et le profil d'un monstre mènent droit à leur article.
+Le texte officiel du SRD 5.2.1 se lit dans le jeu, hors ligne, en français et en anglais : 1 332 articles dans chaque langue (règles, classes, origines, dons, équipement, sorts, glossaire, objets magiques, monstres). On l'ouvre depuis l'accueil ou pendant un combat, sans rien y changer ; une carte de sort et le profil d'un monstre mènent droit à leur article.
+- Deux boutons, « Français » et « English », changent la langue du texte ; l'article ouvert le reste, et le jeu se souvient du choix. Les boutons et les filtres autour du texte restent en français.
+- La recherche regarde d'abord dans la langue choisie. Si rien n'y correspond, elle regarde dans l'autre et l'écrit au-dessus des résultats ; un article ouvert de là s'affiche dans la langue où il a été trouvé.
 - La recherche ignore accents et majuscules, accepte les noms anglais des sorts, monstres et objets, et place le nom exact en tête, puis les autres noms, puis le texte.
 - Les sorts, objets et monstres cités deviennent des liens ; le retour ramène au lien quitté.
 - Chaque sort, monstre et objet dit ce que le jeu en fait : fidèle, simplifié ou sans carte. Son nom dans le jeu peut différer du nom officiel.
 
-`scripts/srd-texte.py` tire ces articles du PDF officiel (polices, positions et fonds gris, car le PDF n'est pas balisé) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
+`scripts/srd-texte.py` tire ces articles des deux PDF officiels, de même maquette (polices, positions et fonds gris, car ils ne sont pas balisés) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu, et `scripts/srd-paires.json` relie les articles français et anglais que ces noms ne relient pas. Un article anglais porte l'identifiant du français. Les tests comparent les deux textes : niveau des sorts, CA, PV et puissance des monstres, prix, étiquettes et dés cités. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
@@ -378,7 +380,7 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
 13. Au survol ou au focus clavier, une infobulle explique cartes, combattants, états, commandes et monstres de l'accueil. Ses chiffres viennent du moteur (`mesures`) ; elle se ferme au clic ou avec Échap. Au doigt, il n'y en a pas : toucher agit déjà.
 14. Finir la manche demande confirmation si un héros debout a encore son action ; pas pour une action bonus, un déplacement ou une réaction.
-15. Tout le texte du SRD se cherche et se lit dans le jeu, à l'accueil comme en combat, sans changer la partie en cours.
+15. Tout le texte du SRD se cherche et se lit dans le jeu, en français ou en anglais, avec repli sur l'autre langue quand la recherche ne trouve rien, à l'accueil comme en combat, sans changer la partie en cours.
 
 16. Un rang peut avoir un couvert au début du combat : muret, rochers, arbres ou tonneaux. Il ne change pas pendant le combat.
 17. Contre un rang à couvert, une attaque à distance ou un sort d'attaque à cible unique doit battre la CA + 2 ; l'aperçu des chances, le jet et les cartes de réaction en tiennent compte. Rien ne change contre la mêlée, un souffle, un sort à sauvegarde ou une zone.
