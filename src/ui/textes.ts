@@ -301,6 +301,15 @@ const FR = {
   'combat.fin.liste': '{debut} et {dernier}',
   'combat.fin.continuer': 'Continuer à jouer',
   'combat.fin.finir': 'Finir la manche',
+  'combat.fin.victoire': 'Victoire',
+  'combat.fin.defaite': 'Défaite',
+  'combat.fin.duree.un': 'Le combat a duré {n} manche.',
+  'combat.fin.duree.plusieurs': 'Le combat a duré {n} manches.',
+  'combat.fin.perdu': 'Plus aucun héros n’est debout.',
+  'combat.fin.reportes': 'PV et sorts restants sont reportés sur les fiches.',
+  'combat.fin.morts': '{noms} : mort au combat, au meneur de décider de la suite.',
+  'combat.fin.retour': 'Retour au groupe',
+  'combat.fin.rejouer': 'Rejouer ce combat',
   'combat.journal.titre': 'Journal du combat',
 } as const
 
@@ -589,6 +598,15 @@ const EN: Record<Cle, string> = {
   'combat.fin.liste': '{debut} and {dernier}',
   'combat.fin.continuer': 'Keep playing',
   'combat.fin.finir': 'End the round',
+  'combat.fin.victoire': 'Victory',
+  'combat.fin.defaite': 'Defeat',
+  'combat.fin.duree.un': 'The fight lasted {n} round.',
+  'combat.fin.duree.plusieurs': 'The fight lasted {n} rounds.',
+  'combat.fin.perdu': 'No hero is left standing.',
+  'combat.fin.reportes': 'HP and spell slots left are saved on the sheets.',
+  'combat.fin.morts': '{noms}: died in the fight, the game master decides what happens next.',
+  'combat.fin.retour': 'Back to the party',
+  'combat.fin.rejouer': 'Replay this fight',
   'combat.journal.titre': 'Combat log',
 }
 
