@@ -366,7 +366,7 @@ Le texte officiel du SRD 5.2.1 se lit dans le jeu, hors ligne, en français et e
 `scripts/srd-texte.py` tire ces articles des deux PDF officiels, de même maquette (polices, positions et fonds gris, car ils ne sont pas balisés) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu, et `scripts/srd-paires.json` relie les articles français et anglais que ces noms ne relient pas. Un article anglais porte l'identifiant du français. Les tests comparent les deux textes : niveau des sorts, CA, PV et puissance des monstres, prix, étiquettes et dés cités. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
 
 ### Langue du jeu
-Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD avait déjà ce choix, il devient le même. Le choix est `Reglages.langue`, enregistré avec le reste. Première tranche : seul l'accueil est traduit ; le combat, les cartes, le journal, les infobulles, les règles en bref, les fiches et les textes autour du SRD restent en français, et suivront dans d'autres tickets.
+Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD avait déjà ce choix, il devient le même. Le choix est `Reglages.langue`, enregistré avec le reste. Première tranche : seul l'accueil est traduit. Deuxième tranche (ticket #25) : les noms, les infobulles de l'accueil, la fiche de personnage et le titre de l'onglet. Le combat, les cartes, le journal, les règles en bref et les textes autour du SRD restent en français, et suivront dans d'autres tickets.
 
 **Cadrage** (le client veut, dans l'ordre de ses exemples)
 - L1. Un choix « Français / English » bien visible en haut de l'accueil, la langue active marquée (`aria-pressed`).
@@ -383,6 +383,24 @@ Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD ava
 - Les rencontres prêtes viennent des données du moteur en français ; leur version anglaise est dans `RENCONTRES_EN`, par `<id>-<niveau de départ>`. Un test vérifie qu'aucune n'est oubliée.
 - `main.ts` : `appliquerLangue` est la seule fonction qui change la langue (accueil et SRD), la range dans les réglages et l'enregistre ; l'accueil est redessiné ensuite, y compris derrière le SRD ouvert.
 - Tests : `tests/langue.test.ts` couvre L1 à L4 (défaut, anglais, bouton actif, mémoire, valeurs inconnues, rencontre libre, terrain, attribution) et l'intégrité des dictionnaires (mêmes clés, mêmes marques, une rencontre anglaise par version, familles et difficultés).
+
+#### Deuxième tranche : noms, infobulles, fiche et onglet de l'accueil (ticket #25)
+**Cadrage** (le client veut que l'accueil ne mélange plus les langues : « Guerrier, level 1 » est bizarre)
+- N1. Sur l'accueil, les noms des classes (« Guerrier » → « Fighter »), des héros d'exemple (« Brunehaut » → « Brunhild ») et des monstres (« Gobelin » → « Goblin ») suivent la langue : cartes du groupe, rencontre, rencontre libre et leurs boutons.
+- N2. Les infobulles de l'accueil (héros, monstre, troupe, rencontre, difficulté, terrain) suivent la langue, sans mot français en anglais.
+- N3. Le formulaire de la fiche de personnage suit la langue : intitulés, classes, caractéristiques, boutons, équipement, origine, sorts du paquet, feuille importée.
+- N4. Le titre de l'onglet suit la langue : « Blades and Destiny » en anglais, « Lames et destin » en français.
+- N5. Le combat reste en français. En français, rien ne change.
+- Hypothèses : seuls les noms de héros d'exemple sont traduits, jamais un nom saisi par le joueur (la saisie reste telle quelle, même dans le champ « Nom » du formulaire) ; le nom anglais d'un monstre, d'une arme, d'une armure, d'un objet, d'une espèce, d'un historique, d'un don ou d'un sort est son nom du SRD 5.2.1, sauf « Goblin », « Goblin archer » et « Goblin boss » (le SRD dit « Goblin Warrior ») ; les noms d'attaques de monstres sont français dans les données : l'infobulle anglaise les décrit par leur type (« Melee attack », « Ranged attack », « Special power ») ; les descriptions de règles écrites en français (texte des sorts, objets, espèces, dons, armes magiques) ne s'affichent pas en anglais plutôt que de se mêler à l'anglais ; elles viendront avec la traduction des cartes ; les textes lus dans une feuille importée (« À vérifier », « Adapté au jeu ») gardent la langue de l'importeur.
+- Hors périmètre : le combat, les cartes, le journal, les règles en bref, la traduction des descriptions de règles, les motifs d'échec de lecture d'une feuille PDF (écrits en français par l'importeur). Les fenêtres liées à la fiche (suppression, camp complet, lecture en cours) sont traduites.
+- Nom d'un héros d'exemple : le champ « Nom » et le titre du formulaire gardent le nom enregistré (« Brunehaut »), alors que la carte et l'infobulle affichent « Brunhild » en anglais. Si le joueur enregistre « Brunhild », ce nom devient un nom saisi et ne change plus. La langue du document (`<html lang>`) suit le choix sur l'accueil et revient au français en combat.
+
+**Conception**
+- `src/ui/noms.ts` : les noms dans la langue choisie (`nomClasse`, `nomSousClasse`, `nomCarac`, `nomType`, `nomMonstre`, `nomHeros`, `nomSrd`, `nomEspece`) et les tables anglaises des classes, héros d'exemple, caractéristiques, types, dégâts et états. Le français vient des données, l'anglais du champ `srd`.
+- `src/ui/fiche.ts` : le formulaire de la fiche, sorti de `accueil.ts` (qui le ré-exporte) et reçoit la langue (`vueFiche(f, options, langue)`).
+- `src/ui/bulles.ts` : les infobulles de l'accueil prennent `Reglages.langue` ; celles du combat gardent le français. `detailAttaqueEn` et `particularitesEn` disent en anglais ce que `detailAttaque` et `particularites` (combat) disent en français.
+- `src/ui/main.ts` : le titre de l'onglet suit la langue à chaque affichage.
+- Tests : `tests/langue-noms.test.ts` couvre N1 à N5 : accueil, rencontre libre, nom saisi conservé, un nom anglais pour chaque classe, héros d'exemple et monstre, infobulles (chaque classe, six monstres, toutes les attaques de tous les monstres), formulaire (chaque classe à trois niveaux, feuille importée, feuille illisible), français inchangé.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
@@ -412,7 +430,7 @@ Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD ava
 24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
 25 à 29. Fouiller un rang pour trouver et désamorcer le piège : voir « Fouiller un rang » (critères numérotés dans cette section).
 30 à 35. Piège caché sur un rang des monstres : voir « Piège caché côté monstres ».
-36. Un choix « Français / English » est visible sur l'accueil, partagé avec le SRD et enregistré ; l'accueil entier s'affiche dans la langue choisie (voir « Langue du jeu »). Le reste du jeu reste en français jusqu'aux tickets suivants.
+36. Un choix « Français / English » est visible sur l'accueil, partagé avec le SRD et enregistré ; l'accueil entier s'affiche dans la langue choisie, avec les noms des classes, héros et monstres, ses infobulles, la fiche de personnage et le titre de l'onglet (voir « Langue du jeu »). Le combat reste en français jusqu'aux tickets suivants.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 

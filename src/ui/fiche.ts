@@ -1,0 +1,127 @@
+// Formulaire de la fiche de personnage, dans la langue choisie.
+// En anglais, les noms viennent du SRD ; les descriptions de règles (sorts, objets, espèces, dons), écrites en français, ne sont pas affichées.
+import { BORNES, CARACS, CLASSES, emplacementsMax, INFOS, maitrise, NIVEAU_MAX } from '../moteur/fiches'
+import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
+import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
+import { lanceur, sortsMax } from '../moteur/classes'
+import { ARMES, ARMURES, caArmure, DEUX_MAINS, decrireBase, lamePossible, LAMES } from '../moteur/armes'
+import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
+import type { Fiche } from '../moteur/types'
+import type { Controle, Lecture } from '../import/feuille'
+import { esc, signe } from './html'
+import { nb, t, type Cle, type Langue } from './textes'
+import { nomCarac, nomClasse, nomEspece, nomSousClasse, nomSrd } from './noms'
+
+export interface OptionsFiche {
+  /** Fiche pas encore enregistrée. */
+  nouvelle?: boolean
+  supprimable?: boolean
+  lecture?: Lecture
+}
+
+const liste = (titre: string, l: string[]) => (l.length ? `<h3>${titre}</h3><ul class="puces">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+
+/** Choix des sorts qui entrent dans le paquet, un pli par niveau. */
+function vueSorts(f: Fiche, l: Langue): string {
+  const pris = new Set(f.sorts ?? sortsConseilles(f.classe, f.niveau))
+  const sortsClasse = sortsDeClasse(f.classe, f.niveau)
+  // Un sort venu d'une feuille peut ne pas être dans la liste de la classe.
+  const tous = [...sortsClasse, ...[...pris].filter((id) => !sortsClasse.some((c) => c.id === id)).map((id) => CARTES[id])]
+  const niveaux = [...new Set(tous.map((c) => c.emplacement))].sort((a, b) => a - b)
+  const max = sortsMax(f.classe, f.niveau)
+  return `<h3>${t(l, 'fiche.sorts.titre')}</h3><p>${t(l, 'fiche.sorts.aide')} <span id="compte-sorts" data-max="${max}">${t(l, 'fiche.sorts.compte', { n: pris.size, max })}</span>. ${t(l, 'fiche.sorts.court')}</p>
+    ${niveaux.map((n) => {
+      const sorts = tous.filter((c) => c.emplacement === n)
+      return `<details class="sorts"><summary>${n ? t(l, 'fiche.sorts.niveau', { n }) : t(l, 'fiche.sorts.mineurs')} <small>${t(l, 'fiche.sorts.nombre', { n: sorts.filter((c) => pris.has(c.id)).length, total: sorts.length })}</small></summary>${sorts.map((c) => `<label class="sort"><input type="checkbox" name="sort" value="${c.id}" ${pris.has(c.id) ? 'checked' : pris.size >= max ? 'disabled' : ''}><span><strong>${esc(nomSrd(c, l))}</strong>${l === 'fr' ? `<small>${c.texte}${c.concentration ? t(l, 'fiche.sorts.concentration') : ''}</small>` : c.concentration ? `<small>${t(l, 'fiche.sorts.concentration').trim()}</small>` : ''}</span></label>`).join('')}</details>`
+    }).join('')}`
+}
+
+/** Arme, armure et objets. Un bonus de CA ou de caractéristique modifie la fiche quand l'objet y entre. */
+function vueEquipement(f: Fiche, l: Langue): string {
+  const fr = l === 'fr'
+  const choix = (id: string, nom: string, v: string | undefined, options: [string, string][], vide: string, bloque: (k: string) => boolean = () => false) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}"><option value="">${vide}</option>${options.map(([k, texte]) => `<option value="${k}" ${k === v ? 'selected' : ''} ${bloque(k) ? 'disabled' : ''}>${esc(texte)}</option>`).join('')}</select></label>`
+  const noms = (table: Record<string, { nom: string; srd: string | string[] }>, filtre: (id: string) => boolean = () => true) => Object.entries(table).filter(([id]) => filtre(id)).map(([id, x]): [string, string] => [id, nomSrd(x, l)])
+  const nombre = new Map<string, number>()
+  for (const id of f.objets ?? []) nombre.set(id, (nombre.get(id) ?? 0) + 1)
+  const lies = harmonies(f)
+  const complet = lies >= HARMONIES_MAX
+  // Un parchemin ne se lit que si le sort est dans la liste de la classe.
+  const prises = new Set([...nombre.keys()].map(placeDe).filter(Boolean))
+  const possibles = (g: Genre) => Object.entries(OBJETS).filter(([id, o]) => o.genre === g && parcheminLisible(f.classe, id) && !prises.has(placeDe(id)) && (o.consommable || !nombre.has(id))).sort(([, a], [, b]) => nomSrd(a, l).localeCompare(nomSrd(b, l), l, { numeric: true }))
+  const armure = f.armure && nomSrd(ARMURES[f.armure], l)
+  const description = (texte: string) => (fr && texte ? `<p>${texte}</p>` : '')
+  return `<h3>${t(l, 'fiche.equipement')}</h3><div class="champs">
+      ${choix('arme', t(l, 'fiche.arme'), f.arme, noms(ARMES), INFOS[f.classe].armes ? t(l, 'fiche.arme.classe') : t(l, 'fiche.aucune'))}
+      ${choix('lame', t(l, 'fiche.lame'), f.lame, noms(LAMES, (id) => lamePossible(id, f.arme)), t(l, 'fiche.aucune'), (id) => complet && !!LAMES[id].harmonie && !(f.lame && LAMES[f.lame].harmonie))}
+      ${choix('armure', t(l, 'fiche.armure'), f.armure, noms(ARMURES), t(l, 'fiche.armure.vide'))}
+      <label for="f-bouclier">${t(l, 'fiche.bouclier')}<select id="f-bouclier" name="bouclier"><option value="">${t(l, 'fiche.non')}</option><option value="oui" ${f.bouclier ? 'selected' : ''}>${t(l, 'fiche.oui')}</option></select></label>
+    </div>
+    ${f.arme ? description(`${decrireBase(f)}${f.lame ? ` ${decrireLame(f.lame, CARTES)}` : ''}`) : f.lame ? description(decrireLame(f.lame, CARTES)) : ''}
+    ${f.bouclier && DEUX_MAINS.includes(f.arme ?? '') && !f.objets?.includes('animated-shield') ? `<p>${t(l, 'fiche.deuxMains', { arme: nomSrd(ARMES[f.arme!], l) })}</p>` : ''}
+    ${f.arme ? '' : `<p>${t(l, 'fiche.armeMagique')}</p>`}
+    ${armure ? `<p>${t(l, f.bouclier ? 'fiche.armureBouclier' : 'fiche.armureCa', { armure, ca: caArmure(f.armure!, f.mods.dex, !!f.bouclier) })}</p>` : ''}
+    <label for="f-ajout" class="seul">${t(l, 'fiche.ajoutObjet')}<select id="f-ajout" name="ajout"><option value="">${t(l, 'fiche.choisir')}</option>${(Object.keys(GENRES) as Genre[]).map((g) => `<optgroup label="${esc(t(l, `genre.${g}` as Cle))}">${possibles(g).map(([id, o]) => `<option value="${id}" ${complet && o.harmonie ? 'disabled' : ''}>${esc(nomSrd(o, l))}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <p>${nb(l, lies, 'fiche.harmonisation', { max: HARMONIES_MAX })}${complet ? t(l, 'fiche.harmonisation.plein') : ''}</p>
+    ${nombre.size ? `<ul class="objets">${[...nombre].map(([id, n]) => `<li><span><strong>${esc(nomSrd(OBJETS[id], l))}${n > 1 ? ` × ${n}` : ''}</strong><small>${fr ? decrireObjet(id) : ''}${parcheminLisible(f.classe, id) ? '' : t(l, 'fiche.horsListe')}${OBJETS[id].consommable ? t(l, 'fiche.consommable') : ''}${OBJETS[id].harmonie ? t(l, 'fiche.harmonise') : ''}</small></span><button type="button" class="secondaire" data-a="retirer-objet" data-id="${id}" aria-label="${esc(t(l, 'retirer.nom', { nom: nomSrd(OBJETS[id], l) }))}">${t(l, 'rencontre.retirer')}</button>${`<input type="hidden" name="objet" value="${id}">`.repeat(n)}</li>`).join('')}</ul>` : ''}`
+}
+
+/** Espèce, historique et dons. Celui de l'historique est coché d'office. */
+function vueOrigine(f: Fiche, l: Langue): string {
+  const choix = (id: string, nom: string, v: string | undefined, table: Record<string, { nom: string; srd: string; lignee?: string }>) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}"><option value="">${t(l, 'fiche.nonPrecise')}</option>${Object.entries(table).map(([k, x]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(nomEspece(x, l))}</option>`).join('')}</select></label>`
+  const pris = donsDe(f)
+  const donne = f.historique && HISTORIQUES[f.historique].don
+  const dons = Object.entries(DONS).filter(([, x]) => f.niveau >= NIVEAU_EPIQUE || !x.epique)
+  const texte = (x: string) => (l === 'fr' ? x : '')
+  return `<h3>${t(l, 'fiche.origine')}</h3><div class="champs">${choix('espece', t(l, 'fiche.espece'), f.espece, ESPECES)}${choix('historique', t(l, 'fiche.historique'), f.historique, HISTORIQUES)}</div>
+    ${f.espece && l === 'fr' ? `<p>${ESPECES[f.espece].texte}</p>` : ''}
+    <details class="sorts"><summary>${t(l, 'fiche.dons')} <small>${t(l, 'fiche.sur', { n: pris.length, total: dons.length })}</small></summary>${dons.map(([k, x]) => `<label class="sort"><input type="checkbox" name="don" value="${k}" ${pris.includes(k) ? 'checked' : ''} ${k === donne ? 'disabled' : ''}><span><strong>${esc(nomSrd(x, l))}</strong><small>${texte(x.texte)}${k === donne ? t(l, 'fiche.donne') : ''}</small></span></label>`).join('')}</details>`
+}
+
+function vueControles(c: Controle[], l: Langue): string {
+  if (!c.length) return ''
+  const ligne = ({ nom, connus, absents }: Controle) => {
+    const total = connus.length + absents.length
+    const lus = total > 6 ? t(l, 'fiche.sur', { n: connus.length, total }) : connus.join(', ')
+    return `<li>${esc(nom)} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">${esc(t(l, 'fiche.absentSrd', { liste: absents.join(', ') }))}</span>` : ''}</li>`
+  }
+  const absents = c.some((x) => x.absents.length)
+  return `<h3>${t(l, 'fiche.controle')}</h3><ul class="puces">${c.map(ligne).join('')}</ul>${absents ? `<p>${t(l, 'fiche.absentNote')}</p>` : ''}`
+}
+
+export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): string {
+  const i = INFOS[f.classe]
+  const absents = new Set(o.lecture?.manquants)
+  const absent = (id: string) => (absents.has(id) ? `<small class="absent">${t(l, 'fiche.absent')}</small>` : '')
+  const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${absent(id)}</label>`
+  const choix = (id: string, nom: string, v: string, options: [string, string][]) => `<label for="f-${id}">${nom}<select id="f-${id}" name="${id}">${options.map(([k, texte]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${texte}</option>`).join('')}</select>${absent(id)}</label>`
+  const max = emplacementsMax(f.classe, f.niveau)
+  const paquet = paquetDe(f)
+  const carac = (c: Parameters<typeof nomCarac>[0]) => nomCarac(c, l)
+  return `<form id="form-fiche" novalidate data-id="${f.id}" lang="${l}">
+    <h2 id="titre-dialogue">${o.lecture ? t(l, 'fiche.verifier') : o.nouvelle ? t(l, 'fiche.nouveau') : t(l, 'fiche.titre', { nom: esc(f.nom) })}</h2>
+    ${o.lecture ? `<p>${t(l, 'fiche.lu', { fichier: esc(o.lecture.fichier) })}</p>${liste(t(l, 'fiche.averifier'), o.lecture.douteux)}${liste(t(l, 'fiche.adapte'), o.lecture.adaptations)}` : `<p>${t(l, 'fiche.recopier')}</p>`}
+    <h3>${t(l, 'fiche.personnage')}</h3>
+    <div class="champs">
+      <label for="f-nom" class="large">${t(l, 'fiche.nom')}<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
+      ${choix('classe', t(l, 'fiche.classe'), f.classe, CLASSES.map((c) => [c, nomClasse(c, l)]))}
+      ${champ('niveau', t(l, 'fiche.niveau'), f.niveau, 1, NIVEAU_MAX)}
+      ${champ('pvMax', t(l, 'fiche.pvMax'), f.pvMax, 1, BORNES.pv)}
+      ${champ('pv', t(l, 'fiche.pv'), f.pv, 0, BORNES.pv)}
+      ${champ('ca', t(l, 'fiche.ca'), f.ca, BORNES.caMin, BORNES.caMax)}
+      ${choix('attaque', t(l, i.magie ? 'fiche.attaque.magie' : 'fiche.attaque.autre'), f.attaque, CARACS.map((c) => [c, carac(c)]))}
+    </div>
+    ${vueOrigine(f, l)}
+    ${vueEquipement(f, l)}
+    ${lanceur(f.classe) ? `<h3>${t(l, 'fiche.emplacements')}</h3>
+    <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, t(l, 'fiche.emplacement', { n: k + 1, max: m }), f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
+    ${lanceur(f.classe) ? vueSorts(f, l) : ''}
+    <h3>${t(l, 'fiche.modifs')}</h3>
+    <div class="champs">${CARACS.map((c) => champ(c, carac(c), f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
+    <p>${t(l, 'fiche.resume', { bonus: signe(f.mods[f.attaque] + maitrise(f.niveau)), carac: carac(f.attaque), maitrise: signe(maitrise(f.niveau)) })}${i.magie ? t(l, lanceur(f.classe) ? 'fiche.sortsAvec' : 'fiche.ddAvec', { carac: carac(i.magie) }) : ''}.${f.niveau >= 3 ? t(l, 'fiche.sousClasse', { nom: nomSousClasse(f.classe, l) }) : ''}${t(l, 'fiche.paquet', { n: paquet.reduce((s, c) => s + c.copies, 0), classe: nomClasse(f.classe, l).toLowerCase(), niveau: f.niveau })}</p>
+    ${o.lecture ? vueControles(o.lecture.controles, l) + liste(t(l, 'fiche.ignore'), o.lecture.ignores) : ''}
+    <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">${t(l, 'fiche.supprimer')}</button>` : ''}<button type="button" class="secondaire" data-a="fermer">${t(l, 'fiche.annuler')}</button><button class="principal">${t(l, o.nouvelle ? 'fiche.ajouter' : 'fiche.enregistrer')}</button></div>
+  </form>`
+}
+
+export const vueErreurImport = (fichier: string, raison: string, l: Langue = 'fr') => `<h2 id="titre-dialogue">${t(l, 'fiche.illisible')}</h2><p>« ${esc(fichier)} » : ${esc(raison)}</p>
+  <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'fiche.fermer')}</button><button class="principal" data-a="creer">${t(l, 'fiche.main')}</button></div>`

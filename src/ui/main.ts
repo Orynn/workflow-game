@@ -19,6 +19,7 @@ import { esc } from './html'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
+import { t } from './textes'
 
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
@@ -48,6 +49,9 @@ function afficher() {
   const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   racine.innerHTML = vue ? vueCombat(vue) : vueAccueil(r)
+  document.title = t(r.langue, 'accueil.titre')
+  // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil.
+  document.documentElement.lang = vue ? 'fr' : r.langue
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
   if (cle) {
@@ -241,7 +245,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   supprimer: ({ id }) => {
     const f = r.fiches.find((x) => x.id === id)!
     ouverte = null
-    montrer(`<h2 id="titre-dialogue">Supprimer ${esc(f.nom)} ?</h2><p>La fiche sera effacée de cet appareil.</p><div class="actions"><button class="secondaire" data-a="fermer">Garder</button><button class="principal" data-a="effacer" data-id="${f.id}">Supprimer</button></div>`)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.supprimer.titre', { nom: esc(f.nom) })}</h2><p>${t(r.langue, 'dialogue.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="effacer" data-id="${f.id}">${t(r.langue, 'fiche.supprimer')}</button></div>`)
   },
   effacer: ({ id }) => {
     r.fiches = r.fiches.filter((f) => f.id !== id)
@@ -382,7 +386,7 @@ const nouvelId = () => `p-${crypto.getRandomValues(new Uint32Array(2)).join('-')
 
 function placeLibre(): boolean {
   if (r.fiches.length < FICHES_MAX) return true
-  montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.</p><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+  montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.complet.titre')}</h2><p>${t(r.langue, 'dialogue.complet.texte', { max: FICHES_MAX })}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
   return false
 }
 
@@ -392,7 +396,7 @@ let enAttente: string[] = []
 function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts: string[] = []) {
   enAttente = sorts.filter((id) => !fiche.sorts?.includes(id))
   ouverte = { fiche, options, relire }
-  montrer(vueFiche(fiche, options))
+  montrer(vueFiche(fiche, options, r.langue))
 }
 
 const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
@@ -406,7 +410,7 @@ choixFichier.addEventListener('change', () => {
 
 async function importer(fichiers: File[]) {
   if (!fichiers.length) return
-  montrer('<h2 id="titre-dialogue">Lecture en cours</h2><p role="status">Lecture de la feuille…</p>')
+  montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.lecture.titre')}</h2><p role="status">${t(r.langue, 'dialogue.lecture.texte')}</p>`)
   const jeton = (lectureEnCours = Symbol())
   const etapes: typeof attente = []
   for (const f of fichiers) {
@@ -417,8 +421,8 @@ async function importer(fichiers: File[]) {
       const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
       etapes.push({ fichier: f.name, montrer: montrerFiche })
     } catch (e) {
-      const raison = e instanceof FeuilleIllisible ? e.message : 'le fichier n’a pas pu être lu.'
-      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison)) })
+      const raison = e instanceof FeuilleIllisible ? e.message : t(r.langue, 'dialogue.illisible')
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison, r.langue)) })
     }
   }
   if (lectureEnCours !== jeton) return
@@ -431,7 +435,7 @@ function feuilleSuivante() {
   if (attente.length && r.fiches.length >= FICHES_MAX) {
     const restent = attente.map((x) => x.fichier)
     attente = []
-    montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Ces feuilles n’ont pas été importées :</p><ul class="puces">${restent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.complet.titre')}</h2><p>${t(r.langue, 'dialogue.complet.import', { max: FICHES_MAX })}</p><ul class="puces">${restent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
   } else attente.shift()?.montrer()
 }
 
