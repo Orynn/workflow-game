@@ -248,6 +248,7 @@ La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ram
 10. PV et emplacements restants sont reportés sur les fiches ; un repos long les rend.
 11. Importer une feuille remplit la fiche sans rien ajouter avant validation ; le joueur voit ce qui manque, ce qui a changé et ce qui est laissé de côté.
 12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
+13. Au survol ou au focus clavier, une infobulle explique cartes, combattants, états, commandes et monstres de l'accueil. Ses chiffres viennent du moteur (`mesures`) ; elle se ferme au clic ou avec Échap. Au doigt, il n'y en a pas : toucher agit déjà.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
@@ -256,7 +257,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
-- `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions.
+- `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 

@@ -13,6 +13,7 @@ import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/
 import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, type VueCombat } from './combat'
 import { sortsConseilles } from '../moteur/cartes'
+import { brancher, bulle } from './bulles'
 import { esc } from './html'
 import { vueRegles } from './regles'
 import { charger, FICHES_MAX, sauver } from './stockage'
@@ -22,6 +23,7 @@ const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
 let vue: VueCombat | null = null
+const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
@@ -41,6 +43,7 @@ function afficher() {
     const cible = racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`) ?? racine.querySelector<HTMLElement>('.scene button, [data-cle="fin"]')
     cible?.focus({ preventScroll: true })
   }
+  suivreBulle()
 }
 
 // ---------- Déroulé d'une action ----------

@@ -12,7 +12,7 @@ import type { Reglages } from './stockage'
 
 export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.id) && f.pv > 0)
 
-const niveauxDuGroupe = (r: Reglages) => {
+export const niveauxDuGroupe = (r: Reglages) => {
   const niveaux = groupePret(r).map((f) => f.niveau)
   return niveaux.length ? niveaux : [1]
 }
@@ -38,7 +38,7 @@ export function trouver({ texte, type, force }: Omit<typeof filtre, 'tout'>) {
 
 const compteur = (r: Reglages, m: ProfilMonstre) => {
   const n = r.libre.filter((x) => x === m.id).length
-  return `<li>${icone(m.icone)}<span><strong>${m.nom}</strong><small>Puissance ${m.fp}, ${m.pv} PV, CA ${m.ca}</small></span>
+  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${m.nom}</strong><small>Puissance ${m.fp}, ${m.pv} PV, CA ${m.ca}</small></span>
     <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
 }
 
@@ -67,7 +67,7 @@ function heros(r: Reglages, f: Fiche) {
   const pris = r.groupe.includes(f.id)
   const complet = !pris && r.groupe.length >= GROUPE_MAX
   const total = f.emplacements.reduce((s, n) => s + n, 0)
-  return `<li class="tarot ${f.classe}" data-pris="${pris}">
+  return `<li class="tarot ${f.classe}" data-pris="${pris}" data-bulle="fiche|${f.id}">
     <button class="face" data-a="groupe" data-id="${f.id}" data-cle="groupe-${f.id}" aria-pressed="${pris}" ${complet ? 'disabled' : ''}>
       <span class="vignette">${icone(i.icone)}</span>
       <strong>${esc(f.nom)}</strong>
@@ -82,7 +82,7 @@ function heros(r: Reglages, f: Fiche) {
 function apercuMonstres(liste: string[], retirable: boolean) {
   const compte = new Map<string, number>()
   for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
-  return [...compte].map(([id, n]) => `<li>${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="Retirer : ${PROFILS[id].nom}">Retirer</button>` : ''}</li>`).join('')
+  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="Retirer : ${PROFILS[id].nom}">Retirer</button>` : ''}</li>`).join('')
 }
 
 export function vueAccueil(r: Reglages): string {
@@ -104,11 +104,11 @@ export function vueAccueil(r: Reglages): string {
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">La rencontre</h2>
     <div class="rencontres" role="group" aria-label="Rencontre">
-      ${[...RENCONTRES.map((x) => ({ id: x.id, ...palierDe(x, niveauxDuGroupe(r)) })), { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
+      ${[...RENCONTRES.map((x) => ({ id: x.id, ...palierDe(x, niveauxDuGroupe(r)) })), { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
       ? rencontreLibre(r)
-      : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
+      : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre')}</ul>
       ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}</div>

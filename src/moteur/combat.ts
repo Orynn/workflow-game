@@ -236,6 +236,26 @@ function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemi
   return { pour, contre }
 }
 
+/** Bonus pour toucher, avec l'équipement et les sorts en cours. */
+function bonusTotal(h: Heros, a: Attaque, melee: boolean): number {
+  const arme = a.genre === 'arme'
+  return bonusAttaque(h, a.genre) + (arme && !melee && possede(h, 'archerie') ? 2 : 0) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0) + Math.floor(h.etats.inspire?.valeur ?? 0) + (arme && h.equipement.lame ? LAMES[h.equipement.lame].toucher ?? 0 : 0) + (arme && !melee ? h.equipement.tirToucher : 0) + (arme ? (h.etats.armeMagique?.valeur ?? 0) + (h.etats.sacree?.valeur ?? 0) : 0)
+}
+
+/** Chiffres d'une carte pour ce héros, sans parler d'une cible : ni avantage, ni résistance, ni dégâts sous condition. */
+export function mesures(heros: Heros, base: Carte, emplacement?: number) {
+  const h = tenant(heros, base)
+  const carte = carteDe(h, base, emplacement)
+  const { attaque: a, sauvegarde: s, auto, soin } = carte
+  return {
+    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: a.nombre, degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0))), type: typeArme(h, a) } }),
+    ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.floor(s.des), type: s.degats, moitie: s.moitie } }),
+    ...(auto && { auto: { degats: Math.floor(auto.des), type: auto.degats } }),
+    ...(soin && { soin: pvRendus(h, carte) }),
+    ...(carte.reaction?.reduction && { epargne: pvEpargnes(h, carte.reaction) }),
+  }
+}
+
 function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: Monstre): Contexte {
   const ennemisDevant = p.monstres.some((m) => debout(m) && m.rang === 'avant' && !agitPas(m))
   const { pour, contre } = contexteCommun(h, cible, melee, ennemisDevant)
@@ -248,7 +268,7 @@ function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: M
   if (['verite', 'gem-of-seeing', 'robe-of-eyes'].some((x) => possede(h, x))) for (const x of ['cible invisible', 'aveuglé']) if (contre.includes(x)) contre.splice(contre.indexOf(x), 1)
   return {
     pour, contre, melee, mode: modeDe(pour, contre),
-    bonus: bonusAttaque(h, a.genre) + (arme && !melee && possede(h, 'archerie') ? 2 : 0) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0) + Math.floor(h.etats.inspire?.valeur ?? 0) + (arme && h.equipement.lame ? LAMES[h.equipement.lame].toucher ?? 0 : 0) + (arme && !melee ? h.equipement.tirToucher : 0) + (arme ? (h.etats.armeMagique?.valeur ?? 0) + (h.etats.sacree?.valeur ?? 0) : 0),
+    bonus: bonusTotal(h, a, melee),
     critique: h.classe === 'guerrier' && a.genre === 'arme' ? (h.niveau >= 15 ? 18 : h.niveau >= 3 ? 19 : 20) : 20,
   }
 }
@@ -896,6 +916,12 @@ function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, e
   }
 }
 
+/** PV que la carte rend à chaque héros soigné, ou réserve à répartir. */
+function pvRendus(h: Heros, { soin }: Carte): number {
+  if (!soin) return 0
+  return Math.max(1, Math.floor(soin.des + { niveau: h.niveau, mod: modDe(h, 'sort'), imposition: Math.floor(h.niveau * 2.5), reserve: h.niveau * 5, maitrise: maitriseDe(h), rien: 0 }[soin.plus]))
+}
+
 /** Héros que la Préservation de la vie peut encore soigner. */
 const entame = (x: Heros) => !x.mort && x.pv < Math.floor(x.pvMax / 2)
 
@@ -921,12 +947,11 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     if (lanceur) finConcentration(p, lanceur)
   }
   if (carte.purge) for (const e of carte.purge) delete (carte.cible === 'soi' ? h : herosDe(p, cible!)!).etats[e]
-  const plus = !carte.soin ? 0 : { niveau: h.niveau, mod: modDe(h, 'sort'), imposition: Math.floor(h.niveau * 2.5), reserve: h.niveau * 5, maitrise: maitriseDe(h), rien: 0 }[carte.soin.plus]
   if (carte.soin?.temporaire) {
-    h.temporaires = Math.max(h.temporaires, Math.max(1, Math.floor(carte.soin.des + plus)))
+    h.temporaires = Math.max(h.temporaires, pvRendus(h, carte))
     noter(p, { genre: 'info', cible: h.id, texte: `${h.nom} a ${h.temporaires} PV temporaires.` })
   } else if (carte.soin?.partage) {
-    let reserve = Math.floor(carte.soin.des + plus)
+    let reserve = pvRendus(h, carte)
     for (const x of p.heros.filter(entame).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)) {
       const part = Math.min(reserve, Math.floor(x.pvMax / 2) - x.pv)
       if (part > 0) soigner(p, x, part)
@@ -939,7 +964,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
       x.aide = (x.aide ?? 0) + gain
     }
     const soignes = carte.soin.plusBlesse ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax).slice(0, 1) : carte.soin.tous ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]
-    for (const x of soignes) soigner(p, x, Math.max(1, Math.floor(carte.soin.des + plus)))
+    for (const x of soignes) soigner(p, x, pvRendus(h, carte))
     if (carte.retour && debout(h) && h.pv < h.pvMax && soignes.some((x) => x !== h)) soigner(p, h, carte.retour)
   }
   if (carte.effets) for (const x of carte.effetsTous ? p.heros.filter(debout) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]) {
@@ -1243,6 +1268,12 @@ function derouler(p: Partie, opportunite: boolean) {
   if (!opportunite) debutManche(p)
 }
 
+/** Dégâts qu'une réaction retire au coup. */
+function pvEpargnes(h: Heros, r: NonNullable<Carte['reaction']>): number {
+  const plus = r.plus === 'maitrise' ? maitriseDe(h) : r.plus === 'deviation' ? h.mods.dex + h.niveau : r.plus ? h.mods[r.plus] : 0
+  return r.reduction ? Math.max(0, Math.floor(r.reduction + plus)) : 0
+}
+
 /** Issue du coup en attente si ce héros joue cette carte de réaction. */
 export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { resultat: Resultat; degats: number } {
   const r = carteDe(h, carte).reaction!
@@ -1256,8 +1287,7 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
   }
   if (r.moitie) degats = Math.floor(degats / 2)
   if (r.reduction) {
-    const plus = r.plus === 'maitrise' ? maitriseDe(h) : r.plus === 'deviation' ? h.mods.dex + h.niveau : r.plus ? h.mods[r.plus] : 0
-    degats = Math.max(0, degats - Math.max(0, Math.floor(r.reduction + plus)))
+    degats = Math.max(0, degats - pvEpargnes(h, r))
   }
   return { resultat, degats }
 }
