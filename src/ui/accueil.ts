@@ -7,7 +7,8 @@ import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, decrireBase, lamePossible, LAMES } from '../moteur/armes'
 import { decrireLame, decrireObjet, GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
 import type { Fiche, ProfilMonstre } from '../moteur/types'
-import { ATTRIBUTION, esc, icone, signe } from './html'
+import { ATTRIBUTION, ATTRIBUTION_EN, esc, icone, signe } from './html'
+import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
 import type { Controle, Lecture } from '../import/feuille'
 import type { Reglages } from './stockage'
 
@@ -26,9 +27,22 @@ export const monstresChoisis = (r: Reglages): string[] =>
 export const terrainChoisi = (r: Reglages): Terrain | null =>
   r.rencontre === 'libre' ? null : (RENCONTRES.find((x) => x.id === r.rencontre)?.terrain ?? {})
 
+/** Le terrain en une phrase. Le français vient du moteur ; l'autre langue est composée ici avec les mêmes éléments. */
+function decrireTerrainTraduit(terrain: Terrain, l: Langue): string {
+  const liste = (rangs: Terrain['danger']) => (['heros', 'monstres'] as const).flatMap((camp) => (['avant', 'arriere'] as const).flatMap((rang) => {
+    const id = rangs?.[camp]?.[rang]
+    return id ? [`${t(l, `terrain.${id}` as Cle)} ${t(l, `terrain.${rang}`)} ${t(l, `terrain.${camp}`)}`] : []
+  }))
+  const c = liste(terrain)
+  const z = liste(terrain.danger)
+  const mobile = !!terrain.dangerMobile
+  return [c.length && t(l, 'terrain.couvert', { liste: c.join(', ') }), z.length && t(l, 'terrain.zone', { mobile: mobile ? t(l, 'terrain.mobile') : '', liste: z.join(', '), change: mobile ? t(l, 'terrain.change') : '' })].filter(Boolean).join(' ')
+}
+
 const textTerrain = (r: Reglages) => {
-  const t = terrainChoisi(r)
-  return t ? decrireTerrain(t) || 'Terrain : tout le monde est à découvert.' : 'Terrain : un couvert et une zone dangereuse (qui change de rang à chaque manche) peuvent être tirés au sort au début du combat.'
+  const terrain = terrainChoisi(r)
+  if (!terrain) return t(r.langue, 'terrain.hasard')
+  return (r.langue === 'fr' ? decrireTerrain(terrain) : decrireTerrainTraduit(terrain, r.langue)) || t(r.langue, 'terrain.nu')
 }
 
 const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))
@@ -36,7 +50,8 @@ const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare
 /** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
 export const filtre = { texte: '', type: '', force: '', tout: false }
 const MONTRES = 24
-const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
+/** Le premier élément sert de clé et de texte français. */
+export const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
 const uni = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, '\'')
 
 /** Monstres qui correspondent à la recherche, du plus faible au plus fort. Le nom anglais du SRD marche aussi. */
@@ -48,24 +63,29 @@ export function trouver({ texte, type, force }: Omit<typeof filtre, 'tout'>) {
 
 const compteur = (r: Reglages, m: ProfilMonstre) => {
   const n = r.libre.filter((x) => x === m.id).length
-  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${m.nom}</strong><small>Puissance ${m.fp}, ${m.pv} PV, CA ${m.ca}</small></span>
-    <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="Retirer : ${m.nom}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="Ajouter : ${m.nom}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
+  const l = r.langue
+  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${m.nom}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small></span>
+    <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: m.nom }))}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="${esc(t(l, 'rencontre.ajouterNom', { nom: m.nom }))}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
 }
 
 /** Résultats de la recherche : les premiers, puis tous à la demande. */
 export function vueTrouves(r: Reglages): string {
-  const l = trouver(filtre)
-  const montres = filtre.tout ? l : l.slice(0, MONTRES)
-  return `<p class="compte" role="status">${l.length ? `${l.length} monstre${l.length > 1 ? 's' : ''}` : 'Aucun monstre ne correspond.'}</p>
+  const trouves = trouver(filtre)
+  const montres = filtre.tout ? trouves : trouves.slice(0, MONTRES)
+  return `<p class="compte" role="status">${trouves.length ? nb(r.langue, trouves.length, 'libre.compte') : t(r.langue, 'libre.aucun')}</p>
     <ul class="compteurs">${montres.map((m) => compteur(r, m)).join('')}</ul>
-    ${montres.length < l.length ? `<button class="secondaire" data-a="tous-monstres" data-cle="tous-monstres">Montrer les ${l.length - montres.length} autres</button>` : ''}`
+    ${montres.length < trouves.length ? `<button class="secondaire" data-a="tous-monstres" data-cle="tous-monstres">${t(r.langue, 'libre.autres', { n: trouves.length - montres.length })}</button>` : ''}`
 }
 
-const choixFiltre = (nom: 'type' | 'force', titre: string, l: [string, string][]) => `<label>${titre}<select data-filtre="${nom}" data-cle="filtre-${nom}"><option value="">Toutes</option>${l.map(([v, t]) => `<option value="${esc(v)}" ${filtre[nom] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+const choixFiltre = (nom: 'type' | 'force', titre: string, liste: [string, string][], l: Langue) => `<label>${titre}<select data-filtre="${nom}" data-cle="filtre-${nom}"><option value="">${t(l, 'libre.toutes')}</option>${liste.map(([v, texte]) => `<option value="${esc(v)}" ${filtre[nom] === v ? 'selected' : ''}>${texte}</option>`).join('')}</select></label>`
 
-const rencontreLibre = (r: Reglages) => `<div class="filtres"><label>Nom du monstre<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="dragon, araignée…" autocomplete="off"></label>
-      ${choixFiltre('type', 'Famille', Object.entries(NOMS_TYPES).sort((a, b) => a[1].localeCompare(b[1], 'fr')))}${choixFiltre('force', 'Puissance', TRANCHES.map(([t]) => [t, t]))}</div>
+function rencontreLibre(r: Reglages): string {
+  const l = r.langue
+  const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
+  return `<div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
+      ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
+}
 
 const fatigue = (f: Fiche) => {
   const max = emplacementsMax(f.classe, f.niveau)
@@ -74,6 +94,7 @@ const fatigue = (f: Fiche) => {
 
 function heros(r: Reglages, f: Fiche) {
   const i = INFOS[f.classe]
+  const l = r.langue
   const pris = r.groupe.includes(f.id)
   const complet = !pris && r.groupe.length >= GROUPE_MAX
   const total = f.emplacements.reduce((s, n) => s + n, 0)
@@ -81,57 +102,67 @@ function heros(r: Reglages, f: Fiche) {
     <button class="face" data-a="groupe" data-id="${f.id}" data-cle="groupe-${f.id}" aria-pressed="${pris}" ${complet ? 'disabled' : ''}>
       <span class="vignette">${icone(i.icone)}</span>
       <strong>${esc(f.nom)}</strong>
-      <span>${i.nom} de niveau ${f.niveau}</span>
-      <span class="chiffres">${f.pv}/${f.pvMax} PV, CA ${f.ca}${lanceur(f.classe) ? `, ${total} sort${total > 1 ? 's' : ''}` : ''}</span>
-      <span class="choix">${f.pv === 0 ? 'Hors de combat' : pris ? 'Dans le groupe' : complet ? 'Groupe complet' : 'Reste au camp'}</span>
+      <span>${t(l, 'groupe.classeNiveau', { classe: i.nom, niveau: f.niveau })}</span>
+      <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${lanceur(f.classe) ? `, ${nb(l, total, 'groupe.sorts')}` : ''}</span>
+      <span class="choix">${t(l, f.pv === 0 ? 'groupe.horsCombat' : pris ? 'groupe.dedans' : complet ? 'groupe.complet' : 'groupe.camp')}</span>
     </button>
-    <button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">Modifier la fiche</button>
+    <button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">${t(l, 'groupe.modifier')}</button>
   </li>`
 }
 
-function apercuMonstres(liste: string[], retirable: boolean) {
+function apercuMonstres(liste: string[], retirable: boolean, l: Langue) {
   const compte = new Map<string, number>()
   for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
-  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="Retirer : ${PROFILS[id].nom}">Retirer</button>` : ''}</li>`).join('')
+  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${icone(PROFILS[id].icone)}<span>${n} × ${PROFILS[id].nom}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: PROFILS[id].nom }))}">${t(l, 'rencontre.retirer')}</button>` : ''}</li>`).join('')
+}
+
+/** Choix « Français / English » : le même que dans le SRD, il vaut pour tout le jeu. */
+const choixLangue = (l: Langue) => `<div class="langues" role="group" aria-label="${t(l, 'langue.groupe')}">${LANGUES.map((x) => `<button type="button" class="secondaire" data-a="langue" data-id="${x}" data-cle="langue-${x}" lang="${x}" aria-pressed="${x === l}">${NOM_LANGUE[x]}</button>`).join('')}</div>`
+
+/** Nom et texte d'une rencontre prête, dans la langue choisie. */
+export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { nom: string; texte: string } {
+  const palier = palierDe(RENCONTRES.find((x) => x.id === id)!, niveaux)
+  return l === 'fr' ? palier : (RENCONTRES_EN[`${id}-${palier.depuis}`] ?? palier)
 }
 
 export function vueAccueil(r: Reglages): string {
+  const l = r.langue
   const pret = groupePret(r)
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
-  return `<main class="accueil">
+  const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
+  return `<main class="accueil" lang="${l}">
   <header class="titre">
-    <h1>Lames et destin</h1>
-    <p>Vos fiches de personnage, des cartes à la place des dés. Composez le groupe, choisissez l’ennemi, battez-vous.</p>
-    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles">Lire les règles</button><button class="secondaire" data-a="srd" data-cle="srd">Consulter le SRD</button></div>
+    ${choixLangue(l)}
+    <h1>${t(l, 'accueil.titre')}</h1>
+    <p>${t(l, 'accueil.consigne')}</p>
+    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles">${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd">${t(l, 'accueil.srd')}</button></div>
   </header>
   <section aria-labelledby="t-groupe">
-    <div class="entete"><h2 id="t-groupe">Le groupe</h2>${r.fiches.some(fatigue) ? '<button class="secondaire" data-a="repos" data-cle="repos">Repos long : tout récupérer</button>' : ''}</div>
-    <div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">Importer une feuille PDF</button><button class="secondaire" data-a="creer" data-cle="creer">Créer un personnage</button>
-      <p>Export PDF de D&amp;D Beyond ou feuille 5.5 remplissable. Le fichier reste sur votre appareil. Quatre héros au plus dans le groupe.</p></div>
+    <div class="entete"><h2 id="t-groupe">${t(l, 'groupe.titre')}</h2>${r.fiches.some(fatigue) ? `<button class="secondaire" data-a="repos" data-cle="repos">${t(l, 'groupe.repos')}</button>` : ''}</div>
+    <div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">${t(l, 'groupe.importer')}</button><button class="secondaire" data-a="creer" data-cle="creer">${t(l, 'groupe.creer')}</button>
+      <p>${t(l, 'groupe.aide')}</p></div>
     <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
   </section>
   <section class="ennemis" aria-labelledby="t-rencontre">
-    <h2 id="t-rencontre">La rencontre</h2>
-    <div class="rencontres" role="group" aria-label="Rencontre">
-      ${[...RENCONTRES.map((x) => ({ id: x.id, ...palierDe(x, niveauxDuGroupe(r)) })), { id: 'libre', nom: 'Rencontre libre', texte: 'Choisissez vous-même les monstres.' }].map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
+    <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
+    <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
+      ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
       ? rencontreLibre(r)
-      : `<div class="segments" role="group" aria-label="Difficulté">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${d}</button>`).join('')}</div>`}
+      : `<div class="segments" role="group" aria-label="${t(l, 'difficulte.groupe')}">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${t(l, `difficulte.${d}`)}</button>`).join('')}</div>`}
     <div class="depart">
-      <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre')}</ul>
-      ${reelle ? `<p>Difficulté pour ce groupe : <strong>${reelle}</strong>${r.rencontre !== 'libre' && reelle !== r.difficulte ? ' (la rencontre a un minimum et un maximum de monstres)' : ''}.</p>` : ''}
+      <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
+      ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
       <p class="terrain-accueil" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
-      <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>Lancer le combat</button>
+      <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
     </div>
-    ${pret.length ? '' : '<p class="alerte">Il faut au moins un héros en état de combattre dans le groupe.</p>'}
+    ${pret.length ? '' : `<p class="alerte">${t(l, 'groupe.alerte')}</p>`}
   </section>
-  ${mentions}
+  <footer><p>${t(l, 'mentions.texte', { attribution: l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION })}</p></footer>
   </main>`
 }
-
-const mentions = `<footer><p>Jeu de fans, compatible 5E. ${ATTRIBUTION} Règles adaptées en jeu de cartes. Icônes : <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
 
 
 export interface OptionsFiche {

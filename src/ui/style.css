@@ -215,6 +215,7 @@ dialog:has(.srd) { width: min(860px, calc(100vw - 24px)) }
 .langues button:first-child { border-radius: 8px 0 0 8px }
 .langues button:last-child { border-radius: 0 8px 8px 0; margin-inline-start: -2px }
 .langues button[aria-pressed=true]:enabled { background: var(--encre); color: var(--os) }
+.titre .langues { margin-inline-start: 0; justify-self: end }
 .srd .compte { color: inherit }
 .articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 6px; margin-bottom: 12px }
 .articles button { width: 100%; height: 100%; min-height: 44px; text-align: start; padding: 8px 12px; border-radius: 8px; background: var(--os-2) }

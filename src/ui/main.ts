@@ -23,7 +23,15 @@ import { charger, FICHES_MAX, sauver } from './stockage'
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
-recherche.langue = r.langue
+
+/** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
+function appliquerLangue(l: Langue, enregistrer = true) {
+  r.langue = recherche.langue = l
+  recherche.lecture = null
+  recherche.tout = false
+  if (enregistrer) sauver(r)
+}
+appliquerLangue(r.langue, false)
 
 let vue: VueCombat | null = null
 const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
@@ -190,12 +198,15 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (langue) recherche.lecture = langue as Langue
     lireSrd(id!, rang)
   },
+  langue: ({ id }) => {
+    appliquerLangue(id as Langue)
+    afficher()
+  },
   'srd-langue': ({ id }) => {
     const haut = recherche.pile.length ? 0 : dialogue.scrollTop
-    recherche.langue = r.langue = id as Langue
-    recherche.lecture = null
-    recherche.tout = false
-    sauver(r)
+    appliquerLangue(id as Langue)
+    // L'accueil, derrière le dialogue, suit tout de suite le même choix.
+    afficher()
     montrer(vueSrd())
     dialogue.scrollTop = haut
     dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`)?.focus({ preventScroll: true })
