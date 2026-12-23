@@ -365,6 +365,25 @@ Le texte officiel du SRD 5.2.1 se lit dans le jeu, hors ligne, en français et e
 
 `scripts/srd-texte.py` tire ces articles des deux PDF officiels, de même maquette (polices, positions et fonds gris, car ils ne sont pas balisés) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu, et `scripts/srd-paires.json` relie les articles français et anglais que ces noms ne relient pas. Un article anglais porte l'identifiant du français. Les tests comparent les deux textes : niveau des sorts, CA, PV et puissance des monstres, prix, étiquettes et dés cités. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
 
+### Langue du jeu
+Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD avait déjà ce choix, il devient le même. Le choix est `Reglages.langue`, enregistré avec le reste. Première tranche : seul l'accueil est traduit ; le combat, les cartes, le journal, les infobulles, les règles en bref, les fiches et les textes autour du SRD restent en français, et suivront dans d'autres tickets.
+
+**Cadrage** (le client veut, dans l'ordre de ses exemples)
+- L1. Un choix « Français / English » bien visible en haut de l'accueil, la langue active marquée (`aria-pressed`).
+- L2. C'est le même choix que celui du SRD : changer l'un change l'autre, dans les deux sens.
+- L3. Le jeu s'en souvient d'une partie à l'autre ; une valeur inconnue ou absente redonne le français.
+- L4. Les titres, boutons, consignes, groupe, choix de la rencontre (nom et texte de chaque rencontre, difficultés, rencontre libre et ses filtres), terrain annoncé et pied de page de l'accueil suivent ce choix. En anglais, le bouton de lancement dit « Start combat ».
+- L5. Le reste reste en français. Ajouter ensuite d'autres textes traduits se fait sans refaire le travail.
+- Hypothèses : le titre « Lames et destin » devient « Blades and Destiny » ; les noms de monstres, de héros et de classes, qui sont des données du jeu, restent en français pour l'instant ; la langue de la page (`<html lang>`) suit le choix ; l'attribution du SRD s'affiche dans sa version officielle de la langue choisie.
+- Hors périmètre : traduire le moteur, les cartes, les monstres, les objets, le journal, les infobulles, les règles, les fiches et les chapeaux du SRD.
+
+**Conception**
+- `src/ui/textes.ts` : un dictionnaire par langue, `FR` et `EN`. `EN` est typé par les clés de `FR` : une clé oubliée ne compile pas. `t(langue, cle, valeurs)` donne le texte (`{nom}` remplacé), `nb(langue, n, cle)` choisit singulier ou pluriel selon la langue. Le mode d'emploi pour traduire un nouvel écran est en tête du fichier.
+- Les vues reçoivent la langue par `Reglages.langue` : elles restent pures, sans état global caché.
+- Les rencontres prêtes viennent des données du moteur en français ; leur version anglaise est dans `RENCONTRES_EN`, par `<id>-<niveau de départ>`. Un test vérifie qu'aucune n'est oubliée.
+- `main.ts` : `appliquerLangue` est la seule fonction qui change la langue (accueil et SRD), la range dans les réglages, l'enregistre et met à jour `<html lang>`.
+- Tests : `tests/langue.test.ts` couvre L1 à L4 (défaut, anglais, bouton actif, mémoire, valeurs inconnues, rencontre libre, terrain, attribution) et l'intégrité des dictionnaires (mêmes clés, mêmes marques, une rencontre anglaise par version, familles et difficultés).
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -393,6 +412,7 @@ Le texte officiel du SRD 5.2.1 se lit dans le jeu, hors ligne, en français et e
 24. Un rang du groupe peut cacher une fosse, invisible pour le joueur : le premier héros qui change de rang pour y arriver perd 2d6 PV, une seule fois, puis le piège disparaît et le journal le raconte. Rejouer garde le piège, caché de nouveau. En rencontre libre, une chance sur cinq ; les rencontres prêtes n'en ont pas.
 25 à 29. Fouiller un rang pour trouver et désamorcer le piège : voir « Fouiller un rang » (critères numérotés dans cette section).
 30 à 35. Piège caché sur un rang des monstres : voir « Piège caché côté monstres ».
+36. Un choix « Français / English » est visible sur l'accueil, partagé avec le SRD et enregistré ; l'accueil entier s'affiche dans la langue choisie (voir « Langue du jeu »). Le reste du jeu reste en français jusqu'aux tickets suivants.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
@@ -402,7 +422,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/terrain.ts` : couverts, zones dangereuses, piège caché et terrain d'un combat (voir « Couvert », « Zone dangereuse » et « Piège caché »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
-- `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
+- `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 

@@ -7,6 +7,7 @@ import { LAMES } from '../moteur/armes'
 import { MONSTRES } from '../moteur/monstres'
 import { carteDuSort, destinee } from '../moteur/sorts'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc } from './html'
+import type { Langue } from './textes'
 
 export interface Article {
   id: string
@@ -22,7 +23,7 @@ export interface Article {
   /** Noms anglais, pour les sorts, monstres et objets magiques : ils font le lien avec le jeu. */
   srd?: string[]
 }
-export type Langue = 'fr' | 'en'
+export type { Langue }
 export const ARTICLES = textes as Article[]
 /** Les mêmes articles en anglais, sous les mêmes identifiants et dans les mêmes rayons. */
 const anglais = new Map((textesAnglais as Omit<Article, 'partie' | 'srd'>[]).map((a) => [a.id, a]))
