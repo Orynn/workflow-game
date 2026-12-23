@@ -1,0 +1,470 @@
+# Extrait le texte du SRD 5.2.1 en français du PDF officiel (CC-BY-4.0) vers src/donnees/srd-texte.json.
+# Usage : pip install pymupdf, puis python scripts/srd-texte.py <FR_SRD_CC_v5.2.1.pdf>
+# Le PDF n'a ni titres ni tableaux balisés : ils se déduisent des polices, des positions et des fonds gris.
+import json
+import re
+import sys
+import unicodedata
+from collections import Counter
+from pathlib import Path
+
+import pymupdf
+
+RACINE = Path(__file__).resolve().parent.parent
+GRIS_MIN = 0.85
+
+
+def police(s):
+    return s['font'], round(s['size'], 1)
+
+
+def nature(s):
+    f, t = police(s)
+    if f == 'GillSans-SemiBold' and t in (26.0, 18.0, 14.0, 14.8, 12.0, 10.5):
+        return {26.0: 'h1', 18.0: 'h2', 14.0: 'h3', 14.8: 'profil', 12.0: 'h4', 10.5: 'titre'}[t]
+    if f == 'GillSans' and t == 12.0:
+        return 'section'
+    if f == 'GillSans-Bold-SC700' or f == 'GillSans-SemiBold-SC700' and t == 11.0:
+        return 'encadre'
+    if f.startswith('GillSans') and t in (6.0,) or t in (9.8,) or f.endswith('SC700'):
+        return 'carac'
+    if f == 'Cambria-Italic' and t in (10.0, 5.8):
+        return 'chapeau'
+    if f.startswith('Optima'):
+        return 'profilt' if t in (9.0, 5.2) and s['color'] == 0x540000 else 'optima'
+    if f.startswith('GillSans'):
+        return 'note' if t in (9.0, 8.0) else 'gill'
+    return 'corps'
+
+
+def lignes(page):
+    """Morceaux de ligne : x, y de la ligne de base, x de fin, nature, spans."""
+    r = []
+    for b in page.get_text('dict')['blocks']:
+        for l in b.get('lines', []):
+            spans = [s for s in l['spans'] if s['text']]
+            if not spans or spans[0]['color'] == 0x808285:
+                continue
+            principal = max(spans, key=lambda s: len(s['text'].strip()))
+            if not principal['text'].strip():
+                continue
+            # Une tabulation sépare deux cellules.
+            lot = []
+            lots = [lot]
+            for s in spans:
+                if '\t' in s['text'] and nature(principal) in ('gill',):
+                    av, *ap = s['text'].split('\t')
+                    lot.append({**s, 'text': av})
+                    for m in ap:
+                        lot = [{**s, 'text': m}]
+                        lots.append(lot)
+                else:
+                    lot.append(s)
+            # Page 16, le PDF réunit deux cellules de la table « Abris » sur une même ligne.
+            if len(lots) == 1 and (m := re.match(r'(Supérieur )(\+5 à la CA.*)', ''.join(s['text'] for s in spans))):
+                s = spans[0]
+                lots = [[{**s, 'text': m[1]}], [{**s, 'text': m[2], 'origin': (113, s['origin'][1])}]]
+            for lot in lots:
+                lot = [s for s in lot if s['text']]
+                if not ''.join(s['text'] for s in lot).strip():
+                    continue
+                p = max(lot, key=lambda s: len(s['text'].strip()))
+                r.append({'x': lot[0]['origin'][0], 'y': p['origin'][1], 'x1': lot[-1]['bbox'][2], 'n': nature(p), 'gras': 'SemiBold' in p['font'] or 'GillSans-Bold' == p['font'], 't': p['size'], 'spans': lot})
+    return r
+
+
+def bandes(page):
+    """Fonds gris des tableaux : une liste de rectangles par tableau."""
+    r = []
+    for g in page.get_drawings():
+        f = g.get('fill')
+        if not f or min(f) < GRIS_MIN or max(f) > 0.99:
+            continue
+        rects = [i[1] for i in g['items'] if i[0] == 're']
+        if rects:
+            r += rects
+    return r
+
+
+GROUPE = re.compile(r'(?=—|Distance parcourue par)[— ]*(.*?)[— ]*$')
+TITRES = ('h1', 'h2', 'h3', 'h4', 'profil', 'section', 'encadre', 'titre')
+PETIT = {'2': '²', '3': '³'}
+
+
+def style(s, nat):
+    f = s['font']
+    if nat in TITRES or nat in ('chapeau',):
+        return ''
+    if 'Bold' in f:
+        return '**'
+    return '*' if 'Italic' in f else ''
+
+
+def spans(l):
+    r = []
+    for s in l['spans']:
+        t = s['text'].replace('\t', ' ')
+        if s['size'] < 6.5 and l['n'] in ('corps', 'gill') and t.strip() in PETIT:
+            t = PETIT[t.strip()]
+        r.append((style(s, l['n']), t))
+    return r
+
+
+class Mots:
+    """Coupures de fin de ligne : on recolle, sauf si le mot existe ailleurs avec son trait d'union."""
+    def __init__(self, toutes):
+        self.vus = Counter()
+        for l in toutes:
+            t = ''.join(x[1] for x in spans(l)).strip()
+            for m in re.findall(r"[\w-]+", t)[1:-1]:
+                self.vus[m.lower()] += 1
+
+    def coller(self, a, b):
+        g = re.search(r"([\w-]+)-$", a)
+        d = re.match(r"[\w-]+", b)
+        if not g or not d:
+            return a + b
+        avec = (g[1] + '-' + d[0]).lower()
+        sans = (g[1] + d[0]).lower()
+        if avec == 'sous-bois' or self.vus[avec] and self.vus[avec] >= self.vus[sans] or re.match(r'(t-)?(il|elle|ils|elles|on|vous|nous|le|la|les|lui|leur|en|y|ci|là|même|mêmes)$', d[0]) and not self.vus[sans] or b[0].isupper() or b[0].isdigit():
+            return a + b
+        return a[:-1] + b
+
+def fondre(morceaux, mots):
+    """Assemble des lignes de spans en un texte balisé."""
+    plats = []
+    for n, l in enumerate(morceaux):
+        l = [list(x) for x in l if x[1]]
+        while l and not l[0][1].strip(): l.pop(0)
+        while l and not l[-1][1].strip(): l.pop()
+        if not l: continue
+        l[0][1] = l[0][1].lstrip(' ')
+        l[-1][1] = l[-1][1].rstrip(' ')
+        if plats:
+            if plats[-1][1].endswith('-'):
+                j = mots.coller(plats[-1][1], l[0][1])
+                if len(j) < len(plats[-1][1]) + len(l[0][1]):
+                    plats[-1][1] = plats[-1][1][:-1]
+            else:
+                plats[-1][1] += ' '
+        plats += l
+    r = []
+    for s, t in plats:
+        if r and (r[-1][0] == s or not t.strip()): r[-1][1] += t
+        else: r.append([s, t])
+    out = ''
+    for s, t in r:
+        c = t.strip()
+        if not c: out += t; continue
+        g, d = t[:len(t) - len(t.lstrip())], t[len(t.rstrip()):]
+        # La ponctuation seule n'a pas besoin de graisse.
+        out += g + (s + c + s if s and re.search(r'\w', c) else c) + d
+    return re.sub(r'[ \xa0]*\xa0[ \xa0]*', '\xa0', re.sub(r' {2,}', ' ', out)).strip()
+
+
+def tableaux(ls, rects, mots, page):
+    """Regroupe les cellules grisées en tableaux ; rend les tableaux et les lignes qui restent."""
+    rangs = []
+    for r in sorted(rects, key=lambda r: (round(r.y0), r.x0)):
+        if r.height < 8 or r.width < 8: continue
+        for g in rangs:
+            if abs(g['y0'] - r.y0) < 2 and abs(g['y1'] - r.y1) < 2 and abs(g['x1'] - r.x0) < 3:
+                g['x1'] = r.x1; g['cols'].append(r.x0); break
+        else: rangs.append({'x0': r.x0, 'x1': r.x1, 'y0': r.y0, 'y1': r.y1, 'cols': [r.x0]})
+    # Une rangée grisée ne contient que du texte de tableau.
+    dans = lambda g, l: g['x0'] - 3 <= l['x'] < g['x1'] and g['y0'] - 1 <= l['y'] <= g['y1'] + 1
+    rangs = [g for g in rangs if (c := [l for l in ls if dans(g, l)]) and all(l['n'] == 'gill' for l in c)]
+    groupes = []
+    # Un titre ou du texte entre deux rangées sépare deux tableaux ; à côté, il peut coiffer deux moitiés.
+    def separe(p, g):
+        etroit = p['x1'] - p['x0'] < 300
+        return any(l['n'] != 'gill' and p['y1'] < l['y'] < g['y0'] and (p['x0'] - 3 <= l['x'] < p['x1'] or etroit and l['n'] == 'titre' and (l['x'] >= 302) == (p['x0'] >= 302)) for l in ls)
+    for g in rangs:
+        for G in groupes:
+            p = G[-1]
+            if abs(p['x0'] - g['x0']) < 3 and abs(p['x1'] - g['x1']) < 3 and not separe(p, g):
+                G.append(g); break
+        else: groupes.append([g])
+    pris = set(); T = []
+    for G in groupes:
+        x0, x1 = G[0]['x0'], G[0]['x1']
+        cols = max((g['cols'] for g in G), key=len)
+        L = sorted((l for l in ls if x0 - 3 <= l['x'] < x1 + 2), key=lambda l: l['y'])
+        autres = [l for l in L if l['n'] != 'gill']
+        voisins = autres if x1 - x0 > 300 else [l for l in ls if l['n'] != 'gill' and (l['x'] >= 302) == (x0 >= 302)]
+        haut = max([l['y'] for l in voisins if l['y'] < G[0]['y0']], default=0)
+        bas = min([l['y'] for l in voisins if l['y'] > G[-1]['y1']], default=9999)
+        avant = [l for l in L if haut < l['y'] < G[0]['y0'] and l['n'] == 'gill']
+        # Après la dernière bande : une seule rangée, sans saut.
+        apres, y = [], G[-1]['y1'] + 6
+        for l in L:
+            if G[-1]['y1'] < l['y'] < bas and l['n'] == 'gill' and l['y'] - y < 13:
+                apres.append(l); y = max(y, l['y'])
+        rangees = []
+        tete = [l for l in avant if l['gras']] if avant and min(avant, key=lambda l: l['y'])['gras'] else []
+        reste = [l for l in avant if l not in tete]
+        # Un en-tête sur deux niveaux coiffe plusieurs colonnes.
+        coiffes = [l for l in tete if GROUPE.match(''.join(s['text'] for s in l['spans']).strip())]
+        tete = [l for l in tete if l not in coiffes]
+        rangees.append(('tete', tete)); rangees.append(('', reste))
+        for i, g in enumerate(G):
+            rangees.append(('', [l for l in L if dans(g, l)]))
+            if i + 1 < len(G): rangees.append(('', [l for l in L if g['y1'] + 1 < l['y'] < G[i + 1]['y0'] - 1]))
+        rangees.append(('', apres))
+        fin = cols + [x1 + 5]
+        def cellules(R, tete):
+            c = [[] for _ in cols]
+            for l in sorted(R, key=lambda l: (l['y'], l['x'])):
+                pris.add(id(l))
+                k = None
+                for s in l['spans']:
+                    x = (l['x'] + l['x1']) / 2 if tete else s['origin'][0] + 2
+                    j = max((i for i in range(len(cols)) if x >= cols[i] - 1), default=0)
+                    if k is None or j > k and s['text'].strip(): k = j; c[k].append({**l, 'spans': []})
+                    c[k][-1]['spans'].append(s)
+            return [fondre([[('' if tete else a, b) for a, b in spans(l)] for l in x], mots) for x in c]
+        rows = [(k, cellules(R, k == 'tete')) for k, R in rangees if R]
+        y = min(l['y'] for _, R in rangees for l in R)
+        tit = [l for l in autres if l['n'] == 'titre' and haut - 15 < l['y'] <= haut and y - haut < 45]
+        for l in tit: pris.add(id(l))
+        if tit: y = tit[0]['y']
+        tete_ = rows.pop(0)[1] if rows[0][0] == 'tete' else None
+        haut_ = None
+        if coiffes:
+            pris.add(id(coiffes[0]))
+            sous = [i for l in tete if l['y'] > coiffes[0]['y'] + 5 and (l['x'] + l['x1']) / 2 > coiffes[0]['x'] - 12 for i in [max(i for i in range(len(cols)) if (l['x'] + l['x1']) / 2 >= cols[i] - 1)]]
+            haut_ = (min(sous), max(sous) - min(sous) + 1, GROUPE.match(fondre([[('', b) for _, b in spans(coiffes[0])]], mots))[1])
+        if not tete_ and len(cols) > 1 and all(c.startswith('**') for c in rows[0][1][:2]): tete_ = [c.replace('**', '') for c in rows.pop(0)[1]]
+        L_ = ([tete_] if tete_ else []) + [r[1] for r in rows]
+        while len(L_[0]) > 2 and not any(r[-1] for r in L_):
+            for r in L_: r.pop()
+        T.append({**({'titre': fondre([spans(l) for l in tit], mots)} if tit else {}), 'k': 'table', 'x': x0, 'y': y, 'large': x1 - x0 > 300, 'tete': tete_, 'coiffe': haut_, 'rows': [r[1] for r in rows], 'page': page})
+    return T, [l for l in ls if id(l) not in pris]
+
+
+def flux(d, de, a, mots):
+    """Suite d'éléments dans l'ordre de lecture."""
+    S = []
+    attente = []
+    for pn in range(de - 1, a):
+        ls, page = lignes(d[pn]), pn + 1
+        T, ls = tableaux(ls, bandes(d[pn]), mots, page)
+        larges = [t for t in T if t['large']]
+        titres_larges = []
+        for t in larges:
+            attente.append(t)
+        for col in (0, 1):
+            C = [l for l in ls if (l['x'] >= 302) == bool(col)] + [t for t in T if not t['large'] and (t['x'] >= 302) == bool(col)]
+            C.sort(key=lambda l: (round(l['y']), l['x']))
+            marge = 313 if col else 63
+            prec = None; bas_de_page = False
+            for l in C:
+                if l.get('k') == 'table':
+                    p = S[-1] if S else None
+                    if p and p['k'] == 'table' and not l.get('titre') and len(p['rows'][0]) == len(l['rows'][0]) and (l['tete'] is None or l['tete'] == p['tete']):
+                        p['rows'] += l['rows']
+                    elif p and p['k'] == 'table' and not l.get('titre') and len(p['rows']) == len(l['rows']) and l['x'] > p['x'] + 20 and l['tete'] and p['tete'] and abs(l['y'] - p.get('y0', p['y'])) < 40:
+                        p['tete'] += l['tete']; p['rows'] = [a + b for a, b in zip(p['rows'], l['rows'])]
+                    else: S.append(l)
+                    prec = None; continue
+                n, x = l['n'], l['x'] - marge
+                sp = spans(l); txt = ''.join(b for _, b in sp).strip()
+                gap = l['y'] - prec['y'] if prec else None
+                cur = S[-1] if S else None
+                if n == 'note' and attente and (txt[0] in '*†' or bas_de_page):
+                    if txt[0] in '*†' or not bas_de_page: attente.append({'k': 'p', 'n': n, 'm': [], 'page': page, 'y': l['y']})
+                    attente[-1]['m'].append(sp); bas_de_page = True; continue
+                if n in TITRES:
+                    if cur and cur['k'] == n and gap is not None and gap < max(l['t'], 11) * 1.45: cur['m'].append(sp)
+                    else:
+                        if n in ('h1', 'h2', 'h3', 'h4', 'profil') and attente:
+                            pret = [t for t in attente if page > t['page'] or t['y'] < l['y']]
+                            S += pret; attente = [t for t in attente if t not in pret]
+                        S.append({'k': n, 'm': [sp], 'page': page})
+                    prec = l; continue
+                fam = 'p' if n in ('corps', 'gill', 'note', 'optima', 'profilt') else n
+                neuf = not cur or cur['k'] not in ('p', 'puce', 'chapeau', 'carac') or cur.get('n') != n
+                gras0 = l['spans'][0]['font'] if l['spans'][0]['text'].strip() else (l['spans'][1]['font'] if len(l['spans']) > 1 else '')
+                puce = txt.startswith('•')
+                num = re.match(r'\d+\.\s', ''.join(b for _, b in sp)) and 'Bold' in gras0 and n == 'corps'
+                suspendu = False
+                if n == 'carac':
+                    if neuf: S.append({'k': 'carac', 'n': n, 'm': [], 'page': page})
+                    S[-1]['m'].append((page, col, l)); prec = l; continue
+                liste = n == 'gill' and round(l['spans'][0]['size'], 1) == 10 and not l['gras'] and (neuf or cur['k'] == 'puce') and 'Italic' not in gras0
+                fin_ = cur['m'][-1][-1][1].rstrip()[-1:] if cur and cur.get('m') and cur['k'] in ('p', 'puce') and cur['m'][-1][-1][1].strip() else ''
+                formule = n == 'gill' and round(l['spans'][0]['size'], 1) == 10 and ' = ' in txt
+                en_formule = cur and cur.get('formule') and gap is not None and gap < 14
+                if formule: puce, neuf = False, True
+                elif en_formule and n == 'gill': neuf = puce = False
+                elif liste and cur['k'] == 'puce' and cur['x0'] < 5 <= x and gap is not None and 5 < gap < 14: neuf = False
+                elif liste and txt[0] != '×': puce = neuf = True
+                elif liste: neuf = False
+                if not neuf and not en_formule and not (liste and not puce):
+                    if puce or num: neuf = True
+                    elif n == 'corps':
+                        if cur['k'] == 'puce' or cur.get('susp'): neuf = x < 5 and gap is not None or (gap is not None and gap > 15)
+                        elif x >= 5:
+                            if cur.get('un') and cur['gras0'] and cur['x0'] < 5 and gap is not None and gap < 13: cur['susp'] = True
+                            else: neuf = True
+                        else: neuf = gap is not None and gap > 13
+                        if cur.get('susp') and x >= 5 and 'BoldItalic' in gras0 and fin_ in '.:': neuf = True
+                        if x < 5 and (cur.get('susp') or 'Bold' in gras0 and (cur.get('gras0') and cur['x0'] < 5 or fin_ in '.:')): neuf = True
+                    elif n in ('gill', 'profilt'):
+                        neuf = x < 5 and 'Bold' in gras0 or (gap is not None and (gap > 15 or gap < 1 and x > 30))
+                    elif n == 'optima' and x < 5 and re.match(r'À volonté|\d+/jour|\d+(–\d+)?\.', txt) and 'Bold' in gras0: neuf = True
+                    elif n == 'optima' and 'Bold' in gras0 and fin_ in '.:' and re.match(r'[^.]+\.$', ''.join(b for a, b in sp if a == '**').strip()): neuf = True
+                    elif n == 'optima' and cur.get('gras0') == 2 and gap is not None and gap < 13: neuf = False
+                    elif n == 'optima':
+                        neuf = 'BoldItalic' in gras0 and not (prec and all('Bold' in q['font'] or not q['text'].strip() for q in prec['spans'])) or (gap is not None and gap > 13.5) or x >= 5 and gap is not None and not cur.get('ind')
+                    elif n == 'note': neuf = 'Bold' in gras0 and not (prec and all('Bold' in q['font'] or not q['text'].strip() for q in prec['spans'])) or not cur['gras0'] and gap is not None and gap > 0 and x > cur['x0'] + 5
+                    else: neuf = gap is not None and gap > 14
+                if neuf:
+                    S.append({'k': 'puce' if puce or num else fam, 'n': n, 'm': [], 'x0': x, 'gras0': 2 if gras0 == 'Optima-Bold' else 'Bold' in gras0, 'page': page, 'un': True, 'formule': formule})
+                    if puce:
+                        s0 = [list(q) for q in sp]
+                        for q in s0:
+                            if '•' in q[1]: q[1] = q[1].replace('•', ''); break
+                        sp = s0
+                else: S[-1]['un'] = False
+                S[-1]['m'].append(sp); prec = l
+    S += attente
+    for s in S:
+        if 'm' in s and s['k'] != 'carac': s['t'] = fondre(s.pop('m'), mots) if s['k'] not in TITRES else fondre(s.pop('m'), mots).replace('\xa0', ' ')
+    S = [s for s in S if s['k'] in ('table', 'carac') or s['t']]
+    # Une phrase coupée par une table, un encadré ou une fin de colonne reprend sa suite.
+    i = 0
+    while i < len(S):
+        s = S[i]
+        if s['k'] == 'p' and (s['t'][:1].islower() or s['t'][:1] == '«'):
+            for j in range(i - 1, max(-1, i - 25), -1):
+                q = S[j]
+                if q['k'] in ('p', 'puce') and q['n'] == s['n']:
+                    if not re.search(r'[.:!?;)»=]\**$', q['t']):
+                        a, b = q['t'], s['t']
+                        q['t'] = mots.coller(a, b) if a.endswith('-') else a + ' ' + b
+                        S.pop(i); i -= 1
+                    break
+        i += 1
+    # La table d'aptitudes d'une classe se lit juste avant la première aptitude.
+    for t in [s for s in S if s.get('titre', '').replace('\xa0', ' ').startswith('Aptitudes d')]:
+        i = S.index(t); S.remove(t)
+        c = [j for j, s in enumerate(S) if s['k'] == 'h4' and s['t'].startswith('Niveau 1 :')]
+        S.insert(next(j for j in sorted(c) if j >= max((k for k in range(i) if S[k]['k'] == 'h2'), default=0)), t)
+    # Une autre table pleine page suit la section qui la cite.
+    for t in [s for s in S if s.get('large') and s.get('titre') and not s['titre'].replace('\xa0', ' ').startswith('Aptitudes d')]:
+        i = S.index(t)
+        f = i + 1
+        while f < len(S) and S[f].get('n') == 'note' and S[f]['t'][0] in '*†': f += 1
+        cite = [j for j in range(max(0, i - 60), i) if t['titre'] in S[j].get('t', '') and S[j]['k'] in ('p', 'puce')]
+        if cite:
+            bloc = S[i:f]; del S[i:f]
+            j = cite[0] + 1
+            while j < len(S) and S[j]['k'] not in ('h1', 'h2', 'h3', 'h4'): j += 1
+            S[j:j] = bloc
+    return S
+
+
+def rendre(s):
+    k = s['k']
+    if k == 'table':
+        r = ([s['tete']] if s['tete'] else [[''] * len(s['rows'][0])]) + s['rows']
+        return ('### ' + s['titre'] + '\n' if s.get('titre') else '') + ('^{}|{}|{}\n'.format(*s['coiffe']) if s.get('coiffe') else '') + '\n'.join('|' + '|'.join(c.replace('|', '/') for c in x) + '|' for x in r) + '\n'
+    if k == 'carac':
+        lots = {}
+        for p, c, l in s['m']: lots.setdefault((p, c), []).append(l)
+        t = ' '.join(''.join(x['text'] for x in l['spans']) for L in lots.values() for l in sorted(L, key=lambda l: (round(l['y'] / 5), l['x'])))
+        t = re.sub(r'\s+', ' ', t.replace('\xa0', ' '))
+        v = re.findall(r'(FOR|DEX|CON|INT|SAG|CHA) ?(\d+) ?([+−-]\d+) ?([+−-]?\d+)', t, re.I)
+        s['nb'] = len(v)
+        if len(v) != 6: return 'CARAC? ' + t
+        return '\n'.join('|' + '|'.join(x) + '|' for x in [['', *(a[0].capitalize() for a in v)], ['Valeur', *(a[1] for a in v)], ['Mod.', *(a[2] for a in v)], ['JS', *(a[3] if a[3][0] in '+−-' else a[2][0] + a[3] for a in v)]])
+    if k == 'puce': return '- ' + s['t']
+    if k == 'chapeau': return '*' + s['t'] + '*'
+    return {'h1': '## ', 'h2': '## ', 'h3': '## ', 'h4': '### ', 'titre': '### ', 'encadre': '### ', 'profil': '## ', 'section': '## '}.get(k, '') + s['t']
+
+
+
+
+# Chapitres dont chaque titre du dernier niveau est un article à part.
+FINS = {'Glossaire de règles', 'Dons', 'Objets magiques de A à Z', 'Description des sorts', 'Description des historiques', 'Description des espèces'}
+ENTIERS = {'Éléments d’historique', 'Éléments d’une espèce', 'Éléments d’un don', 'Conventions relatives au glossaire'}
+PARTIE = {'Comment jouer': 'Règles', 'Création de personnage': 'Règles', 'Classes': 'Classes', 'Équipement': 'Équipement', 'Sorts': 'Règles', 'Dons': 'Dons', 'Glossaire de règles': 'Glossaire', 'Boîte à outils ludique': 'Règles', 'Objets magiques': 'Règles', 'Monstres': 'Règles', 'Monstres de A à Z': 'Monstres', 'Animaux': 'Monstres', 'Origines des personnages': 'Règles'}
+
+
+def articles(S):
+    A = []
+    h1 = h2 = h3 = ''
+    def ouvrir(partie, nom, groupe='', sous=''):
+        A.append({'partie': partie, 'nom': nom, 'groupe': groupe, 'sous': sous, 'l': []})
+    for i, s in enumerate(S):
+        k, t = s['k'], s.get('t', '')
+        if k == 'h1': h1, h2, h3 = t, '', ''; ouvrir(PARTIE[h1], h1); continue
+        monstres = PARTIE[h1] == 'Monstres'
+        if k == 'h2':
+            h2, h3 = t, ''
+            if h2 in ('Description des sorts', 'Objets magiques de A à Z', 'Définitions des règles', 'Description des dons'): ouvrir(PARTIE[h1], h1, '', ''); continue
+            ouvrir('Monstres' if monstres else PARTIE[h1], h2, '' if monstres or h1 == 'Classes' else h1); continue
+        if k == 'profil' and monstres: ouvrir('Monstres', t, 'Animaux' if h1 == 'Animaux' else h2 if h2 != t else ''); continue
+        if k == 'h3':
+            h3 = t
+            if h1 == 'Classes' and re.match('Sous-classe|Liste|Options', t): ouvrir('Classes', t, h2); continue
+            if h1 == 'Dons': ouvrir('Dons', t, 'Dons' if t in ENTIERS else ''); continue
+            if h1 == 'Origines des personnages':
+                ouvrir('Règles' if t in ENTIERS else 'Origines', t, h2); continue
+        if k == 'h4':
+            if h2 == 'Description des sorts': ouvrir('Sorts', t); continue
+            if h2 == 'Objets magiques de A à Z': ouvrir('Objets magiques', t); continue
+            if h2 == 'Définitions des règles': ouvrir('Glossaire', t); continue
+            if h1 == 'Dons' and h3 not in ENTIERS: ouvrir('Dons', t, h3); continue
+            if h3 == 'Description des historiques': ouvrir('Origines', t, 'Historiques'); continue
+            if h3 == 'Description des espèces': ouvrir('Origines', t, 'Espèces'); continue
+            if h1 == 'Équipement' and (h2 == 'Matériel d’aventurier' or h3 in ('Propriétés', 'Propriétés botte', 'Outils d’artisan', 'Autres outils')): ouvrir('Équipement', t, h3 or h2); continue
+        if k == 'table' and h1 == 'Équipement' and s.get('titre') in ('Armes', 'Armures', 'Matériel d’aventurier'):
+            c = dict(s); c.pop('titre'); garde = A[-1]
+            A.insert(-1, {'partie': 'Équipement', 'nom': s['titre'] + ' (table)', 'groupe': '', 'sous': '', 'l': [c]}); continue
+        A[-1]['l'].append(s)
+    r = []
+    for a in A:
+        if not a['l']: continue
+        L = []
+        aparte = False
+        for s in a.pop('l'):
+            # Un encadré s'arrête avec ses paragraphes : la suite appartient au texte qu'il interrompt.
+            aparte = s['k'] == 'encadre' or aparte and s.get('n') == 'note'
+            L.append(('> ' if aparte else '') + rendre(s))
+        a['texte'] = '\n'.join(L)
+        m = re.match(r'(.*?) \[(.*)\]$', a['nom']) if a['partie'] == 'Glossaire' else re.match(r'(.*?)[ \xa0]\((\d.*|variable|gratuit.*)\)$', a['nom'], re.I) if a['partie'] == 'Équipement' else None
+        if m: a['nom'], a['sous'] = m[1], m[2]
+        if a['partie'] in ('Sorts', 'Objets magiques'):
+            a['sous'] = re.sub(r' \(.*', '', a['texte'].split('\n')[0].strip('*')) if a['partie'] == 'Sorts' else a['texte'].split('\n')[0].strip('*')
+        if a['partie'] == 'Monstres' and (m := re.search(r'\*\*FP\*\*\s([\d/]+)', a['texte'])): a['sous'] = 'FP ' + m[1]
+        r.append(a)
+    # Deux profils du même nom gardent des identifiants distincts.
+    ids = Counter()
+    for a in r:
+        b = unicodedata.normalize('NFD', (a['partie'] + '-' + a['nom']).lower().replace('œ', 'oe'))
+        b = re.sub(r'[^a-z0-9]+', '-', re.sub('[\u0300-\u036f]', '', b)).strip('-')
+        ids[b] += 1
+        a['id'] = b if ids[b] == 1 else f'{b}-{ids[b]}'
+    return [{k: a[k] for k in ('id', 'partie', 'nom', 'sous', 'groupe', 'texte') if a[k]} for a in r]
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        sys.exit('Indiquez le PDF français du SRD 5.2.1.')
+    d = pymupdf.open(sys.argv[1])
+    mots = Mots([l for p in d for l in lignes(p)])
+    # Les 4 premières pages sont la licence et la table des matières.
+    A = articles(flux(d, 5, len(d), mots))
+    # Nom anglais de chaque sort, monstre et objet : il relie l'article à ce que le jeu en fait.
+    anglais = json.loads((RACINE / 'scripts/srd-anglais.json').read_text(encoding='utf-8'))
+    for a in A:
+        if a['id'] in anglais:
+            a['srd'] = anglais[a['id']]
+    manquants = set(anglais) - {a['id'] for a in A}
+    if manquants:
+        sys.exit(f'Articles attendus absents : {sorted(manquants)}')
+    with open(RACINE / 'src/donnees/srd-texte.json', 'w', encoding='utf-8') as f:
+        f.write('[\n' + ',\n'.join(json.dumps(a, ensure_ascii=False) for a in A) + '\n]\n')
+    print(len(A), 'articles :', dict(Counter(a['partie'] for a in A)))

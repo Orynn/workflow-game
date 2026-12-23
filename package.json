@@ -1,0 +1,27 @@
+{
+  "name": "workflow-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "equilibrage": "vite-node scripts/equilibrage.ts",
+    "icones": "node scripts/icones.mjs",
+    "srd": "node scripts/srd.mjs",
+    "monstres": "node scripts/monstres.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/grenze-gotisch": "5.3.1",
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@iconify-json/game-icons": "1.2.4",
+    "@types/node": "26.6.12",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vite-node": "6.0.0",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  }
+}

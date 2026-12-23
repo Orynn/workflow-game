@@ -1,0 +1,23 @@
+export const vueRegles = () => `<h2 id="titre-dialogue">Règles en bref</h2>
+<div class="regles">
+<h3>Une manche</h3>
+<p>Les monstres annoncent leurs coups. Vous jouez vos héros dans l’ordre que vous voulez, puis vous finissez la manche et les monstres agissent. Chaque héros a une action, une action bonus, un déplacement et une réaction. Il pioche 2 cartes par manche, 7 en main au maximum. S’il reste une action à un héros, le jeu demande confirmation avant de finir la manche.</p>
+<h3>Le destin remplace le dé</h3>
+<p>Chaque camp a un paquet de 20 cartes numérotées de 1 à 20, remélangé quand il est vide. Après trois mauvais tirages, les bonnes cartes sont encore dans la pioche : la chance affichée en tient compte. Avec l’avantage, on tire deux cartes et on garde la meilleure ; avec un désavantage, la pire.</p>
+<h3>Toucher</h3>
+<p>Carte du destin + bonus d’attaque, contre la classe d’armure (CA). Égal ou plus : touché. Jusqu’à 5 de moins : effleuré, moitié des dégâts. Un 20 (ou un 19 pour les armes du guerrier dès le niveau 3, un 18 dès le niveau 15) est un critique : la part de dés est doublée. Un 1 rate toujours. En mêlée, toucher un ennemi endormi ou paralysé est toujours un critique.</p>
+<h3>Sacrifier des cartes</h3>
+<p>Une attaque ou un sort choisi, vous pouvez sacrifier jusqu’à 2 autres cartes de la main : +3 chacune.</p>
+<h3>Réactions</h3>
+<p>Quand un coup porte et qu’une carte de réaction peut servir, le jeu vous demande quoi faire. Le bouton « Réactions auto » laisse un héros réagir seul : il joue la carte si elle épargne au moins 5 % des PV maximum de la cible (3 PV au minimum), ou 8 % si elle dépense un sort (5 PV au minimum), et toujours si elle évite une chute à 0 PV. Sinon il encaisse et garde sa carte.</p>
+<p>Quand un monstre lance un sort, une carte comme Contresort peut l’arrêter avant qu’il parte.</p>
+<h3>Avant et arrière</h3>
+<p>La mêlée part de l’avant et frappe l’avant adverse ; si l’avant est vide, elle atteint l’arrière. Tirer depuis l’avant face à un ennemi au contact donne un désavantage. Reculer expose à une attaque d’opportunité.</p>
+<h3>Sorts</h3>
+<p>Un sort dépense un emplacement de son niveau, ou d’un niveau supérieur. Quand un sort gagne à être lancé plus haut, choisissez son niveau au-dessus de vos cartes. Un seul sort de concentration à la fois ; une blessure peut le rompre. Un sort de zone touche la cible et ses voisins : la carte dit combien.</p>
+<p>Sur la fiche d’un lanceur de sorts, choisissez les sorts qui deviennent des cartes. Certains sorts restent en main une fois lancés : tant que la concentration tient, ils se rejouent sans dépenser d’emplacement. D’autres recommencent seuls au début de chaque manche. Les PV temporaires encaissent les dégâts en premier et ne se cumulent pas.</p>
+<h3>Monstres légendaires</h3>
+<p>Dès le niveau 11, certains monstres frappent plusieurs fois par manche et peuvent refuser d’office un effet (sommeil, paralysie, etc.) quelques fois par combat. Touchez un monstre sans carte choisie pour voir ses attaques, ses résistances et ses volontés restantes.</p>
+<h3>À 0 PV</h3>
+<p>Le héros tire une carte à chaque manche : 10 ou plus est un succès. Trois succès, il est stable ; trois échecs, il meurt. Un soin le relève aussitôt, et il peut encore agir.</p>
+</div><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`

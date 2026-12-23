@@ -1,0 +1,275 @@
+# Combat à cartes : règles et conception (version 1)
+
+## Besoin
+Remplacer le système de combat d'un jeu de rôle compatible 5E (règles 5.5) par un jeu de cartes, sous forme de jeu vidéo. Le reste de la partie (exploration, dialogues, montée de niveau) ne change pas.
+
+Choix faits faute de précision, faciles à revoir :
+- jeu dans le navigateur, sans serveur ni compte ;
+- un écran partagé, le groupe contre des monstres joués par l'ordinateur ;
+- personnages de niveau 1 à 20, les douze classes et les 331 monstres du SRD.
+
+## Règles
+
+### Ce qui vient de la fiche
+On recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+
+### Import d'une feuille PDF
+Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
+
+Avant l'ajout, un écran montre les valeurs lues, toutes modifiables, celles qui n'ont pas été trouvées, celles qui ont été adaptées et ce qui est laissé de côté :
+- chaque classe a la sous-classe du SRD, la seule qu'il contient ; une autre sous-classe est signalée et remplacée ;
+- un personnage multiclassé garde sa classe principale et son niveau total ;
+- un niveau supérieur à 20 est ramené à 20, avec les PV moyens de ce niveau pour sa Constitution et la même part de blessures ;
+- des PV actuels vides ou à 0 valent le maximum ;
+- les sorts marqués comme préparés sur la feuille deviennent les cartes du paquet ; s'il y en a moins de 6 qui servent au combat, le jeu ajoute parmi les autres sorts de la feuille ceux qu'il conseille à la classe. Le joueur peut changer ce choix ;
+- espèce, historique et dons du SRD sont repris. Une lignée absente de la feuille (« Elf » sans plus) est remplacée par la première de la liste, et l'écran le dit ;
+- la première arme de la liste, sa magie, l'armure qui explique le mieux la CA, le bouclier et les objets du SRD sont repris, avec leur nombre. La CA reste celle de la feuille ;
+- compétences et objets sans usage en combat ne sont pas repris.
+
+La feuille est aussi comparée au SRD 5.2.1. Rien n'est refusé : le joueur est prévenu et peut continuer.
+- **Noms** : classe, sous-classe, espèce, historique, dons, sorts et objets (armes comprises) sont dits présents ou « pas dans le SRD ». Un objet est reconnu sans tenir compte de l'ordre des mots ni du pluriel, et une arme ou une armure l'est aussi avec un ajout magique du SRD (« +1 Longsword »). Une faute de frappe n'est pas corrigée.
+- **Valeurs** : bonus de maîtrise, sauvegardes de la classe, PV possibles pour la classe et la Constitution, niveau des sorts. Ce qui ne colle pas est affiché sous « À vérifier ». Les PV et les sorts d'un personnage multiclassé ne sont comparés que si toutes ses classes sont dans le SRD.
+
+Limites : les noms sont en anglais, comme dans l'export (en français, seulement classes, espèces, historiques et sorts qui ont une carte). Quelques sorts et objets que le SRD a renommés sont dits absents sous leur nom d'origine.
+
+Les données viennent de 5etools, réduit par `npm run srd -- <dossier data de 5etools>` aux entrées marquées comme faisant partie du SRD 5.2.1 : les autres livres ne sont pas dans ce dépôt. Le texte français, lui, vient du PDF officiel (voir « Consulter le SRD »).
+
+Le camp garde 24 personnages, dont plusieurs de la même classe ; 4 au plus partent au combat.
+
+### Ce que les cartes remplacent
+| Règle d'origine | Dans ce jeu |
+|---|---|
+| Dé à 20 faces | Paquet du destin : 20 cartes numérotées de 1 à 20, une pioche par camp, mélangée quand elle est vide. La malchance finit donc par se compenser, et la chance de toucher affichée est exacte. |
+| Avantage / désavantage | Piocher deux cartes, garder la meilleure / la pire. S'annulent entre eux. |
+| Initiative | Les monstres annoncent leur intention, le groupe joue dans l'ordre qu'il veut, puis les monstres agissent. |
+| Grille | Deux rangs par camp : avant et arrière. |
+| Dés de dégâts | Valeur moyenne, arrondie à l'inférieur. |
+
+### Déroulé d'une manche
+1. Chaque héros pioche 2 cartes (4 de plus au premier tour, main de 7 au maximum). Chaque monstre annonce son attaque et sa cible.
+2. Chaque héros dispose d'une action, d'une action bonus, d'un déplacement et d'une réaction. Une carte consomme l'une d'elles. Sans carte utile, l'attaque de base et l'esquive restent toujours possibles (une action).
+3. Les monstres agissent. Quand un coup porte, le jeu propose les cartes de réaction utilisables.
+
+### Attaque
+Carte du destin + bonus d'attaque + effort, contre la CA :
+- 20 naturel : critique, la part « dés » des dégâts est doublée (dès 19 pour les armes du guerrier au niveau 3, dès 18 au niveau 15) ;
+- total ≥ CA : touche ;
+- total de CA − 5 à CA − 1 : effleure, moitié des dégâts et aucun effet secondaire ;
+- en dessous, ou 1 naturel : raté.
+
+En mêlée, toucher une cible endormie ou paralysée est toujours un critique.
+
+**Effort** : avant une attaque ou un sort à sauvegarde, défausser jusqu'à 2 autres cartes de sa main, +3 chacune (au jet ou au DD). Une carte inutile n'est donc jamais perdue.
+
+### Réactions automatiques
+Réglage par héros, désactivé au départ et modifiable à tout moment, y compris quand le jeu demande une réaction. Un héros en automatique :
+- joue une carte qui épargne au moins 5 % des PV maximum de la cible (3 PV au minimum), ou 8 % si elle dépense un sort (5 PV au minimum) ;
+- joue toujours une carte qui évite une chute à 0 PV ;
+- ne dépense un emplacement de niveau supérieur à celui du sort que pour éviter une chute ;
+- joue une riposte gratuite (Représailles) quand il n'a pas mieux ;
+- à choix égal, préfère la carte sans sort, puis celle qui réduit le plus les dégâts ;
+- sinon encaisse et garde sa carte.
+
+Si un héros en manuel peut aussi réagir et qu'aucun héros en automatique ne le fait, le jeu demande.
+
+### Sauvegarde
+La cible pioche une carte du destin et ajoute son modificateur, contre le DD (degré de difficulté) du lanceur. Un monstre endormi, fasciné, entravé, paralysé ou aveuglé par une sauvegarde ratée la retente à la fin de chacun de ses tours, quand la carte le dit.
+
+### Rangs
+- Une attaque de mêlée se fait depuis l'avant et vise l'avant adverse. Si l'avant adverse est vide, elle atteint l'arrière.
+- Une attaque à distance vise n'importe qui, avec désavantage si le tireur est à l'avant face à un ennemi à l'avant.
+- Reculer de l'avant à l'arrière provoque une attaque d'opportunité d'un monstre de l'avant (un monstre n'en fait qu'une par manche).
+- Une intention dont la cible n'est plus atteignable se reporte sur une autre cible.
+
+### Magie
+Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
+
+Un sort dépense un emplacement de son niveau, ou à défaut d'un niveau supérieur. Quand le sort y gagne, le joueur choisit lui-même le niveau : l'aperçu en tient compte. Un seul sort de concentration à la fois ; chaque blessure demande une sauvegarde de Constitution (DD 10 ou moitié des dégâts).
+
+#### Les 339 sorts du SRD
+| Sort | Nombre | Dans le jeu |
+|---|---|---|
+| De combat, effet repris | 134 | une carte |
+| De combat, effet simplifié | 67 | une carte (voir plus bas) |
+| Trop long à lancer (1 minute ou plus) | 55 | pas de carte |
+| Sans effet direct sur un combat | 83 | pas de carte |
+
+`destinee()` dans `sorts.ts` classe chaque sort ; un test vérifie ces nombres.
+
+Un lanceur choisit ses sorts parmi ceux de sa classe et de sa sous-classe, jusqu'au nombre de sorts préparés du SRD plus 4 (les sorts mineurs comptent). Les cartes qui ne sont pas des sorts restent toujours dans le paquet, doublé tant qu'il a moins de 14 cartes.
+
+Simplifications :
+- **invocations** : une attaque ou un effet qui recommence à chaque manche, sans créature à diriger ;
+- **zones qui durent** : l'effet recommence au début de chaque manche sur le même rang (ou l'autre quand il est vide), tant que dure la concentration ;
+- **sorts à relancer** (Appel de la foudre, Lame de feu, etc.) : la carte reste en main et se rejoue sans emplacement ;
+- **métamorphose** : la cible perd ses tours ; **pétrification** : elle est entravée ;
+- **bannissement** : la cible est hors du combat, et revient quand elle est le dernier ennemi ;
+- **même effet deux fois** : le plus long reste, et celui qu'un autre héros maintient n'est pas remplacé ;
+- **sorts réservés à un type** (humanoïdes, bêtes, etc.) : sans cible de ce type, la carte ne se joue pas ;
+- **dégâts au choix** : le jeu prend un élément auquel la cible ne résiste pas ;
+- un effet qui ferait perdre son tour à un héros ne lui est jamais infligé.
+
+### Progression (niveaux 5 à 20)
+Le paquet suit le niveau : de nouvelles cartes arrivent, et certaines cartes de bas niveau partent quand une meilleure les remplace.
+
+- **Attaques et sorts mineurs** : le guerrier attaque 2, 3 puis 4 fois par action (niveaux 5, 11, 20) ; les dés des sorts mineurs, de Second souffle, de Parade et d'Interposition doublent au niveau 5, triplent au 11 et quadruplent au 17.
+- **Guerrier** : Inflexible (retire une sauvegarde ratée, 1 à 3 fois par combat dès le niveau 9), avantage après une attaque ratée (13), PV regagnés à chaque manche sous la moitié de ses PV (18).
+- **Roublard** : attaque sournoise qui grandit à chaque niveau impair, esquive totale : aucun dégât sur une sauvegarde de Dextérité réussie, moitié sinon (7), sauvegardes de Sagesse et de Charisme (15), plus aucun avantage contre lui (18).
+- **Clerc** : Flamme sacrée renforcée (7), sorts jusqu'au niveau 9, Intervention divine (10).
+- **Magicien** : sorts renforcés par l'Intelligence (10), sorts jusqu'au niveau 9, Projectile magique gratuit (18).
+
+#### Classes et sous-classes
+Chaque classe suit à partir du niveau 3 la seule sous-classe du SRD 5.2.1. Les effets permanents s'appliquent seuls ; les autres sont des cartes.
+
+| Classe | Sous-classe | Effets permanents | Cartes propres |
+|---|---|---|---|
+| Barbare | Berserker | frénésie, sauvegardes de Dextérité, rage implacable | Rage, Attaque téméraire, coups brutaux, Représailles, Présence intimidante |
+| Barde | Savoir | secrets magiques (6 et 10) | Inspiration bardique, Mots cinglants, Talent sans égal |
+| Clerc | Vie | soins à emplacement renforcés (3, 6, 17) | Préservation de la vie, Renvoi, Intervention divine |
+| Druide | Terre | sorts mineurs renforcés (7), immunité au poison et protection contre les souffles (10) | Forme sauvage, Aide de la terre |
+| Ensorceleur | Draconique | feu renforcé et protection contre les souffles (6), PV et CA draconiques sur la fiche conseillée | Sorcellerie innée, métamagie, Compagnon draconique |
+| Guerrier | Champion | critiques élargis, PV regagnés (18) | Second souffle, Fougue, etc. |
+| Magicien | Évocation | sorts mineurs ratés : moitié (3), sorts renforcés (10) | Surcharge (14) |
+| Moine | Main ouverte | dé d'arts martiaux, esquive totale (7), sauvegardes (14) | Déluge de coups, Frappe étourdissante, Paume vibratoire |
+| Occultiste | Fiélon | Décharge occulte avec le Charisme, PV temporaires à chaque ennemi tombé, protection contre les souffles (10) | Ruse magique, Chance du Ténébreux, Traversée des enfers |
+| Paladin | Dévotion | aura de protection (6), frappes radiantes (11) | Imposition des mains, Arme sacrée, Abjuration, Nimbe sacré |
+| Rôdeur | Chasseur | tueur de colosses, proie supérieure (11), défenses (7) | Ennemi juré, Briseur de hordes, Défense du chasseur |
+| Roublard | Voleur | attaque sournoise, esquive totale (7) | Visée stable, Se cacher, Esquive instinctive, etc. |
+
+Simplifications :
+- **usages limités** : une capacité à usages limités est une carte qui ne sert qu'une fois par combat, en un ou plusieurs exemplaires (parfois moins que d'usages à haut niveau) ;
+- **résistance à un élément** (druide, ensorceleur, occultiste) : moitié des dégâts de tous les souffles, comme la carte du même effet ;
+- **points de concentration du moine et points de sorcellerie** ne sont pas comptés : c'est la pioche qui limite ces cartes ;
+- **Forme sauvage** : une griffe et des PV temporaires, sans changer de fiche ;
+- **Sort intensifié** : DD +4 au lieu d'un désavantage ; **Surcharge** et soins suprêmes : dés × 1,7 au lieu du maximum ;
+- **manifestations occultes** : seules celles de la Décharge occulte et le Pacte de la lame existent ;
+- **affinité draconique** : toujours le feu ;
+- **arcanes mystiques** : un emplacement du niveau 6, 7, 8 et 9, qui ne sert qu'aux sorts de ce niveau.
+
+### Espèces, historiques et dons
+Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons. Tous se choisissent sur la fiche ; `origines.ts` les décrit.
+
+| Espèce | Effet en combat |
+|---|---|
+| Drakéide | moitié des dégâts de son élément, souffle, vol au niveau 5 |
+| Elfe | Lueurs féeriques et Ténèbres (drow), Pas brumeux (haut-elfe), rien pour l'elfe sylvestre |
+| Gnome | avantage aux sauvegardes d'Intelligence, de Sagesse et de Charisme |
+| Goliath | le don de son géant, deux fois par combat |
+| Halfelin | un 1 aux attaques, sauvegardes et jets contre la mort est remplacé |
+| Humain | Inspiration héroïque (avantage à une attaque), et un don d'origine au choix |
+| Nain | moitié des dégâts de poison, avantage contre l'empoisonnement, 1 PV par niveau |
+| Orc | reste à 1 PV à la première chute, ruées |
+| Tieffelin | moitié des dégâts d'un élément, trois sorts sans emplacement |
+
+- **Historiques** : chacun donne son don d'origine (Acolyte, Criminel, Sage, Soldat).
+- **Dons sans effet propre** : Doué (compétences) ; Défense et Amélioration de caractéristiques sont déjà dans la CA et les modificateurs recopiés.
+- **Usages** : ce que le SRD permet autant de fois que le bonus de maîtrise devient deux cartes, pour ne pas noyer le paquet.
+- **Sorts d'espèce ou de don** : une fois par combat, sans emplacement, avec la meilleure des trois caractéristiques mentales. Initié à la magie donne des sorts fixes, un sort mineur et un sort de niveau 1 par liste.
+- **Moyennes** : Sauvagerie martiale ajoute un quart de dés, le style à deux mains un dixième.
+- **Vigilant** : une carte de plus à la première manche, faute d'initiative.
+- **Dégâts des monstres** : la part de feu, de froid, etc. de chaque coup est distinguée. Une résistance n'agit que sur elle, la Rage et la Peau de pierre que sur le reste.
+
+### Équipement
+`armes.ts` et `objets.ts` décrivent les 38 armes, les 12 armures et les 371 objets magiques du SRD 5.2.1, plus le matériel et les poisons qui servent en combat. Un test vérifie qu'aucun objet magique ne manque.
+
+| Objets magiques du SRD | Nombre |
+|---|---|
+| Jouables tels quels | 211 |
+| Jouables, règle simplifiée | 65 |
+| Parchemins, un par niveau de sort (un parchemin par sort qui a une carte) | 10 |
+| Sans usage dans un combat | 68 |
+| Utiles en combat, mais laissés de côté | 17 |
+
+- **Arme** : pour les classes d'armes, elle devient l'attaque de base. Pour un lanceur de sorts, elle ajoute une carte d'attaque. Une arme légère donne une attaque de plus en action bonus. Sans arme choisie, l'attaque de la classe ne change pas. Les autres cartes de la classe gardent leurs dés.
+- **Bottes** (barbare, guerrier, paladin, rôdeur, roublard) : enchaîner blesse un voisin ; érafler fait la moitié des dégâts en cas d'échec, au lieu du seul modificateur ; exposer donne l'avantage à la prochaine attaque ; saper donne un désavantage ; renverser met à terre ; vive rend l'attaque légère gratuite ; pousser et ralentir empêchent l'attaque d'opportunité, faute de grille.
+- **Magie de l'arme** : bonus, dés et effets sur un 20 comptent pour toutes les attaques d'arme, avec leurs pouvoirs en cartes.
+- **Armure et bouclier** : ils servent à calculer la CA, que le joueur peut toujours corriger. Un objet ajouté sur la fiche y ajoute son bonus de CA ou de caractéristique, et le reprend quand on le retire.
+- **Harmonisation** : trois objets au plus, arme comprise. Une seule armure magique, un seul bouclier et une seule sorte de munitions à la fois.
+- **Consommables** : au plus trois exemplaires d'un même objet entrent dans le paquet. Ceux qui ont servi quittent la fiche après le combat.
+- **Potions** : en action bonus. **Poisons et huiles** : sur la prochaine touche d'arme. **Baguettes, bâtons, anneaux** : leurs sorts de combat, une fois chacun le plus souvent, au lieu de compter les charges.
+- **Parchemins** : seulement pour un sort de la liste de la classe, avec le DD et le bonus d'attaque du SRD.
+- **Créatures appelées** : une attaque répétée à chaque manche, une créature à la fois par héros. Leur force est celle du SRD, sans tenir compte du niveau du groupe : le meneur décide qui en possède.
+- **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
+
+### Monstres
+Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche par nom (français ou anglais), famille et puissance. 34 sont écrits dans `monstres.ts` pour les rencontres prêtes ; les 297 autres sont convertis par `npm run monstres` (`scripts/monstres.mjs`, noms français dans `monstres-noms.mjs`) vers `src/donnees/monstres.json`. Un test compare la CA, les PV et la puissance de chacun au SRD.
+
+| Monstres du SRD | Nombre |
+|---|---|
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 161 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 170 |
+
+Règles communes de conversion :
+- **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
+- **« Attaque et utilise un pouvoir »** : l'un ou l'autre à chaque manche (noté « Multiattack »).
+- **Élan** : sans course préalable, ni dégâts en plus ni chute (noté « Charge »). **Dégâts à chaque tour suivant** : pas joués (noté « Ongoing damage »).
+- **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
+- **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
+- **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
+- **Soin** : va au monstre le plus blessé, à partir d'un tiers des PV perdus.
+- **Auras et corps brûlants** : des dégâts à qui touche le monstre en mêlée, une fois par carte. **Explosion** : une sauvegarde des héros à l'avant quand il tombe à l'avant.
+- **Parade** : une touche par manche, contre laquelle quelques points de CA auraient suffi, est déviée. L'aperçu en tient compte.
+- **Coups légendaires** : toujours l'attaque principale, au lieu de la liste du SRD.
+- Sans usage ici, donc non comptés : déplacements, sens, langues, camouflage, retour à la vie dans un autre plan.
+
+### Contre la magie
+- **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.
+- **Silence** : les monstres du rang visé ne lancent plus de sorts. **Globe d'invulnérabilité** : les sorts de niveau 1 à 5 n'atteignent plus le groupe. **Champ antimagie** : aucun sort n'atteint le lanceur, qui n'en lance plus, attaque de base magique comprise. Ces trois cartes, comme Esprit impénétrable, ne se jouent que si un ennemi s'y prête.
+- **Esprit impénétrable** : ni charme ni dégâts psychiques. **Dissipation de la magie** et **Délivrance des malédictions** libèrent un héros.
+- Non-détection reste sans carte : aucun monstre ne se sert de divination en combat.
+
+### Monstres de haut niveau
+Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (dès 1, 5, 11 et 17).
+
+- **Coups légendaires** : sauf s'il est empêché d'agir au début du tour des monstres, une ou plusieurs attaques de plus par manche, sur un héros à portée tiré au sort.
+- **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
+- **Résistance à la magie** : avantage aux sauvegardes contre les cartes des lanceurs de sorts.
+- **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
+
+Toucher un monstre montre tout cela.
+
+Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16), 70 % (17 à 19) et 55 % (20) : tous les monstres sont à portée dès la première manche et les fiches de départ n'ont pas d'objets magiques, si bien que le budget entier donnait des combats perdus d'avance.
+
+### À 0 PV
+Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.
+
+La mort est annoncée en fin de combat, mais la fiche garde seulement 0 PV : ramener ou non le personnage reste une décision du meneur.
+
+### Consulter le SRD
+Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles (règles, classes, origines, dons, équipement, sorts, glossaire, objets magiques, monstres). On l'ouvre depuis l'accueil ou pendant un combat, sans rien y changer ; une carte de sort et le profil d'un monstre mènent droit à leur article.
+- La recherche ignore accents et majuscules, accepte les noms anglais des sorts, monstres et objets, et place le nom exact en tête, puis les autres noms, puis le texte.
+- Les sorts, objets et monstres cités deviennent des liens ; le retour ramène au lien quitté.
+- Chaque sort, monstre et objet dit ce que le jeu en fait : fidèle, simplifié ou sans carte. Son nom dans le jeu peut différer du nom officiel.
+
+`scripts/srd-texte.py` tire ces articles du PDF officiel (polices, positions et fonds gris, car le PDF n'est pas balisé) ; `scripts/srd-anglais.json` les relie aux noms anglais des données du jeu. Deux entrées n'ont pas d'article, faute d'être dans le PDF sous ce nom : « Restorative Ointment » et la variante psychique de la vase grise.
+
+## Critères d'acceptation
+1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
+2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
+3. Le paquet du destin contient chaque valeur de 1 à 20 exactement une fois entre deux mélanges.
+4. Une action, une action bonus, une réaction, un déplacement par manche et par héros, jamais plus (sauf carte Fougue).
+5. La probabilité affichée est la probabilité réelle, calculée sur les cartes restantes. Pour une série d'attaques, elle vaut pour la première ; l'écran donne aussi celle des suivantes quand un avantage ne sert qu'une fois.
+6. Une action interdite est refusée avec une raison lisible et ne modifie pas la partie.
+7. Le jeu s'arrête pour proposer une réaction seulement si une carte est jouable par un héros qui n'est pas en réactions automatiques.
+8. Une même graine et les mêmes actions donnent la même partie.
+9. Toute partie se termine : victoire ou défaite.
+10. PV et emplacements restants sont reportés sur les fiches ; un repos long les rend.
+11. Importer une feuille remplit la fiche sans rien ajouter avant validation ; le joueur voit ce qui manque, ce qui a changé et ce qui est laissé de côté.
+12. Jouable à la souris, au doigt et au clavier, dès 360 px de large.
+13. Au survol ou au focus clavier, une infobulle explique cartes, combattants, états, commandes et monstres de l'accueil. Ses chiffres viennent du moteur (`mesures`) ; elle se ferme au clic ou avec Échap. Au doigt, il n'y en a pas : toucher agit déjà.
+14. Finir la manche demande confirmation si un héros debout a encore son action ; pas pour une action bonus, un déplacement ou une réaction.
+15. Tout le texte du SRD se cherche et se lit dans le jeu, à l'accueil comme en combat, sans changer la partie en cours.
+
+Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
+
+## Architecture
+- `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
+- `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
+- `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
+- `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
+- `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
+- `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
+- `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
+
+## Hors version 1
+Multijoueur en ligne, initiative individuelle, terrain, résistances aux armes, création de cartes dans l'interface.

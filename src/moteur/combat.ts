@@ -1,0 +1,1568 @@
+import { ARMES, LAMES, tientBouclier } from './armes'
+import { baseDe, CARTES, paquetDe } from './cartes'
+import { emplacementsMax, INFOS, maitrise } from './fiches'
+import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
+import { ESPECES, traitsDe } from './origines'
+import { equipementDe, modsPortes } from './objets'
+import { PROFILS } from './monstres'
+import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
+
+export const MAIN_MAX = 7
+export const EFFORT = 3
+export const EFFORT_MAX = 2
+const MARGE_EFFLEURE = 5
+
+export const NOMS_ETATS: Record<Etat, string> = {
+  gene: 'gêné', vise: 'exposé', aTerre: 'à terre', empoisonne: 'empoisonné', entrave: 'entravé', endormi: 'endormi', effraye: 'en fuite',
+  esquive: 'sur ses gardes', avantage: 'en position', bouclier: 'bouclier +5', beni: 'béni', foi: 'foi +2',
+  fascine: 'fasciné', paralyse: 'paralysé', aveugle: 'aveuglé', invisible: 'invisible', aura: 'aura sacrée', chance: 'coup de chance',
+  interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
+  affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', ronge: 'rongé', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
+  armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
+  isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
+}
+/** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
+export const nomEtat = (c: Heros | Monstre, e: Etat) => (e === 'effraye' && c.camp === 'heros' ? 'effrayé' : NOMS_ETATS[e])
+
+// ---------- Lecture de l'état ----------
+
+export const debout = (c: Combattant) => c.pv > 0
+export const profilDe = (m: Monstre) => PROFILS[m.profil]
+/** Caractéristique des sorts et du DD : le paladin, le rôdeur et le moine en ont une autre que celle de leurs armes. */
+const magieDe = (h: Heros) => h.magie ?? INFOS[h.classe].magie ?? h.attaque
+/** Caractéristique imposée par un sort d'espèce ou de don. */
+const caracPour = (h: Heros, carte: Carte): Carac | undefined => {
+  // Le moine manie ses armes avec sa caractéristique d'attaque.
+  if (h.classe === 'moine' && h.arme && ARMES[h.arme].moine && carte.id === `l-${h.arme}`) return undefined
+  const meilleure = (l: Carac[]) => l.reduce((x, c) => (h.mods[c] > h.mods[x] ? c : x))
+  return carte.carac === 'mentale' ? meilleure(['int', 'sag', 'cha']) : carte.carac === 'agile' ? meilleure(['for', 'dex']) : carte.carac
+}
+/** Le héros tel qu'il joue cette carte : caractéristique, DD et bonus d'attaque imposés par un sort inné, une arme ou un objet. */
+function tenant(h: Heros, carte: Carte): Heros {
+  const carac = caracPour(h, carte)
+  if (!carac && !carte.dd && !carte.toucher) return h
+  return { ...h, ...(carac && { magie: carac }), ...(carac && carte.attaque?.genre === 'arme' && { prise: carac }), ...((carte.dd || carte.toucher) && { fixe: { dd: carte.dd, toucher: carte.toucher } }) }
+}
+/** Joue une carte avec ce qu'elle impose, sans rien laisser ensuite sur le héros. */
+function enTenant(h: Heros, carte: Carte, faire: () => void) {
+  const { magie, prise, fixe } = tenant(h, carte)
+  Object.assign(h, { magie, prise, fixe })
+  faire()
+  delete h.magie
+  delete h.prise
+  delete h.fixe
+}
+/** Le héros a ce don, ou cette espèce toutes lignées confondues. */
+const possede = (h: Heros, trait: string) => h.traits.some((t) => t === trait || t.startsWith(`${trait}-`))
+const modDe = (h: Heros, genre: Attaque['genre']) => h.mods[genre === 'arme' ? h.prise ?? h.attaque : magieDe(h)]
+const maitriseDe = (h: Heros) => maitrise(h.niveau) + Number(possede(h, 'ioun-stone-mastery'))
+export const bonusAttaque = (h: Heros, genre: Attaque['genre'] = 'arme') => (genre === 'sort' && h.fixe?.toucher) || modDe(h, genre) + maitriseDe(h) + (genre === 'sort' ? h.equipement.sort : 0)
+export const ddSorts = (h: Heros) => h.fixe?.dd ?? 8 + modDe(h, 'sort') + maitriseDe(h) + h.equipement.dd + (h.etats.innee ? 1 : 0) + (h.etats.intensifie ? 4 : 0)
+/** Dé d'inspiration du barde, en valeur moyenne. */
+const inspiration = (h: Heros) => Math.floor(h.niveau >= 15 ? 6.5 : h.niveau >= 10 ? 5.5 : h.niveau >= 5 ? 4.5 : 3.5)
+/** Dégâts d'arme en plus pendant la rage. */
+const fureur = (niveau: number) => (niveau >= 16 ? 4 : niveau >= 9 ? 3 : 2)
+/** Encore dans le combat : ni à terre à 0 PV, ni banni. */
+const present = (c: Combattant) => debout(c) && !c.etats.banni
+export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0)
+export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse || m.etats.interdit || m.etats.etourdi || m.etats.banni)
+/** En mêlée, tout coup qui touche une cible sans défense est critique. */
+const sansDefense = (c: Combattant) => !!(c.etats.endormi || c.etats.paralyse)
+
+export const herosDe = (p: Partie, id: string) => p.heros.find((h) => h.id === id)
+export const monstreDe = (p: Partie, id: string) => p.monstres.find((m) => m.id === id)
+
+/** Combattants debout atteignables en mêlée : l'avant, ou l'arrière si l'avant est vide. Ceux qui volent ne le sont qu'en dernier recours. */
+export function enMelee<T extends Combattant>(camp: T[]): T[] {
+  const vivants = camp.filter(present)
+  const auSol = vivants.filter((c) => !c.etats.vol)
+  const avant = auSol.filter((c) => c.rang === 'avant')
+  return avant.length ? avant : auSol.length ? auSol : vivants
+}
+
+/** Héros qu'un monstre peut prendre pour cible. Un sanctuaire ne protège pas le dernier héros visable. */
+function visables(p: Partie, melee: boolean): Heros[] {
+  const vivants = p.heros.filter(debout)
+  const exposes = vivants.filter((h) => !h.etats.sanctuaire)
+  const l = exposes.length ? exposes : vivants
+  return melee ? enMelee(l) : l
+}
+
+/** Sort de concentration en cours, qui se rejoue sans emplacement. */
+const enMaintien = (h: Heros, carte: Carte) => !!carte.maintien && h.concentration === carte.id
+/** Ressource que coûte la carte à ce moment du combat. */
+export const typeDe = (h: Heros, carte: Carte) => (enMaintien(h, carte) ? carte.maintien! : carte.type)
+
+/** Projectile magique à volonté, à son niveau de base. */
+const aVolonte = (h: Heros, carte: Carte) => carte.id === 'projectile' && h.niveau >= 18
+
+/** Un arcane mystique d'occultiste, de niveau 6 à 9, ne lance qu'un sort de son niveau. */
+const convient = (h: Heros, carte: Carte, rang: number) => INFOS[h.classe].progression !== 'pacte' || rang < 5 || rang === carte.emplacement - 1
+
+/** Rang de l'emplacement dépensé (0 pour le niveau 1), -1 si la carte est gratuite, null si rien ne convient. `choix` impose un niveau. */
+export function emplacementUtilise(h: Heros, carte: Carte, choix?: number): number | null {
+  if (enMaintien(h, carte)) return -1
+  if (choix) return choix >= carte.emplacement && h.emplacements[choix - 1] > 0 && convient(h, carte, choix - 1) ? choix - 1 : null
+  if (carte.emplacement === 0 || aVolonte(h, carte)) return -1
+  const i = h.emplacements.findIndex((n, k) => k >= carte.emplacement - 1 && n > 0 && convient(h, carte, k))
+  return i < 0 ? null : i
+}
+
+/** Niveaux d'emplacement avec lesquels le joueur peut lancer ce sort. 0 : sans emplacement. */
+export function niveauxPossibles(h: Heros, carte: Carte): number[] {
+  if (!carte.emplacement || enMaintien(h, carte)) return []
+  const payants = h.emplacements.flatMap((n, i) => (n > 0 && i + 1 >= carte.emplacement && convient(h, carte, i) && (carte.surclasse || i === emplacementUtilise(h, carte)) ? [i + 1] : []))
+  return aVolonte(h, carte) ? [0, ...payants] : payants
+}
+
+const nombreAttaques = (h: Heros) => 1 + Number(h.niveau >= 5) + (h.classe === 'guerrier' ? Number(h.niveau >= 11) + Number(h.niveau >= 20) : 0)
+const facteur = (niveau: number) => 1 + Number(niveau >= 5) + Number(niveau >= 11) + Number(niveau >= 17)
+
+/** Carte telle que ce héros la joue : chiffres de son niveau et de l'emplacement dépensé. */
+export function carteDe(h: Heros, base: Carte, choix?: number): Carte {
+  const c = structuredClone(base)
+  const utilise = emplacementUtilise(h, base, choix)
+  const plus = enMaintien(h, base) ? h.concentrationNiveau - base.emplacement : utilise === null || utilise < 0 ? 0 : utilise + 1 - base.emplacement
+  const gain = (base.surclasse?.des ?? 0) * plus
+  const fois = base.croissance ? facteur(h.niveau) : 1
+  const mineur = !!c.srd && !c.emplacement
+  const type = c.attaque?.degats ?? c.sauvegarde?.degats ?? c.auto?.degats
+  // Évocation puissante du magicien, sorts mineurs du clerc et du druide, affinité élémentaire de l'ensorceleur.
+  const bonus = !(c.srd || c.inne) ? 0 : (h.classe === 'magicien' && h.niveau >= 10) || ((h.classe === 'clerc' || h.classe === 'druide') && h.niveau >= 7 && mineur) || (h.classe === 'ensorceleur' && h.niveau >= 6 && (type === 'feu' || type === 'elementaire')) ? h.mods[h.attaque] : 0
+  // Arts martiaux : le d6 du moine devient d8, d10 puis d12.
+  const arts = base.arts ? (6 + 2 * (Number(h.niveau >= 5) + Number(h.niveau >= 11) + Number(h.niveau >= 17)) + 1) / 7 : 1
+  const palier = Object.entries(base.paliersDes ?? {}).filter(([n]) => h.niveau >= Number(n)).at(-1)?.[1]
+  if (palier && c.sauvegarde) c.sauvegarde.des = palier
+  if (palier && c.soin) c.soin.des = palier
+  if (palier && c.attaque) c.attaque.des = palier
+  c.type = typeDe(h, base)
+  // Le souffle d'un drakéide a l'élément de son ancêtre.
+  if (base.id === 'o-souffle' && c.sauvegarde) c.sauvegarde.degats = h.resistances[0] ?? 'elementaire'
+  // Une arme polyvalente se tient d'une main avec un bouclier.
+  if (c.attaque && base.id.startsWith('a-') && tientBouclier(h)) c.attaque.des = ARMES[base.id.slice(2)].des
+  if (c.attaque) {
+    if (base.rayons) c.attaque.nombre *= fois
+    if (c.attaque.enchaine) c.attaque.enchaine *= arts
+    c.attaque.des = c.attaque.des * arts * (base.rayons ? 1 : fois) + gain + (c.attaque.genre === 'sort' && c.attaque.nombre === 1 && !(mineur && c.attaque.mod) ? bonus : 0)
+    c.attaque.nombre = Math.floor(c.attaque.nombre + (base.surclasse?.nombre ?? 0) * plus)
+    if ((h.classe === 'guerrier' || INFOS[h.classe].double) && c.type === 'action' && c.attaque.genre === 'arme') c.attaque.nombre = nombreAttaques(h)
+    // Décharge déchirante de l'occultiste : son Charisme à chaque rayon.
+    if (h.classe === 'occultiste' && h.niveau >= 2 && c.srd === 'Eldritch Blast') c.attaque.mod = true
+    // Sort mineur puissant de l'évocateur.
+    if (h.classe === 'magicien' && h.niveau >= 3 && mineur) c.attaque.demi = true
+    if (c.attaque.genre === 'arme') {
+      if (c.type === 'bonus' && possede(h, 'deux-armes')) c.attaque.mod = true
+      if (c.type === 'action' && c.portee !== 'distance' && !(c.portee === 'souple' && h.rang === 'arriere') && possede(h, 'deux-mains')) c.attaque.des *= 1.1
+    }
+    if (h.etats.hate && c.attaque.genre === 'arme' && c.type === 'action') c.attaque.nombre++
+  }
+  if (c.sauvegarde && c.sauvegarde.des) c.sauvegarde.des = c.sauvegarde.des * fois + gain + bonus
+  if (c.sauvegarde?.des && h.classe === 'magicien' && h.niveau >= 3 && mineur) c.sauvegarde.moitie = true
+  if (c.auto) c.auto.des += gain + bonus + (c.auto.plus ? modDe(h, 'sort') + maitriseDe(h) : 0)
+  if (h.etats.surcharge && profiteDeSurcharge(base) && base.emplacement + plus <= 5) for (const x of [c.attaque, c.sauvegarde, c.auto]) if (x) x.des *= 1.7
+  // Ennemi de toujours : la marque d'un rôdeur de niveau 20 passe au d10.
+  if (h.classe === 'rodeur' && h.niveau >= 20) for (const e of c.impose ?? []) if (e.etat === 'marque') e.valeur = 5.5
+  for (const e of [...(c.attaque?.surTouche ?? []), ...(c.sauvegarde?.effets ?? []), ...(c.effets ?? []).flatMap((x) => x.suite ?? [])]) if (e.parNiveau) e.valeur = (e.valeur as number) + e.parNiveau * plus
+  for (const e of c.effets ?? []) {
+    if (e.paliers) e.valeur = e.paliers[Math.min(plus, e.paliers.length - 1)]
+    if (typeof e.valeur === 'number' && e.degats) e.valeur += gain
+  }
+  if (c.reaction?.riposte && c.reaction.riposte !== 'arme') c.reaction.riposte.des += gain
+  if (c.soin) c.soin.des = c.soin.des * fois * arts + gain
+  // Domaine de la vie : soins plus forts, qui profitent aussi au clerc.
+  if (c.soin && !c.soin.temporaire && !c.soin.max && h.classe === 'clerc' && base.emplacement && c.soin.des < 999) {
+    if (h.niveau >= 17 && c.soin.des < 70) c.soin.des *= 1.7
+    if (h.niveau >= 3) c.soin.des += 2 + base.emplacement + plus
+    if (h.niveau >= 6) c.retour = 2 + base.emplacement + plus
+  }
+  if (c.reaction?.ca === 'inspiration') c.reaction.ca = inspiration(h)
+  if (c.reaction?.reduction) c.reaction.reduction *= fois
+  if (c.cibles) c.cibles += (base.surclasse?.cibles ?? 0) * plus
+  return c
+}
+
+/** Sorts à emplacement qui infligent des dégâts tout de suite. */
+const profiteDeSurcharge = (c: Carte) => !!c.srd && c.emplacement > 0 && c.emplacement <= 5 && !!(c.attaque || c.sauvegarde?.des || c.auto)
+
+const estMelee = (h: Heros, c: Carte) => c.portee === 'melee' || (c.portee === 'souple' && h.rang === 'avant')
+
+function sauvegardeDe(c: Heros | Monstre, carac: Carac): number {
+  if (c.camp === 'monstres') return profilDe(c).sauvegardes[carac] - (c.etats.maudit ? 2 : 0) - (c.etats.ralenti && carac === 'dex' ? 2 : 0)
+  const maitrisee = INFOS[c.classe].sauvegardes.includes(carac) || (c.classe === 'roublard' && c.niveau >= 15 && (carac === 'sag' || carac === 'cha')) || (c.classe === 'moine' && c.niveau >= 14)
+  return c.mods[carac] + (maitrisee ? maitriseDe(c) : 0) + (c.etats.beni ? 2 : 0) - (c.etats.maudit ? 2 : 0) + c.equipement.sauvegardes
+}
+
+/** Espèce et objets qui aident contre l'empoisonnement, puis contre les sorts. */
+const CONTRE_POISON = ['nain', 'belt-of-dwarvenkind', 'necklace-of-adaptation', 'periapt-of-health']
+const CONTRE_SORTS = ['mantle-of-spell-resistance', 'ring-of-spell-turning', 'robe-of-the-archmagi', 'scarab-of-protection', 'staff-of-the-magi', 'spellguard-shield', 'vengeresse']
+const modeSauvegarde = (c: Heros | Monstre, magie: boolean, carac?: Carac, etat?: Etat, souffle = false): Mode => (c.camp === 'heros' ? (c.etats.aura || c.etats.espoir || (carac === 'dex' && c.classe === 'barbare' && c.niveau >= 2) || (possede(c, 'gnome') && (carac === 'int' || carac === 'sag' || carac === 'cha')) || (etat === 'empoisonne' && (c.etats.antidote || CONTRE_POISON.some((x) => possede(c, x)))) || (magie && CONTRE_SORTS.some((x) => possede(c, x) || c.equipement.lame === x)) || (souffle && c.traits.some((x) => x.endsWith('-dragon-scale-mail'))) ? 1 : 0) : magie && profilDe(c).resistanceMagie ? 1 : 0)
+const estMagique = (h: Heros, carte: Carte) => !!carte.srd || !!carte.inne || (!!INFOS[h.classe].progression && !INFOS[h.classe].magie)
+
+/** Aura de protection : le Charisme du meilleur paladin debout, à toutes les sauvegardes du groupe. */
+const auraDe = (p: Partie) => Math.max(0, ...p.heros.filter((h) => debout(h) && h.classe === 'paladin' && h.niveau >= 6).map((h) => Math.max(1, h.mods.cha)))
+
+export function resultatPour(naturel: number, total: number, ca: number, critique = 20): Resultat {
+  if (naturel === 1) return 'rate'
+  if (naturel >= critique) return 'critique'
+  return total >= ca ? 'touche' : total >= ca - MARGE_EFFLEURE ? 'effleure' : 'rate'
+}
+
+interface Contexte { mode: Mode; pour: string[]; contre: string[]; bonus: number; critique: number; melee: boolean }
+
+const modeDe = (pour: string[], contre: string[]): Mode => (pour.length && !contre.length ? 1 : contre.length && !pour.length ? -1 : 0)
+
+/** Avantages et désavantages communs aux deux camps. */
+function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemisDevant: boolean) {
+  const pour: string[] = []
+  const contre: string[] = []
+  if (att.etats.avantage) pour.push('en position')
+  if (def.etats.vise) pour.push('cible exposée')
+  if (def.etats.entrave) pour.push('cible entravée')
+  if (def.etats.endormi) pour.push('cible endormie')
+  if (def.etats.paralyse) pour.push('cible paralysée')
+  if (def.etats.aveugle) pour.push('cible aveuglée')
+  if (def.etats.illumine) pour.push('cible illuminée')
+  if (def.etats.etourdi) pour.push('cible étourdie')
+  if (att.etats.invisible) pour.push('invisible')
+  if (def.etats.aTerre) (melee ? pour : contre).push('cible à terre')
+  if (att.etats.gene) contre.push('gêné')
+  if (att.etats.empoisonne) contre.push('empoisonné')
+  if (att.etats.entrave) contre.push('entravé')
+  if (att.etats.aveugle) contre.push('aveuglé')
+  if (def.etats.invisible) contre.push('cible invisible')
+  if (def.etats.aura) contre.push('aura sacrée')
+  if (def.etats.esquive) contre.push('cible sur ses gardes')
+  if (!melee && att.rang === 'avant' && ennemisDevant) contre.push('tir au contact')
+  return { pour, contre }
+}
+
+/** Bonus pour toucher, avec l'équipement et les sorts en cours. */
+function bonusTotal(h: Heros, a: Attaque, melee: boolean): number {
+  const arme = a.genre === 'arme'
+  return bonusAttaque(h, a.genre) + (arme && !melee && possede(h, 'archerie') ? 2 : 0) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0) + Math.floor(h.etats.inspire?.valeur ?? 0) + (arme && h.equipement.lame ? LAMES[h.equipement.lame].toucher ?? 0 : 0) + (arme && !melee ? h.equipement.tirToucher : 0) + (arme ? (h.etats.armeMagique?.valeur ?? 0) + (h.etats.sacree?.valeur ?? 0) : 0)
+}
+
+/** Chiffres d'une carte pour ce héros, sans parler d'une cible : ni avantage, ni résistance, ni dégâts sous condition. */
+export function mesures(heros: Heros, base: Carte, emplacement?: number) {
+  const h = tenant(heros, base)
+  const carte = carteDe(h, base, emplacement)
+  const { attaque: a, sauvegarde: s, auto, soin } = carte
+  return {
+    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: a.nombre, degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0))), type: typeArme(h, a) } }),
+    ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.floor(s.des), type: s.degats, moitie: s.moitie } }),
+    ...(auto && { auto: { degats: Math.floor(auto.des), type: auto.degats } }),
+    ...(soin && { soin: pvRendus(h, carte) }),
+    ...(carte.reaction?.reduction && { epargne: pvEpargnes(h, carte.reaction) }),
+  }
+}
+
+function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: Monstre): Contexte {
+  const ennemisDevant = p.monstres.some((m) => debout(m) && m.rang === 'avant' && !agitPas(m))
+  const { pour, contre } = contexteCommun(h, cible, melee, ennemisDevant)
+  const arme = a.genre === 'arme'
+  if (h.etats.effraye) contre.push('effrayé')
+  if (arme && h.etats.temeraire) pour.push('téméraire')
+  if (!arme && h.etats.innee) pour.push('sorcellerie innée')
+  if (h.classe === 'rodeur' && h.niveau >= 17 && cible.etats.marque?.auteur === h.id) pour.push('proie marquée')
+  if (possede(h, 'ring-of-elemental-command') && profilDe(cible).type === 'elementaire') pour.push('maîtrise élémentaire')
+  if (['verite', 'gem-of-seeing', 'robe-of-eyes'].some((x) => possede(h, x))) for (const x of ['cible invisible', 'aveuglé']) if (contre.includes(x)) contre.splice(contre.indexOf(x), 1)
+  return {
+    pour, contre, melee, mode: modeDe(pour, contre),
+    bonus: bonusTotal(h, a, melee),
+    critique: h.classe === 'guerrier' && a.genre === 'arme' ? (h.niveau >= 15 ? 18 : h.niveau >= 3 ? 19 : 20) : 20,
+  }
+}
+
+/** Dés ajoutés à la première touche d'arme de la manche : attaque sournoise, frénésie du berserker, tueur de colosses du chasseur. */
+function sournoise(p: Partie, h: Heros, a: Attaque, mode: Mode, cible: Monstre): number {
+  if (a.genre !== 'arme' || h.sournoise) return 0
+  if (h.classe === 'barbare') return h.niveau >= 3 && h.etats.rage && h.etats.temeraire ? fureur(h.niveau) * 3.5 : 0
+  if (h.classe === 'rodeur') return h.niveau >= 3 && cible.pv < cible.pvMax ? 4.5 : 0
+  if (h.classe !== 'roublard' || mode < 0) return 0
+  const diversion = p.heros.some((x) => x.id !== h.id && debout(x) && x.rang === 'avant')
+  return mode > 0 || diversion ? Math.ceil(h.niveau / 2) * 3.5 : 0
+}
+
+/** Sauvagerie martiale : un quart de dés en plus à la première touche d'arme de la manche. */
+const sauvagerie = (h: Heros, a: Attaque) => (a.genre === 'arme' && !h.sauvage && possede(h, 'sauvagerie') ? a.des / 4 : 0)
+
+/** Type des dégâts d'une attaque : une arme magique peut le changer. */
+const typeArme = (h: Heros, a: Attaque): TypeDegats => (a.genre === 'arme' && a.degats !== 'force' && h.equipement.lame && LAMES[h.equipement.lame].element) || a.degats
+
+/** Dégâts que les sorts en cours ajoutent à une touche. Un critique double les dés. */
+function renforts(h: Heros, a: Attaque, cible: Monstre, critique: boolean, melee: boolean): { montant: number; type: TypeDegats }[] {
+  const arme = a.genre === 'arme'
+  // Une marque sans concentration n'a pas de source : c'est celle de son auteur.
+  const marque = (cible.etats.marque?.source ?? cible.etats.marque?.auteur) === h.id ? cible.etats.marque : undefined
+  const des = [arme && h.etats.arme, arme && h.etats.chatiment, h.etats.essaim, h.etats.geant, marque].filter((x) => !!x)
+    .map((x) => ({ montant: Math.floor(x.valeur! * (critique ? 2 : 1)), type: x.degats! }))
+  if (!arme) return des
+  const lame = h.equipement.lame ? LAMES[h.equipement.lame] : undefined
+  if (lame?.toucher) des.push({ montant: lame.toucher, type: typeArme(h, a) })
+  for (const x of lame?.plus ?? []) if (!x.contre || x.contre.includes(profilDe(cible).type)) des.push({ montant: Math.floor(x.valeur * (critique ? 2 : 1)), type: x.degats ?? typeArme(h, a) })
+  if (!melee && h.equipement.tirDegats) des.push({ montant: h.equipement.tirDegats, type: typeArme(h, a) })
+  if (h.etats.enduit && !h.etats.enduit.epreuve) des.push({ montant: Math.floor(h.etats.enduit.valeur! * (critique ? 2 : 1)), type: h.etats.enduit.degats! })
+  if (h.etats.armeMagique) des.push({ montant: h.etats.armeMagique.valeur!, type: a.degats })
+  if (h.etats.rage) des.push({ montant: fureur(h.niveau), type: a.degats })
+  // Frappes radieuses.
+  if (h.classe === 'paladin' && h.niveau >= 11) des.push({ montant: critique ? 9 : 4, type: 'radiant' })
+  return des
+}
+
+/** Le monstre dévie une touche que quelques points de CA auraient évitée, une fois par manche. */
+const devie = (m: Monstre, melee: boolean, r: Resultat, total: number, ca: number) => {
+  const { parade = 0, bouclier } = profilDe(m)
+  return r === 'touche' && (bouclier ? !m.etats.silence : melee) && !m.pare && !agitPas(m) && total < ca + parade
+}
+
+function degatsSelon(r: Resultat, des: number, plus: number): number {
+  if (r === 'rate') return 0
+  if (r === 'critique') return Math.max(0, Math.floor(des * 2 + plus))
+  const plein = Math.max(0, Math.floor(des + plus))
+  return r === 'touche' ? plein : Math.floor(plein / 2)
+}
+
+function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros): number {
+  const pr = profilDe(m)
+  if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type)) return montant
+  return pr.immunites.includes(type) ? 0 : pr.vulnerabilites.includes(type) ? montant * 2 : pr.resistances?.includes(type) ? Math.floor(montant / 2) : montant
+}
+
+const insensible = (m: Monstre, e: Effet) => [e.etat, e.comme].some((x) => x && profilDe(m).immunitesEtats.includes(x))
+const effetsPossibles = (m: Monstre, effets: Effet[]) => effets.filter((e) => !insensible(m, e))
+
+/** Prouesse martiale : une attaque manquée touche quand même, une fois par manche. */
+const prouesse = (h: Heros) => !h.prouesse && possede(h, 'prouesse')
+
+/** Chances d'un héros. Pour un halfelin, un 1 est remplacé par la carte suivante. */
+function distributionDe(p: Partie, h: Heros, mode: Mode): Map<number, number> {
+  const r = distribution(p.destin.heros, mode)
+  const un = r.get(1)
+  if (!un || !possede(h, 'halfelin')) return r
+  r.delete(1)
+  for (const [v, pr] of distribution(p.destin.heros.filter((x) => x !== 1), mode)) r.set(v, (r.get(v) ?? 0) + un * pr)
+  return r
+}
+
+export interface Apercu {
+  /** Chances de chaque issue, de 0 à 1. */
+  touche: number
+  effleure: number
+  critique: number
+  /** Dégâts d'un coup qui touche (critique d'office sur une cible endormie en mêlée). */
+  degats: number
+  /** Dégâts d'un coup qui effleure, ou d'une sauvegarde réussie. */
+  moitie: number
+  nombre: number
+  /** Chances de toucher des attaques suivantes, une fois consommés les avantages qui ne servent qu'une fois. */
+  suite: number
+  pour: string[]
+  contre: string[]
+  /** Caractéristique que la cible rate sa sauvegarde, pour un sort à sauvegarde. */
+  sauvegarde?: Carac
+}
+
+const sansEtats = <T extends Combattant>(c: T, retirer: (etat: Etat, e: EtatActif) => boolean): T =>
+  ({ ...c, etats: Object.fromEntries(Object.entries(c.etats).filter(([k, e]) => !retirer(k as Etat, e))) })
+
+/** Chances exactes d'une carte contre une cible, d'après les cartes du destin restantes. */
+export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort = 0, emplacement?: number): Apercu {
+  const carte = carteDe(h, base, emplacement)
+  h = tenant(h, base)
+  // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
+  if (carte.concentration && !enMaintien(h, base)) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, suite: 0, pour: [] as string[], contre: [] as string[] }
+  if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
+  if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
+  if (carte.sauvegarde) {
+    const s = carte.sauvegarde
+    if (carte.seuil && cible.pv > carte.seuil) return { ...vide, contre: ['trop de PV'], sauvegarde: s.carac }
+    const dd = ddSorts(h) + effort * EFFORT
+    if (s.effets && !s.des && !effetsPossibles(cible, s.effets).length) return { ...vide, contre: ['cible insensible'], sauvegarde: s.carac }
+    let echec = 0
+    const volonte = !!s.effets && effetsPossibles(cible, s.effets).length > 0 && cible.volontes > 0
+    const mode = modeSauvegarde(cible, estMagique(h, carte))
+    const contre = [...(volonte ? ['volonté légendaire'] : []), ...(mode ? ['résiste à la magie'] : [])]
+    if (!volonte) for (const [v, pr] of distribution(p.destin.monstres, mode)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
+    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.floor(s.des), s.degats), moitie: s.moitie ? selonType(cible, Math.floor(Math.floor(s.des) / 2), s.degats) : 0, contre, sauvegarde: s.carac }
+  }
+  if (!carte.attaque) return vide
+  const a = carte.attaque
+  const c = contexteHeros(p, h, a, estMelee(h, carte), cible)
+  const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre }
+  const critiqueOffice = c.melee && sansDefense(cible)
+  let premiereDeviee = 0
+  for (const [v, pr] of h.etats.chance ? new Map([[20, 1]]) : distributionDe(p, h, c.mode)) {
+    let res = resultatPour(v, v + c.bonus + effort * EFFORT, caActuelle(cible), c.critique)
+    if (devie(cible, c.melee, res, v + c.bonus + effort * EFFORT, caActuelle(cible))) {
+      res = 'effleure'
+      premiereDeviee += pr
+    }
+    if (res === 'touche' && critiqueOffice) res = 'critique'
+    if ((res === 'rate' || res === 'effleure') && prouesse(h)) res = 'touche'
+    if (res === 'rate' && a.demi) res = 'effleure'
+    if (res === 'critique') r.critique += pr
+    if (res === 'touche' || res === 'critique') r.touche += pr
+    if (res === 'effleure') r.effleure += pr
+  }
+  if (a.nombre > 1) {
+    const ensuite = sansEtats(cible, (e) => e === 'vise')
+    const d = contexteHeros(p, sansEtats(h, (e) => e === 'chance' || e === 'avantage' || e === 'gene' || e === 'inspire'), a, c.melee, ensuite)
+    let nette = 0
+    let deviee = 0
+    for (const [v, pr] of distributionDe(p, h, d.mode)) {
+      const total = v + d.bonus + effort * EFFORT
+      const res = resultatPour(v, total, caActuelle(cible), d.critique)
+      if (devie(cible, c.melee, res, total, caActuelle(cible))) deviee += pr
+      else if (res === 'touche' || res === 'critique') nette += pr
+    }
+    // La parade ne sert qu'une fois : moyenne des attaques suivantes, selon la chance qu'elle ait déjà servi.
+    let servie = premiereDeviee
+    for (let i = 1; i < a.nombre; i++) {
+      r.suite += (nette + deviee * servie) / (a.nombre - 1)
+      servie += (1 - servie) * deviee
+    }
+  }
+  const plus = a.mod ? modDe(h, a.genre) : 0
+  const critique = critiqueOffice || !!h.etats.chance
+  r.degats = selonType(cible, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a), plus), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  r.moitie = selonType(cible, degatsSelon('effleure', a.des, plus), typeArme(h, a), h)
+  return r
+}
+
+const VOISINS_MAX = 3
+/** Sous ce nombre de PV, le Mot de pouvoir mortel tue sans jet. */
+const MOT_MORTEL = 100
+
+const vise = (carte: Carte, m: Monstre) => (!carte.siHorsJeu || agitPas(m)) && !carte.sauf?.includes(profilDe(m).type) && (!carte.seulement || carte.seulement.includes(profilDe(m).type)) && !(carte.seuil && m.pv > carte.seuil)
+/** Une marque par cible : celle d'un autre héros reste en place. */
+const marques = (carte: Carte) => !!carte.impose?.some((e) => e.etat === 'marque')
+const bannit = (carte: Carte) => !![...(carte.impose ?? []), ...(carte.sauvegarde?.effets ?? [])].some((e) => e.etat === 'banni')
+
+/** Monstres touchés par une carte de zone : la cible, ses plus proches voisins du même rang, puis l'autre rang si la zone le couvre. */
+export function ciblesDeZone(p: Partie, carte: Carte, cible?: Monstre): Monstre[] {
+  const vivants = p.monstres.filter((m) => present(m) && vise(carte, m))
+  if (!cible) return carte.zone === 'tous' ? vivants : enMelee(p.monstres)
+  if (!carte.zone) return [cible]
+  const i = vivants.indexOf(cible)
+  const ecart = (m: Monstre) => Math.abs(vivants.indexOf(m) - i) + (m.rang === cible.rang ? 0 : 100)
+  return vivants.filter((m) => carte.zone === 'tous' || m.rang === cible.rang).sort((a, b) => ecart(a) - ecart(b))
+    .slice(0, carte.zone === 'voisins' ? VOISINS_MAX : carte.cibles)
+}
+
+export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
+  if (carte.cible === 'ennemi') {
+    // Un banni revient dès qu'il est le dernier ennemi : le sort serait perdu.
+    if (bannit(carte) && p.monstres.filter(present).length < 2) return []
+    if (carte.special === 'defi') return p.monstres.filter((m) => debout(m) && m.intention && m.intention.cible !== h.id && (profilDe(m).attaques[m.intention.attaque].type === 'distance' || h.rang === 'avant' || enMelee(p.heros).includes(h))).map((m) => m.id)
+    if (estMelee(h, carte)) return h.rang === 'avant' ? enMelee(p.monstres).filter((m) => vise(carte, m)).map((m) => m.id) : []
+    return p.monstres.filter((m) => present(m) && vise(carte, m) && !(marques(carte) && m.etats.marque && m.etats.marque.auteur !== h.id)).map((m) => m.id)
+  }
+  if (carte.cible === 'allie') {
+    if (carte.special === 'ranimer') return p.heros.filter((x) => x.mort).map((x) => x.id)
+    if (carte.special === 'stabiliser') return p.heros.filter((x) => !debout(x) && !x.mort && x.succes < 3).map((x) => x.id)
+    if (carte.soin || (carte.purge && !carte.effets)) return p.heros.filter((x) => !x.mort && ((carte.soin && x.pv < x.pvMax) || carte.purge?.some((e) => x.etats[e]))).map((x) => x.id)
+    return p.heros.filter(debout).map((x) => x.id)
+  }
+  return []
+}
+
+/** Attaques encore possibles contre le groupe. */
+const menaces = (p: Partie) => p.monstres.filter(debout).flatMap((m) => profilDe(m).attaques)
+/** Une protection contre la magie ou les charmes ne sert que si un ennemi s'en sert. */
+function protectionInutile(p: Partie, carte: Carte): string | null {
+  const etats = [...(carte.effets ?? []), ...(carte.impose ?? [])].map((e) => e.etat)
+  if (etats.some((e) => e === 'silence' || e === 'antimagie') && !menaces(p).some((a) => a.magie)) return 'Aucun ennemi ne lance de sorts.'
+  if (etats.includes('globe') && !menaces(p).some((a) => a.magie && (a.niveau ?? 9) <= 5)) return 'Aucun ennemi ne lance de sort de niveau 1 à 5.'
+  if (etats.includes('esprit') && !menaces(p).some((a) => a.surTouche?.charme || a.element?.degats === 'psychique')) return 'Aucun ennemi n’attaque l’esprit.'
+  return null
+}
+
+/** Raison pour laquelle une carte ne peut pas être jouée maintenant, sans regarder la cible. */
+export function refusCarte(p: Partie, h: Heros, carte: Carte): string | null {
+  if (!debout(h)) return `${h.nom} est inconscient.`
+  if (carte.type === 'reaction') return 'Une réaction se joue quand un coup porte.'
+  const type = typeDe(h, carte)
+  if (h.etats.antimagie && estMagique(h, carte) && carte.attaque?.genre !== 'arme') return 'Le champ antimagie étouffe ses sorts.'
+  const sansObjet = protectionInutile(p, carte)
+  if (sansObjet) return sansObjet
+  if (type === 'action' && !h.action) return 'Action déjà utilisée cette manche.'
+  if (type === 'bonus' && !h.bonus) return 'Action bonus déjà utilisée cette manche.'
+  if (emplacementUtilise(h, carte) === null) return `Plus d’emplacement de sort de niveau ${carte.emplacement}.`
+  if (carte.special === 'fougue' && h.action) return 'L’action est encore disponible.'
+  if (carte.special === 'visee' && !h.mouvement) return 'Le déplacement est déjà utilisé.'
+  if (carte.special === 'cacher' && h.rang !== 'arriere') return 'Il faut être à l’arrière pour se cacher.'
+  if (carte.special === 'recharge' && emplacementARendre(h, carte) < 0) return carte.plafond ? `Aucun emplacement de niveau ${carte.plafond} à récupérer.` : 'Aucun emplacement à récupérer : ils sont pleins.'
+  if (carte.soin?.partage && !p.heros.some(entame)) return 'Aucun héros sous la moitié de ses PV.'
+  if (carte.soin?.tous && !carte.soin.max && !p.heros.some((x) => !x.mort && x.pv < x.pvMax)) return 'Personne n’est blessé.'
+  if (carte.cible === 'soi' && carte.soin && !carte.soin.temporaire && !carte.effets && h.pv >= h.pvMax) return `${h.nom} a déjà tous ses PV.`
+  if (carte.cible === 'soi' && carte.unique && carte.effets?.every((e) => e.duree === null && h.etats[e.etat]?.jusqua === null)) return `${h.nom} en profite déjà.`
+  if (carte.id === 'renvoi' && !p.monstres.some((m) => present(m) && vise(carte, m))) return 'Aucun mort-vivant à repousser.'
+  if (carte.cible === 'aucune' && carte.seuil && !p.monstres.some((m) => present(m) && vise(carte, m))) return `Aucun ennemi à ${carte.seuil} PV ou moins.`
+  if ((carte.cible === 'ennemi' || carte.cible === 'allie') && !ciblesPossibles(p, h, carte).length) {
+    if (bannit(carte)) return 'Inutile contre le dernier ennemi : il reviendrait aussitôt.'
+    if (carte.portee === 'melee') return 'Il faut être à l’avant pour frapper en mêlée.'
+    if (carte.special === 'ranimer') return 'Aucun héros n’est mort.'
+    if (carte.special === 'stabiliser') return 'Aucun héros à stabiliser.'
+    if (carte.purge && !carte.soin) return 'Personne n’a besoin d’être libéré.'
+    return carte.soin ? 'Personne n’est blessé.' : 'Aucune cible possible.'
+  }
+  return null
+}
+
+/** Rang de l'emplacement le plus haut que la carte peut rendre, ou -1. */
+function emplacementARendre(h: Heros, carte: Carte): number {
+  const max = emplacementsMax(h.classe, h.niveau)
+  return h.emplacements.findLastIndex((n, i) => i < Math.min(carte.plafond ?? 5, Math.ceil(h.niveau / 2)) && n < max[i])
+}
+
+export const accepteEffort = (c: Carte) => !!(c.attaque || c.sauvegarde)
+
+export function refus(p: Partie, a: Action): string | null {
+  if (p.phase === 'victoire' || p.phase === 'defaite') return 'Le combat est terminé.'
+  if (p.phase === 'reaction') {
+    if (a.type === 'laisser') return null
+    if (a.type === 'reagir') return p.attente!.options.some((o) => o.heros === a.heros && o.uid === a.uid) ? null : 'Cette réaction n’est pas possible.'
+    return 'Une réaction est en attente.'
+  }
+  if (a.type === 'fin') return null
+  if (a.type === 'laisser' || a.type === 'reagir') return 'Aucun coup en attente.'
+  const h = herosDe(p, a.heros)
+  if (!h) return 'Héros inconnu.'
+  if (!debout(h)) return `${h.nom} est inconscient.`
+  if (a.type === 'esquive') return h.action ? null : 'Action déjà utilisée cette manche.'
+  if (a.type === 'rang') return h.mouvement ? null : 'Déplacement déjà utilisé cette manche.'
+
+  const enJeu = a.type === 'carte' ? h.main.find((c) => c.uid === a.uid) : null
+  if (a.type === 'carte' && !enJeu) return 'Cette carte n’est pas dans la main.'
+  const carte = a.type === 'carte' ? CARTES[enJeu!.carte] : baseDe(h)
+  const raison = refusCarte(p, h, carte)
+  if (raison) return raison
+  if (carte.cible === 'ennemi' || carte.cible === 'allie') {
+    if (!a.cible || !ciblesPossibles(p, h, carte).includes(a.cible)) return 'Cible hors d’atteinte.'
+  }
+  if (a.type === 'carte' && a.emplacement !== undefined && !niveauxPossibles(h, carte).includes(a.emplacement)) return 'Cet emplacement de sort n’est pas disponible.'
+  const effort = a.effort ?? []
+  if (effort.length) {
+    if (!accepteEffort(carte)) return 'Cette carte n’accepte pas d’effort.'
+    if (effort.length > EFFORT_MAX) return `Pas plus de ${EFFORT_MAX} cartes d’effort.`
+    if (new Set(effort).size !== effort.length) return 'Carte d’effort en double.'
+    if (effort.some((u) => (a.type === 'carte' && u === a.uid) || !h.main.some((c) => c.uid === u))) return 'Carte d’effort invalide.'
+  }
+  return null
+}
+
+// ---------- Modification de l'état (toujours sur une copie) ----------
+
+function noter(p: Partie, e: Omit<Evenement, 'pvs'>) {
+  p.journal.push({ ...e, pvs: Object.fromEntries([...p.heros, ...p.monstres].map((c) => [c.id, c.pv])) })
+}
+
+function tirer(p: Partie, camp: 'heros' | 'monstres', mode: Mode = 0, h?: Heros): { tirees: number[]; gardee: number } {
+  const une = () => {
+    if (!p.destin[camp].length) p.destin[camp] = melanger(p, VINGT)
+    return p.destin[camp].pop()!
+  }
+  const tirees = mode === 0 ? [une()] : [une(), une()]
+  const garder = () => (mode < 0 ? Math.min(...tirees) : Math.max(...tirees))
+  // Chance du halfelin.
+  if (h && garder() === 1 && possede(h, 'halfelin')) {
+    noter(p, { genre: 'info', auteur: h.id, texte: `Chance : ${h.nom} remplace un 1.` })
+    tirees[tirees.indexOf(1)] = une()
+  }
+  return { tirees, gardee: garder() }
+}
+
+function sauver(p: Partie, c: Heros | Monstre, carac: Carac, dd: number, contre: string, magie = false, etat?: Etat, souffle = false): boolean {
+  const chanceux = c.camp === 'heros' ? c : undefined
+  const t = tirer(p, c.camp, modeSauvegarde(c, magie, carac, etat, souffle), chanceux)
+  const bonus = sauvegardeDe(c, carac) + (c.camp === 'heros' ? auraDe(p) + Math.floor(c.etats.inspire?.valeur ?? 0) : 0)
+  if (c.camp === 'heros') delete c.etats.inspire
+  const reussie = t.gardee + bonus >= dd
+  noter(p, {
+    genre: 'sauvegarde', cible: c.id, resultat: reussie ? 'reussie' : 'manquee', texte: `${c.nom} ${reussie ? 'résiste' : 'ne résiste pas'} (${contre}).`,
+    destin: { ...t, bonus, total: t.gardee + bonus, contre: dd, camp: c.camp },
+  })
+  if (reussie || c.camp === 'monstres') return reussie
+  if (carac === 'dex' && c.evasion) {
+    c.evasion--
+    noter(p, { genre: 'info', cible: c.id, texte: `Anneau d’évasion : ${c.nom} réussit quand même.` })
+    return true
+  }
+  if (!c.inflexible) return false
+  c.inflexible--
+  const n = tirer(p, 'heros', modeSauvegarde(c, magie, carac, etat), c)
+  const total = n.gardee + bonus + c.niveau
+  noter(p, {
+    genre: 'sauvegarde', cible: c.id, resultat: total >= dd ? 'reussie' : 'manquee', texte: `Inflexible : ${c.nom} retente, avec +${c.niveau}.`,
+    destin: { ...n, bonus: bonus + c.niveau, total, contre: dd, camp: 'heros' },
+  })
+  return total >= dd
+}
+
+/** Un monstre légendaire peut refuser un effet, quelques fois par combat. */
+function volonte(p: Partie, m: Monstre): boolean {
+  if (!m.volontes) return false
+  m.volontes--
+  noter(p, { genre: 'info', cible: m.id, texte: `Volonté légendaire : ${m.nom} refuse l’effet (${m.volontes ? `encore ${m.volontes}` : 'c’était la dernière'}).` })
+  return true
+}
+
+/** Puissance d'un effet au moment où il est posé. */
+const puissance = (e: Effet, auteur: Heros | undefined, c: Heros | Monstre): number | undefined =>
+  e.valeur === 'mod' ? Math.max(1, modDe(auteur!, 'sort')) : e.valeur === 'inspiration' ? inspiration(auteur!) : e.valeur === 'armure' ? 13 + (c as Heros).mods.dex : e.valeur
+
+function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?: string, magie = false, auteur?: Heros) {
+  if (!debout(c)) return
+  if (c.camp === 'heros' && c.etats.libre && (e.etat === 'entrave' || e.etat === 'paralyse')) {
+    noter(p, { genre: 'info', cible: c.id, texte: `${c.nom} est libre de ses mouvements.` })
+    return
+  }
+  if (c.camp === 'heros' && c.equipement.insensible.includes(e.etat)) {
+    noter(p, { genre: 'info', cible: c.id, texte: `${c.nom} en est protégé par un objet.` })
+    return
+  }
+  // Protection de la nature.
+  if (c.camp === 'heros' && c.classe === 'druide' && c.niveau >= 10 && e.etat === 'empoisonne') {
+    noter(p, { genre: 'info', cible: c.id, texte: `${c.nom} est immunisé contre le poison.` })
+    return
+  }
+  if (c.camp === 'monstres' && insensible(c, e)) {
+    noter(p, { genre: 'info', cible: c.id, texte: `${c.nom} est insensible à cet effet.` })
+    return
+  }
+  // Un état ne remplace pas le même état s'il est plus long, plus fort ou tenu par la concentration d'un autre héros.
+  const deja = c.etats[e.etat]
+  const fin = e.duree === null ? null : p.manche + e.duree
+  if (deja && deja.jusqua === null && (fin !== null || (deja.source ? !!source && source !== deja.source : !!source))) return
+  if (deja && deja.jusqua !== null && fin !== null && deja.jusqua > fin) return
+  if (c.camp === 'monstres' && (e.sauvegarde || e.etat === 'banni') && volonte(p, c)) return
+  if (e.sauvegarde && sauver(p, c, e.sauvegarde, dd, nomEtat(c, e.etat), magie, e.etat)) return
+  const valeur = puissance(e, auteur, c)
+  c.etats[e.etat] = { jusqua: fin, ...(source && { source }), ...(auteur && { auteur: auteur.id }), ...(valeur !== undefined && { valeur }), ...(e.degats && { degats: e.degats }), ...(e.fragile && { fragile: true }), ...(e.suite && { suite: e.suite }), ...(e.epreuve && { epreuve: e.epreuve }), ...(e.repete && { sauvegarde: { carac: e.repete, dd, magie } }) }
+  noter(p, { genre: 'etat', cible: c.id, texte: `${c.nom} : ${nomEtat(c, e.etat)}.` })
+}
+
+function finConcentration(p: Partie, h: Heros) {
+  if (!h.concentration) return
+  noter(p, { genre: 'info', auteur: h.id, texte: `${h.nom} perd sa concentration sur ${CARTES[h.concentration].nom}.` })
+  const finie = CARTES[h.concentration]
+  if (finie.maintien && finie.inne) for (const l of [h.main, h.defausse]) {
+    const i = l.findIndex((c) => c.carte === finie.id)
+    if (i >= 0) l.splice(i, 1)
+  }
+  h.concentration = null
+  for (const c of [...p.heros, ...p.monstres]) {
+    for (const e of Object.keys(c.etats) as Etat[]) if (c.etats[e]!.source === h.id) delete c.etats[e]
+  }
+}
+
+function verifierFin(p: Partie): boolean {
+  if (p.phase === 'victoire' || p.phase === 'defaite') return true
+  if (!p.monstres.some(present) && p.heros.some(debout)) for (const m of p.monstres) if (m.etats.banni) {
+    delete m.etats.banni
+    noter(p, { genre: 'info', cible: m.id, texte: `${m.nom} revient dans le combat.` })
+  }
+  const issue = !p.monstres.some(present) ? 'victoire' : !p.heros.some(debout) ? 'defaite' : null
+  if (!issue) return false
+  p.phase = issue
+  p.file = []
+  p.attente = null
+  noter(p, { genre: 'fin', texte: issue === 'victoire' ? 'Victoire : plus un ennemi debout.' : 'Défaite : plus un héros debout.' })
+  return true
+}
+
+/** Renvoie les PV perdus. */
+function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros): number {
+  const montant = Math.min(m.pv, selonType(m, brut, type, h) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
+  if (montant <= 0) {
+    if (brut > 0) noter(p, { genre: 'info', cible: m.id, texte: `${m.nom} est immunisé.` })
+    return 0
+  }
+  m.pv -= montant
+  noter(p, { genre: 'degats', cible: m.id, montant, texte: `${m.nom} perd ${montant} PV.` })
+  delete m.etats.endormi
+  delete m.etats.effraye
+  delete m.etats.fascine
+  if (type === 'feu' || type === 'acide') m.brule = true
+  if (m.pv === 0 && profilDe(m).trait === 'robuste' && !critique && type !== 'radiant' && sauver(p, m, 'con', 5 + montant, 'robustesse')) m.pv = 1
+  if (m.pv === 0) {
+    m.etats = {}
+    m.intention = null
+    noter(p, { genre: 'chute', cible: m.id, texte: `${m.nom} est vaincu.` })
+    const { explosion } = profilDe(m)
+    if (explosion && m.rang === 'avant') {
+      noter(p, { genre: 'info', auteur: m.id, texte: `${m.nom} explose.` })
+      for (const x of p.heros.filter((y) => debout(y) && y.rang === 'avant')) subir(p, x, explosion, 0)
+    }
+    // Bénédiction du Ténébreux : un ennemi qui tombe donne des PV temporaires à l'occultiste.
+    for (const h of p.heros) if (h.classe === 'occultiste' && h.niveau >= 3 && debout(h)) h.temporaires = Math.max(h.temporaires, Math.max(1, h.mods[h.attaque] + h.niveau))
+  }
+  return montant
+}
+
+function blesserHeros(p: Partie, h: Heros, montant: number) {
+  if (montant <= 0) return
+  const lie = h.etats.lien?.auteur && herosDe(p, h.etats.lien.auteur)
+  if (lie && lie !== h && debout(lie)) {
+    montant = Math.floor(montant / 2)
+    noter(p, { genre: 'info', cible: h.id, texte: `Lien de protection : ${lie.nom} prend la moitié du coup.` })
+    blesserHeros(p, lie, montant)
+    if (montant <= 0) return
+  }
+  const absorbe = Math.min(h.temporaires, montant)
+  if (absorbe) {
+    h.temporaires -= absorbe
+    montant -= absorbe
+    noter(p, { genre: 'info', cible: h.id, texte: `${h.nom} perd ${absorbe} PV temporaires.` })
+    if (!montant) return
+  }
+  h.pv = Math.max(0, h.pv - montant)
+  h.blesse = true
+  if (h.pv === 0 && h.etats.sursis) {
+    h.pv = 1
+    delete h.etats.sursis
+    noter(p, { genre: 'info', cible: h.id, texte: `${h.nom} échappe à la mort.` })
+  }
+  // Rage implacable.
+  if (h.pv === 0 && h.classe === 'barbare' && h.niveau >= 11 && h.etats.rage && sauver(p, h, 'con', 10 + 5 * (h.implacable ?? 0), 'rage implacable')) {
+    h.pv = Math.min(h.pvMax, 2 * h.niveau)
+    h.implacable = (h.implacable ?? 0) + 1
+  }
+  noter(p, { genre: 'degats', cible: h.id, montant, texte: `${h.nom} perd ${montant} PV.` })
+  if (h.pv === 0) {
+    finConcentration(p, h)
+    h.etats = gardes(h)
+    h.succes = 0
+    h.echecs = 0
+    noter(p, { genre: 'chute', cible: h.id, texte: `${h.nom} tombe inconscient.` })
+  } else if (h.concentration && !(h.classe === 'rodeur' && h.niveau >= 13 && marques(CARTES[h.concentration])) && !sauver(p, h, 'con', Math.max(10, Math.floor(montant / 2)), 'concentration')) finConcentration(p, h)
+}
+
+function soigner(p: Partie, h: Heros, montant: number) {
+  const gain = Math.min(h.etats.espoir ? Math.floor(montant * 1.5) : montant, h.pvMax - h.pv)
+  h.pv += gain
+  h.succes = 0
+  h.echecs = 0
+  noter(p, { genre: 'soin', cible: h.id, montant: gain, texte: `${h.nom} récupère ${gain} PV.` })
+}
+
+function piocher(p: Partie, h: Heros, n: number) {
+  for (let i = 0; i < n && h.main.length < MAIN_MAX; i++) {
+    if (!h.pioche.length) {
+      h.pioche = melanger(p, h.defausse)
+      h.defausse = []
+    }
+    const c = h.pioche.pop()
+    if (!c) return
+    h.main.push(c)
+  }
+}
+
+/** L'ennemi debout le plus entamé, visé quand un effet choisit seul sa cible. */
+const plusBlesse = (l: Monstre[]) => [...l].sort((a, b) => a.pv - b.pv)[0] as Monstre | undefined
+
+function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: number) {
+  const a = carte.attaque!
+  const melee = estMelee(h, carte)
+  let cible = monstreDe(p, cibleId)!
+  let balayage = a.enchaine
+  let pique = false
+  for (let i = 0; i < a.nombre; i++) {
+    if (!debout(h)) return
+    if (!debout(cible)) {
+      const autre = plusBlesse(melee ? enMelee(p.monstres) : p.monstres.filter(present))
+      if (!autre) return
+      cible = autre
+    }
+    const c = contexteHeros(p, h, a, melee, cible)
+    const t = h.etats.chance ? { tirees: [20], gardee: 20 } : tirer(p, 'heros', c.mode, h)
+    const bonus = c.bonus + effort * EFFORT
+    const ca = caActuelle(cible)
+    let r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
+    if (devie(cible, melee, r, t.gardee + bonus, ca)) {
+      r = 'effleure'
+      cible.pare = true
+      noter(p, { genre: 'info', auteur: cible.id, texte: `${cible.nom} dévie le coup.` })
+    }
+    if (r === 'touche' && melee && sansDefense(cible)) r = 'critique'
+    if ((r === 'rate' || r === 'effleure') && prouesse(h)) {
+      r = 'touche'
+      h.prouesse = true
+    }
+    const net = r === 'touche' || r === 'critique'
+    if (r === 'rate' && a.demi) r = 'effleure'
+    const extra = net ? sournoise(p, h, a, c.mode, cible) : 0
+    if (extra) h.sournoise = true
+    const rage = net ? sauvagerie(h, a) : 0
+    if (rage) h.sauvage = true
+    // Attaque irrésistible : un 20 ajoute la valeur de la caractéristique.
+    const vingt = t.gardee === 20 && possede(h, 'irresistible') ? [{ montant: 10 + 2 * modDe(h, a.genre), type: a.degats }] : []
+    delete h.etats.chance
+    delete h.etats.avantage
+    delete h.etats.gene
+    delete h.etats.inspire
+    delete cible.etats.vise
+    noter(p, {
+      genre: 'attaque', auteur: h.id, cible: cible.id, resultat: r, texte: `${h.nom}, ${carte.nom} sur ${cible.nom} : ${TEXTES[r]}${extra ? `, ${h.classe === 'barbare' ? 'frénésie' : h.classe === 'rodeur' ? 'tueur de colosses' : 'attaque sournoise'}` : ''}.`,
+      destin: { ...t, bonus, total: t.gardee + bonus, contre: ca, camp: 'heros' },
+    })
+    const marque = cible.etats.marque
+    const touchee = cible
+    const geant = net ? h.etats.geant : undefined
+    const chatiment = net && a.genre === 'arme' ? h.etats.chatiment : undefined
+    const enduit = net && a.genre === 'arme' ? h.etats.enduit : undefined
+    const lame = net && a.genre === 'arme' && h.equipement.lame ? LAMES[h.equipement.lame] : undefined
+    const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
+    if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
+    const perdus = blesserMonstre(p, cible, degatsSelon(r, a.des + extra + rage, a.mod ? modDe(h, a.genre) : 0), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
+    if (a.draine && perdus && h.pv < h.pvMax) soigner(p, h, Math.max(1, Math.floor(perdus * a.draine)))
+    if (naturel?.vole) h.temporaires = Math.max(h.temporaires, Math.floor(naturel.valeur))
+    for (const e of naturel?.suite ?? []) poserEtat(p, cible, e, 0, undefined, false, h)
+    if (naturel?.mort) frappeMortelle(p, cible, naturel, typeArme(h, a), h)
+    if (lame?.acheve && debout(cible) && cible.pv <= lame.acheve.seuil && lame.acheve.contre.includes(profilDe(cible).type) && !(lame.acheve.dd && sauver(p, cible, 'sag', lame.acheve.dd, 'destruction', true))) blesserMonstre(p, cible, cible.pv, 'force', true)
+    if (enduit) {
+      delete h.etats.enduit
+      const s = enduit.epreuve
+      const possibles = effetsPossibles(cible, enduit.suite ?? [])
+      const evite = !!s && debout(cible) && ((possibles.length > 0 && volonte(p, cible)) || sauver(p, cible, s.carac, s.dd, 'arme enduite'))
+      if (s && enduit.valeur && (!evite || s.moitie)) blesserMonstre(p, cible, Math.floor(enduit.valeur * (evite ? 0.5 : r === 'critique' ? 2 : 1)), enduit.degats!)
+      if (!evite) for (const e of enduit.suite ?? []) poserEtat(p, cible, e, s?.dd ?? ddSorts(h), undefined, false, h)
+    }
+    if (geant) {
+      delete h.etats.geant
+      for (const e of geant.suite ?? []) poserEtat(p, cible, e, 0, undefined, false, h)
+    }
+    if (chatiment) {
+      delete h.etats.chatiment
+      for (const e of chatiment.suite ?? []) poserEtat(p, cible, e, ddSorts(h), chatiment.source, true, h)
+    }
+    // Attaques étudiées : un guerrier expérimenté apprend de ses échecs.
+    if (r === 'rate' && h.classe === 'guerrier' && h.niveau >= 13) h.etats.avantage = { jusqua: p.manche }
+    if (net) {
+      // Proie supérieure du chasseur : la marque blesse aussi un autre ennemi, une fois par manche.
+      if (h.classe === 'rodeur' && h.niveau >= 11 && marque?.auteur === h.id && !h.proie) {
+        const autre = plusBlesse(p.monstres.filter((m) => present(m) && m !== cible))
+        h.proie = true
+        if (autre) blesserMonstre(p, autre, Math.floor(marque.valeur!), marque.degats!)
+      }
+      for (const e of a.surTouche ?? []) if (!dureDeja(p, cible, e)) poserEtat(p, cible, e, ddSorts(h), undefined, a.genre === 'sort', h)
+      if (balayage) {
+        const voisin = plusBlesse(p.monstres.filter((m) => present(m) && m.id !== cible.id && m.rang === cible.rang))
+        if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats)
+        balayage = undefined
+      }
+    }
+    // Frapper une créature de feu ou d'acide au contact coûte des PV, une fois par carte.
+    const { epines } = profilDe(touchee)
+    if (net && melee && epines && !pique) {
+      pique = true
+      const recus = Math.floor(epines.des * facteurDe(h, epines.degats))
+      if (recus) noter(p, { genre: 'info', auteur: touchee.id, cible: h.id, texte: `${h.nom} se blesse au contact de ${touchee.nom}.` })
+      blesserHeros(p, h, recus)
+    }
+  }
+}
+
+/** Une arme qui tue sur un 20 : la cible tombe, ou perd des PV si elle y échappe. */
+function frappeMortelle(p: Partie, m: Monstre, v: NonNullable<(typeof LAMES)[string]['vingt']>, type: TypeDegats, h: Heros) {
+  const { dd, seuil } = v.mort!
+  if (!debout(m) || (seuil && m.pv >= seuil)) return
+  if (dd ? !sauver(p, m, 'con', dd, 'vol de vie', true) : !profilDe(m).legendaire) blesserMonstre(p, m, m.pv, 'force', true)
+  else if (v.valeur) blesserMonstre(p, m, Math.floor(v.valeur), type, true, [], h)
+}
+
+/** L'effet déjà en place dure au moins autant que le nouveau. */
+function dureDeja(p: Partie, m: Monstre, e: Effet): boolean {
+  const actif = m.etats[e.etat]
+  return !!actif && (actif.jusqua === null || (e.duree !== null && actif.jusqua >= p.manche + e.duree))
+}
+
+const TEXTES: Record<Resultat, string> = { critique: 'coup critique', touche: 'touche', effleure: 'effleure', rate: 'raté' }
+
+/** Le sort est instantané, ou son lanceur s'y concentre toujours. */
+const maintenu = (h: Heros, carte: Carte) => !carte.concentration || h.concentration === carte.id
+
+function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | undefined, effort: number) {
+  const s = carte.sauvegarde!
+  const dd = ddSorts(h) + effort * EFFORT
+  const cible = cibleId ? monstreDe(p, cibleId) : undefined
+  for (const m of ciblesDeZone(p, carte, cible)) {
+    const effets = effetsPossibles(m, s.effets ?? [])
+    if (s.effets && !s.des && !effets.length) {
+      noter(p, { genre: 'info', cible: m.id, texte: `${m.nom} est insensible à cet effet.` })
+      continue
+    }
+    const reussie = (effets.length > 0 && volonte(p, m)) || sauver(p, m, s.carac, dd, carte.nom, estMagique(h, carte))
+    const plein = Math.floor(s.des)
+    blesserMonstre(p, m, reussie ? (s.moitie ? Math.floor(plein / 2) : 0) : plein, s.degats)
+    // La mort d'une cible peut rompre la concentration : l'effet n'a plus personne pour le maintenir.
+    if (!reussie && maintenu(h, carte)) for (const e of effets) poserEtat(p, m, e, dd, carte.concentration ? h.id : undefined, estMagique(h, carte), h)
+  }
+}
+
+/** Effets d'une carte sur les ennemis : à l'impact, puis à chaque manche pour un sort qui se répète. */
+function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, effort: number) {
+  if (carte.attaque) attaquer(p, h, carte, cible!, effort)
+  if (carte.sauvegarde) sauvegardeDeZone(p, h, carte, cible, effort)
+  if (carte.auto && carte.zone) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
+  else if (carte.auto) {
+    const m = monstreDe(p, cible!)!
+    if (carte.special === 'mot-mortel' && m.pv <= MOT_MORTEL) blesserMonstre(p, m, m.pv, 'force', true)
+    else blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
+  }
+  if (carte.impose) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) {
+    if (maintenu(h, carte)) for (const e of carte.impose) poserEtat(p, m, e, ddSorts(h), carte.concentration ? h.id : undefined, true, h)
+  }
+}
+
+/** PV que la carte rend à chaque héros soigné, ou réserve à répartir. */
+function pvRendus(h: Heros, { soin }: Carte): number {
+  if (!soin) return 0
+  return Math.max(1, Math.floor(soin.des + { niveau: h.niveau, mod: modDe(h, 'sort'), imposition: Math.floor(h.niveau * 2.5), reserve: h.niveau * 5, maitrise: maitriseDe(h), rien: 0 }[soin.plus]))
+}
+
+/** Héros que la Préservation de la vie peut encore soigner. */
+const entame = (x: Heros) => !x.mort && x.pv < Math.floor(x.pvMax / 2)
+
+function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, effort: number) {
+  if (carte.concentration && !enMaintien(h, carte)) {
+    finConcentration(p, h)
+    h.concentration = carte.id
+    h.concentrationRang = cible ? monstreDe(p, cible)?.rang : undefined
+  }
+  if (!carte.attaque) noter(p, { genre: 'info', auteur: h.id, cible, texte: `${h.nom} joue ${carte.nom}.` })
+  frapper(p, h, carte, cible, effort)
+  if (carte.sauvegarde && !carte.dd) delete h.etats.intensifie
+  if (profiteDeSurcharge(carte)) delete h.etats.surcharge
+  // Châtiment protecteur du paladin.
+  if (h.classe === 'paladin' && h.niveau >= 15 && carte.effets?.some((e) => e.etat === 'chatiment')) for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'abri', duree: 0 }, 0)
+  if (carte.repete && !carte.concentration) h.presences = [...h.presences.filter((x) => x.carte !== carte.id && !(carte.appel && CARTES[x.carte].appel)), { carte: carte.id, niveau: 0 }]
+  // Attaquer met fin à l'invisibilité et au sanctuaire.
+  if (carte.attaque || carte.sauvegarde || carte.auto || carte.impose) for (const e of Object.keys(h.etats) as Etat[]) {
+    const etat = h.etats[e]!
+    if (!etat.fragile) continue
+    delete h.etats[e]
+    const lanceur = etat.source && CARTES[herosDe(p, etat.source)?.concentration ?? '']?.effets?.some((x) => x.etat === e) ? herosDe(p, etat.source)! : null
+    if (lanceur) finConcentration(p, lanceur)
+  }
+  if (carte.purge) for (const e of carte.purge) delete (carte.cible === 'soi' ? h : herosDe(p, cible!)!).etats[e]
+  if (carte.soin?.temporaire) {
+    h.temporaires = Math.max(h.temporaires, pvRendus(h, carte))
+    noter(p, { genre: 'info', cible: h.id, texte: `${h.nom} a ${h.temporaires} PV temporaires.` })
+  } else if (carte.soin?.partage) {
+    let reserve = pvRendus(h, carte)
+    for (const x of p.heros.filter(entame).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)) {
+      const part = Math.min(reserve, Math.floor(x.pvMax / 2) - x.pv)
+      if (part > 0) soigner(p, x, part)
+      reserve -= part
+    }
+  } else if (carte.soin) {
+    if (carte.soin.max) for (const x of p.heros) if (!x.mort) {
+      const gain = Math.max(0, Math.floor(carte.soin.des) - (x.aide ?? 0))
+      x.pvMax += gain
+      x.aide = (x.aide ?? 0) + gain
+    }
+    const soignes = carte.soin.plusBlesse ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax).slice(0, 1) : carte.soin.tous ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]
+    for (const x of soignes) soigner(p, x, pvRendus(h, carte))
+    if (carte.retour && debout(h) && h.pv < h.pvMax && soignes.some((x) => x !== h)) soigner(p, h, carte.retour)
+  }
+  if (carte.effets) for (const x of carte.effetsTous ? p.heros.filter(debout) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]) {
+    for (const e of carte.effets) poserEtat(p, x, e, 0, carte.concentration ? h.id : undefined, false, h)
+  }
+  if (carte.effetSoi) for (const e of carte.effetSoi) poserEtat(p, h, e, 0, undefined, false, h)
+  if (carte.resiste) h.resistances = [...new Set([...h.resistances, ...carte.resiste])]
+  if (carte.force) h.mods.for = Math.max(h.mods.for, carte.force)
+  switch (carte.special) {
+    case 'fougue': h.action = true; h.sournoise = false; break
+    case 'arret-temps': h.action = h.bonus = true; piocher(p, h, 3); break
+    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; break
+    case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: 1, succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
+    case 'stabiliser': Object.assign(herosDe(p, cible!)!, { succes: 3, echecs: 0 }); break
+    case 'chance': poserEtat(p, h, { etat: 'chance', duree: 0 }, 0); break
+    case 'aura': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'aura', duree: null }, 0, h.id); break
+    case 'recharge': h.emplacements[emplacementARendre(h, carte)]++; piocher(p, h, 1); break
+    case 'visee': h.mouvement = false; poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); break
+    case 'cacher': poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0); break
+    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; piocher(p, h, 1); break
+    case 'benediction': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'beni', duree: null }, 0, h.id); break
+    case 'defi': {
+      const m = monstreDe(p, cible!)!
+      if (m.intention) m.intention.cible = h.id
+      noter(p, { genre: 'etat', auteur: h.id, cible: m.id, texte: `${m.nom} se tourne vers ${h.nom}.` })
+    }
+  }
+}
+
+// ---------- Tour des monstres ----------
+
+const auSort = <T>(p: Partie, l: T[]): T => l[Math.floor(alea(p) * l.length)]
+
+/** L'attaque ne porte que sur les héros à portée de mêlée. */
+export const auContact = (a: AttaqueMonstre) => a.type === 'melee' || !!a.proche
+
+/** Monstre que ses alliés soigneraient : le plus entamé, s'il a perdu un tiers de ses PV. */
+const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m.pvMax * 0.67).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0] as Monstre | undefined
+
+/** L'attaque est disponible, et servirait à quelque chose. */
+function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
+  if (m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
+  if (a.type === 'soutien') return !!aSoigner(p)
+  // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
+  return !a.surTouche || a.des + a.plus > 0 || visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
+}
+
+function annoncer(p: Partie, m: Monstre) {
+  const attaques = profilDe(m).attaques
+  m.epuisees = m.epuisees.filter((i) => alea(p) >= (attaques[i].recharge ?? 1))
+  delete m.touche
+  m.intention = null
+  let choix = attaques.flatMap((a, i) => (utile(p, m, a, i) ? Array<number>(a.poids).fill(i) : []))
+  // Abrité derrière les siens, un tireur ne va pas à la mêlée.
+  if (m.rang === 'arriere' && p.monstres.some((x) => present(x) && x.rang === 'avant') && choix.some((i) => !auContact(attaques[i]))) choix = choix.filter((i) => !auContact(attaques[i]))
+  if (!choix.length) return
+  const attaque = auSort(p, choix)
+  const { surTouche, des, plus } = attaques[attaque]
+  const cibles = visables(p, auContact(attaques[attaque]))
+  const neuves = surTouche && des + plus <= 0 ? cibles.filter((h) => !h.etats[surTouche.etat]) : []
+  m.intention = { attaque, cible: auSort(p, neuves.length ? neuves : cibles).id }
+}
+
+const SURNATURELS = ['aberration', 'celeste', 'elementaire', 'fee', 'fielon', 'mort-vivant']
+
+function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
+  const melee = a.type === 'melee'
+  const { pour, contre } = contexteCommun(m, h, melee, p.heros.some((x) => debout(x) && x.rang === 'avant'))
+  if (profilDe(m).trait === 'meute' && p.monstres.some((x) => x !== m && debout(x) && x.rang === 'avant' && !agitPas(x))) pour.push('meute')
+  if (h.etats.rempart && SURNATURELS.includes(profilDe(m).type)) contre.push('protection')
+  const { fureur: sang } = profilDe(m)
+  if (sang === 'soi' ? m.pv <= m.pvMax / 2 : sang === 'cible' && h.pv < h.pvMax) pour.push('fureur')
+  if (h.etats.temeraire) pour.push('cible téméraire')
+  if (possede(h, 'cloak-of-displacement') && !h.blesse) contre.push('image décalée')
+  if (possede(h, 'ring-of-elemental-command') && profilDe(m).type === 'elementaire') contre.push('maîtrise élémentaire')
+  // Défense contre les attaques multiples du chasseur.
+  if (h.classe === 'rodeur' && h.niveau >= 7 && m.touche === h.id) contre.push('déjà paré')
+  // Insaisissable : personne n'a l'avantage contre un roublard de niveau 18.
+  if (h.classe === 'roublard' && h.niveau >= 18) pour.length = 0
+  return { mode: modeDe(pour, contre), pour, contre }
+}
+
+/** Avantage ou désavantage actuel d'un monstre contre sa cible annoncée. */
+export function modeIntention(p: Partie, m: Monstre): Mode {
+  const h = m.intention && herosDe(p, m.intention.cible)
+  const a = m.intention && profilDe(m).attaques[m.intention.attaque]
+  return h && a && (a.type === 'melee' || a.type === 'distance') ? contexteMonstre(p, m, a, h).mode : 0
+}
+
+/** Cible que le monstre frappera vraiment, si la cible annoncée n'est plus atteignable. */
+export function cibleReelle(p: Partie, m: Monstre): Heros | undefined {
+  if (!m.intention) return undefined
+  const a = profilDe(m).attaques[m.intention.attaque]
+  const possibles = visables(p, auContact(a))
+  return possibles.find((h) => h.id === m.intention!.cible) ?? possibles[0]
+}
+
+function finTourMonstre(p: Partie, m: Monstre) {
+  if (!debout(m)) return
+  delete m.etats.aTerre
+  for (const e of Object.keys(m.etats) as Etat[]) {
+    const s = m.etats[e]!.sauvegarde
+    if (s && sauver(p, m, s.carac, s.dd, NOMS_ETATS[e], s.magie)) delete m.etats[e]
+  }
+}
+
+/** Part des dégâts d'une énergie que le héros subit. */
+const facteurDe = (h: Heros, type?: TypeDegats) => (!type ? 1 : type === 'psychique' && h.etats.esprit ? 0 : h.equipement.immunise.includes(type) ? 0 : h.resistances.includes(type) ? 0.5 : 1)
+
+/** Dégâts d'un coup, une fois passées les protections du héros. */
+function degatsMonstre(m: Monstre, h: Heros, a: AttaqueMonstre, r: Resultat, avantage: boolean) {
+  const n = Math.max(0, degatsSelon(r, a.des + (avantage ? (a.siAvantage ?? 0) : 0), a.plus) - Math.floor(m.etats.affaibli?.valeur ?? 0) - (h.etats.peau?.degats ? 0 : h.etats.peau?.valeur ?? 0))
+  // La part élémentaire du coup, puis ce que chaque protection divise par deux.
+  const fois = r === 'critique' ? 2 : r === 'effleure' ? 0.5 : 1
+  const element = !a.element ? 0 : Math.min(n, (a.element.des ?? Infinity) * fois)
+  // L'Armure d'invulnérabilité n'arrête que la part physique.
+  const coup = h.etats.peau?.degats === 'arme' ? 0 : n - element
+  const pare = h.etats.resistance || h.etats.rage || h.resistances.includes('arme') || (a.type === 'distance' && possede(h, 'shield-of-missile-attraction'))
+  return Math.floor((pare ? coup / 2 : coup) + element * facteurDe(h, a.element?.degats))
+}
+
+function optionsReaction(p: Partie, m: Monstre, a: AttaqueMonstre, cible: Heros, naturel: number, total: number, resultat: Resultat, degats: number): Attente['options'] {
+  if (degats <= 0) return []
+  return p.heros.filter((h) => debout(h) && h.reaction).flatMap((h) =>
+    h.main.filter((c) => {
+      const carte = CARTES[c.carte]
+      const r = carte.reaction
+      if (r?.contresort) return false
+      if (h.etats.antimagie && estMagique(h, carte)) return false
+      if (r?.contre && r.contre !== a.type) return false
+      if (r?.riposte && degats >= h.pv + h.temporaires) return false
+      // Une riposte à l'arme demande un attaquant au contact.
+      if (r?.riposte === 'arme' && (a.type !== 'melee' || !ciblesPossibles(p, h, baseDe(h)).includes(m.id))) return false
+      if (!r || (r.pour !== 'tous' && (r.pour === 'soi') !== (h.id === cible.id)) || emplacementUtilise(h, carte) === null) return false
+      // Une carte de CA n'est proposée que si elle change l'issue.
+      return !r.ca || resultatPour(naturel, total, caActuelle(cible) + (carteDe(h, carte).reaction!.ca as number)) !== resultat
+    }).map((c) => ({ heros: h.id, uid: c.uid })),
+  )
+}
+
+function conclureCoup(p: Partie, x: Attente) {
+  const m = monstreDe(p, x.coup.monstre)!
+  const h = herosDe(p, x.cible)!
+  const a = profilDe(m).attaques[x.coup.attaque]
+  blesserHeros(p, h, x.degats)
+  if (!x.coup.opportunite && (x.resultat === 'touche' || x.resultat === 'critique')) m.touche = h.id
+  if (x.degats > 0 && (x.resultat === 'touche' || x.resultat === 'critique')) infliger(p, h, a)
+  if (h.etats.epines && a.type === 'melee' && x.degats > 0) blesserMonstre(p, m, Math.floor(h.etats.epines.valeur!), h.etats.epines.degats!)
+  if (verifierFin(p)) return
+  if (x.coup.dernier && !x.coup.opportunite) finTourMonstre(p, m)
+}
+
+/** Effet d'une attaque de monstre qui a porté. */
+function infliger(p: Partie, h: Heros, a: AttaqueMonstre) {
+  const s = a.surTouche
+  if (!s || !debout(h)) return
+  if (s.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, texte: `L’esprit de ${h.nom} reste fermé.` })
+  poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
+}
+
+/** Un champ protège ce héros de ce sort. */
+const horsMagie = (h: Heros, a: AttaqueMonstre) => !!a.magie && !!(h.etats.antimagie || (h.etats.globe && (a.niveau ?? 9) <= 5))
+
+/** Un héros subit un souffle, un sort ou un pouvoir : sauvegarde, dégâts, puis effet. */
+function subir(p: Partie, x: Heros, a: AttaqueMonstre, affaibli: number) {
+  if (horsMagie(x, a)) return noter(p, { genre: 'info', cible: x.id, texte: `Le sort n’atteint pas ${x.nom}.` })
+  const s = a.sauvegarde
+  const ok = !!s && sauver(p, x, s.carac, s.dd, a.nom, a.magie, a.surTouche?.etat, !a.magie)
+  // Esquive totale du roublard : rien au lieu de la moitié, la moitié au lieu du plein.
+  const agile = (x.classe === 'roublard' || x.classe === 'moine') && x.niveau >= 7 && s?.carac === 'dex' && !a.toutOuRien
+  const entier = a.des + a.plus
+  const recus = Math.max(0, entier - affaibli) * (ok ? (agile || a.toutOuRien ? 0 : 0.5) : agile ? 0.5 : 1)
+  // Seule la part de cet élément profite d'une résistance.
+  const part = a.element?.des && entier ? Math.min(1, a.element.des / entier) : 1
+  blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, 1 - part + part * facteurDe(x, a.element?.degats))))
+  if (!ok) infliger(p, x, a)
+}
+
+/** Héros pris dans un souffle ou un pouvoir, ou seule cible d'une attaque. */
+const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang))
+
+/** Réactions qui peuvent faire échouer un sort avant qu'il parte. */
+function optionsContresort(p: Partie, a: AttaqueMonstre, cible: Heros): Attente['options'] {
+  // Un sort qui n'atteindrait personne ne vaut pas une réaction.
+  if (a.type !== 'soutien' && visesPar(p, a, cible).every((h) => horsMagie(h, a))) return []
+  return p.heros.filter((h) => debout(h) && h.reaction).flatMap((h) => h.main.filter((c) => {
+    const contre = CARTES[c.carte].reaction?.contresort
+    if (!contre || emplacementUtilise(h, CARTES[c.carte]) === null || (h.etats.antimagie && estMagique(h, CARTES[c.carte]))) return false
+    return contre === 'sauvegarde' || (h.id === cible.id && (a.seul || a.type === 'distance') && (a.niveau ?? 9) <= contre)
+  }).map((c) => ({ heros: h.id, uid: c.uid })))
+}
+
+/** Ce que le sort coûterait à sa cible ; un effet compte pour un dixième de ses PV. */
+const enjeu = (a: AttaqueMonstre, h: Heros) => Math.floor(Math.max((a.des + a.plus) * a.nombre, a.surTouche || a.type === 'soutien' ? h.pvMax / 10 : 0))
+
+/** Le sort n'a pas lieu : le monstre a perdu son action, pas ses coups légendaires. */
+function annulerSort(p: Partie, m: Monstre) {
+  p.file = p.file.filter((c) => c.monstre !== m.id || c.legendaire)
+  finTourMonstre(p, m)
+}
+
+/** Un monstre dominé ou confus frappe un des siens. */
+function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre) {
+  const a = prevue.type === 'soutien' || prevue.des + prevue.plus <= 0 ? profilDe(m).attaques[0] : prevue
+  const autre = plusBlesse(p.monstres.filter((x) => present(x) && x !== m))
+  if (!autre) return
+  noter(p, { genre: 'info', auteur: m.id, cible: autre.id, texte: `${m.nom}, ${a.nom} : le coup part sur ${autre.nom}.` })
+  blesserMonstre(p, autre, Math.floor(a.des + a.plus), 'arme')
+}
+
+/** Résout les coups en attente jusqu'à la fin ou jusqu'à une réaction possible. */
+function derouler(p: Partie, opportunite: boolean) {
+  while (p.file.length) {
+    const coup = p.file.shift()!
+    const m = monstreDe(p, coup.monstre)!
+    if (!debout(m)) continue
+    if (!coup.opportunite && agitPas(m)) {
+      if (coup.premier) noter(p, { genre: 'info', auteur: m.id, texte: `${m.nom} ne peut pas agir.` })
+      if (coup.dernier) finTourMonstre(p, m)
+      continue
+    }
+    const a = profilDe(m).attaques[coup.attaque]
+    const egare = m.etats.confus && !coup.opportunite && !coup.passe ? alea(p) : 1
+    const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7)
+    if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && !coup.premier && !coup.opportunite)) {
+      if (trahit) trahir(p, m, a)
+      else noter(p, { genre: 'info', auteur: m.id, texte: `${m.nom} ${m.etats.souleve ? 'ne peut atteindre personne' : m.etats.confus ? 'erre sans frapper' : 'est trop lent pour frapper encore'}.` })
+      if (verifierFin(p)) return
+      if (coup.dernier) finTourMonstre(p, m)
+      continue
+    }
+    const h = coup.opportunite ? herosDe(p, coup.cible) : coup.legendaire ? auSort(p, visables(p, auContact(a))) : cibleReelle(p, m)
+    if (!h) continue
+    if (a.magie && coup.premier && !coup.passe) {
+      if (m.etats.silence) {
+        noter(p, { genre: 'info', auteur: m.id, texte: `${m.nom}, réduit au silence, ne peut pas lancer ${a.nom}.` })
+        annulerSort(p, m)
+        continue
+      }
+      const options = optionsContresort(p, a, h)
+      if (options.length) {
+        p.attente = { coup, cible: h.id, naturel: 0, total: 0, avantage: false, resultat: 'touche', degats: enjeu(a, h), options, sort: true }
+        p.phase = 'reaction'
+        return
+      }
+    }
+    if (coup.premier && a.fois && !coup.opportunite) m.usages[coup.attaque] = (m.usages[coup.attaque] ?? 0) + 1
+    if (a.type === 'soutien') {
+      const x = aSoigner(p) ?? m
+      const gain = Math.min(Math.floor(a.des + a.plus), x.pvMax - x.pv)
+      x.pv += gain
+      noter(p, { genre: 'soin', auteur: m.id, cible: x.id, montant: gain, texte: `${m.nom}, ${a.nom} : ${x.nom} récupère ${gain} PV.` })
+      finTourMonstre(p, m)
+      continue
+    }
+    if (a.type === 'souffle') {
+      m.epuisees.push(coup.attaque)
+      if (m.etats.invisible?.fragile) delete m.etats.invisible
+      noter(p, { genre: 'info', auteur: m.id, cible: h.id, texte: `${m.nom} : ${a.nom} sur ${a.seul ? h.nom : `le rang ${h.rang === 'avant' ? 'avant' : 'arrière'}`}.` })
+      for (const x of visesPar(p, a, h)) subir(p, x, a, m.etats.affaibli?.valeur ?? 0)
+      if (verifierFin(p)) return
+      finTourMonstre(p, m)
+      continue
+    }
+    if (horsMagie(h, a)) {
+      noter(p, { genre: 'info', auteur: m.id, cible: h.id, texte: `${a.nom} n’atteint pas ${h.nom}.` })
+      if (coup.dernier) finTourMonstre(p, m)
+      continue
+    }
+    const c = contexteMonstre(p, m, a, h)
+    const t = tirer(p, 'monstres', c.mode)
+    const bonus = a.bonus - (m.etats.maudit ? 2 : 0)
+    const total = t.gardee + bonus
+    const ca = caActuelle(h) + (a.type === 'distance' && possede(h, 'arrow-catching-shield') ? 2 : 0)
+    let resultat = resultatPour(t.gardee, total, ca)
+    if (resultat === 'critique' && possede(h, 'adamantine-armor')) resultat = 'touche'
+    delete m.etats.gene
+    delete h.etats.vise
+    if (m.etats.invisible?.fragile) delete m.etats.invisible
+    noter(p, {
+      genre: 'attaque', auteur: m.id, cible: h.id, resultat, texte: `${m.nom}${coup.opportunite ? ', attaque d’opportunité' : coup.legendaire ? ', action légendaire' : ''}, ${a.nom} sur ${h.nom} : ${TEXTES[resultat]}.`,
+      destin: { ...t, bonus, total, contre: ca, camp: 'monstres' },
+    })
+    const mirage = h.etats.mirage
+    if (mirage && resultat !== 'rate') {
+      resultat = 'rate'
+      if (!--mirage.valeur!) delete h.etats.mirage
+      noter(p, { genre: 'info', cible: h.id, texte: `Le coup détruit une image de ${h.nom}.` })
+    }
+    const degats = degatsMonstre(m, h, a, resultat, c.mode > 0)
+    const options = optionsReaction(p, m, a, h, t.gardee, total, resultat, degats)
+    const attente: Attente = { coup, cible: h.id, naturel: t.gardee, total, avantage: c.mode > 0, resultat, degats, options }
+    if (options.length) {
+      p.attente = attente
+      p.phase = 'reaction'
+      return
+    }
+    conclureCoup(p, attente)
+    if (p.phase !== 'heros') return
+  }
+  if (!opportunite) debutManche(p)
+}
+
+/** Dégâts qu'une réaction retire au coup. */
+function pvEpargnes(h: Heros, r: NonNullable<Carte['reaction']>): number {
+  const plus = r.plus === 'maitrise' ? maitriseDe(h) : r.plus === 'deviation' ? h.mods.dex + h.niveau : r.plus ? h.mods[r.plus] : 0
+  return r.reduction ? Math.max(0, Math.floor(r.reduction + plus)) : 0
+}
+
+/** Issue du coup en attente si ce héros joue cette carte de réaction. */
+export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { resultat: Resultat; degats: number } {
+  const r = carteDe(h, carte).reaction!
+  let { resultat, degats } = x
+  if (r.contresort) return { resultat, degats: 0 }
+  if (r.ca) {
+    const m = monstreDe(p, x.coup.monstre)!
+    const cible = herosDe(p, x.cible)!
+    resultat = resultatPour(x.naturel, x.total, caActuelle(cible) + (r.ca as number))
+    degats = degatsMonstre(m, cible, profilDe(m).attaques[x.coup.attaque], resultat, x.avantage)
+  }
+  if (r.moitie) degats = Math.floor(degats / 2)
+  if (r.reduction) {
+    degats = Math.max(0, degats - pvEpargnes(h, r))
+  }
+  return { resultat, degats }
+}
+
+/** Réponse à un sort annoncé : contré, il n'a pas lieu et reste disponible ; sinon il part. */
+function contrer(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>, x: Attente) {
+  const m = monstreDe(p, x.coup.monstre)!
+  let echoue = false
+  if (a.type === 'reagir') {
+    const h = herosDe(p, a.heros)!
+    const enJeu = h.main.find((c) => c.uid === a.uid)!
+    const carte = CARTES[enJeu.carte]
+    h.reaction = false
+    retirer(p, h, enJeu.uid, carte)
+    noter(p, { genre: 'info', auteur: h.id, cible: m.id, texte: `${a.auto ? `Réaction automatique de ${h.nom}` : `${h.nom} réagit`} : ${carte.nom}.` })
+    echoue = carte.reaction!.contresort !== 'sauvegarde' || !(volonte(p, m) || sauver(p, m, 'con', ddSorts(tenant(h, carte)), carte.nom, true))
+    if (echoue) noter(p, { genre: 'info', cible: m.id, texte: `${profilDe(m).attaques[x.coup.attaque].nom} : le sort de ${m.nom} échoue.` })
+  }
+  if (echoue) annulerSort(p, m)
+  else p.file.unshift({ ...x.coup, passe: true })
+  derouler(p, false)
+}
+
+function reagir(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>) {
+  const x = p.attente!
+  p.attente = null
+  p.phase = 'heros'
+  if (x.sort) return contrer(p, a, x)
+  let riposte: (() => void) | undefined
+  if (a.type === 'reagir') {
+    const h = herosDe(p, a.heros)!
+    const cible = herosDe(p, x.cible)!
+    const enJeu = h.main.find((c) => c.uid === a.uid)!
+    const carte = CARTES[enJeu.carte]
+    const r = carteDe(h, carte).reaction!
+    if (r.riposte) riposte = () => {
+      const m = monstreDe(p, x.coup.monstre)!
+      if (!debout(m) || !debout(h)) return
+      if (r.riposte === 'arme') {
+        const arme = baseDe(h)
+        const base = carteDe(h, arme)
+        return enTenant(h, arme, () => attaquer(p, h, { ...base, attaque: { ...base.attaque!, nombre: 1 } }, m.id, 0))
+      }
+      const { carac, des, degats } = r.riposte!
+      blesserMonstre(p, m, Math.floor(carac && sauver(p, m, carac, ddSorts(tenant(h, carte)), carte.nom, true) ? des / 2 : des), degats)
+    }
+    Object.assign(x, issueReaction(p, x, h, carte))
+    h.reaction = false
+    retirer(p, h, enJeu.uid, carte)
+    noter(p, { genre: 'info', auteur: h.id, cible: cible.id, texte: a.auto ? `Réaction automatique de ${h.nom} : ${carte.nom}.` : `${h.nom} réagit : ${carte.nom}.` })
+    if (r.ca) {
+      if (r.persiste) poserEtat(p, cible, { etat: 'bouclier', duree: 0 }, 0)
+      noter(p, { genre: 'info', cible: cible.id, texte: `Le coup devient : ${TEXTES[x.resultat]}.` })
+    }
+    if (r.reduction || r.moitie) noter(p, { genre: 'info', cible: cible.id, texte: x.degats ? `Dégâts réduits à ${x.degats}.` : 'Coup entièrement paré.' })
+  }
+  conclureCoup(p, x)
+  if (p.phase === 'heros' && riposte) {
+    riposte()
+    verifierFin(p)
+  }
+  if (p.phase === 'heros') derouler(p, x.coup.opportunite)
+}
+
+/** Retire une carte de la main et dépense son emplacement. */
+function retirer(p: Partie, h: Heros, uid: string, carte: Carte, choix?: number) {
+  const i = h.main.findIndex((c) => c.uid === uid)
+  const e = emplacementUtilise(h, carte, choix)
+  // Un sort qui se maintient reste en main.
+  // Un parchemin ou un sort inné ne sert qu'une fois : il part avec la concentration.
+  if (carte.objet && carte.maintien && !enMaintien(h, carte)) h.consommes.push(carte.objet)
+  if (!carte.maintien) {
+    const [c] = h.main.splice(i, 1)
+    if (carte.objet) h.consommes.push(carte.objet)
+    if (!carte.unique) h.defausse.push(c)
+  }
+  if (e === null || e < 0) return
+  if (e < 4 && possede(h, 'rappel') && alea(p) < 0.25) noter(p, { genre: 'info', auteur: h.id, texte: `Rappel de sort : ${h.nom} garde son emplacement.` })
+  else h.emplacements[e]--
+}
+
+// ---------- Manches ----------
+
+/** Ennemis qu'un sort durable peut encore prendre : une zone reste sur son rang tant qu'il y a quelqu'un. */
+function aPortee(p: Partie, carte: Carte, rang?: Rang): Monstre[] {
+  const l = p.monstres.filter((m) => present(m) && vise(carte, m))
+  const la = l.filter((m) => m.rang === rang)
+  return la.length ? la : l
+}
+
+/** Don et objets qui donnent une carte de plus à la première manche. */
+const EVEILLES = ['vigilant', 'ioun-stone-awareness', 'rod-of-alertness', 'sentinel-shield']
+
+function debutManche(p: Partie) {
+  p.manche++
+  p.phase = 'heros'
+  noter(p, { genre: 'manche', texte: `Manche ${p.manche}` })
+  for (const c of [...p.heros, ...p.monstres]) {
+    for (const e of Object.keys(c.etats) as Etat[]) {
+      const j = c.etats[e]!.jusqua
+      if (j !== null && j < p.manche) delete c.etats[e]
+    }
+  }
+  for (const h of p.heros) {
+    if (h.etats.heroisme) h.temporaires = Math.max(h.temporaires, h.etats.heroisme.valeur!)
+    if (!debout(h) && !h.mort && p.heros.some((x) => debout(x) && x.etats.auraVie)) soigner(p, h, 1)
+    if (!debout(h)) destinee(p, h)
+    // Un héros inconscient garde ses actions : il peut agir si un soin le relève pendant la manche.
+    h.action = h.bonus = h.reaction = h.mouvement = !h.mort
+    h.sournoise = h.proie = h.sauvage = h.prouesse = h.blesse = false
+    if (!debout(h)) continue
+    // Survivant : un guerrier de niveau 18 se remet tant qu'il est sous la moitié de ses PV.
+    if (h.classe === 'guerrier' && h.niveau >= 18 && h.pv <= h.pvMax / 2 && p.manche > 1) soigner(p, h, Math.max(1, 5 + h.mods.con))
+    if (h.etats.aTerre) {
+      delete h.etats.aTerre
+      h.mouvement = false
+      noter(p, { genre: 'info', cible: h.id, texte: `${h.nom} se relève et perd son déplacement.` })
+    }
+    piocher(p, h, p.manche === 1 ? 6 + Number(EVEILLES.some((x) => possede(h, x))) : 2)
+  }
+  for (const h of p.heros) {
+    if (!debout(h)) continue
+    const sorts = [...(h.concentration && CARTES[h.concentration].repete ? [{ carte: h.concentration, niveau: h.concentrationNiveau }] : []), ...h.presences]
+    for (const s of sorts) {
+      const carte = carteLancee(h, CARTES[s.carte], s.niveau)
+      const cible = carte.cible === 'ennemi' ? plusBlesse(aPortee(p, carte, carte.zone && s.carte === h.concentration ? h.concentrationRang : undefined)) : undefined
+      if (carte.cible === 'ennemi' && !cible) continue
+      // Sort intensifié et Surcharge attendent le prochain sort joué : un sort qui se répète n'en profite pas.
+      const { intensifie, surcharge } = h.etats
+      delete h.etats.intensifie
+      delete h.etats.surcharge
+      enTenant(h, CARTES[s.carte], () => frapper(p, h, carte, cible?.id, 0))
+      Object.assign(h.etats, { ...(intensifie && { intensifie }), ...(surcharge && { surcharge }) })
+      if (verifierFin(p)) return
+    }
+  }
+  for (const m of p.monstres) {
+    if (present(m) && m.etats.ronge) {
+      blesserMonstre(p, m, Math.floor(m.etats.ronge.valeur!), m.etats.ronge.degats!)
+      if (verifierFin(p)) return
+    }
+    m.opportunite = true
+    m.pare = false
+    const { regeneration } = profilDe(m)
+    if (debout(m) && regeneration && !m.brule && m.pv < m.pvMax) {
+      const gain = Math.min(regeneration, m.pvMax - m.pv)
+      m.pv += gain
+      noter(p, { genre: 'soin', cible: m.id, montant: gain, texte: `${m.nom} régénère ${gain} PV.` })
+    }
+    m.brule = false
+    if (debout(m)) annoncer(p, m)
+  }
+}
+
+/** Sort de concentration qui se répète, avec l'emplacement dépensé au départ. */
+function carteLancee(h: Heros, carte: Carte, niveau: number): Carte {
+  const emplacements = h.emplacements.map((_, i) => Number(i === niveau - 1))
+  const { surcharge: _, ...etats } = h.etats
+  return carteDe({ ...h, emplacements, etats }, carte, niveau)
+}
+
+/** Un héros à 0 PV tire une carte du destin entre la vie et la mort. */
+function destinee(p: Partie, h: Heros) {
+  if (h.mort || h.succes >= 3) return
+  const t = tirer(p, 'heros', 0, h)
+  const v = t.gardee
+  if (v === 20) h.pv = 1
+  else if (v >= 10 || possede(h, 'periapt-of-wound-closure')) h.succes++
+  else h.echecs += v === 1 ? 2 : 1
+  if (h.echecs >= 3) h.mort = true
+  const suite = v === 20 ? 'se relève avec 1 PV' : h.mort ? 'meurt' : h.succes >= 3 ? 'est stable' : `lutte (${h.succes} succès, ${h.echecs} échec${h.echecs > 1 ? 's' : ''})`
+  if (v === 20) h.succes = h.echecs = 0
+  noter(p, { genre: 'sauvegarde', cible: h.id, resultat: v >= 10 || possede(h, 'periapt-of-wound-closure') ? 'reussie' : 'manquee', texte: `${h.nom} ${suite}.`, destin: { ...t, bonus: 0, total: v, contre: 10, camp: 'heros' } })
+}
+
+/** Protections permanentes : résistance à un élément du druide, de l'ensorceleur et de l'occultiste. */
+const gardes = (f: Pick<Fiche, 'classe' | 'niveau'>): Heros['etats'] => ((f.classe === 'druide' || f.classe === 'occultiste') && f.niveau >= 10) || (f.classe === 'ensorceleur' && f.niveau >= 6) ? { isole: { jusqua: null } } : {}
+
+export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number): Partie {
+  if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
+  if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
+  const p: Partie = { graine: graine | 0, manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
+  p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
+    let n = 0
+    const equipement = equipementDe(f)
+    const paquet = paquetDe(f).flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
+    return {
+      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
+      traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],
+      ...(f.arme && { arme: f.arme }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
+      // Endurance de l'orc : une chute évitée par combat.
+      etats: { ...gardes(f), ...(f.espece === 'orc' && { sursis: { jusqua: null } }) },
+      emplacements: [...f.emplacements], main: [], pioche: melanger(p, paquet), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
+      sournoise: false, concentration: null, concentrationNiveau: 0, presences: [], temporaires: 0, inflexible: f.classe === 'guerrier' ? Number(f.niveau >= 9) + Number(f.niveau >= 13) + Number(f.niveau >= 17) : 0, succes: 0, echecs: 0, mort: false,
+    }
+  })
+  const total: Record<string, number> = {}
+  const vus: Record<string, number> = {}
+  for (const id of monstres) total[id] = (total[id] ?? 0) + 1
+  p.monstres = monstres.map((id, i) => {
+    const pr = PROFILS[id]
+    vus[id] = (vus[id] ?? 0) + 1
+    return { camp: 'monstres', id: `m${i}`, profil: id, nom: total[id] > 1 ? `${pr.nom} ${vus[id]}` : pr.nom, pv: pr.pv, pvMax: pr.pv, ca: pr.ca, rang: pr.rang, etats: pr.invisible ? { invisible: { jusqua: null, ...(pr.invisible === 'debut' && { fragile: true }) } } : {}, intention: null, epuisees: [], usages: {}, opportunite: true, volontes: pr.legendaire?.volontes ?? 0, brule: false }
+  })
+  p.destin = { heros: melanger(p, VINGT), monstres: melanger(p, VINGT) }
+  debutManche(p)
+  return p
+}
+
+/** Applique une action et renvoie le nouvel état. Lève une erreur si elle est interdite. */
+export function agir(avant: Partie, a: Action): Partie {
+  const raison = refus(avant, a)
+  if (raison) throw new Error(raison)
+  const p = structuredClone(avant)
+  if (a.type === 'reagir' || a.type === 'laisser') {
+    reagir(p, a)
+    return p
+  }
+  if (a.type === 'fin') {
+    p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
+      const { attaques, legendaire } = profilDe(m)
+      const n = attaques[m.intention!.attaque].nombre
+      const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
+      return Array.from({ length: n }, (_, i) => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1, opportunite: false })).concat(legendes)
+    })
+    derouler(p, false)
+    return p
+  }
+  const h = herosDe(p, a.heros)!
+  if (a.type === 'esquive') {
+    h.action = false
+    poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0)
+  } else if (a.type === 'rang') {
+    h.mouvement = false
+    const recule = h.rang === 'avant'
+    h.rang = recule ? 'arriere' : 'avant'
+    noter(p, { genre: 'info', auteur: h.id, texte: `${h.nom} passe à l’${recule ? 'arrière' : 'avant'}.` })
+    const m = recule && !possede(h, 'voyage') ? menace(p) : undefined
+    if (m) {
+      m.opportunite = false
+      p.file = [{ monstre: m.id, attaque: profilDe(m).attaques.findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]
+      derouler(p, true)
+    }
+  } else {
+    const choix = a.type === 'carte' ? a.emplacement : undefined
+    const base = a.type === 'carte' ? CARTES[h.main.find((c) => c.uid === a.uid)!.carte] : baseDe(h)
+    const carte = carteDe(h, base, choix)
+    const depense = emplacementUtilise(h, base, choix) ?? -1
+    const maintien = enMaintien(h, base)
+    if (carte.type === 'action') h.action = false
+    if (carte.type === 'bonus') h.bonus = false
+    if (a.type === 'carte') retirer(p, h, a.uid, base, choix)
+    for (const u of a.effort ?? []) h.defausse.push(...h.main.splice(h.main.findIndex((c) => c.uid === u), 1))
+    enTenant(h, base, () => jouer(p, h, carte, a.cible, a.effort?.length ?? 0))
+    // Un héros tombé pendant sa propre action n'a plus de concentration.
+    if (h.concentration === carte.id && !maintien) h.concentrationNiveau = depense + 1
+    const presence = h.presences.find((x) => x.carte === carte.id)
+    if (presence) presence.niveau = depense + 1
+    verifierFin(p)
+  }
+  return p
+}
+
+/** Monstre qui frapperait un héros quittant l'avant. */
+export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && profilDe(m).attaques.some((x) => x.type === 'melee'))
+
+/** Reporte PV et emplacements restants sur les fiches. */
+export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {
+  return fiches.map((f) => {
+    const h = herosDe(p, f.id)
+    if (!h) return f
+    const objets = [...(f.objets ?? [])]
+    for (const id of h.consommes) if (objets.includes(id)) objets.splice(objets.indexOf(id), 1)
+    return { ...f, pv: Math.min(h.pv, f.pvMax), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
+  })
+}
+
+export const texteAttaque = (a: AttaqueMonstre) => `${a.nombre > 1 ? `${a.nombre} × ` : ''}${Math.floor(a.des + a.plus)}`

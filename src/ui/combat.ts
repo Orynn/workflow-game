@@ -1,0 +1,243 @@
+import { baseDe, CARTES } from '../moteur/cartes'
+import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, nomEtat, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { INFOS } from '../moteur/fiches'
+import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import { esc, icone, pourcent, signe } from './html'
+
+export const BASE = 'base'
+
+export interface VueCombat {
+  partie: Partie
+  actif: string
+  /** uid de la carte choisie, ou BASE. */
+  choisie: string | null
+  effort: string[]
+  /** Niveau d'emplacement choisi pour le sort ; absent : le plus petit qui convient. */
+  emplacement?: number
+  /** Événement rejoué en ce moment ; null quand le joueur a la main. */
+  scene: Evenement | null
+  message: string
+  examine: string | null
+  rapide: boolean
+  /** Héros dont les réactions sont automatiques. */
+  auto: string[]
+}
+
+export const TYPES = { action: 'Action', bonus: 'Action bonus', reaction: 'Réaction', libre: 'Libre' }
+const RESULTATS = { critique: 'Critique', touche: 'Touché', effleure: 'Effleuré', rate: 'Raté', reussie: 'Résiste', manquee: 'Échec' }
+
+export function carteChoisie(v: VueCombat): Carte | null {
+  const h = v.partie.heros.find((x) => x.id === v.actif)
+  if (!h || !v.choisie) return null
+  if (v.choisie === BASE) return baseDe(h)
+  const c = h.main.find((x) => x.uid === v.choisie)
+  return c ? CARTES[c.carte] : null
+}
+
+const etats = (c: Heros | Monstre) => (Object.keys(c.etats) as Etat[]).map((e) => `<span class="etat" data-bulle="etat|${c.id}|${e}">${nomEtat(c, e)}</span>`).join('')
+
+const barre = (pv: number, max: number) => `<span class="barre"><i style="width:${(pv / max) * 100}%"></i></span>`
+
+function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte | null): string {
+  const p = v.partie
+  const pv = v.scene?.pvs[c.id] ?? c.pv
+  const heros = c.camp === 'heros'
+  const cible = cibles.includes(c.id)
+  const s = v.scene
+  const effet = s?.cible === c.id && s.montant ? `<span class="chiffre ${s.genre}">${s.genre === 'soin' ? '+' : '−'}${s.montant}</span>` : ''
+  let bas = ''
+  if (heros) bas = c.mort ? '<span class="annonce">mort</span>' : pv === 0 ? `<span class="annonce">${c.succes >= 3 ? 'stable' : `inconscient, ${c.succes} succès, ${c.echecs} échec${c.echecs > 1 ? 's' : ''}`}</span>` : ''
+  else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
+    const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
+    const motifs = [...a.pour.map((x) => `avantage : ${x}`), ...a.contre.map((x) => `désavantage : ${x}`)].join(', ')
+    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small>${pourcent(a.effleure)} : ${a.moitie} PV</small>` : ''}${a.nombre > 1 ? `<small>${a.nombre} attaques${Math.abs(a.suite - a.touche) > 0.005 ? `, ${pourcent(a.suite)} après la première` : ''}</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}</span>`
+  } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
+    const a = profilDe(c).attaques[c.intention.attaque]
+    const h = cibleReelle(p, c)
+    const coups = profilDe(c).legendaire?.coups
+    const mode = modeIntention(p, c)
+    const fuit = agitPas(c) || (c.etats.souleve && auContact(a)) || (a.magie && c.etats.silence)
+    bas = fuit ? '<span class="annonce">n’agira pas</span>' : c.etats.domine ? '<span class="annonce">frappera les siens</span>' : `<span class="annonce">${icone(a.icone)}<span>${a.type === 'soutien' ? `${a.nom} pour les siens` : `${a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : a.nom} sur ${a.type === 'souffle' && !a.seul ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}`}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${c.etats.confus ? ', une fois sur deux perdu' : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
+  } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = '<span class="annonce">n’attaquera pas</span>'
+  const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
+  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${c.nom}, ${pv} PV sur ${c.pvMax}, classe d’armure ${caActuelle(c)}${cible ? ', cible possible' : ''}`)}">
+    <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
+    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c)}</span></span>
+  </button>`
+}
+
+function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[], carte: Carte | null): string {
+  const l = (v.partie[camp] as (Heros | Monstre)[]).filter((c) => c.rang === r)
+  return `<div class="rang ${camp} ${r}" role="group" aria-label="${camp === 'heros' ? 'Héros' : 'Monstres'}, ${r === 'avant' ? 'avant' : 'arrière'}"><span class="nom-rang" data-bulle="aide|${r}|${camp}">${r === 'avant' ? 'Avant' : 'Arrière'}</span><div>${l.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
+}
+
+/** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
+export function vueFinManche(p: Partie): string | null {
+  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => h.nom)
+  if (!noms.length) return null
+  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0]
+  return `<h2 id="titre-dialogue">Finir la manche ?</h2><p>${esc(liste)} ${noms.length > 1 ? 'n’ont pas utilisé leur' : 'n’a pas utilisé son'} action. Elle sera perdue.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="fin-confirmee">Finir la manche</button></div>`
+}
+
+/** Les 20 cartes du destin : pleines si elles restent dans la pioche. */
+function destin(nom: string, pioche: number[], camp: string) {
+  const reste = pioche.length || 20
+  const hautes = pioche.length ? pioche.filter((x) => x > 10).length : 10
+  return `<div class="pioche" data-bulle="aide|destin-${camp}"><span>${nom} : ${reste} cartes, dont ${hautes} au-dessus de 10</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}"></i>`).join('')}</span></div>`
+}
+
+export const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
+
+const CARACS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
+
+/** Une attaque en une ligne : dégâts, façon de l'éviter, portée et suites. */
+export function detailAttaque(a: AttaqueMonstre): string {
+  if (a.type === 'soutien') return `${a.nom} (sort) : rend ${texteAttaque(a)} PV à un monstre${a.fois ? `, ${a.fois} fois par combat` : ''}`
+  const effet = a.surTouche && (a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
+  return `${a.nom}${a.magie ? ' (sort)' : ''} : ${[
+    ...(a.des + a.plus > 0 ? [`${texteAttaque(a)} dégâts`] : []),
+    a.type !== 'souffle' ? `${signe(a.bonus)} pour toucher` : a.sauvegarde ? `sauvegarde de ${CARACS[a.sauvegarde.carac]} ${a.sauvegarde.dd}` : 'sans sauvegarde',
+    a.type === 'melee' ? 'mêlée' : a.type === 'distance' ? 'distance' : `${a.seul ? 'un héros' : 'tout un rang'}${a.proche ? ' au contact' : ''}`,
+    ...(effet ? [effet] : []), ...(a.fois ? [`${a.fois} fois par combat`] : []),
+  ].join(', ')}`
+}
+
+/** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes. */
+export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volontes ?? 0): string[] {
+  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, bouclier, epines, explosion, fureur, trait } = pr
+  const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom} : ${l.map((t) => DEGATS[t]).join(', ')}`] : [])
+  return [
+    ...(legendaire?.coups ? [`Coups légendaires : ${legendaire.coups} par manche, sur n’importe quel héros à portée`] : []),
+    ...(legendaire?.volontes ? [reste ? `Volonté légendaire : évite encore ${reste} effet${reste > 1 ? 's' : ''}` : 'Volonté légendaire épuisée'] : []),
+    ...(regeneration ? [`Régénération : ${regeneration} PV par manche, sauf après du feu ou de l’acide`] : []),
+    ...(trait === 'meute' ? ['Avantage quand un autre monstre tient l’avant'] : []),
+    ...(trait === 'robuste' ? ['Peut rester à 1 PV au lieu de tomber'] : []),
+    ...(fureur ? [fureur === 'soi' ? 'Avantage quand il a perdu la moitié de ses PV' : 'Avantage contre un héros blessé'] : []),
+    ...(parade ? [`Parade : +${parade} CA contre un coup${bouclier ? '' : ' de mêlée'} par manche`] : []),
+    ...(epines ? [`Le toucher en mêlée coûte ${Math.floor(epines.des)} PV (${DEGATS[epines.degats]})`] : []),
+    ...(explosion ? [`Explose en tombant : ${Math.floor(explosion.des)} dégâts à l’avant, sauvegarde ${explosion.sauvegarde!.dd}`] : []),
+    ...(resistanceMagie ? ['Avantage aux sauvegardes contre les sorts'] : []),
+    ...types('Immunisé', immunites), ...types('Résiste (moitié)', resistances), ...types('Vulnérable (double)', vulnerabilites),
+  ]
+}
+
+function scene(v: VueCombat): string {
+  const p = v.partie
+  if (v.scene) {
+    const e = v.scene
+    const d = e.destin
+    return `<div class="scene" data-res="${e.resultat ?? ''}">
+      ${d ? `<div class="tirage">${d.tirees.map((x, i) => `<span class="carte-destin" data-perdue="${d.tirees.length > 1 && i !== d.tirees.indexOf(d.gardee)}">${x}</span>`).join('')}</div>
+        <p class="verdict">${e.resultat ? RESULTATS[e.resultat] : ''}</p><p class="calcul">${d.gardee} ${d.bonus < 0 ? '−' : '+'} ${Math.abs(d.bonus)} = ${d.total} contre ${d.contre}</p>` : ''}
+      <p>${esc(e.texte)}</p><button class="secondaire" data-a="passer" data-cle="passer">Passer</button></div>`
+  }
+  if (p.phase === 'reaction') {
+    const x = p.attente!
+    const m = p.monstres.find((y) => y.id === x.coup.monstre)!
+    const h = p.heros.find((y) => y.id === x.cible)!
+    const vues = new Set<string>()
+    const options = x.options.filter((o) => {
+      const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
+      return !vues.has(k) && vues.add(k)
+    })
+    const a = profilDe(m).attaques[x.coup.attaque]
+    const annonce = x.sort ? `${esc(m.nom)} lance <strong>${a.nom}</strong>${a.type === 'soutien' ? '' : ` sur ${a.type === 'souffle' && !a.seul ? `l’${h.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h.nom)}${a.des + a.plus > 0 ? ` : ${texteAttaque(a)} dégâts` : ''}`}.` : ''
+    return `<div class="scene reagir"><h2>Réagir ?</h2><p>${annonce || `${esc(m.nom)} ${x.resultat === 'effleure' ? 'effleure' : x.resultat === 'critique' ? 'porte un coup critique à' : 'touche'} ${esc(h.nom)} : <strong>${x.degats} dégâts</strong> (il reste ${h.pv} PV).`}</p>
+      ${options.map((o) => {
+        const qui = p.heros.find((y) => y.id === o.heros)!
+        const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
+        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${emplacementUtilise(qui, c)! + 1}.` : ''}</small></span></button>`
+      }).join('')}
+      <button class="secondaire" data-a="laisser" data-cle="laisser">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
+      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
+  }
+  if (p.phase === 'victoire' || p.phase === 'defaite') {
+    const gagne = p.phase === 'victoire'
+    const morts = p.heros.filter((h) => h.mort).map((h) => h.nom)
+    return `<div class="scene fin"><h2>${gagne ? 'Victoire' : 'Défaite'}</h2><p>${gagne ? `Le combat a duré ${p.manche} manche${p.manche > 1 ? 's' : ''}.` : 'Plus aucun héros n’est debout.'} PV et sorts restants sont reportés sur les fiches.${morts.length ? ` ${esc(morts.join(', '))} : mort au combat, au meneur de décider de la suite.` : ''}</p>
+      <button class="principal" data-a="quitter" data-cle="quitter-fin">Retour au groupe</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">Rejouer ce combat</button></div>`
+  }
+  const m = v.examine && p.monstres.find((x) => x.id === v.examine)
+  if (m) {
+    const pr = profilDe(m)
+    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(pr, m.volontes).map((x) => `<li>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, 'Lire son profil dans le SRD')}</div>`
+  }
+  const carte = carteChoisie(v)
+  const texte = v.message || (carte ? (carte.cible === 'ennemi' ? 'Choisissez un ennemi en surbrillance.' : carte.cible === 'allie' ? 'Choisissez un héros en surbrillance.' : 'Confirmez sur la carte.') : 'Les monstres ont annoncé leurs coups. Jouez vos héros dans l’ordre que vous voulez.')
+  return `<div class="scene repos"><p class="manche">Manche ${p.manche}</p><p role="status">${esc(texte)}</p>${carte?.srd ? lireSrd(carte.srd, 'Lire ce sort dans le SRD') : ''}</div>`
+}
+
+const lireSrd = (nom: string, texte: string) => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom">${texte}</button>`
+
+function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte): string {
+  const p = v.partie
+  const refus = refusCarte(p, h, c)
+  const choisie = v.choisie === uid
+  const selection = carteChoisie(v)
+  const sacrifiee = v.effort.includes(uid)
+  const offre = uid !== BASE && !choisie && selection && accepteEffort(selection)
+  const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? 'En cours' : `Sort niv. ${c.emplacement}`
+  return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
+    <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
+      <span class="ruban"><span>${TYPES[typeDe(h, c)]}</span><span>${cout}</span></span>
+      <span class="vignette"${c.texte.length + c.nom.length + (c.unique ? 22 : 0) > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
+      <strong>${c.nom}</strong>
+      <span class="texte">${c.texte}${c.concentration ? ' Concentration.' : ''}${c.unique ? ' Une fois par combat.' : ''}</span>
+    </button>
+    ${choisie && c.cible !== 'ennemi' && c.cible !== 'allie' ? `<button class="pose principal" data-a="jouer" data-cle="jouer">Jouer</button>` : ''}
+    ${offre ? `<button class="pose" data-a="effort" data-uid="${uid}" data-cle="effort-${uid}" data-bulle="aide|effort|${uid}" aria-pressed="${sacrifiee}" ${sacrifiee || v.effort.length < EFFORT_MAX ? '' : 'disabled'}>${sacrifiee ? `Sacrifiée, +${EFFORT}` : `Sacrifier, +${EFFORT}`}</button>` : ''}
+  </li>`
+}
+
+const jeton = (nom: string, reste: boolean, aide: string) => `<li data-bulle="aide|${aide}" data-reste="${reste}">${nom}<span class="sr">${reste ? ' disponible' : ' utilisé'}</span></li>`
+
+/** Choix de l'emplacement à dépenser, quand le sort choisi peut être lancé à plusieurs niveaux. */
+function choixNiveau(v: VueCombat, h: Heros, carte: Carte | null): string {
+  const niveaux = carte && !refusCarte(v.partie, h, carte) ? niveauxPossibles(h, carte) : []
+  if (niveaux.length < 2) return ''
+  const pris = v.emplacement ?? emplacementUtilise(h, carte!)! + 1
+  return `<div class="niveaux" role="group" aria-label="Emplacement de sort à dépenser"><span>Lancer au niveau</span>${niveaux.map((n) => `<button data-a="niveau-sort" data-niveau="${n}" data-cle="niveau-${n}" aria-pressed="${n === pris}" aria-label="${n ? `Niveau ${n}, ${h.emplacements[n - 1]} restant${h.emplacements[n - 1] > 1 ? 's' : ''}` : 'Sans emplacement'}">${n ? `${n}<small>×${h.emplacements[n - 1]}</small>` : 'gratuit'}</button>`).join('')}</div>`
+}
+
+const sortsRestants = (e: number[]) => {
+  const haut = e.findLastIndex((n) => n > 0)
+  return haut < 0 ? 'Plus d’emplacement de sort' : `Sorts : ${e.slice(0, haut + 1).map((n, i) => `niv. ${i + 1} ×${n}`).join(', ')}`
+}
+
+function pupitre(v: VueCombat): string {
+  const p = v.partie
+  const h = p.heros.find((x) => x.id === v.actif)!
+  const i = INFOS[h.classe]
+  const selection = carteChoisie(v)
+  // Sur petit écran le texte des cartes est masqué : on affiche celui de la carte choisie.
+  const detail = v.message || selection?.texte
+  const risque = h.rang === 'avant' && menace(p)
+  return `<section class="pupitre ${h.classe}" aria-label="Main de ${esc(h.nom)}">
+    <div class="commandes"><div class="heros-onglets" role="group" aria-label="Héros">${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(x.nom)}<small>${!debout(x) ? 'hors de combat' : x.action ? 'action prête' : x.bonus ? 'bonus prêt' : 'a joué'}</small></button>`).join('')}</div>
+      <ul class="jetons">${jeton('Action', h.action, 'action')}${jeton('Bonus', h.bonus, 'bonus')}${jeton('Déplacement', h.mouvement, 'mouvement')}${jeton('Réaction', h.reaction, 'reaction')}</ul>
+      <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" data-bulle="aide|esquive" aria-disabled="${!h.action}">${icone('dodging')}Esquiver</button>
+      <button class="secondaire" data-a="rang" data-cle="rang" data-bulle="aide|rang" aria-disabled="${!h.mouvement}">${icone('run')}${h.rang === 'avant' ? 'Reculer' : 'Avancer'}${risque && h.mouvement ? '<small>expose à un coup</small>' : ''}</button></div>
+      <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin">Finir la manche</button></div>
+    <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}">Réactions auto : ${v.auto.includes(h.id) ? 'oui' : 'non'}</button>` : ''}${choixNiveau(v, h, selection) || `<p>Attaque ${signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0))}, DD ${ddSorts(h)}${i.progression ? `. ${sortsRestants(h.emplacements)}` : ''}${h.concentration ? `. Concentré sur ${CARTES[h.concentration].nom}` : ''}. Pioche ${h.pioche.length}, défausse ${h.defausse.length}.</p>`}</div>
+    ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
+    <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h)) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte])).join('') : `<li class="vide">${esc(h.nom)} est à terre. Un soin peut le relever.</li>`}</ul>
+  </section>`
+}
+
+export function vueCombat(v: VueCombat): string {
+  const p = v.partie
+  const carte = v.scene || p.phase !== 'heros' ? null : carteChoisie(v)
+  const h = p.heros.find((x) => x.id === v.actif)!
+  const cibles = carte && !refusCarte(p, h, carte) ? ciblesPossibles(p, h, carte) : []
+  const joue = !v.scene && p.phase === 'heros'
+  return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
+    <header class="barre-haut">${destin('Destin du groupe', p.destin.heros, 'heros')}${destin('Destin des monstres', p.destin.monstres, 'monstres')}
+      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}">${v.rapide ? 'Animations rapides' : 'Animations normales'}</button><button class="lien" data-a="journal" data-cle="journal">Journal</button><button class="lien" data-a="regles" data-cle="regles">Règles</button><button class="lien" data-a="srd" data-cle="srd">SRD</button><button class="lien" data-a="abandonner" data-cle="abandonner">Quitter</button></div></header>
+    <div class="plateau">
+      ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
+      ${scene(v)}
+      ${rang(v, 'monstres', 'avant', cibles, carte)}${rang(v, 'monstres', 'arriere', cibles, carte)}
+    </div>
+    <div ${joue ? '' : 'inert'}>${pupitre(v)}</div>
+  </main>`
+}

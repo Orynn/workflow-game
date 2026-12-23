@@ -1,0 +1,84 @@
+import { CARTES } from '../moteur/cartes'
+import { CLASSES_DEPART } from '../moteur/classes'
+import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
+import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { equipementDe } from '../moteur/objets'
+import type { Fiche, Partie } from '../moteur/types'
+
+const CLE = 'lames-et-destin-1'
+
+export interface Reglages {
+  fiches: Fiche[]
+  /** Identifiants des fiches qui partent au combat. */
+  groupe: string[]
+  rencontre: string
+  difficulte: Difficulte
+  libre: string[]
+  rapide: boolean
+  /** Héros dont les réactions se jouent toutes seules. */
+  auto: string[]
+  partie: Partie | null
+  /** Fiches et monstres au début du combat en cours, pour le rejouer. */
+  depart: { fiches: Fiche[]; monstres: string[] } | null
+}
+
+const DIFFICULTES: Difficulte[] = ['faible', 'modérée', 'élevée', 'extrême']
+
+export const FICHES_MAX = 24
+
+function lireFiches(lues: unknown): Fiche[] {
+  const vues = new Set<string>()
+  const fiches = (Array.isArray(lues) ? lues : []).filter((f) => f && Object.hasOwn(INFOS, f.classe)).map(normaliser)
+    .filter((f) => !vues.has(f.id) && vues.add(f.id)).slice(0, FICHES_MAX)
+  return fiches.length ? fiches : CLASSES_DEPART.map((c) => nouvelleFiche(c))
+}
+
+/** Relit la sauvegarde du navigateur ; tout champ absent ou abîmé reprend sa valeur par défaut. */
+export function charger(): Reglages {
+  let lu: Partial<Reglages> = {}
+  try {
+    lu = JSON.parse(localStorage.getItem(CLE) ?? '{}') ?? {}
+  } catch { /* stockage indisponible ou illisible : on repart de zéro */ }
+  const fiches = lireFiches(lu.fiches)
+  const ids = (x: unknown) => (Array.isArray(x) ? fiches.map((f) => f.id).filter((id) => x.includes(id)) : [])
+  const groupe = ids(lu.groupe).slice(0, GROUPE_MAX)
+  // Les combats enregistrés avant l'import n'ont pas de caractéristique d'attaque.
+  if (Array.isArray(lu.partie?.heros)) for (const h of lu.partie.heros) {
+    h.attaque ??= INFOS[h.classe]?.attaque
+    // Ni, avant les niveaux 5 et plus, de quoi suivre les sorts et les pouvoirs de haut niveau.
+    h.concentrationNiveau ??= h.concentration ? (CARTES[h.concentration]?.emplacement ?? 0) : 0
+    h.inflexible ??= 0
+    // Ni, avant les sorts au choix, de sorts sans concentration ou de PV temporaires.
+    h.presences ??= []
+    h.temporaires ??= 0
+    // Ni, avant les espèces et les dons, de traits.
+    h.traits ??= []
+    h.resistances ??= []
+    // Ni, avant les armes et les objets, d'équipement.
+    h.equipement ??= equipementDe({})
+    h.consommes ??= []
+  }
+  if (Array.isArray(lu.partie?.monstres)) for (const m of lu.partie.monstres) {
+    m.volontes ??= 0
+    m.brule ??= false
+    m.usages ??= {}
+  }
+  const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
+  return {
+    fiches,
+    groupe: groupe.length ? groupe : fiches.filter((f) => f.id !== 'roublard').slice(0, GROUPE_MAX).map((f) => f.id),
+    rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
+    difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
+    libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
+    rapide: lu.rapide === true,
+    auto: ids(lu.auto),
+    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? { ...lu.depart, fiches: lireFiches(lu.depart.fiches) } : null,
+  }
+}
+
+export function sauver(r: Reglages) {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(r))
+  } catch { /* navigation privée : la partie continue sans sauvegarde */ }
+}

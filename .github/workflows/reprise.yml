@@ -1,0 +1,66 @@
+name: Reprise
+
+# Environ toutes les heures (GitHub espace parfois davantage), relance le plus ancien ticket « agents-en-attente »,
+# s'il reste une place dans le plafond de tours sur 5 heures
+# (variable AGENTS_MAX_TOURS_5H, 3 par défaut).
+# Si l'abonnement est encore bloqué, cette relance échoue sans rien casser et
+# on réessaie l'heure suivante.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: reprise
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  reprise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - id: choix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENTS_MAX_TOURS_5H: ${{ vars.AGENTS_MAX_TOURS_5H }}
+        run: |
+          ticket="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label agents-en-attente \
+            --json number,createdAt --jq 'sort_by(.createdAt) | .[0].number // empty')"
+          if [ -z "$ticket" ]; then
+            echo "Aucun ticket en attente."
+            exit 0
+          fi
+          libres="$(.github/scripts/places-libres.sh)"
+          if [ "$libres" -gt 0 ]; then
+            echo "Relance du ticket #$ticket."
+            echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
+          else
+            echo "Plafond atteint, le ticket #$ticket attend l'heure suivante."
+          fi
+
+      # Seule l'application Claude peut poser une étiquette qui déclenche un
+      # autre workflow. C'est un appel très court, sur le plus petit modèle.
+      - if: steps.choix.outputs.ticket != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Lance exactement cette commande, une seule fois, puis arrête-toi :
+            gh issue edit ${{ steps.choix.outputs.ticket }} --remove-label agents-en-attente --add-label agents
+          claude_args: |
+            --model haiku
+            --max-turns 3
+            --permission-mode default
+            --allowedTools "Bash(gh issue edit ${{ steps.choix.outputs.ticket }} --remove-label agents-en-attente --add-label agents)"

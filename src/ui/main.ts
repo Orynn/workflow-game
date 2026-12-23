@@ -1,0 +1,589 @@
+import '@fontsource-variable/grenze-gotisch/index.css'
+import '@fontsource/alegreya-sans/latin-400.css'
+import '@fontsource/alegreya-sans/latin-700.css'
+import './style.css'
+import { appliquerReflexes } from '../moteur/reflexes'
+import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
+import { DANS_PAQUET, FeuilleIllisible, interpreter } from '../import/feuille'
+import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
+import type { Difficulte } from '../moteur/monstres'
+import { caArmure } from '../moteur/armes'
+import { OBJETS } from '../moteur/objets'
+import type { Action, Carac, Classe, Evenement, Fiche, Partie } from '../moteur/types'
+import { groupePret, monstresChoisis, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
+import { sortsConseilles } from '../moteur/cartes'
+import { brancher, bulle } from './bulles'
+import { esc } from './html'
+import { vueRegles } from './regles'
+import { articleDe, recherche, vueCompte, vueResultats, vueSrd } from './srd'
+import { charger, FICHES_MAX, sauver } from './stockage'
+
+const racine = document.getElementById('jeu')!
+const dialogue = document.getElementById('dialogue') as HTMLDialogElement
+const r = charger()
+
+let vue: VueCombat | null = null
+const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
+/** État final à afficher quand la scène en cours est finie. */
+let suite: { partie: Partie; file: Evenement[] } | null = null
+let minuteur = 0
+
+function ouvrir(partie: Partie): VueCombat {
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto }
+}
+
+function afficher() {
+  const actif = document.activeElement
+  const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
+  const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
+  racine.innerHTML = vue ? vueCombat(vue) : vueAccueil(r)
+  const main = racine.querySelector('.main')
+  if (main) main.scrollLeft = defilement
+  if (cle) {
+    const cible = racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`) ?? racine.querySelector<HTMLElement>('.scene button, [data-cle="fin"]')
+    cible?.focus({ preventScroll: true })
+  }
+  suivreBulle()
+}
+
+// ---------- Déroulé d'une action ----------
+
+const DUREES: Partial<Record<Evenement['genre'], number>> = { attaque: 1300, sauvegarde: 1200, degats: 650, soin: 750, chute: 850, manche: 500, fin: 700 }
+
+function avancer() {
+  clearTimeout(minuteur)
+  if (!vue || !suite) return
+  const e = suite.file.shift()
+  if (!e) {
+    const { partie } = suite
+    suite = null
+    const memeHeros = partie.heros.find((h) => h.id === vue!.actif && debout(h))
+    vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (partie.heros.find(debout) ?? partie.heros[0]).id }
+    afficher()
+    return
+  }
+  vue.scene = e
+  afficher()
+  minuteur = window.setTimeout(avancer, (DUREES[e.genre] ?? 700) / (vue.rapide ? 2.5 : 1))
+}
+
+function faire(a: Action) {
+  if (!vue || suite) return
+  const raison = refus(vue.partie, a)
+  if (raison) {
+    vue.message = raison
+    afficher()
+    return
+  }
+  poursuivre(agir(vue.partie, a))
+}
+
+/** Joue les réactions automatiques, enregistre, puis montre ce qui s'est passé. */
+function poursuivre(resolue: Partie) {
+  if (!vue) return
+  const partie = appliquerReflexes(resolue, r.auto)
+  suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
+  Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
+  r.partie = partie
+  if (partie.phase === 'victoire' || partie.phase === 'defaite') r.fiches = reporter(partie, r.fiches)
+  sauver(r)
+  avancer()
+}
+
+function demarrer(monstres: string[]) {
+  const partie = nouvellePartie(groupePret(r), monstres, crypto.getRandomValues(new Int32Array(1))[0])
+  r.depart = { fiches: r.fiches, monstres }
+  r.partie = partie
+  sauver(r)
+  vue = ouvrir(partie)
+  afficher()
+  window.scrollTo(0, 0)
+}
+
+function quitter() {
+  clearTimeout(minuteur)
+  suite = null
+  vue = null
+  r.partie = null
+  sauver(r)
+  afficher()
+  window.scrollTo(0, 0)
+}
+
+// ---------- Dialogues ----------
+
+function montrer(html: string) {
+  dialogue.innerHTML = html
+  if (!dialogue.open) dialogue.showModal()
+  dialogue.scrollTop = 0
+}
+
+function vueJournal(p: Partie) {
+  return `<h2 id="titre-dialogue">Journal du combat</h2><ol class="journal">${p.journal.map((e) => (e.genre === 'manche' ? `<li class="manche">${esc(e.texte)}</li>` : `<li>${esc(e.texte)}${e.destin ? ` <small>Destin ${e.destin.tirees.join(' et ')}, total ${e.destin.total} contre ${e.destin.contre}.</small>` : ''}</li>`)).join('')}</ol><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`
+}
+
+const confirmation = `<h2 id="titre-dialogue">Quitter le combat ?</h2><p>Ce combat sera perdu, et les fiches gardent leurs valeurs d’avant le combat.</p><div class="actions"><button class="secondaire" data-a="fermer">Continuer à jouer</button><button class="principal" data-a="quitter">Quitter</button></div>`
+
+// ---------- Commandes ----------
+
+function toucherFigure(id: string) {
+  if (!vue) return
+  const v = vue
+  const carte = carteChoisie(v)
+  const cible = racine.querySelector(`.figure[data-id="${id}"]`)?.getAttribute('data-cible') === 'true'
+  if (carte && cible) {
+    const h = v.actif
+    faire(v.choisie === BASE ? { type: 'base', heros: h, cible: id, effort: v.effort } : { type: 'carte', heros: h, uid: v.choisie!, cible: id, effort: v.effort, emplacement: v.emplacement })
+    return
+  }
+  if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], emplacement: undefined, examine: null, message: '' })
+  else if (carte) v.message = 'Cette cible est hors d’atteinte.'
+  else v.examine = v.examine === id ? null : id
+  afficher()
+  racine.querySelector('.examen')?.scrollIntoView({ block: 'nearest' })
+}
+
+const commandes: Record<string, (d: DOMStringMap) => void> = {
+  // Accueil
+  groupe: ({ id }) => {
+    if (r.groupe.includes(id!)) r.groupe = r.groupe.filter((x) => x !== id)
+    else if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, id!]
+  },
+  repos: () => { r.fiches = r.fiches.map(reposLong) },
+  rencontre: ({ id }) => { r.rencontre = id! },
+  difficulte: ({ id }) => { r.difficulte = id as Difficulte },
+  plus: ({ id }) => { r.libre = [...r.libre, id!] },
+  'tous-monstres': () => { filtre.tout = true },
+  moins: ({ id }) => {
+    const i = r.libre.lastIndexOf(id!)
+    r.libre = r.libre.filter((_, j) => j !== i)
+  },
+}
+
+const directes: Record<string, (d: DOMStringMap) => void> = {
+  lancer: () => demarrer(monstresChoisis(r)),
+  rejouer: () => {
+    // La fin du combat a mis les fiches à jour : on repart de leur état de départ.
+    if (!r.depart) return quitter()
+    const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
+    r.fiches = r.fiches.map((f) => avant.get(f.id) ?? f)
+    demarrer(r.depart.monstres)
+  },
+  quitter: () => { dialogue.close(); quitter() },
+  abandonner: () => {
+    // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
+    const phase = (suite?.partie ?? vue!.partie).phase
+    if (phase === 'victoire' || phase === 'defaite') quitter()
+    else montrer(confirmation)
+  },
+  fermer: () => dialogue.close(),
+  regles: () => montrer(vueRegles()),
+  srd: () => ouvrirSrd(),
+  'srd-lire': ({ id, rang }) => lireSrd(id!, rang),
+  'srd-nom': ({ nom }) => {
+    const id = articleDe(nom!)
+    if (!id) return
+    recherche.pile = []
+    lireSrd(id)
+  },
+  'srd-retour': () => {
+    const quitte = recherche.pile.pop()
+    montrer(vueSrd())
+    const { haut, rang } = positions.pop() ?? { haut: 0 }
+    dialogue.scrollTop = haut
+    dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`)?.focus({ preventScroll: true })
+  },
+  'srd-tout': () => {
+    const { length } = dialogue.querySelectorAll('.articles li')
+    recherche.tout = true
+    dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+    dialogue.querySelectorAll<HTMLElement>('.articles button')[length]?.focus()
+  },
+  journal: () => vue && montrer(vueJournal(vue.partie)),
+  fiche: ({ id }) => ouvrirFiche(r.fiches.find((f) => f.id === id)!, { supprimable: r.fiches.length > 1 }),
+  creer: () => {
+    if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
+  },
+  importer: () => { if (placeLibre()) choixFichier.click() },
+  supprimer: ({ id }) => {
+    const f = r.fiches.find((x) => x.id === id)!
+    ouverte = null
+    montrer(`<h2 id="titre-dialogue">Supprimer ${esc(f.nom)} ?</h2><p>La fiche sera effacée de cet appareil.</p><div class="actions"><button class="secondaire" data-a="fermer">Garder</button><button class="principal" data-a="effacer" data-id="${f.id}">Supprimer</button></div>`)
+  },
+  effacer: ({ id }) => {
+    r.fiches = r.fiches.filter((f) => f.id !== id)
+    r.groupe = r.groupe.filter((x) => x !== id)
+    r.auto = r.auto.filter((x) => x !== id)
+    sauver(r)
+    dialogue.close()
+    afficher()
+  },
+  'retirer-objet': ({ id }) => {
+    const caches = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=objet]')].filter((x) => x.value === id)
+    caches.at(-1)?.remove()
+    if (ouverte) changerObjet(ouverte, id!, -1)
+  },
+  passer: () => {
+    if (suite) suite.file = []
+    avancer()
+  },
+  vitesse: () => {
+    r.rapide = !r.rapide
+    vue!.rapide = r.rapide
+    sauver(r)
+    afficher()
+  },
+  auto: ({ id }) => {
+    r.auto = r.auto.includes(id!) ? r.auto.filter((x) => x !== id) : [...r.auto, id!]
+    vue!.auto = r.auto
+    sauver(r)
+    // Activé pendant un coup en attente : le réglage s'applique tout de suite.
+    if (vue!.partie.phase === 'reaction') poursuivre(vue!.partie)
+    else afficher()
+  },
+  figure: ({ id }) => { if (!suite) toucherFigure(id!) },
+  actif: ({ id }) => toucherActif(id!),
+  carte: ({ uid, refus: raison }) => {
+    const v = vue!
+    if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: raison })
+    else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], emplacement: undefined, message: '', examine: null })
+    afficher()
+  },
+  effort: ({ uid }) => {
+    const v = vue!
+    v.effort = v.effort.includes(uid!) ? v.effort.filter((x) => x !== uid) : [...v.effort, uid!]
+    afficher()
+  },
+  'niveau-sort': ({ niveau }) => {
+    vue!.emplacement = Number(niveau)
+    afficher()
+  },
+  jouer: () => faire({ type: 'carte', heros: vue!.actif, uid: vue!.choisie!, effort: vue!.effort, emplacement: vue!.emplacement }),
+  esquive: () => faire({ type: 'esquive', heros: vue!.actif }),
+  rang: () => faire({ type: 'rang', heros: vue!.actif }),
+  fin: () => {
+    if (!vue || suite) return
+    const demande = vueFinManche(vue.partie)
+    if (demande) montrer(demande)
+    else faire({ type: 'fin' })
+  },
+  'fin-confirmee': () => {
+    dialogue.close()
+    faire({ type: 'fin' })
+  },
+  reagir: ({ id, uid }) => faire({ type: 'reagir', heros: id!, uid: uid! }),
+  laisser: () => faire({ type: 'laisser' }),
+}
+
+function toucherActif(id: string) {
+  Object.assign(vue!, { actif: id, choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
+  afficher()
+}
+
+// ---------- SRD ----------
+
+/** Défilement et renvoi suivi dans chaque page quittée, pour y revenir au même endroit. */
+let positions: { haut: number; rang?: string }[] = []
+
+function ouvrirSrd() {
+  recherche.pile = []
+  positions = []
+  montrer(vueSrd())
+}
+
+function lireSrd(id: string, rang?: string) {
+  // Ouvert depuis le combat, l'article n'a pas de page à retrouver.
+  if (!recherche.pile.length) positions = []
+  positions.push({ haut: dialogue.open ? dialogue.scrollTop : 0, rang })
+  recherche.pile.push(id)
+  montrer(vueSrd())
+  dialogue.querySelector<HTMLElement>('#titre-dialogue')!.focus({ preventScroll: true })
+}
+
+/** Seule la liste change, pour ne pas gêner la saisie. */
+dialogue.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement | HTMLSelectElement
+  const nom = champ.dataset.srd as 'texte' | 'partie' | undefined
+  if (!nom) return
+  recherche[nom] = champ.value
+  recherche.tout = false
+  dialogue.querySelector('#srd-compte')!.textContent = vueCompte()
+  dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+})
+
+/** Recherche de monstres : seule la liste change, pour ne pas gêner la saisie. */
+racine.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement | HTMLSelectElement
+  const nom = champ.dataset.filtre as 'texte' | 'type' | 'force' | undefined
+  if (!nom) return
+  filtre[nom] = champ.value
+  filtre.tout = false
+  racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
+})
+
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-a]')
+  if (!b) return
+  const nom = b.dataset.a!
+  if (commandes[nom]) {
+    commandes[nom](b.dataset)
+    sauver(r)
+    afficher()
+  } else directes[nom]?.(b.dataset)
+})
+
+// ---------- Fiches et import ----------
+
+/** Relit la feuille importée avec la classe et le niveau choisis. */
+type Relire = (classe: Classe, niveau: number) => ReturnType<typeof interpreter>
+
+let ouverte: { fiche: Fiche; options: OptionsFiche; relire?: Relire } | null = null
+/** Feuilles choisies ensemble, vérifiées l'une après l'autre. */
+let attente: { fichier: string; montrer: () => void }[] = []
+/** Import en cours de lecture ; fermer le dialogue l'annule. */
+let lectureEnCours: symbol | null = null
+
+const nouvelId = () => `p-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`
+
+function placeLibre(): boolean {
+  if (r.fiches.length < FICHES_MAX) return true
+  montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.</p><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+  return false
+}
+
+/** Sorts choisis mais trop hauts pour le niveau affiché : ils reviennent si le niveau remonte. */
+let enAttente: string[] = []
+
+function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts: string[] = []) {
+  enAttente = sorts.filter((id) => !fiche.sorts?.includes(id))
+  ouverte = { fiche, options, relire }
+  montrer(vueFiche(fiche, options))
+}
+
+const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
+choixFichier.id = 'choix-feuille'
+document.body.append(choixFichier)
+choixFichier.addEventListener('change', () => {
+  const fichiers = [...choixFichier.files!]
+  choixFichier.value = ''
+  void importer(fichiers)
+})
+
+async function importer(fichiers: File[]) {
+  if (!fichiers.length) return
+  montrer('<h2 id="titre-dialogue">Lecture en cours</h2><p role="status">Lecture de la feuille…</p>')
+  const jeton = (lectureEnCours = Symbol())
+  const etapes: typeof attente = []
+  for (const f of fichiers) {
+    try {
+      const { lirePdf } = await import('../import/pdf')
+      const champs = await lirePdf(f)
+      const { fiche, lecture } = interpreter(champs, f.name)
+      const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
+      etapes.push({ fichier: f.name, montrer: montrerFiche })
+    } catch (e) {
+      const raison = e instanceof FeuilleIllisible ? e.message : 'le fichier n’a pas pu être lu.'
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison)) })
+    }
+  }
+  if (lectureEnCours !== jeton) return
+  lectureEnCours = null
+  attente = etapes
+  feuilleSuivante()
+}
+
+function feuilleSuivante() {
+  if (attente.length && r.fiches.length >= FICHES_MAX) {
+    const restent = attente.map((x) => x.fichier)
+    attente = []
+    montrer(`<h2 id="titre-dialogue">Camp complet</h2><p>Le jeu garde ${FICHES_MAX} personnages au plus. Ces feuilles n’ont pas été importées :</p><ul class="puces">${restent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="principal" data-a="fermer">Fermer</button></div>`)
+  } else attente.shift()?.montrer()
+}
+
+dialogue.addEventListener('close', () => {
+  ouverte = null
+  lectureEnCours = null
+  feuilleSuivante()
+})
+
+/** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
+function ficheSaisie(form: HTMLFormElement): Fiche {
+  const donnees = new FormData(form)
+  const { nom, classe, niveau, pvMax, pv, ca, attaque, ...reste } = Object.fromEntries(donnees) as Record<string, string>
+  const avant = ouverte!.fiche
+  const sorts = donnees.getAll('sort') as string[]
+  // Tant que le joueur ne touche à rien, les sorts conseillés suivent le niveau.
+  const conseils = sortsConseilles(avant.classe, avant.niveau)
+  const suivis = !avant.sorts && sorts.length === conseils.length && conseils.every((id) => sorts.includes(id))
+  const nombre = (v: string | undefined) => (v === undefined || v.trim() === '' ? NaN : Number(v))
+  // Un changement de classe ou de niveau donne tous les emplacements correspondants.
+  const memes = classe === avant.classe && Number(niveau) === avant.niveau
+  const saisie = normaliser({
+    id: avant.id, classe: classe as Classe, nom, niveau: nombre(niveau), pvMax: nombre(pvMax), pv: nombre(pv), ca: nombre(ca),
+    attaque: classe === avant.classe ? (attaque as Carac) : undefined,
+    mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
+    arme: reste.arme, lame: reste.lame, armure: reste.armure, bouclier: reste.bouclier === 'oui', objets: donnees.getAll('objet') as string[],
+    espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[],
+    sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
+    emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
+  })
+  return memes && saisie.espece === avant.espece ? saisie : suivreConseils(avant, saisie)
+}
+
+dialogue.addEventListener('change', (e) => {
+  const champ = e.target as HTMLInputElement
+  if (champ.name === 'don') {
+    const siens = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=don]')]
+    champ.closest('details')!.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    return
+  }
+  if (champ.name === 'sort') {
+    const compte = document.getElementById('compte-sorts')!
+    const max = Number(compte.dataset.max)
+    const cases = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=sort]')]
+    const pris = cases.filter((c) => c.checked).length
+    compte.textContent = `${pris} sur ${max} au plus`
+    for (const c of cases) c.disabled = !c.checked && pris >= max
+    const pli = champ.closest('details')!
+    const siens = [...pli.querySelectorAll<HTMLInputElement>('input')]
+    pli.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    return
+  }
+  if (ouverte && ['arme', 'lame', 'armure', 'bouclier', 'ajout'].includes(champ.name)) return changerEquipement(ouverte, champ)
+  if (!ouverte || !['classe', 'niveau', 'espece', 'historique'].includes(champ.name)) return
+  const { form, id } = champ
+  const visee = ouverte
+  const reconstruire = () => {
+    if (ouverte !== visee) return
+    const position = dialogue.scrollTop
+    const focus = document.activeElement?.id || id
+    changerClasseOuNiveau(form!)
+    dialogue.scrollTop = position
+    document.getElementById(focus)?.focus({ preventScroll: true })
+  }
+  // Le clic ou la touche Entrée qui quitte le champ doit d'abord aboutir : refaire le formulaire tout de suite le perdrait.
+  if (appui && champ.type === 'number') addEventListener('pointerup', () => setTimeout(reconstruire), { once: true })
+  else setTimeout(reconstruire)
+})
+
+/** Refait le formulaire après un changement d'équipement, sans perdre la position ni le focus. */
+function refaire(visee: NonNullable<typeof ouverte>, fiche: Fiche, focus: string) {
+  const position = dialogue.scrollTop
+  const plis = [...dialogue.querySelectorAll('details')].map((x) => x.open)
+  // Les sorts trop hauts mis de côté ne changent pas.
+  const garde = enAttente
+  ouvrirFiche(fiche, visee.options, visee.relire)
+  enAttente = garde
+  dialogue.querySelectorAll('details').forEach((x, i) => { x.open = !!plis[i] })
+  dialogue.scrollTop = position
+  document.getElementById(focus)?.focus({ preventScroll: true })
+}
+
+const formulaire = () => dialogue.querySelector<HTMLFormElement>('#form-fiche')!
+
+/** La CA de la fiche suit l'armure et les objets : le joueur peut toujours la corriger ensuite. */
+function changerEquipement(visee: NonNullable<typeof ouverte>, champ: HTMLInputElement) {
+  if (champ.name === 'ajout') {
+    const id = champ.value
+    if (!id) return
+    formulaire().insertAdjacentHTML('beforeend', `<input type="hidden" name="objet" value="${id}">`)
+    return changerObjet(visee, id, 1)
+  }
+  const fiche = ficheSaisie(formulaire())
+  const avant = visee.fiche
+  if (champ.name === 'armure' && fiche.armure) {
+    fiche.ca = caArmure(fiche.armure, fiche.mods.dex, !!fiche.bouclier) + [...new Set(fiche.objets ?? [])].reduce((s, id) => s + (OBJETS[id].ca ?? 0), 0) + Number(!!fiche.dons?.includes('defense'))
+  } else if (champ.name === 'bouclier' && !!fiche.bouclier !== !!avant.bouclier) fiche.ca += fiche.bouclier ? 2 : -2
+  refaire(visee, normaliser(fiche), champ.id)
+}
+
+function changerObjet(visee: NonNullable<typeof ouverte>, id: string, sens: 1 | -1) {
+  const fiche = ficheSaisie(formulaire())
+  const o = OBJETS[id]
+  const change = sens > 0 ? !visee.fiche.objets?.includes(id) && !!fiche.objets?.includes(id) : !fiche.objets?.includes(id)
+  if (change) {
+    fiche.ca += sens * (o.ca ?? 0)
+    for (const c of CARACS) fiche.mods[c] += sens * (o.gain?.[c] ?? 0)
+  }
+  refaire(visee, normaliser(fiche), 'f-ajout')
+}
+
+let appui = false
+addEventListener('pointerdown', () => { appui = true }, true)
+for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, () => { appui = false }, true)
+
+function changerClasseOuNiveau(form: HTMLFormElement) {
+  const { fiche: avant, options, relire } = ouverte!
+  const saisie = ficheSaisie(form)
+  const coches = new FormData(form).getAll('sort') as string[]
+  const voulus = [...coches, ...enAttente]
+  if (!relire) return ouvrirFiche(saisie, options, undefined, saisie.sorts && voulus)
+  // Nouvelle classe pour une feuille importée : on la relit, en gardant ce que le joueur a corrigé.
+  const { fiche, lecture } = relire(saisie.classe, saisie.niveau)
+  const lue = relire(avant.classe, avant.niveau).fiche
+  if (saisie.classe === avant.classe) {
+    // Sans retouche du joueur, les sorts suivent la feuille ; sinon le compte rendu ne parle plus de ceux de la feuille.
+    const intacts = coches.length === (lue.sorts?.length ?? -1) && coches.every((id) => lue.sorts!.includes(id))
+    if (intacts || !saisie.sorts) return ouvrirFiche({ ...saisie, sorts: fiche.sorts }, { ...options, lecture }, relire)
+    return ouvrirFiche(saisie, { ...options, lecture: { ...lecture, adaptations: lecture.adaptations.filter((l) => !l.startsWith(DANS_PAQUET)) } }, relire, voulus)
+  }
+  const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
+    for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
+  }
+  garder(fiche, lue, saisie, ['nom', 'niveau', 'pvMax', 'pv', 'ca', 'espece', 'historique', 'dons', 'arme', 'lame', 'armure', 'bouclier', 'objets'])
+  garder(fiche.mods, lue.mods, saisie.mods, CARACS)
+  ouvrirFiche(normaliser({ ...fiche, id: avant.id, emplacements: undefined }), { ...options, lecture }, relire)
+}
+
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  if (!ouverte) return
+  const fiche = ficheSaisie(e.target as HTMLFormElement)
+  if (ouverte.options.nouvelle) {
+    r.fiches = [...r.fiches, fiche]
+    if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, fiche.id]
+  } else r.fiches = r.fiches.map((f) => (f.id === fiche.id ? fiche : f))
+  sauver(r)
+  afficher()
+  dialogue.close()
+})
+
+// Déposer un PDF sur la page d'accueil l'importe aussi.
+document.addEventListener('dragover', (e) => { if (!vue) e.preventDefault() })
+document.addEventListener('drop', (e) => {
+  if (vue) return
+  e.preventDefault()
+  if (!dialogue.open && placeLibre()) void importer([...(e.dataTransfer?.files ?? [])])
+})
+
+/** Montre les voisins qu'un sort de zone toucherait. */
+function survol(e: Event) {
+  racine.querySelectorAll('[data-zone]').forEach((x) => x.removeAttribute('data-zone'))
+  if (!vue || suite) return
+  const carte = carteChoisie(vue)
+  const id = (e.target as Element).closest?.<HTMLElement>('.figure[data-cible="true"]')?.dataset.id
+  const m = id && carte?.zone ? vue.partie.monstres.find((x) => x.id === id) : undefined
+  const h = vue.partie.heros.find((x) => x.id === vue!.actif)!
+  if (m) for (const x of ciblesDeZone(vue.partie, carteDe(h, carte!, vue.emplacement), m)) racine.querySelector(`.figure[data-id="${x.id}"]`)?.setAttribute('data-zone', '')
+}
+racine.addEventListener('pointerover', survol)
+racine.addEventListener('focusin', survol)
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && vue && !dialogue.open && vue.choisie) {
+    Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '' })
+    afficher()
+  }
+})
+
+try {
+  if (r.partie) vue = ouvrir(r.partie)
+  afficher()
+} catch {
+  // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.
+  vue = null
+  r.partie = null
+  sauver(r)
+  afficher()
+}

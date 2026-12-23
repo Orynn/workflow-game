@@ -1,0 +1,484 @@
+export type Carac = 'for' | 'dex' | 'con' | 'int' | 'sag' | 'cha'
+export type Classe = 'barbare' | 'barde' | 'clerc' | 'druide' | 'ensorceleur' | 'guerrier' | 'magicien' | 'moine' | 'occultiste' | 'paladin' | 'rodeur' | 'roublard'
+export type Rang = 'avant' | 'arriere'
+export type TypeCarte = 'action' | 'bonus' | 'reaction' | 'libre'
+export type TypeDegats = 'arme' | 'contondant' | 'feu' | 'froid' | 'force' | 'radiant' | 'acide' | 'poison' | 'tonnerre' | 'foudre' | 'necrotique' | 'psychique' | 'elementaire'
+export type Mods = Record<Carac, number>
+
+export type Etat =
+  | 'gene' // désavantage à sa prochaine attaque
+  | 'vise' // la prochaine attaque contre lui a l'avantage
+  | 'aTerre'
+  | 'empoisonne'
+  | 'entrave'
+  | 'endormi'
+  | 'effraye'
+  | 'esquive'
+  | 'avantage' // avantage à sa prochaine attaque
+  | 'bouclier' // +5 CA
+  | 'beni' // +2 attaques et sauvegardes
+  | 'foi' // +2 CA
+  | 'fascine' // n'agit pas, jusqu'à être blessé
+  | 'paralyse' // n'agit pas, coups critiques en mêlée
+  | 'aveugle'
+  | 'invisible'
+  | 'aura' // avantage aux sauvegardes, désavantage aux attaques subies
+  | 'chance' // 20 garanti à sa prochaine attaque
+  // États donnés par les cartes de classe
+  | 'rage' // moitié des dégâts de mêlée et de tir, dégâts d'arme en plus
+  | 'temeraire' // avantage à ses attaques d'arme, et à celles contre lui
+  | 'inspire' // « valeur » ajoutée à sa prochaine attaque ou sauvegarde
+  | 'sacree' // « valeur » ajoutée à ses attaques d'arme
+  | 'abri' // +2 CA
+  | 'innee' // avantage aux attaques de sort, DD +1
+  | 'intensifie' // DD de son prochain sort à sauvegarde +4
+  | 'surcharge' // dégâts presque maximaux à son prochain sort de niveau 1 à 5
+  // États donnés par les sorts aux ennemis
+  | 'tenu' // aucune attaque d'opportunité
+  | 'interdit' // perd son tour
+  | 'etourdi' // n'agit pas, attaques contre lui avec avantage
+  | 'banni' // hors du combat
+  | 'domine' // frappe son propre camp
+  | 'confus' // agit au hasard
+  | 'souleve' // aucune attaque de mêlée
+  | 'ralenti' // une seule attaque, -2 CA et sauvegardes
+  | 'maudit' // -2 attaques et sauvegardes
+  | 'affaibli' // dégâts réduits de « valeur »
+  | 'illumine' // attaques contre lui avec avantage
+  | 'marque' // « valeur » de plus à chaque touche de l'auteur
+  | 'ronge' // « valeur » de dégâts à chaque manche
+  // États donnés par les sorts aux héros
+  | 'arme' // « valeur » de plus à chaque touche d'arme
+  | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme
+  | 'essaim' // « valeur » de plus à chaque attaque qui touche, arme ou sort
+  | 'chatiment' // « valeur » de plus à la prochaine touche d'arme
+  | 'armure' // CA d'au moins « valeur »
+  | 'hate' // +2 CA, une attaque d'arme de plus
+  | 'vol' // hors de portée de la mêlée tant qu'un autre héros ne l'est pas
+  | 'mirage' // « valeur » images qui prennent chacune un coup
+  | 'sanctuaire' // n'est pas pris pour cible
+  | 'epines' // « valeur » de dégâts à qui le touche en mêlée
+  | 'peau' // dégâts des coups réduits de « valeur »
+  | 'resistance' // moitié des dégâts de mêlée et de tir
+  | 'isole' // moitié des dégâts des souffles
+  | 'lien' // moitié des dégâts, l'auteur subit l'autre
+  | 'sursis' // reste à 1 PV la première fois qu'il tomberait
+  | 'heroisme' // PV temporaires à chaque manche
+  | 'auraVie' // relève les héros à 0 PV à chaque manche
+  | 'espoir' // soins plus forts, avantage aux sauvegardes
+  | 'rempart' // désavantage des attaques d'êtres surnaturels
+  | 'geant' // dégâts et effets à la prochaine touche (goliath)
+  | 'enduit' // dégâts et effets à la prochaine touche d'arme (poison, charge d'un bâton)
+  | 'antidote' // avantage contre l'empoisonnement
+  | 'libre' // ne peut être ni entravé ni paralysé
+  // Contre la magie
+  | 'silence' // ne lance aucun sort
+  | 'globe' // les sorts de niveau 1 à 5 ne l'atteignent pas
+  | 'antimagie' // aucun sort ne l'atteint, et il n'en lance pas
+  | 'esprit' // ni charme ni dégâts psychiques
+
+export interface EtatActif {
+  /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
+  jusqua: number | null
+  /** Héros dont la concentration maintient l'état. */
+  source?: string
+  /** Sauvegarde retentée à la fin de chaque tour du porteur. */
+  sauvegarde?: { carac: Carac; dd: number; magie: boolean }
+  valeur?: number
+  degats?: TypeDegats
+  /** Héros qui a posé l'état, quand il ne dépend pas de sa concentration. */
+  auteur?: string
+  /** Disparaît quand le porteur attaque ou lance un sort. */
+  fragile?: boolean
+  /** Effets posés quand l'état se déclenche. */
+  suite?: Effet[]
+  epreuve?: Effet['epreuve']
+}
+
+export interface Effet {
+  etat: Etat
+  /** Nombre de manches après la manche en cours ; null : jusqu'à consommation ou fin de concentration. */
+  duree: number | null
+  /** Sauvegarde qui évite l'effet. */
+  sauvegarde?: Carac
+  /** La sauvegarde est retentée à chaque tour. */
+  repete?: Carac
+  /** Puissance de l'état : un nombre, le modificateur du lanceur, ou l'armure du mage. */
+  valeur?: number | 'mod' | 'armure' | 'inspiration'
+  /** Puissance selon le niveau d'emplacement, à partir de celui du sort. */
+  paliers?: number[]
+  /** Dégâts gagnés par niveau d'emplacement au-dessus de celui du sort. */
+  parNiveau?: number
+  degats?: TypeDegats
+  fragile?: boolean
+  suite?: Effet[]
+  /** Sauvegarde qui réduit ou évite ce qui se déclenche (arme enduite). */
+  epreuve?: { carac: Carac; dd: number; moitie: boolean }
+  /** L'immunité à cet autre état protège aussi. */
+  comme?: Etat
+}
+
+export interface Attaque {
+  nombre: number
+  des: number
+  /** Ajoute le modificateur aux dégâts. */
+  mod: boolean
+  genre: 'arme' | 'sort'
+  degats: TypeDegats
+  surTouche?: Effet[]
+  /** Dégâts « dés » infligés à un deuxième ennemi du même rang en cas de touche. */
+  enchaine?: number
+  /** Une attaque ratée fait quand même la moitié des dégâts. */
+  demi?: boolean
+  /** Part des dégâts rendue en PV au lanceur. */
+  draine?: number
+}
+
+export interface Carte {
+  id: string
+  nom: string
+  /** Classe des cartes qui ne sont pas des sorts. */
+  classe?: Classe
+  /** Nom anglais du sort dans le SRD. */
+  srd?: string
+  /** Sort donné par une espèce ou un don : son nom dans le SRD. */
+  inne?: string
+  /** Caractéristique du DD et des attaques, si ce n'est pas celle de la classe. `mentale` : la meilleure de l'Intelligence, de la Sagesse et du Charisme. `agile` : la meilleure de la Force et de la Dextérité. */
+  carac?: Carac | 'mentale' | 'agile'
+  /** DD et bonus d'attaque propres à un objet magique. */
+  dd?: number
+  toucher?: number
+  /** Consommable de la fiche que la carte dépense. */
+  objet?: string
+  /** Énergies dont les dégâts sont divisés par deux jusqu'à la fin du combat. */
+  resiste?: TypeDegats[]
+  /** Modificateur de Force au moins égal à cette valeur jusqu'à la fin du combat. */
+  force?: number
+  /** Effets que le lanceur reçoit en plus de ceux de la carte. */
+  effetSoi?: Effet[]
+  /** Créature appelée par un objet : une seule à la fois. */
+  appel?: boolean
+  /** Ne vise qu'un ennemi qui ne peut pas agir. */
+  siHorsJeu?: boolean
+  /** Effet du sort nettement simplifié. */
+  simplifie?: boolean
+  type: TypeCarte
+  /** Niveau de personnage requis. */
+  niveau: number
+  /** Dernier niveau où la carte est dans le paquet : une meilleure la remplace ensuite. */
+  fin?: number
+  /** Niveau d'emplacement de sort dépensé. */
+  emplacement: number
+  /** Gain par niveau d'emplacement au-dessus de celui du sort. */
+  surclasse?: { des?: number; nombre?: number; cibles?: number }
+  /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
+  croissance?: boolean
+  /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */
+  rayons?: boolean
+  /** Dés d'arts martiaux du moine : écrits en d6, ils grandissent avec le niveau. */
+  arts?: boolean
+  /** Dés de la sauvegarde et du soin à partir d'un niveau de personnage. */
+  paliersDes?: Record<number, number>
+  copies: number
+  /** Nombre de copies à partir d'un niveau. */
+  renfort?: { niveau: number; copies: number }
+  icone: string
+  texte: string
+  cible: 'ennemi' | 'allie' | 'soi' | 'aucune'
+  portee?: 'melee' | 'distance' | 'souple'
+  /** Voisins du même rang, tout le rang, ou tous les ennemis. */
+  zone?: 'voisins' | 'rang' | 'tous'
+  /** Nombre maximal de cibles de la zone. */
+  cibles?: number
+  /** Retirée du combat après usage. */
+  unique?: boolean
+  concentration?: boolean
+  attaque?: Attaque
+  sauvegarde?: { carac: Carac; des: number; degats: TypeDegats; moitie: boolean; effets?: Effet[] }
+  /** Types de créatures visées. */
+  seulement?: TypeMonstre[]
+  /** Types de créatures que la carte ne peut pas viser. */
+  sauf?: TypeMonstre[]
+  /** Plus haut niveau d'emplacement que la carte peut rendre, 5 si absent. */
+  plafond?: number
+  /** Effets posés sur les ennemis visés, sans sauvegarde. */
+  impose?: Effet[]
+  /** Au-dessus de ce nombre de PV, l'ennemi ne craint rien. */
+  seuil?: number
+  /** Recommence seul au début de chaque manche, contre l'ennemi le plus blessé. */
+  repete?: boolean
+  /** Reste en main tant que dure la concentration, et se rejoue sans emplacement avec cette ressource. */
+  maintien?: 'action' | 'bonus'
+  auto?: { des: number; degats: TypeDegats; plus?: 'mod+maitrise' }
+  /** `partage` : une réserve répartie entre les héros sous la moitié de leurs PV. `plusBlesse` : va seul au héros le plus entamé. */
+  soin?: { des: number; plus: 'mod' | 'niveau' | 'imposition' | 'reserve' | 'maitrise' | 'rien'; tous?: boolean; max?: boolean; temporaire?: boolean; partage?: boolean; plusBlesse?: boolean }
+  /** PV que le lanceur regagne quand ce sort soigne un autre héros. Calculé au moment de jouer. */
+  retour?: number
+  /** États retirés à la cible. */
+  purge?: Etat[]
+  effets?: Effet[]
+  /** Les effets vont à tous les héros debout. */
+  effetsTous?: boolean
+  reaction?: { pour: 'soi' | 'allie' | 'tous'; ca?: number | 'inspiration'; reduction?: number; plus?: Carac | 'maitrise' | 'deviation'; persiste?: boolean; moitie?: boolean; /** Seulement contre un tir. */ contre?: 'distance'; /** Fait échouer un sort ennemi : sauvegarde du monstre, ou d'office jusqu'à ce niveau si le sort ne vise que le héros. */ contresort?: 'sauvegarde' | number; riposte?: 'arme' | { carac?: Carac; des: number; degats: TypeDegats } }
+  special?: 'pas-brumeux' | 'ranimer' | 'stabiliser' | 'arret-temps' | 'fougue' | 'recharge' | 'foulee' | 'defi' | 'visee' | 'cacher' | 'benediction' | 'aura' | 'mot-mortel' | 'chance'
+}
+
+export interface Fiche {
+  id: string
+  classe: Classe
+  nom: string
+  niveau: number
+  pvMax: number
+  pv: number
+  ca: number
+  mods: Mods
+  /** Caractéristique des attaques, et des sorts pour les classes qui n'en ont pas une autre. */
+  attaque: Carac
+  /** Emplacements restants, à partir du niveau 1. */
+  emplacements: number[]
+  /** Sorts choisis, par leur identifiant de carte. Absent : ceux que le jeu conseille. */
+  sorts?: string[]
+  /** Espèce, historique et dons, par leur identifiant dans `origines.ts`. */
+  espece?: string
+  historique?: string
+  dons?: string[]
+  /** Arme et armure portées, par leur identifiant dans `armes.ts`. */
+  arme?: string
+  /** Magie de l'arme. */
+  lame?: string
+  armure?: string
+  bouclier?: boolean
+  /** Objets, par leur identifiant dans `objets.ts`. Un consommable y est autant de fois qu'il y a d'exemplaires. */
+  objets?: string[]
+}
+
+/** Effets permanents des objets portés, additionnés une fois au début du combat. */
+export interface Equipement {
+  lame?: string
+  sauvegardes: number
+  sort: number
+  dd: number
+  tirToucher: number
+  tirDegats: number
+  resistances: TypeDegats[]
+  immunise: TypeDegats[]
+  insensible: Etat[]
+}
+
+export interface Combattant {
+  id: string
+  nom: string
+  pv: number
+  pvMax: number
+  ca: number
+  rang: Rang
+  etats: Partial<Record<Etat, EtatActif>>
+}
+
+export interface CarteEnJeu { uid: string; carte: string }
+
+export interface Heros extends Combattant {
+  camp: 'heros'
+  classe: Classe
+  niveau: number
+  mods: Mods
+  attaque: Carac
+  /** Espèce et dons qui ont un effet permanent. */
+  traits: string[]
+  /** Dégâts divisés par deux. */
+  resistances: TypeDegats[]
+  /** Caractéristique du sort inné en train d'être lancé, si ce n'est pas celle de la classe. */
+  magie?: Carac
+  /** DD et bonus d'attaque de l'objet magique en train d'être utilisé. */
+  fixe?: { dd?: number; toucher?: number }
+  /** Caractéristique de l'arme en train de frapper, si ce n'est pas celle de la classe. */
+  prise?: Carac
+  arme?: string
+  bouclier?: boolean
+  equipement: Equipement
+  /** Consommables utilisés pendant ce combat. */
+  consommes: string[]
+  /** Déjà blessé cette manche. */
+  blesse?: boolean
+  /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
+  evasion?: number
+  /** Dons d'une fois par manche déjà utilisés. */
+  sauvage?: boolean
+  prouesse?: boolean
+  emplacements: number[]
+  main: CarteEnJeu[]
+  pioche: CarteEnJeu[]
+  defausse: CarteEnJeu[]
+  action: boolean
+  bonus: boolean
+  reaction: boolean
+  mouvement: boolean
+  /** Dégâts en plus d'une fois par manche déjà infligés : attaque sournoise, frénésie, tueur de colosses. */
+  sournoise: boolean
+  concentration: string | null
+  /** Sorts sans concentration qui recommencent à chaque manche. */
+  presences: { carte: string; niveau: number }[]
+  temporaires: number
+  /** Niveau d'emplacement dépensé pour le sort de concentration en cours. */
+  concentrationNiveau: number
+  /** Rang où une zone qui recommence à chaque manche est posée. */
+  concentrationRang?: Rang
+  /** PV maximum gagnés par le sort Aide, qui ne s'ajoute pas à lui-même. */
+  aide?: number
+  /** Une deuxième proie a déjà été blessée cette manche (rôdeur). */
+  proie?: boolean
+  /** Nombre de fois où la rage a déjà évité la chute. */
+  implacable?: number
+  /** Sauvegardes ratées que le héros peut encore retirer (Inflexible). */
+  inflexible: number
+  succes: number
+  echecs: number
+  mort: boolean
+}
+
+export interface AttaqueMonstre {
+  nom: string
+  icone: string
+  /** `souffle` : une sauvegarde de tout un rang, ou d'un seul héros. `soutien` : soigne le monstre le plus blessé. */
+  type: 'melee' | 'distance' | 'souffle' | 'soutien'
+  nombre: number
+  bonus: number
+  des: number
+  plus: number
+  /** Part des dés qui n'est pas physique. Sans `des` : toute l'attaque. */
+  element?: { des?: number; degats: TypeDegats }
+  /** Dégâts ajoutés quand l'attaque a l'avantage. */
+  siAvantage?: number
+  surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
+  /** Le souffle ne vise qu'un héros. */
+  seul?: boolean
+  /** Le souffle ne porte qu'au contact. */
+  proche?: boolean
+  /** Une sauvegarde réussie évite tous les dégâts au lieu de la moitié. */
+  toutOuRien?: boolean
+  /** Pour un souffle : sauvegarde de chaque héros visé. Absente : rien ne l'évite. */
+  sauvegarde?: { carac: Carac; dd: number }
+  /** Sort : les protections contre la magie y servent. */
+  magie?: boolean
+  /** Niveau du sort. */
+  niveau?: number
+  /** Nombre d'utilisations par combat. */
+  fois?: number
+  /** Chance d'être disponible à chaque manche une fois utilisée. */
+  recharge?: number
+  poids: number
+}
+
+export type TypeMonstre = 'aberration' | 'artificiel' | 'bete' | 'celeste' | 'dragon' | 'elementaire' | 'fee' | 'fielon' | 'geant' | 'humanoide' | 'monstruosite' | 'mort-vivant' | 'plante' | 'vase'
+
+export interface ProfilMonstre {
+  id: string
+  /** Nom dans le SRD. */
+  srd: string
+  /** Facteur de puissance. */
+  fp: string
+  /** Capacités de combat du SRD que ce profil ne joue pas, sous leur nom d'origine. */
+  simplifie?: string[]
+  nom: string
+  icone: string
+  ca: number
+  pv: number
+  xp: number
+  sauvegardes: Mods
+  rang: Rang
+  type: TypeMonstre
+  immunites: TypeDegats[]
+  resistances?: TypeDegats[]
+  vulnerabilites: TypeDegats[]
+  immunitesEtats: Etat[]
+  trait?: 'meute' | 'robuste'
+  /** PV regagnés à chaque manche, sauf après une blessure de feu ou d'acide. */
+  regeneration?: number
+  /** Avantage aux sauvegardes contre la magie. */
+  resistanceMagie?: boolean
+  /** Volontés : effets évités d'office. Coups : attaques supplémentaires à chaque manche, avec la première attaque du profil. */
+  legendaire?: { volontes: number; coups: number }
+  /** `toujours`, ou jusqu'à son premier coup. */
+  invisible?: 'toujours' | 'debut'
+  /** CA ajoutée contre un coup de mêlée par manche ; à partir de 5, contre n'importe quelle attaque. */
+  parade?: number
+  /** La parade est le sort Bouclier : elle vaut aussi à distance, et le silence l'empêche. */
+  bouclier?: boolean
+  /** Avantage quand il a perdu la moitié de ses PV, ou contre un héros déjà blessé. */
+  fureur?: 'soi' | 'cible'
+  /** Dégâts à qui le touche en mêlée. */
+  epines?: { des: number; degats: TypeDegats }
+  /** Sauvegarde des héros au contact quand il tombe. */
+  explosion?: AttaqueMonstre
+  description: string
+  attaques: AttaqueMonstre[]
+}
+
+export interface Monstre extends Combattant {
+  camp: 'monstres'
+  /** Dernier héros touché pendant ce tour. */
+  touche?: string
+  profil: string
+  intention: { attaque: number; cible: string } | null
+  epuisees: number[]
+  /** Utilisations des attaques limitées, par leur place dans le profil. */
+  usages: Record<number, number>
+  /** Parade déjà faite cette manche. */
+  pare?: boolean
+  opportunite: boolean
+  volontes: number
+  /** Blessé par le feu ou l'acide depuis le début de la manche. */
+  brule: boolean
+}
+
+export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
+
+export interface Evenement {
+  genre: 'attaque' | 'sauvegarde' | 'soin' | 'degats' | 'etat' | 'info' | 'manche' | 'chute' | 'fin'
+  texte: string
+  auteur?: string
+  cible?: string
+  destin?: { tirees: number[]; gardee: number; bonus: number; total: number; contre: number; camp: 'heros' | 'monstres' }
+  resultat?: Resultat | 'reussie' | 'manquee'
+  montant?: number
+  /** PV de chacun juste après l'événement, pour rejouer la scène. */
+  pvs: Record<string, number>
+}
+
+/** Un coup de monstre à résoudre. */
+export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Sort que personne n'a contré. */ passe?: boolean }
+
+/** Un coup qui porte, en attente d'une réaction. */
+export interface Attente {
+  coup: Coup
+  cible: string
+  naturel: number
+  total: number
+  avantage: boolean
+  resultat: Resultat
+  degats: number
+  options: { heros: string; uid: string }[]
+  /** Un sort qu'on peut contrer, avant qu'il parte. `degats` en est une estimation. */
+  sort?: boolean
+}
+
+export interface Partie {
+  graine: number
+  manche: number
+  phase: 'heros' | 'reaction' | 'victoire' | 'defaite'
+  heros: Heros[]
+  monstres: Monstre[]
+  destin: { heros: number[]; monstres: number[] }
+  file: Coup[]
+  attente: Attente | null
+  journal: Evenement[]
+}
+
+export type Action =
+  | { type: 'carte'; heros: string; uid: string; cible?: string; effort?: string[]; emplacement?: number }
+  | { type: 'base'; heros: string; cible: string; effort?: string[] }
+  | { type: 'esquive'; heros: string }
+  | { type: 'rang'; heros: string }
+  | { type: 'reagir'; heros: string; uid: string; auto?: boolean }
+  | { type: 'laisser' }
+  | { type: 'fin' }
