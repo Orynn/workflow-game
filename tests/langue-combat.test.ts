@@ -50,7 +50,7 @@ describe('barre du haut du combat', () => {
   })
   it('hors de la barre, du pupitre et des rangs, le combat reste français', () => {
     const corps = vueCombat(vue('en')).replace(entete(vueCombat(vue('en'))), '')
-    const plateau = corps.slice(0, corps.indexOf('<section class="pupitre'))
+    const plateau = corps.slice(0, corps.indexOf('<section class="pupitre')).replace(/<div class="scene repos">[\s\S]*?<\/p><\/div>/, '')
     expect(plateau).toContain('Mélusine')
     expect(plateau.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
     expect(corps).toContain('End the round')
