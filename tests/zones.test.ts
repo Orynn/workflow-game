@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agir, debout, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { RENCONTRES } from '../src/moteur/monstres'
-import { decrireTerrain, terrainAuHasard, ZONES, zoneDe, type Terrain } from '../src/moteur/terrain'
+import { decrireTerrain, deplacerZone, terrainAuHasard, ZONES, zoneDe, type Terrain } from '../src/moteur/terrain'
 import type { Classe, Partie } from '../src/moteur/types'
 import { bulle } from '../src/ui/bulles'
 import { vueCombat } from '../src/ui/combat'
@@ -237,6 +237,19 @@ describe('zone mobile : elle change de rang', () => {
     const r = finDeManche(partie(['guerrier'], ['ogre'], depart))
     expect(r.terrain!.danger!.monstres).toEqual({ arriere: 'feu' })
     expect(depart.danger!.monstres).toEqual({ avant: 'feu' })
+  })
+  it('côté groupe : journal, aller-retour avant → arrière → avant, et zone fixe inchangée', () => {
+    let p = partie(['guerrier', 'magicien'], ['ogre'], { danger: { heros: { avant: 'ronces' } }, dangerMobile: true })
+    p.heros.forEach((h) => { h.pv = 999; h.pvMax = 999 })
+    p = finDeManche(p)
+    expect(p.terrain!.danger!.heros).toEqual({ arriere: 'ronces' })
+    expect(p.journal.some((e) => e.texte === 'Rang de ronces : la zone passe à l’arrière du groupe.')).toBe(true)
+    p = finDeManche(p)
+    expect(p.terrain!.danger!.heros).toEqual({ avant: 'ronces' })
+    const fixe: Terrain = { danger: { heros: { avant: 'ronces' } } }
+    expect(deplacerZone(fixe)).toBeUndefined()
+    expect(deplacerZone({})).toBeUndefined()
+    expect(fixe).toEqual({ danger: { heros: { avant: 'ronces' } } })
   })
   it('une zone tirée au hasard est mobile, et le drapeau se relit', () => {
     const avec = Array.from({ length: 400 }, (_, i) => terrainAuHasard({ graine: i * 7919 })).filter((t) => t.danger)
