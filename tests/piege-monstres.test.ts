@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agir, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
+import { PROFILS } from '../src/moteur/monstres'
 import { terrainAuHasard, type Terrain } from '../src/moteur/terrain'
 import type { Partie, Rang } from '../src/moteur/types'
 import { lireTerrain } from '../src/ui/stockage'
@@ -113,6 +114,44 @@ describe('piège caché côté monstres', () => {
     const depart: Terrain = { piegeMonstres: 'avant' }
     tour(partie(['loup'], depart, ['arriere']))
     expect(depart.piegeMonstres).toBe('avant')
+  })
+
+  it('les dégâts sont du 2d6 : entre 2 et 12', () => {
+    const p = partie(['ogre'], { piegeMonstres: 'avant' }, ['arriere'])
+    p.monstres[0].pv = p.monstres[0].pvMax = 500
+    p.monstres[0].etats = {}
+    const q = tour(p)
+    const perdu = 500 - q.monstres[0].pv
+    expect(perdu).toBeGreaterThanOrEqual(2)
+    expect(perdu).toBeLessThanOrEqual(12)
+  })
+
+  it('un monstre immunisé au contondant n’a rien, et le piège est quand même utilisé', () => {
+    const p = partie(['squelette'], { piegeMonstres: 'avant' }, ['arriere'])
+    p.monstres[0].rang = 'arriere'
+    const profil = PROFILS[p.monstres[0].profil]
+    const avant = profil.immunites
+    profil.immunites = [...avant, 'contondant']
+    try {
+      const q = tour(p)
+      expect(q.monstres[0].pv).toBe(q.monstres[0].pvMax)
+      expect(q.terrain?.piegeMonstres).toBeUndefined()
+      expect(piege(q)).toHaveLength(1)
+    } finally { profil.immunites = avant }
+  })
+
+  it('un monstre qui déclenche sa fosse laisse le piège du groupe intact', () => {
+    const p = partie(['loup'], { piege: 'arriere', piegeMonstres: 'avant' }, ['arriere'])
+    const q = tour(p)
+    expect(q.terrain?.piege).toBe('arriere')
+    expect(q.terrain?.piegeMonstres).toBeUndefined()
+  })
+
+  it('un héros qui change de rang ne déclenche pas la fosse des monstres', () => {
+    const p = partie(['loup'], { piegeMonstres: 'arriere' }, ['avant'])
+    const q = agir(p, { type: 'rang', heros: p.heros[0].id })
+    expect(q.terrain?.piegeMonstres).toBe('arriere')
+    expect(piege(q)).toHaveLength(0)
   })
 
   it('les règles en bref expliquent le piège des monstres', () => {
