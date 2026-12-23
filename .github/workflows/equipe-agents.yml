@@ -52,6 +52,9 @@ jobs:
       - id: claude
         # Plus court que le job : un tour trop long échoue, au lieu d'être coupé sans trace.
         timeout-minutes: 50
+        env:
+          # Sinon la relecture part en arrière-plan et le tour peut finir sans l'attendre.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -73,6 +76,21 @@ jobs:
             --allowedTools "Agent,Task,TodoWrite,Bash(npm test:*),Bash(npm run build:*),Bash(npm run equilibrage:*),Bash(npm run icones:*),Bash(npx vitest run:*),Bash(npx tsc --noEmit:*),Bash(gh pr create:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "WebFetch,WebSearch"
 
+      # L'action réussit même si l'agent s'arrête en route : seule la PR compte.
+      - name: Vérifier que la PR existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ steps.claude.outputs.branch_name }}
+        run: |
+          prs=0
+          if [ -n "$BRANCHE" ]; then
+            prs="$(gh api -X GET "repos/${GITHUB_REPOSITORY}/pulls" -f state=all -f head="${GITHUB_REPOSITORY_OWNER}:${BRANCHE}" --jq length)"
+          fi
+          if [ "$prs" -eq 0 ]; then
+            echo "::error::Le tour s'est terminé sans ouvrir de PR."
+            exit 1
+          fi
+
       - name: Mettre le ticket en attente ou en échec
         if: failure()
         env:
@@ -85,5 +103,5 @@ jobs:
             gh issue comment "$TICKET" --repo "$GITHUB_REPOSITORY" --body "Limite d'usage de l'abonnement atteinte : le ticket passe en attente. Le workflow « Reprise » le relancera tout seul dès que la limite sera levée et qu'une place sera libre."
           else
             gh issue edit "$TICKET" --repo "$GITHUB_REPOSITORY" --remove-label agents --add-label agents-echec
-            gh issue comment "$TICKET" --repo "$GITHUB_REPOSITORY" --body "Le tour de l'équipe a échoué. Détails : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Pour relancer, retirez l'étiquette « agents-echec » et remettez « agents »."
+            gh issue comment "$TICKET" --repo "$GITHUB_REPOSITORY" --body "Le tour de l'équipe a échoué, ou s'est terminé sans PR. Détails : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Pour relancer, retirez l'étiquette « agents-echec » et remettez « agents »."
           fi
