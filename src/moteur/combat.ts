@@ -5,7 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { PROFILS } from './monstres'
-import { bonusCouvert, type Terrain } from './terrain'
+import { bonusCouvert, terrainDe, zoneDe, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
@@ -1273,7 +1273,10 @@ function derouler(p: Partie, opportunite: boolean) {
     conclureCoup(p, attente)
     if (p.phase !== 'heros') return
   }
-  if (!opportunite) debutManche(p)
+  if (!opportunite) {
+    finManche(p)
+    if (p.phase === 'heros') debutManche(p)
+  }
 }
 
 /** Dégâts qu'une réaction retire au coup. */
@@ -1384,6 +1387,28 @@ function aPortee(p: Partie, carte: Carte, rang?: Rang): Monstre[] {
   const l = p.monstres.filter((m) => present(m) && vise(carte, m))
   const la = l.filter((m) => m.rang === rang)
   return la.length ? la : l
+}
+
+/** Fin de manche : chaque combattant debout sur un rang dangereux en subit les dégâts, héros d'abord. */
+function finManche(p: Partie) {
+  if (p.phase !== 'heros' || !terrainDe(p).danger) return
+  const jet = (z: { des: number; faces: number }) => Array.from({ length: z.des }, () => Math.floor(alea(p) * z.faces) + 1).reduce((a, b) => a + b, 0)
+  for (const h of p.heros) {
+    const z = zoneDe(p, h)
+    if (!z || !debout(h)) continue
+    const n = Math.floor(jet(z) * facteurDe(h, z.degats))
+    noter(p, { genre: 'info', cible: h.id, texte: n > 0 ? `${z.etiquette} : ${h.nom} subit ${n} dégâts.` : `${z.etiquette} : ${h.nom} y résiste.` })
+    blesserHeros(p, h, n)
+    if (verifierFin(p)) return
+  }
+  for (const m of p.monstres) {
+    const z = zoneDe(p, m)
+    if (!z || !present(m)) continue
+    const n = jet(z)
+    noter(p, { genre: 'info', cible: m.id, texte: `${z.etiquette} : ${m.nom} subit ${n} dégâts.` })
+    blesserMonstre(p, m, n, z.degats)
+    if (verifierFin(p)) return
+  }
 }
 
 /** Don et objets qui donnent une carte de plus à la première manche. */

@@ -3,7 +3,7 @@ import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { equipementDe } from '../moteur/objets'
-import { COUVERTS, type Terrain } from '../moteur/terrain'
+import { COUVERTS, ZONES, type Terrain } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
 
 const CLE = 'lames-et-destin-1'
@@ -40,6 +40,8 @@ export function lireTerrain(lu: unknown): Terrain {
   for (const camp of ['heros', 'monstres'] as const) for (const rang of ['avant', 'arriere'] as const) {
     const id = (lu as Terrain | null | undefined)?.[camp]?.[rang]
     if (typeof id === 'string' && Object.hasOwn(COUVERTS, id)) (t[camp] ??= {})[rang] = id
+    const zone = (lu as Terrain | null | undefined)?.danger?.[camp]?.[rang]
+    if (typeof zone === 'string' && Object.hasOwn(ZONES, zone)) ((t.danger ??= {})[camp] ??= {})[rang] = zone
   }
   return t
 }

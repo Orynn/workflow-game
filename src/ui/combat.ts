@@ -1,7 +1,7 @@
 import { baseDe, CARTES } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, nomEtat, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
-import { BONUS_COUVERT, couvertDe } from '../moteur/terrain'
+import { BONUS_COUVERT, couvertDe, textDegatsZone, zoneDe } from '../moteur/terrain'
 import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { esc, icone, pourcent, signe } from './html'
 
@@ -71,7 +71,9 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
   const l = (v.partie[camp] as (Heros | Monstre)[]).filter((c) => c.rang === r)
   const couvert = couvertDe(v.partie, { camp, rang: r })
   const etiquette = couvert ? `<span class="couvert" tabindex="0" data-bulle="couvert|${camp}|${r}">${icone('round-shield')}${esc(couvert.nom)} : CA +${BONUS_COUVERT} à distance</span>` : ''
-  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" role="group" aria-label="${camp === 'heros' ? 'Héros' : 'Monstres'}, ${r === 'avant' ? 'avant' : 'arrière'}${couvert ? `, à couvert derrière ${couvert.nom.toLowerCase()} : classe d’armure plus ${BONUS_COUVERT} contre les tirs et les sorts à cible unique` : ''}"><span class="nom-rang" data-bulle="aide|${r}|${camp}">${r === 'avant' ? 'Avant' : 'Arrière'}</span>${etiquette}<div>${l.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
+  const zone = zoneDe(v.partie, { camp, rang: r })
+  const etiquetteZone = zone ? `<span class="zone" tabindex="0" data-bulle="zone|${camp}|${r}">${icone(zone.icone)}${esc(zone.etiquette)} : ${esc(textDegatsZone(zone))} par manche</span>` : ''
+  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${camp === 'heros' ? 'Héros' : 'Monstres'}, ${r === 'avant' ? 'avant' : 'arrière'}${couvert ? `, à couvert derrière ${couvert.nom.toLowerCase()} : classe d’armure plus ${BONUS_COUVERT} contre les tirs et les sorts à cible unique` : ''}${zone ? `, zone dangereuse (${zone.nom.toLowerCase()}) : ${textDegatsZone(zone)} à la fin de chaque manche pour chaque combattant du rang` : ''}"><span class="nom-rang" data-bulle="aide|${r}|${camp}">${r === 'avant' ? 'Avant' : 'Arrière'}</span>${etiquette}${etiquetteZone}<div>${l.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */

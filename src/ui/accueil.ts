@@ -28,7 +28,7 @@ export const terrainChoisi = (r: Reglages): Terrain | null =>
 
 const textTerrain = (r: Reglages) => {
   const t = terrainChoisi(r)
-  return t ? decrireTerrain(t) || 'Terrain : tout le monde est à découvert.' : 'Terrain : un couvert, ou aucun, est tiré au sort au début du combat.'
+  return t ? decrireTerrain(t) || 'Terrain : tout le monde est à découvert.' : 'Terrain : un couvert et une zone dangereuse peuvent être tirés au sort au début du combat.'
 }
 
 const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))

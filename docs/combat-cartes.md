@@ -100,6 +100,25 @@ Ticket #2 : une première touche de terrain, sans zones dangereuses ni pièges.
 
 **Conception.** `src/moteur/terrain.ts` : les couverts, `Terrain` (couvert de chaque rang de chaque camp), `bonusCouvert`, `terrainAuHasard` et les textes. `Partie.terrain` est optionnel. `caContre(partie, cible, vise)` ajoute le bonus à `caActuelle` ; il sert à l'aperçu (`apercu.couvert`), au jet d'un héros, au jet d'un monstre et aux deux endroits où une réaction compare la CA (`attaquer`, `contexteMonstre` et suivants, `issueReaction`). Un tir ou sort à cible unique est `!melee && !carte.zone` pour un héros, et `type === 'distance'` pour un monstre. L'interface étiquette le rang (`couvert|camp|rang`), ajoute « couvert : CA +2 » dans les chances affichées et le dit dans les règles en bref et à l'accueil. `Reglages.depart.terrain` sert à rejouer.
 
+### Zone dangereuse
+Ticket #6 : une première zone dangereuse, sur un rang.
+
+**Besoin reformulé.** Au début d'un combat, un rang peut brûler ou être couvert de ronces ou de braises. À la fin de chaque manche, quiconque se trouve sur ce rang, héros ou monstre, subit quelques dégâts. Comme le couvert, la zone est fixée au départ, ne bouge pas et appartient au rang, pas au combattant. Le jeu montre quel rang est dangereux et ce que ça fait.
+
+**Hypothèses** (lecture la plus probable, faciles à revoir) :
+- « fin de chaque tour » = fin de la manche, après les attaques des monstres et avant la manche suivante (le jeu joue tous les héros ensemble, puis tous les monstres) ;
+- trois zones : feu et braises (1d6 de feu), ronces (1d4 perforants, type `arme`) ; un jet par combattant ; les résistances et immunités comptent (un géant du feu ne souffre pas) ;
+- les héros sont blessés d'abord, puis les monstres ; un combattant à terre ou vaincu (ou un monstre banni) n'est pas touché ; la zone peut mettre à terre ou achever, et le combat se termine alors normalement ;
+- une zone au plus par rang, qui peut s'ajouter à un couvert ; elle ne se détruit pas et ne se déplace pas ;
+- en rencontre libre, une chance sur quatre d'avoir une zone, sur un des quatre rangs, en plus du tirage du couvert (les couverts tirés pour une graine ne changent pas) ; les rencontres prêtes n'en ont pas (leur équilibre ne bouge pas) ;
+- « Rejouer ce combat » garde la même zone.
+
+**Hors périmètre** : pièges cachés, zones qui se déplacent ou s'agrandissent, zone éteinte, dégâts dès l'entrée sur le rang, zone qui dépend de la taille.
+
+**Cas limites** : rang vide ; héros qui change de rang (il quitte la zone ou y entre, la zone est évaluée à la fin de la manche) ; héros ou monstre à 0 PV ; dernier ennemi ou dernier héros tué par la zone ; immunité ; combat enregistré avant les zones (aucune zone) ; sauvegarde abîmée (zones inconnues ignorées).
+
+**Conception.** `Terrain` reçoit une clé `danger`, de même forme que le couvert (`danger.monstres.arriere = 'feu'`), ce qui fait suivre la zone à `Partie.terrain`, aux rencontres, à la sauvegarde et au rejeu sans autre changement. `src/moteur/terrain.ts` : `ZONES`, `zoneDe`, `textDegatsZone`, `effetZone`, `terrainAuHasard` (tirage de la zone après celui du couvert), `decrireTerrain`. `src/moteur/combat.ts` : `finManche` est appelée par `derouler` quand les coups des monstres sont tous résolus, avant `debutManche`. Les dés viennent de la graine de la partie. Interface : étiquette `zone|camp|rang` sur le rang (focalisable, avec infobulle), aria-label du rang, bordure rouge, paragraphe dans les règles en bref, phrase d'accueil. `lireTerrain` relit `danger`. Tests : `tests/zones.test.ts`.
+
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 
@@ -284,13 +303,16 @@ Le texte français du SRD 5.2.1 se lit dans le jeu, hors ligne : 1 332 articles 
 18. Le combat montre quel rang a un couvert (étiquette de rang, lisible au clavier) et ce que ça change (infobulle, chances affichées, règles en bref).
 19. « Le camp des bandits » met des tonneaux à l'arrière des monstres, à chaque niveau. En rencontre libre, le terrain est tiré au sort : aucun couvert une fois sur trois, sinon un seul, sur un rang au hasard. L'accueil dit ce qui est prévu.
 20. Rejouer un combat garde son terrain ; un combat enregistré avant le terrain se relit sans couvert.
+21. Un rang peut être une zone dangereuse (feu, braises ou ronces) : à la fin de chaque manche, chaque héros et chaque monstre debout de ce rang perd 1d6 (1d4 pour les ronces), un jet chacun, résistances comprises. La zone appartient au rang : un héros qui change de rang la quitte ou y entre. Elle ne change pas pendant le combat.
+22. Le combat montre quel rang est dangereux et ce que ça fait (étiquette de rang lisible au clavier, infobulle, journal, règles en bref, accueil). Rejouer garde la zone ; un combat enregistré avant les zones se relit sans zone.
+23. En rencontre libre, une zone est tirée une fois sur quatre ; les rencontres prêtes n'en ont pas.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
 
 ## Architecture
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
-- `src/moteur/terrain.ts` : couverts et terrain d'un combat (voir « Couvert »).
+- `src/moteur/terrain.ts` : couverts, zones dangereuses et terrain d'un combat (voir « Couvert » et « Zone dangereuse »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle.
@@ -298,4 +320,4 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1
-Multijoueur en ligne, initiative individuelle, zones dangereuses et pièges (le couvert est fait), résistances aux armes, création de cartes dans l'interface.
+Multijoueur en ligne, initiative individuelle, pièges cachés et zones mobiles (le couvert et les zones fixes sont faits), résistances aux armes, création de cartes dans l'interface.
