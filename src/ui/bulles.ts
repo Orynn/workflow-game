@@ -192,7 +192,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'zone') {
       const rang = suite === 'avant' ? 'avant' : 'arriere'
       const zone = zoneDe(p, { camp: id as Camp, rang })
-      return zone ? { titre: zone.etiquette, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [effetZone(zone)] } : null
+      return zone ? { titre: zone.etiquette, sous: `${id === 'heros' ? 'Groupe' : 'Monstres'}, ${rang === 'avant' ? 'avant' : 'arrière'}`, lignes: [effetZone(zone, !!p.terrain?.dangerMobile)] } : null
     }
     if (genre === 'aide') return bulleAide(id, v)
     const h = p.heros.find((x) => x.id === id)

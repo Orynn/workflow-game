@@ -116,7 +116,7 @@ export function deplacerZone(t: Terrain): { camp: Camp; vers: Rang; id: string }
 }
 
 /** Ce que fait une zone dangereuse, pour les infobulles et les règles. */
-export const effetZone = (z: Zone) => `À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd ${textDegatsZone(z)}, un jet par combattant. Les résistances et les immunités comptent. Une zone mobile passe ensuite à l’autre rang du même camp ; une zone fixe reste là tout le combat. On s’en protège en changeant de rang.`
+export const effetZone = (z: Zone, mobile: boolean) => `À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd ${textDegatsZone(z)}, un jet par combattant. Les résistances et les immunités comptent. ${mobile ? 'La zone passe ensuite à l’autre rang du même camp.' : 'La zone reste là tout le combat : on s’en protège en changeant de rang.'}`
 
 /** Ce que change un couvert, pour les infobulles et les règles. */
 export const EFFET_COUVERT = `+${BONUS_COUVERT} à la classe d’armure contre les attaques à distance et les sorts d’attaque qui visent une seule cible. Aucun effet contre la mêlée, les souffles et les sorts de zone.`

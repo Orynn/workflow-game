@@ -317,6 +317,10 @@ describe('zone dangereuse : ce que voit le joueur', () => {
     expect(b).toContain('Rang en feu')
     expect(b).toContain('1d6 feu')
     expect(bulle('zone|monstres|avant', vue(p), reglages)).toBeNull()
+    expect(b).toContain('reste là tout le combat')
+    const mobile = bulle('zone|monstres|arriere', vue(partie(['guerrier'], ['gobelin-archer'], { ...ARRIERE_EN_FEU, dangerMobile: true })), reglages)
+    expect(mobile).toContain('passe ensuite à l’autre rang')
+    expect(mobile).not.toContain('reste là tout le combat')
   })
   it('apparaît dans les règles en bref', () => {
     expect(vueRegles()).toContain('Zone dangereuse')
