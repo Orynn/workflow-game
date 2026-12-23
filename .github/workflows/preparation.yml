@@ -116,7 +116,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prepare="$(.github/scripts/ticket-prepare.sh)"
+          # La liste des tickets de GitHub a parfois quelques secondes de retard : on réessaie.
+          prepare=""
+          for essai in 1 2 3 4 5 6; do
+            prepare="$(.github/scripts/ticket-prepare.sh)"
+            if [ -n "$prepare" ] || [ "$essai" = 6 ]; then break; fi
+            sleep 5
+          done
           if [ -z "$prepare" ]; then
             echo "::error::Aucun ticket préparé. La prochaine fusion choisira un ticket comme d'habitude."
             exit 1
