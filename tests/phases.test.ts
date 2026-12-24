@@ -11,6 +11,7 @@ import { bulle } from '../src/ui/bulles'
 import { nomPhase } from '../src/ui/noms'
 import { vueRegles } from '../src/ui/regles'
 import { texteEvenement } from '../src/ui/textes-journal'
+import { vueCombat } from '../src/ui/combat'
 import { figureDe } from './langue-figure.rendu'
 import { reglages, vue } from './langue-heros-bulle.rendu'
 import type { Terrain } from '../src/moteur/terrain'
@@ -117,15 +118,28 @@ describe('3. une blessure, d’où qu’elle vienne', () => {
     expect(lignesPhase(q).map((e) => e.cle)).toEqual(['journal.phase.brume'])
   })
   it('une zone dangereuse', () => {
-    const p = partie(['dragon-rouge-ancien'], { danger: { monstres: { avant: 'feu' } } })
     // Le dragon est immunisé au feu : une zone de ronces (dégâts d'arme) le blesse.
     const r = partie(['dragon-rouge-ancien'], { danger: { monstres: { avant: 'ronces' } } })
-    expect(p.monstres[0].rang).toBe('avant')
+    expect(r.monstres[0].rang).toBe('avant')
     r.monstres[0].pv = seuil('dragon-rouge-ancien') + 1
     const q = finDeManche(r)
     expect(q.monstres[0].pv).toBeLessThan(seuil('dragon-rouge-ancien') + 1)
     expect(q.monstres[0].phase).toBe(1)
     expect(textes(q).some((t) => t.startsWith('Rang de ronces : Dragon rouge ancien subit'))).toBe(true)
+  })
+  it('un piège caché côté monstres', () => {
+    // Un monstre de l'avant à la moitié de ses PV recule sur le rang piégé : la fosse (2d6, au moins 2) passe le seuil de 40 %.
+    PROFILS['test-piege'] = { ...PROFILS.ogre, id: 'test-piege', nom: 'Colosse', pv: 100, phases: [{ sous: 0.4, id: 'furie', nom: 'Furie' }] }
+    try {
+      const p = partie(['test-piege'], { piegeMonstres: 'arriere' })
+      p.monstres[0].pv = 42
+      const q = finDeManche(p)
+      expect(textes(q).some((t) => t.startsWith('Piège !'))).toBe(true)
+      expect(q.monstres[0].pv).toBeLessThanOrEqual(40)
+      expect(q.monstres[0].phase).toBe(1)
+    } finally {
+      delete PROFILS['test-piege']
+    }
   })
   it('l’état « rongé »', () => {
     const p = partie(['liche'])
@@ -370,6 +384,18 @@ describe('7. texte et affichage en français et en anglais', () => {
       expect(/Phase 2:[^<]*/.exec(b)![0]).toBe(en)
       expect(/Phase 2 :[^<]*/.exec(bulle('figure|m0', vue(p), reglages('fr'))!)![0]).toBe(fr)
     }
+  })
+  it('l’infobulle et l’examen listent l’attaque de phase à la suite, une fois la phase commencée', () => {
+    const p = partie(['liche'])
+    const avant = bulle('figure|m0', vue(p), reglages('fr'))!
+    expect(avant).not.toContain('Terreur')
+    expect(vueCombat({ ...vue(p), examine: 'm0' } as never)).not.toContain('Terreur')
+    p.monstres[0].phase = 1
+    p.monstres[0].intention = { attaque: PROFILS.liche.attaques.length, cible: p.heros[0].id }
+    const apres = bulle('figure|m0', vue(p), reglages('fr'))!
+    expect(apres).toContain('Prochain coup :</b> Terreur (sort)')
+    expect(bulle('figure|m0', vue(p), reglages('en'))!).toContain('Fear (spell)')
+    for (const langue of ['fr', 'en'] as const) expect(vueCombat({ ...vue(p), examine: 'm0', langue } as never)).toContain(langue === 'fr' ? 'Terreur (sort)' : 'Fear (spell)')
   })
   it('les règles en bref expliquent le principe', () => {
     expect(vueRegles('fr')).toContain('Boss en plusieurs phases')
