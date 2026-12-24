@@ -52,6 +52,7 @@ export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat, l: Lang
     ...(e.fragile ? [t(l, c.camp === 'heros' ? 'bulle.etat.fin.heros' : 'bulle.etat.fin.monstre')] : []),
     ...(reste > 0 ? [reste === 1 ? t(l, 'bulle.etat.manche') : t(l, 'bulle.etat.reste', { n: reste })] : []),
     ...(e.sauvegarde && c.camp === 'monstres' ? [t(l, 'bulle.etat.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd })] : []),
+    ...(etat === 'amorce' && e.relais ? [t(l, 'bulle.etat.amorce.relais', { nom: nomCombattant(p.heros.find((x) => x.id === e.relais) ?? c, l) })] : []),
     ...(lanceur ? [t(l, 'bulle.etat.concentration', { nom: nomCombattant(lanceur, l) })] : []),
   ].join(' ')
 }

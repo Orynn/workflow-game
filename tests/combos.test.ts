@@ -436,3 +436,346 @@ describe('six autres classes', () => {
     }
   })
 })
+
+describe('combos à trois', () => {
+  const TROIS: { combo: Combo; amorce: string; relais: string; de: Classe; par: Classe; fin: Classe; conclusion: string }[] = [
+    { combo: 'faille', amorce: 'breche', relais: 'eclat-faille', de: 'guerrier', par: 'clerc', fin: 'roublard', conclusion: 'estocade' },
+    { combo: 'brasier', amorce: 'embrasement', relais: 'souffle-braise', de: 'magicien', par: 'druide', fin: 'rodeur', conclusion: 'fleche-enflammee' },
+    { combo: 'sacre', amorce: 'marque-sacree', relais: 'chant-consacre', de: 'clerc', par: 'barde', fin: 'paladin', conclusion: 'chatiment-conjoint' },
+  ]
+  const trio = (t: (typeof TROIS)[number], niveau = 5) => partie([t.de, t.par, t.fin], niveau)
+  const avecRelais = (p: Partie, combo: Combo, auteur: string, relais?: string) => { p.monstres[0].etats.amorce = { jusqua: p.manche, auteur, combo, ...(relais && { relais }) } }
+  const bonus = (p: Partie, id: string, carte: string) => apercu(p, heros(p, id), CARTES[carte], p.monstres[0]).combo
+
+  describe.each(TROIS)('relais $relais', (t) => {
+    const a: string = t.de
+    const r: string = t.par
+    const c: string = t.fin
+    it('est une attaque de sort à cible unique, de niveau 5, une copie', () => {
+      const k = CARTES[t.relais]
+      expect(k).toMatchObject({ classe: t.par, niveau: 5, copies: 1, relais: { combo: t.combo }, cible: 'ennemi' })
+      expect(k.attaque).toMatchObject({ nombre: 1, genre: 'sort' })
+      expect(k.zone).toBeUndefined()
+      expect(comboDe(k)).toEqual({ combos: [t.combo], role: 'relais' })
+    })
+    it('relaie sur une touche ou un critique, et le journal le dit', () => {
+      for (const jet of [15, 20]) {
+        const p = trio(t)
+        amorcer(p, t.combo, a)
+        const q = jouer(p, r, t.relais, jet)
+        expect(q.monstres[0].etats.amorce, `jet ${jet}`).toMatchObject({ combo: t.combo, auteur: a, relais: r })
+        const e = q.journal.find((x) => x.cle === `journal.relais.${t.combo}`)!
+        expect(e.texte).toMatch(/relayé/)
+        expect(texteEvenement(e, q, 'en')).toMatch(/relayed/)
+      }
+    })
+    it('ne relaie pas quand il rate ou effleure', () => {
+      const p0 = trio(t)
+      amorcer(p0, t.combo, a)
+      expect(jouer(p0, r, t.relais, 1).monstres[0].etats.amorce?.relais).toBeUndefined()
+      let effleure = false
+      for (let jet = 2; jet < 20; jet++) {
+        const p = trio(t)
+        amorcer(p, t.combo, a)
+        const q = jouer(p, r, t.relais, jet)
+        if (resultat(q) === 'effleure') {
+          effleure = true
+          expect(q.monstres[0].etats.amorce?.relais).toBeUndefined()
+        }
+      }
+      expect(effleure).toBe(true)
+    })
+    it('sans amorce, avec l’amorce d’un autre combo ou la sienne : rien', () => {
+      expect(jouer(trio(t), r, t.relais, 15).monstres[0].etats.amorce).toBeUndefined()
+      const autre = TROIS.find((x) => x.combo !== t.combo)!.combo
+      const p = trio(t)
+      amorcer(p, autre, a)
+      const q = jouer(p, r, t.relais, 15)
+      expect(q.monstres[0].etats.amorce).toMatchObject({ combo: autre, auteur: a })
+      expect(q.monstres[0].etats.amorce?.relais).toBeUndefined()
+      const s = trio(t)
+      amorcer(s, t.combo, r)
+      expect(jouer(s, r, t.relais, 15).monstres[0].etats.amorce?.relais).toBeUndefined()
+    })
+    it('une amorce déjà relayée garde son premier relayeur', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, c)
+      expect(jouer(p, r, t.relais, 15).monstres[0].etats.amorce?.relais).toBe(c)
+    })
+    it('une amorce dont l’auteur est à terre n’est pas relayée', () => {
+      const p = trio(t)
+      amorcer(p, t.combo, a)
+      Object.assign(heros(p, a), { pv: 0 })
+      expect(jouer(p, r, t.relais, 15).monstres[0].etats.amorce?.relais).toBeUndefined()
+    })
+    it('une nouvelle amorce efface le relais', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      const q = jouer(p, a, t.amorce, 15)
+      expect(q.monstres[0].etats.amorce).toMatchObject({ combo: t.combo, auteur: a })
+      expect(q.monstres[0].etats.amorce?.relais).toBeUndefined()
+    })
+    it('la conclusion double son bonus ; un critique double toujours la part en dés', () => {
+      const p = trio(t)
+      amorcer(p, t.combo, a)
+      const simple = bonus(p, c, t.conclusion)
+      expect(simple).toBeGreaterThan(0)
+      avecRelais(p, t.combo, a, r)
+      expect(bonus(p, c, t.conclusion)).toBe(simple * 2)
+      for (const jet of [15, 20]) {
+        const q = trio(t)
+        avecRelais(q, t.combo, a, r)
+        const s = trio(t)
+        amorcer(s, t.combo, a)
+        const ecart = perdu(jouer(q, c, t.conclusion, jet)) - perdu(jouer(s, c, t.conclusion, jet))
+        // La part en plus du doublement est exactement `simple` (doublée sur un critique), à un point d'arrondi près.
+        const attendu = simple * (jet === 20 ? 2 : 1)
+        expect(ecart, `jet ${jet}`).toBeGreaterThanOrEqual(Math.floor(attendu) - 1)
+        expect(ecart, `jet ${jet}`).toBeLessThanOrEqual(Math.ceil(attendu) + 1)
+      }
+    })
+    it('l’amorce relayée n’existe plus à la manche suivante', () => {
+      let p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      p = agir(p, { type: 'fin' } as Action)
+      for (let i = 0; i < 60 && p.phase !== 'victoire' && p.phase !== 'defaite' && p.manche < 2; i++) p = agir(p, choisir(p) as Action)
+      expect(p.manche).toBeGreaterThanOrEqual(2)
+      expect(p.monstres[0].etats.amorce).toBeUndefined()
+    })
+    it('les deux héros piochent, le journal dit « Combo à trois ! », l’amorce disparaît', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      const q = jouer(p, c, t.conclusion, 15)
+      expect(heros(q, a).main).toHaveLength(1)
+      expect(heros(q, r).main).toHaveLength(1)
+      expect(q.monstres[0].etats.amorce).toBeUndefined()
+      const e = q.journal.find((x) => x.cle === 'journal.combo.triple')!
+      expect(e.texte).toMatch(/^Combo à trois !/)
+      expect(texteEvenement(e, q, 'en')).toMatch(/^Three-hero combo!/)
+      expect(q.journal.some((x) => x.cle === 'journal.combo')).toBe(false)
+    })
+    it('main pleine pour l’un des deux ou pour les deux : le journal le dit, l’autre pioche', () => {
+      for (const pleins of [[a], [r], [a, r]]) {
+        const p = trio(t)
+        avecRelais(p, t.combo, a, r)
+        for (const id of pleins) heros(p, id).main = Array.from({ length: MAIN_MAX }, (_, i) => ({ uid: `${id}${i}`, carte: 'breche' }))
+        const q = jouer(p, c, t.conclusion, 15)
+        for (const id of [a, r]) expect(heros(q, id).main).toHaveLength(pleins.includes(id) ? MAIN_MAX : 1)
+        const e = q.journal.find((x) => x.cle === 'journal.combo.triple.plein')!
+        expect(e.texte).toMatch(/main pleine/)
+        expect(texteEvenement(e, q, 'en')).toMatch(/full hand/)
+      }
+    })
+    it('relayeur à terre ou relayeur qui conclut : combo à deux', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      const double = bonus(p, c, t.conclusion)
+      Object.assign(heros(p, r), { pv: 0 })
+      expect(bonus(p, c, t.conclusion)).toBe(double / 2)
+      const q = trio(t)
+      avecRelais(q, t.combo, a, c)
+      expect(bonus(q, c, t.conclusion)).toBe(double / 2)
+      const f = jouer(q, c, t.conclusion, 15)
+      expect(heros(f, a).main).toHaveLength(1)
+      expect(f.journal.some((x) => x.cle === 'journal.combo')).toBe(true)
+    })
+    it('relayeur à terre avant la conclusion : seul l’auteur pioche', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      Object.assign(heros(p, r), { pv: 0 })
+      const q = jouer(p, c, t.conclusion, 15)
+      expect(heros(q, a).main).toHaveLength(1)
+      expect(heros(q, r).main).toHaveLength(0)
+    })
+    it('auteur à terre : pas de bonus, même avec un relais', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      Object.assign(heros(p, a), { pv: 0 })
+      expect(bonus(p, c, t.conclusion)).toBe(0)
+    })
+    it('l’aperçu annonce le bonus doublé', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      heros(p, c).main = [{ uid: 'u', carte: t.conclusion }]
+      const n = Math.round(bonus(p, c, t.conclusion) / 3.5)
+      expect(n).toBeGreaterThanOrEqual(4)
+      expect(n).toBe(2 * Math.round(carteDe(heros(p, c), CARTES[t.conclusion]).conclusion!.des / 3.5))
+    })
+    it('l’infobulle dit que l’amorce est relayée et par qui ; la pastille reste celle du combo', () => {
+      const p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      const m = p.monstres[0]
+      const v = vue(p, c, 'fr')
+      const simple = nomEtat(m, 'amorce')
+      expect(bulle(`etat|${m.id}|amorce`, v, reglages('fr'))).toMatch(/relayée par/)
+      expect(bulle(`etat|${m.id}|amorce`, { ...v, langue: 'en' }, reglages('en'))).toMatch(/relayed by/)
+      amorcer(p, t.combo, a)
+      expect(nomEtat(m, 'amorce')).toBe(simple)
+      expect(bulle(`etat|${m.id}|amorce`, v, reglages('fr'))).not.toMatch(/relayée par/)
+    })
+    it('sans relais, le combo à deux marche comme avant', () => {
+      const p = trio(t)
+      amorcer(p, t.combo, a)
+      const q = jouer(p, c, t.conclusion, 15)
+      expect(heros(q, a).main).toHaveLength(1)
+      expect(heros(q, r).main).toHaveLength(0)
+      expect(q.journal.some((x) => x.cle === 'journal.combo')).toBe(true)
+    })
+  })
+
+  it('l’exemple 1 du ticket : brèche, relais, estocade', () => {
+    let p = partie(['guerrier', 'clerc', 'roublard'], 5)
+    p = jouer(p, 'guerrier', 'breche', 15)
+    p = jouer(p, 'clerc', 'eclat-faille', 15)
+    expect(p.monstres[0].etats.amorce).toMatchObject({ combo: 'faille', auteur: 'guerrier', relais: 'clerc' })
+    expect(bonus(p, 'roublard', 'estocade')).toBe(28)
+    p = jouer(p, 'roublard', 'estocade', 15)
+    expect(heros(p, 'guerrier').main).toHaveLength(1)
+    expect(heros(p, 'clerc').main).toHaveLength(1)
+    // Au niveau 3, la part passe de 2d6 à 4d6.
+    const bas = partie(['guerrier', 'clerc', 'roublard'], 3)
+    amorcer(bas, 'faille', 'guerrier')
+    expect(bonus(bas, 'roublard', 'estocade')).toBe(7)
+    avecRelais(bas, 'faille', 'guerrier', 'clerc')
+    expect(bonus(bas, 'roublard', 'estocade')).toBe(14)
+  })
+  it('l’exemple 2 du ticket : relais sans amorce, puis amorce et conclusion sans relais', () => {
+    let p = partie(['guerrier', 'clerc', 'barbare'], 5)
+    p = jouer(p, 'clerc', 'eclat-faille', 15)
+    expect(p.monstres[0].etats.amorce).toBeUndefined()
+    p = jouer(p, 'guerrier', 'breche', 15)
+    expect(bonus(p, 'barbare', 'coup-breche')).toBe(14)
+    p = jouer(p, 'barbare', 'coup-breche', 15)
+    expect(heros(p, 'guerrier').main).toHaveLength(1)
+    expect(heros(p, 'clerc').main).toHaveLength(0)
+  })
+  it('deux relais successifs : le premier reste', () => {
+    let p = partie(['guerrier', 'clerc', 'barde', 'roublard'], 5)
+    avecRelais(p, 'faille', 'guerrier')
+    p = jouer(p, 'clerc', 'eclat-faille', 15)
+    p = jouer(p, 'barde', 'eclat-faille', 15)
+    expect(p.monstres[0].etats.amorce).toMatchObject({ combo: 'faille', relais: 'clerc' })
+  })
+  it('groupe de quatre avec deux conclusions possibles : une seule profite', () => {
+    const p = partie(['guerrier', 'clerc', 'roublard', 'barbare'], 5)
+    avecRelais(p, 'faille', 'guerrier', 'clerc')
+    expect(bonus(p, 'roublard', 'estocade')).toBe(28)
+    expect(bonus(p, 'barbare', 'coup-breche')).toBe(28)
+    const q = jouer(p, 'barbare', 'coup-breche', 15)
+    expect(q.monstres[0].etats.amorce).toBeUndefined()
+    expect(bonus(q, 'roublard', 'estocade')).toBe(0)
+  })
+  it('conclusion à plusieurs attaques : le doublement et la pioche ne comptent qu’une fois', () => {
+    const p = partie(['guerrier', 'clerc', 'barbare'], 5)
+    avecRelais(p, 'faille', 'guerrier', 'clerc')
+    expect(carteDe(heros(p, 'barbare'), CARTES['coup-breche']).attaque!.nombre).toBeGreaterThan(1)
+    const q = jouer(p, 'barbare', 'coup-breche', 15)
+    expect(q.journal.filter((e) => e.cle === 'journal.combo.triple')).toHaveLength(1)
+    expect(heros(q, 'guerrier').main).toHaveLength(1)
+    expect(heros(q, 'clerc').main).toHaveLength(1)
+  })
+  it('cible vaincue par la conclusion : le bonus compte, les deux piochent', () => {
+    const p = partie(['guerrier', 'clerc', 'roublard'], 5)
+    avecRelais(p, 'faille', 'guerrier', 'clerc')
+    p.monstres[0].pv = 5
+    const q = jouer(p, 'roublard', 'estocade', 15)
+    expect(q.monstres[0].pv).toBe(0)
+    expect(heros(q, 'guerrier').main).toHaveLength(1)
+    expect(heros(q, 'clerc').main).toHaveLength(1)
+  })
+
+  describe('pioche', () => {
+    const relais = (classes: Classe[], niveau = 5) => nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), ['ogre'], 1).heros
+      .map((h) => [...new Set([...h.main, ...h.pioche].map((c) => c.carte).filter((id) => CARTES[id].relais))])
+    it('le relais n’entre dans le paquet qu’avec les trois rôles', () => {
+      expect(relais(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([[], [], ['eclat-faille'], []])
+      expect(relais(['guerrier', 'clerc', 'barbare'])).toEqual([[], ['eclat-faille'], []])
+      expect(relais(['magicien', 'druide', 'rodeur'])).toEqual([[], ['souffle-braise'], []])
+      expect(relais(['clerc', 'barde', 'paladin'])).toEqual([[], ['chant-consacre'], []])
+    })
+    it('sans l’un des trois rôles, ou à deux héros : pas de relais', () => {
+      expect(relais(['guerrier', 'clerc'])).toEqual([[], []])
+      expect(relais(['clerc', 'barbare', 'rodeur'])).toEqual([[], [], []])
+      expect(relais(['guerrier', 'clerc', 'magicien'])).toEqual([[], [], []])
+      expect(relais(['guerrier', 'barbare', 'roublard'])).toEqual([[], [], []])
+    })
+    it('le relais est au niveau 5, pas au niveau 4', () => {
+      expect(relais(['guerrier', 'clerc', 'barbare'], 4)).toEqual([[], [], []])
+      for (const t of TROIS) expect(relais([t.de, t.par, t.fin], 5).flat()).toContain(t.relais)
+    })
+  })
+
+  describe('joueur automatique', () => {
+    it('joue un relais quand un troisième héros a la conclusion en main', () => {
+      const p = partie(['guerrier', 'clerc', 'roublard'], 5)
+      avecRelais(p, 'faille', 'guerrier')
+      heros(p, 'clerc').main = [{ uid: 'r', carte: 'eclat-faille' }]
+      heros(p, 'guerrier').action = false
+      heros(p, 'roublard').action = false
+      heros(p, 'roublard').main = [{ uid: 'e', carte: 'estocade' }]
+      expect(choisir(p)).toMatchObject({ heros: 'clerc', uid: 'r' })
+    })
+    it('avec l’amorce, le relais et la conclusion en main, la conclusion attend le relais', () => {
+      // Sans la prime du relais, l'IA jouerait d'abord l'Estocade, qui rapporte plus tout de suite.
+      const p = partie(['guerrier', 'clerc', 'roublard'], 5)
+      avecRelais(p, 'faille', 'guerrier')
+      heros(p, 'guerrier').action = false
+      heros(p, 'clerc').main = [{ uid: 'r', carte: 'eclat-faille' }]
+      heros(p, 'roublard').main = [{ uid: 'e', carte: 'estocade' }]
+      expect(choisir(p)).toMatchObject({ heros: 'clerc', uid: 'r' })
+    })
+    it('parties complètes avec un groupe de quatre : elles se terminent', () => {
+      const groupes: Classe[][] = [['guerrier', 'clerc', 'roublard', 'magicien'], ['guerrier', 'clerc', 'barbare', 'roublard'], ['magicien', 'druide', 'rodeur', 'guerrier'], ['clerc', 'barde', 'paladin', 'roublard']]
+      for (const classes of groupes) for (let g = 1; g <= 12; g++) {
+        let p = nouvellePartie(classes.map((c) => nouvelleFiche(c, 6)), ['troll', 'troll', 'ogre', 'ogre'], g)
+        for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p) as Action)
+        expect(['victoire', 'defaite']).toContain(p.phase)
+      }
+    })
+    it('avec les trois cartes en main, l’IA joue amorce, relais puis conclusion : le combo à trois se joue sur plusieurs graines', () => {
+      let triples = 0
+      for (const t of TROIS) for (let g = 1; g <= 12; g++) {
+        let p = nouvellePartie([t.de, t.par, t.fin, 'barbare'].map((c) => nouvelleFiche(c as Classe, 5)), ['ogre', 'ogre'], g)
+        for (const h of p.heros) Object.assign(h, { pv: 400, pvMax: 400, main: [] })
+        for (const m of p.monstres) Object.assign(m, { pv: 900, pvMax: 900, intention: null })
+        heros(p, t.de).main = [{ uid: 'a', carte: t.amorce }]
+        heros(p, t.par).main = [{ uid: 'r', carte: t.relais }]
+        heros(p, t.fin).main = [{ uid: 'c', carte: t.conclusion }]
+        for (let i = 0; i < 8 && p.phase === 'heros' && p.manche === 1; i++) p = agir(p, choisir(p) as Action)
+        triples += p.journal.filter((e) => e.cle === 'journal.combo.triple' || e.cle === 'journal.combo.triple.plein').length
+      }
+      expect(triples).toBeGreaterThan(5)
+    })
+  })
+
+  describe('textes et rejeu', () => {
+    it('les trois cartes ont un nom et un texte en français et en anglais', () => {
+      const noms: Record<string, [string, string]> = { 'eclat-faille': ['Éclat dans la faille', 'Flash into the Breach'], 'souffle-braise': ['Souffle sur la braise', 'Breath on the Embers'], 'chant-consacre': ['Chant consacré', 'Consecrated Chant'] }
+      for (const [id, [fr, en]] of Object.entries(noms)) {
+        expect(nomCarte(CARTES[id], 'fr')).toBe(fr)
+        expect(nomCarte(CARTES[id], 'en')).toBe(en)
+        expect(texteCarte(CARTES[id], 'fr')).toMatch(/relaie/)
+        expect(texteCarte(CARTES[id], 'en')).toMatch(/relays/)
+      }
+    })
+    it('les règles en bref citent les relais dans les deux langues', () => {
+      for (const nom of ['Éclat dans la faille', 'Souffle sur la braise', 'Chant consacré']) expect(vueRegles('fr')).toContain(nom)
+      for (const nom of ['Flash into the Breach', 'Breath on the Embers', 'Consecrated Chant']) expect(vueRegles('en')).toContain(nom)
+    })
+    it('rejeu, graine et sauvegarde donnent la même suite ; une vieille sauvegarde (amorce sans relais) ne casse pas', () => {
+      const suite = (p0: Partie) => {
+        let p = p0
+        for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p) as Action)
+        return JSON.stringify([p.journal.map((e) => e.texte), p.phase, p.manche])
+      }
+      const neuve = () => nouvellePartie((['guerrier', 'clerc', 'roublard', 'magicien'] as Classe[]).map((c) => nouvelleFiche(c, 6)), ['troll', 'ogre'], 7)
+      expect(suite(neuve())).toBe(suite(neuve()))
+      const p = neuve()
+      avecRelais(p, 'faille', 'guerrier', 'clerc')
+      expect(suite(JSON.parse(JSON.stringify(p)) as Partie)).toBe(suite(JSON.parse(JSON.stringify(p)) as Partie))
+      const vieille = JSON.parse(JSON.stringify(neuve())) as Partie
+      vieille.monstres[0].etats.amorce = { jusqua: vieille.manche, auteur: 'guerrier', combo: 'faille' }
+      expect(() => suite(vieille)).not.toThrow()
+    })
+  })
+})

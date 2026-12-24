@@ -1,15 +1,32 @@
 import { baseDe, CARTES, combosDe } from './cartes'
 import { accepteEffort, apercu, attaquesDe, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import { INFOS } from './classes'
-import type { Action, Carte, Heros, Monstre, Partie } from './types'
+import type { Action, Carte, Combo, Heros, Monstre, Partie } from './types'
 
-/** Une amorce vaut un peu plus quand un autre héros debout a la conclusion de son combo en main. */
+/** Une amorce ou un relais vaut un peu plus quand un autre héros debout a la conclusion de son combo en main. */
 const PRIME_AMORCE = 4
+/** Dés en plus (valeur moyenne) de la meilleure conclusion du combo dans la main d'un héros debout hors `exclus` ; 0 si personne n'en a. */
+const conclusionEnMain = (p: Partie, exclus: string[], combo: Combo): number =>
+  Math.max(0, ...p.heros.filter((x) => !exclus.includes(x.id) && debout(x)).flatMap((x) => x.main.map((c) => {
+    const k = CARTES[c.carte].conclusion
+    return k && combosDe(k).includes(combo) ? carteDe(x, CARTES[c.carte]).conclusion!.des : 0
+  })))
 function primeAmorce(p: Partie, h: Heros, carte: Carte, cible: Monstre): number {
   const combo = carte.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
   // Inutile de réamorcer une cible qui porte déjà ce combo.
   if (!combo || cible.etats.amorce?.combo === combo) return 0
-  return p.heros.some((x) => x.id !== h.id && debout(x) && x.main.some((c) => { const k = CARTES[c.carte].conclusion; return !!k && combosDe(k).includes(combo) })) ? PRIME_AMORCE : 0
+  return conclusionEnMain(p, [h.id], combo) ? PRIME_AMORCE : 0
+}
+/**
+ * Un relais vaut le doublement de la conclusion d'un troisième héros debout (la cible porte l'amorce du combo, posée par un autre héros, pas encore relayée).
+ * Moins, l'IA jouerait d'abord la conclusion, qui rapporte plus tout de suite, et le relais ne servirait plus à rien.
+ */
+function primeRelais(p: Partie, h: Heros, carte: Carte, cible: Monstre): number {
+  const amorce = cible.etats.amorce
+  if (!carte.relais || !amorce || amorce.combo !== carte.relais.combo || amorce.relais || !amorce.auteur || amorce.auteur === h.id) return 0
+  // Un auteur à terre : le relais ne relaiera rien.
+  if (!p.heros.some((x) => x.id === amorce.auteur && debout(x))) return 0
+  return conclusionEnMain(p, [h.id, amorce.auteur], carte.relais.combo) * 2
 }
 
 /** Valeur approchée d'une carte contre une cible : dégâts attendus, avec une prime si elle achève. */
@@ -21,7 +38,7 @@ function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?:
     const a = apercu(p, h, carte, x, 0, emplacement)
     const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
     const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, ...attaquesDe(x).slice(0, 1).map((y) => y.nombre * (y.des + y.plus) * 0.8)) * a.touche : 0
-    return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0) + primeAmorce(p, h, carte, x) * a.touche
+    return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0) + (primeAmorce(p, h, carte, x) + primeRelais(p, h, carte, x)) * a.touche
   }, 0) - (emplacement || carte.emplacement) * 1.5
 }
 
