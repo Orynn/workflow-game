@@ -18,6 +18,9 @@ const COMBOS: { combo: Combo; amorce: string; conclusion: string; de: Classe; ve
   { combo: 'faille', amorce: 'breche', conclusion: 'coup-breche', de: 'guerrier', vers: 'barbare' },
   { combo: 'brasier', amorce: 'embrasement', conclusion: 'fleche-enflammee', de: 'magicien', vers: 'rodeur' },
   { combo: 'sacre', amorce: 'marque-sacree', conclusion: 'chatiment-conjoint', de: 'clerc', vers: 'paladin' },
+  { combo: 'desequilibre', amorce: 'paume-desequilibrante', conclusion: 'estocade', de: 'moine', vers: 'roublard' },
+  { combo: 'resonance', amorce: 'note-dissonante', conclusion: 'onde-amplifiee', de: 'barde', vers: 'ensorceleur' },
+  { combo: 'spores', amorce: 'spores-brume', conclusion: 'eclair-brume', de: 'druide', vers: 'occultiste' },
 ]
 
 function partie(classes: Classe[], niveau = 3, graine = 1, monstres = ['ogre']): Partie {
@@ -63,7 +66,7 @@ describe.each(COMBOS)('combo $combo', ({ combo, amorce, conclusion, de, vers }) 
   })
   it('le journal dit l’amorce', () => {
     const q = jouer(groupe(), de, amorce, 15)
-    expect(q.journal.some((e) => e.genre === 'etat' && /faille ouverte|embrasé|marque sacrée/.test(e.texte))).toBe(true)
+    expect(q.journal.some((e) => e.genre === 'etat' && /faille ouverte|embrasé|marque sacrée|déséquilibré|résonance|spores/.test(e.texte))).toBe(true)
   })
   it('la conclusion profite de l’amorce d’un autre héros : 2d6 de plus, l’amorce disparaît, l’auteur pioche', () => {
     const sans = jouer(groupe(), vers, conclusion, 15)
@@ -92,7 +95,10 @@ describe.each(COMBOS)('combo $combo', ({ combo, amorce, conclusion, de, vers }) 
     amorcer(r, combo, de)
     heros(r, de).pv = 0
     expect(bonusCombo(r, heros(r, vers), carteDe(heros(r, vers), CARTES[conclusion]), r.monstres[0])).toBe(0)
-    expect(perdu(jouer(r, vers, conclusion, 15))).toBe(perdu(jouer(groupe(), vers, conclusion, 15)))
+    // Même groupe, même héros à terre, mais sans amorce (le roublard perd sa diversion dans les deux cas).
+    const s = groupe()
+    heros(s, de).pv = 0
+    expect(perdu(jouer(r, vers, conclusion, 15))).toBe(perdu(jouer(s, vers, conclusion, 15)))
   })
   it('la conclusion qui rate ou effleure garde l’amorce', () => {
     for (let jet = 1; jet < 20; jet++) {
@@ -200,15 +206,19 @@ describe('cas particuliers', () => {
   })
   it('un groupe sans ces classes ne reçoit aucune carte nouvelle', () => {
     const nouvelles = CARTES_CLASSES.filter((c) => c.conclusion || c.attaque?.surTouche?.some((e) => e.etat === 'amorce')).map((c) => c.id)
-    expect(nouvelles).toHaveLength(6)
-    for (const c of ['barde', 'druide', 'ensorceleur', 'moine', 'occultiste', 'roublard'] as Classe[]) {
-      expect(paquetDe(nouvelleFiche(c, 20)).map((x) => x.id).filter((id) => nouvelles.includes(id))).toEqual([])
-    }
+    expect(nouvelles).toHaveLength(12)
+    // Un groupe sans paire (ni guerrier avec barbare ou roublard, etc.) joue comme avant : aucune carte combinée dans la pioche.
+    const combinees = (classes: Classe[]) => nouvellePartie(classes.map((c) => nouvelleFiche(c, 20)), ['ogre'], 1).heros.map((h) => [...h.main, ...h.pioche].filter((c) => nouvelles.includes(c.carte)).length)
+    expect(combinees(['barbare', 'paladin', 'rodeur', 'moine', 'druide'])).toEqual([0, 0, 0, 0, 0])
   })
   it('une carte combinée n’est dans la pioche que si un autre héros a l’autre moitié du combo', () => {
     const combinees = (classes: Classe[], niveau = 3) => nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), ['ogre'], 1).heros
       .map((h) => [...new Set([...h.main, ...h.pioche].map((c) => c.carte).filter((id) => comboDe(CARTES[id])))])
-    expect(combinees(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([[], [], [], []])
+    // Le groupe de départ a une paire : la Brèche du guerrier et l'Estocade du roublard.
+    expect(combinees(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([['breche'], ['estocade'], [], []])
+    expect(combinees(['guerrier', 'barbare', 'roublard'])).toEqual([['breche'], ['coup-breche'], ['estocade']])
+    expect(combinees(['moine', 'roublard', 'clerc'])).toEqual([['paume-desequilibrante'], ['estocade'], []])
+    expect(combinees(['moine', 'barbare'])).toEqual([[], []])
     expect(combinees(['barbare', 'paladin', 'rodeur'], 20)).toEqual([[], [], []])
     expect(combinees(['guerrier', 'barbare', 'clerc'])).toEqual([['breche'], ['coup-breche'], []])
   })
@@ -308,5 +318,121 @@ describe('textes', () => {
     const q = jouer(p, 'barbare', 'coup-breche', 15)
     const e = q.journal.find((x) => x.texte.startsWith('Combo !'))!
     expect(texteEvenement(e, q, 'en')).toMatch(/^Combo! .* finishes with .*2 extra damage dice, and .* draws a card\.$/)
+  })
+})
+
+describe('six autres classes', () => {
+  it('chaque combo a une amorce et une conclusion, de classes différentes', () => {
+    const combos = ['faille', 'brasier', 'sacre', 'desequilibre', 'resonance', 'spores'] as Combo[]
+    for (const combo of combos) {
+      const amorces = CARTES_CLASSES.filter((c) => comboDe(c)?.role === 'amorce' && comboDe(c)!.combos.includes(combo))
+      const conclusions = CARTES_CLASSES.filter((c) => comboDe(c)?.role === 'conclusion' && comboDe(c)!.combos.includes(combo))
+      expect(amorces.length, combo).toBeGreaterThan(0)
+      expect(conclusions.length, combo).toBeGreaterThan(0)
+      for (const a of amorces) for (const k of conclusions) expect(a.classe, combo).not.toBe(k.classe)
+    }
+  })
+  it('les types d’attaque : armes pour le moine et le roublard, sorts sans emplacement pour les autres', () => {
+    for (const [id, genre] of [['paume-desequilibrante', 'arme'], ['estocade', 'arme'], ['note-dissonante', 'sort'], ['onde-amplifiee', 'sort'], ['spores-brume', 'sort'], ['eclair-brume', 'sort']] as const) {
+      expect(CARTES[id].attaque!.genre, id).toBe(genre)
+      expect(CARTES[id].emplacement, id).toBe(0)
+      expect(CARTES[id].copies, id).toBe(1)
+      expect(CARTES[id].srd, id).toBeUndefined()
+    }
+    expect(CARTES['onde-amplifiee'].attaque!.degats).toBe('tonnerre')
+  })
+  it('l’Estocade conclut la faille du guerrier comme le déséquilibre du moine', () => {
+    for (const [combo, de] of [['faille', 'guerrier'], ['desequilibre', 'moine']] as const) {
+      const sans = jouer(partie([de, 'roublard']), 'roublard', 'estocade', 15)
+      const p = partie([de, 'roublard'])
+      amorcer(p, combo, de)
+      const q = jouer(p, 'roublard', 'estocade', 15)
+      expect(perdu(q) - perdu(sans), combo).toBeGreaterThanOrEqual(7)
+      expect(q.monstres[0].etats.amorce).toBeUndefined()
+      expect(heros(q, de).main).toHaveLength(1)
+    }
+    // Un autre combo ne sert pas.
+    const p = partie(['barde', 'roublard'])
+    amorcer(p, 'resonance', 'barde')
+    expect(bonusCombo(p, heros(p, 'roublard'), carteDe(heros(p, 'roublard'), CARTES['estocade']), p.monstres[0])).toBe(0)
+  })
+  it('la Brèche peut être conclue par le barbare comme par le roublard', () => {
+    const p = partie(['guerrier', 'barbare', 'roublard'])
+    amorcer(p, 'faille', 'guerrier')
+    for (const [id, carte] of [['barbare', 'coup-breche'], ['roublard', 'estocade']]) expect(bonusCombo(p, heros(p, id), carteDe(heros(p, id), CARTES[carte]), p.monstres[0]), id).toBe(7)
+  })
+  it('la conclusion du roublard cumule avec l’attaque sournoise (une seule par manche)', () => {
+    const sans = partie(['moine', 'roublard'])
+    const p = partie(['moine', 'roublard'])
+    amorcer(p, 'desequilibre', 'moine')
+    const a = apercu(p, heros(p, 'roublard'), CARTES['estocade'], p.monstres[0])
+    const b = apercu(sans, heros(sans, 'roublard'), CARTES['estocade'], sans.monstres[0])
+    expect(a.degats - b.degats).toBe(7)
+    const q = jouer(p, 'roublard', 'estocade', 15)
+    expect(heros(q, 'roublard').sournoise).toBe(true)
+  })
+  it('l’IA joue une amorce plus volontiers quand l’Estocade est en main, sans code propre aux nouveaux combos', () => {
+    const p = partie(['moine', 'roublard'])
+    heros(p, 'moine').main = [{ uid: 'a', carte: 'paume-desequilibrante' }]
+    heros(p, 'roublard').main = [{ uid: 'b', carte: 'estocade' }]
+    heros(p, 'roublard').action = false
+    expect(choisir(p)).toMatchObject({ type: 'carte', heros: 'moine', uid: 'a' })
+    amorcer(p, 'desequilibre', 'moine')
+    heros(p, 'moine').main = []
+    heros(p, 'roublard').action = true
+    expect(choisir(p)).toMatchObject({ heros: 'roublard', uid: 'b' })
+  })
+  it('le roublard conclut dans le même tour que l’amorce du moine', () => {
+    let p = jouer(partie(['moine', 'roublard']), 'moine', 'paume-desequilibrante', 15)
+    expect(p.monstres[0].etats.amorce).toMatchObject({ combo: 'desequilibre', auteur: 'moine' })
+    p = jouer(p, 'roublard', 'estocade', 15)
+    expect(p.journal.some((e) => e.texte.startsWith('Combo !'))).toBe(true)
+  })
+  it('parties complètes à l’IA avec ces classes : elles se terminent, et un combo se joue', () => {
+    const groupes: Classe[][] = [['moine', 'roublard', 'barde', 'ensorceleur'], ['druide', 'occultiste', 'guerrier', 'clerc']]
+    let combos = 0
+    for (const classes of groupes) for (let g = 1; g <= 12; g++) {
+      let p = nouvellePartie(classes.map((c) => nouvelleFiche(c, 4)), ['troll', 'troll', 'ogre', 'ogre'], g)
+      for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p) as Action)
+      expect(['victoire', 'defaite']).toContain(p.phase)
+      combos += p.journal.filter((e) => e.texte.startsWith('Combo !')).length
+    }
+    expect(combos).toBeGreaterThan(0)
+  })
+  it('étiquette et infobulle de chaque nouvel état, dans les deux langues', () => {
+    const noms: [Combo, string, string, string, string][] = [
+      ['desequilibre', 'déséquilibré', 'off balance', 'Il est déséquilibré', 'It is off balance'],
+      ['resonance', 'en résonance', 'resonating', 'Il vibre en résonance', 'It vibrates in resonance'],
+      ['spores', 'couvert de spores', 'spore-covered', 'Il est couvert de spores', 'It is covered in spores'],
+    ]
+    for (const [combo, fr, en, bulleFr, bulleEn] of noms) {
+      const p = partie(['guerrier', 'barbare'])
+      amorcer(p, combo, 'guerrier')
+      const m = p.monstres[0]
+      expect(nomEtat(m, 'amorce')).toBe(fr)
+      expect(nomEtatDe(m, 'amorce', 'en')).toBe(en)
+      const v = vue(p, 'barbare', 'fr')
+      expect(bulle(`etat|${m.id}|amorce`, v, reglages('fr'))).toContain(bulleFr)
+      expect(bulle(`etat|${m.id}|amorce`, { ...v, langue: 'en' }, reglages('en'))).toContain(bulleEn)
+    }
+  })
+  it('l’infobulle de la faille cite les deux conclusions', () => {
+    const p = partie(['guerrier', 'barbare'])
+    amorcer(p, 'faille', 'guerrier')
+    const v = vue(p, 'barbare', 'fr')
+    expect(bulle(`etat|${p.monstres[0].id}|amorce`, v, reglages('fr'))).toMatch(/Coup dans la brèche.*Estocade/)
+    expect(bulle(`etat|${p.monstres[0].id}|amorce`, { ...v, langue: 'en' }, reglages('en'))).toMatch(/Strike the Breach.*Lunge/)
+  })
+  it('les règles en bref citent les nouvelles cartes dans les deux langues', () => {
+    for (const nom of ['Paume déséquilibrante', 'Note dissonante', 'Spores de brume', 'Estocade', 'Onde amplifiée', 'Éclair dans la brume']) expect(vueRegles('fr')).toContain(nom)
+    for (const nom of ['Unbalancing Palm', 'Dissonant Note', 'Mist Spores', 'Lunge', 'Amplified Wave', 'Bolt in the Mist']) expect(vueRegles('en')).toContain(nom)
+  })
+  it('le journal de chaque nouvelle amorce, en français et en anglais', () => {
+    for (const [de, carte, fr, en] of [['moine', 'paume-desequilibrante', 'est déséquilibré', 'thrown off balance'], ['barde', 'note-dissonante', 'vibre en résonance', 'vibrates in resonance'], ['druide', 'spores-brume', 'couvert de spores', 'covered in spores']] as const) {
+      const q = jouer(partie([de, 'guerrier']), de, carte, 15)
+      const e = q.journal.find((x) => x.genre === 'etat')!
+      expect(e.texte).toContain(fr)
+      expect(texteEvenement(e, q, 'en')).toContain(en)
+    }
   })
 })

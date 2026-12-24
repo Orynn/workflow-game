@@ -1,4 +1,4 @@
-import { baseDe, CARTES } from './cartes'
+import { baseDe, CARTES, combosDe } from './cartes'
 import { accepteEffort, apercu, attaquesDe, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import { INFOS } from './classes'
 import type { Action, Carte, Heros, Monstre, Partie } from './types'
@@ -9,7 +9,7 @@ function primeAmorce(p: Partie, h: Heros, carte: Carte, cible: Monstre): number 
   const combo = carte.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
   // Inutile de réamorcer une cible qui porte déjà ce combo.
   if (!combo || cible.etats.amorce?.combo === combo) return 0
-  return p.heros.some((x) => x.id !== h.id && debout(x) && x.main.some((c) => CARTES[c.carte].conclusion?.combo === combo)) ? PRIME_AMORCE : 0
+  return p.heros.some((x) => x.id !== h.id && debout(x) && x.main.some((c) => { const k = CARTES[c.carte].conclusion; return !!k && combosDe(k).includes(combo) })) ? PRIME_AMORCE : 0
 }
 
 /** Valeur approchée d'une carte contre une cible : dégâts attendus, avec une prime si elle achève. */

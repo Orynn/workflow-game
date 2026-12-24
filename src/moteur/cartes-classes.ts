@@ -22,6 +22,7 @@ const moine = fabrique('moine')
 const occultiste = fabrique('occultiste')
 const paladin = fabrique('paladin')
 const rodeur = fabrique('rodeur')
+const roublard = fabrique('roublard')
 
 const BRUTAL = 'Attaque de mêlée brutale. Si elle touche, '
 
@@ -108,6 +109,13 @@ export const CARTES_CLASSES: Carte[] = [
   rodeur('fleche-enflammee', 'Flèche enflammée', 3, 1, { ...TIR, croissance: true, icone: 'barbed-arrow', texte: 'Attaque de tir. Si elle touche une cible embrasée par un autre héros, des dés de dégâts de feu en plus (2d6 au niveau 3, davantage ensuite), et ce héros pioche une carte.', attaque: arme(d(1, 8), { degats: 'feu' }), conclusion: { combo: 'brasier', des: d(2, 6) } }),
   clerc('marque-sacree', 'Marque sacrée', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', croissance: true, icone: 'sun-radiations', texte: 'Attaque de sort. Si elle touche, la cible porte une marque sacrée jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: { nombre: 1, des: d(2, 8), mod: false, genre: 'sort', degats: 'radiant', surTouche: [e('amorce', 0, { combo: 'sacre' })] } }),
   paladin('chatiment-conjoint', 'Châtiment conjoint', 3, 1, { ...MELEE, croissance: true, icone: 'winged-sword', texte: 'Attaque de mêlée. Si elle touche une cible portant la marque sacrée d’un autre héros, des dés de dégâts radiants en plus (2d6 au niveau 3, davantage ensuite), et ce héros pioche une carte.', attaque: arme(d(2, 6)), conclusion: { combo: 'sacre', des: d(2, 6) } }),
+  // Six autres classes : trois combos de plus. L'Estocade du roublard conclut aussi la Brèche du guerrier.
+  moine('paume-desequilibrante', 'Paume déséquilibrante', 3, 1, { ...MELEE, arts: true, icone: 'magic-palm', texte: 'Attaque de mêlée. Si elle touche, la cible est déséquilibrée jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: arme(d(2, 6), { degats: 'contondant', surTouche: [e('amorce', 0, { combo: 'desequilibre' })] }) }),
+  roublard('estocade', 'Estocade', 3, 1, { ...TIR, croissance: true, icone: 'flying-dagger', texte: 'Attaque. Si elle profite d’une faille ou d’un déséquilibre dû à un autre héros, des dés de dégâts en plus (2d6 au niveau 3, davantage ensuite), et ce héros pioche une carte.', attaque: arme(d(1, 10)), conclusion: { combo: ['faille', 'desequilibre'], des: d(2, 6) } }),
+  barde('note-dissonante', 'Note dissonante', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', croissance: true, icone: 'sonic-shout', texte: 'Attaque de sort. Si elle touche, la cible vibre en résonance jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: { nombre: 1, des: d(2, 8), mod: false, genre: 'sort', degats: 'tonnerre', surTouche: [e('amorce', 0, { combo: 'resonance' })] } }),
+  ensorceleur('onde-amplifiee', 'Onde amplifiée', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', croissance: true, icone: 'sound-waves', texte: 'Attaque de sort. Si elle touche une cible en résonance sous l’effet d’un autre héros, des dés de dégâts de tonnerre en plus (2d6 au niveau 3, davantage ensuite), et ce héros pioche une carte.', attaque: { nombre: 1, des: d(2, 8), mod: false, genre: 'sort', degats: 'tonnerre' }, conclusion: { combo: 'resonance', des: d(2, 6) } }),
+  druide('spores-brume', 'Spores de brume', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', croissance: true, icone: 'mushrooms', texte: 'Attaque de sort. Si elle touche, la cible est couverte de spores jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: { nombre: 1, des: d(2, 8), mod: false, genre: 'sort', degats: 'poison', surTouche: [e('amorce', 0, { combo: 'spores' })] } }),
+  occultiste('eclair-brume', 'Éclair dans la brume', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', croissance: true, icone: 'lightning-branches', texte: 'Attaque de sort. Si elle touche une cible couverte de spores par un autre héros, des dés de dégâts de foudre en plus (2d6 au niveau 3, davantage ensuite), et ce héros pioche une carte.', attaque: { nombre: 1, des: d(2, 8), mod: false, genre: 'sort', degats: 'foudre' }, conclusion: { combo: 'spores', des: d(2, 6) } }),
 ]
 
 /** Attaques de base des classes dont l'arme n'est pas un sort mineur. */

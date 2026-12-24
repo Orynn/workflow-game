@@ -141,11 +141,14 @@ export const parcheminLisible = (classe: Classe, id: string): boolean => {
 export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets'>): Carte[] =>
   [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
 
-/** Combo d'une carte combinée, et son rôle : `amorce` ou `conclusion`. Rien pour les autres cartes. */
-export const comboDe = (c: Carte): { combo: Combo; role: 'amorce' | 'conclusion' } | undefined => {
-  if (c.conclusion) return { combo: c.conclusion.combo, role: 'conclusion' }
+/** Combos qu'une conclusion sait finir (un seul, ou plusieurs). */
+export const combosDe = (k: NonNullable<Carte['conclusion']>): Combo[] => [k.combo].flat()
+
+/** Combos d'une carte combinée, et son rôle : `amorce` ou `conclusion`. Une amorce n'a qu'un combo, une conclusion peut en avoir plusieurs. Rien pour les autres cartes. */
+export const comboDe = (c: Carte): { combos: Combo[]; role: 'amorce' | 'conclusion' } | undefined => {
+  if (c.conclusion) return { combos: combosDe(c.conclusion), role: 'conclusion' }
   const combo = c.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
-  return combo && { combo, role: 'amorce' }
+  return combo && { combos: [combo], role: 'amorce' }
 }
 
 /**
@@ -157,7 +160,7 @@ export function paquetsDuGroupe(fiches: Fiche[]): Carte[][] {
   const roles = paquets.map((x) => x.flatMap((c) => comboDe(c) ?? []))
   return paquets.map((x, i) => x.filter((c) => {
     const k = comboDe(c)
-    return !k || roles.some((autres, j) => j !== i && autres.some((y) => y.combo === k.combo && y.role !== k.role))
+    return !k || roles.some((autres, j) => j !== i && autres.some((y) => y.role !== k.role && y.combos.some((o) => k.combos.includes(o))))
   }))
 }
 

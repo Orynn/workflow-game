@@ -1,5 +1,5 @@
 import { ARMES, LAMES, tientBouclier } from './armes'
-import { baseDe, CARTES, paquetsDuGroupe } from './cartes'
+import { baseDe, CARTES, combosDe, paquetsDuGroupe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
@@ -25,7 +25,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
 }
 /** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
 /** Nom d'une amorce selon son combo. */
-export const NOMS_COMBOS: Record<Combo, string> = { faille: 'faille ouverte', brasier: 'embrasé', sacre: 'marque sacrée' }
+export const NOMS_COMBOS: Record<Combo, string> = { faille: 'faille ouverte', brasier: 'embrasé', sacre: 'marque sacrée', desequilibre: 'déséquilibré', resonance: 'en résonance', spores: 'couvert de spores' }
 export const nomEtat = (c: Heros | Monstre, e: Etat) => (e === 'effraye' && c.camp === 'heros' ? 'effrayé' : e === 'amorce' && c.etats?.amorce?.combo ? NOMS_COMBOS[c.etats.amorce.combo] : NOMS_ETATS[e])
 
 /** Une valeur de message (`c:m0`, `k:soin|Soin`, `e:effraye@heros`…) en français ; un nombre reste un nombre. */
@@ -323,7 +323,7 @@ function sournoise(p: Partie, h: Heros, a: Attaque, mode: Mode, cible: Monstre):
 export function bonusCombo(p: Pick<Partie, 'heros'>, h: Heros, carte: Carte, cible: Monstre): number {
   const k = carte.conclusion
   const amorce = cible.etats.amorce
-  if (!k || !amorce || amorce.combo !== k.combo || !amorce.auteur || amorce.auteur === h.id) return 0
+  if (!k || !amorce || !amorce.combo || !combosDe(k).includes(amorce.combo) || !amorce.auteur || amorce.auteur === h.id) return 0
   const auteur = p.heros.find((x) => x.id === amorce.auteur)
   return auteur && debout(auteur) ? k.des : 0
 }
@@ -680,7 +680,10 @@ function volonte(p: Partie, m: Monstre): boolean {
 const puissance = (e: Effet, auteur: Heros | undefined, c: Heros | Monstre): number | undefined =>
   e.valeur === 'mod' ? Math.max(1, modDe(auteur!, 'sort')) : e.valeur === 'inspiration' ? inspiration(auteur!) : e.valeur === 'armure' ? 13 + (c as Heros).mods.dex : e.valeur
 
-const JOURNAL_AMORCE: Record<Combo, string> = { faille: 'journal.amorce.faille', brasier: 'journal.amorce.brasier', sacre: 'journal.amorce.sacre' }
+const JOURNAL_AMORCE: Record<Combo, string> = {
+  faille: 'journal.amorce.faille', brasier: 'journal.amorce.brasier', sacre: 'journal.amorce.sacre',
+  desequilibre: 'journal.amorce.desequilibre', resonance: 'journal.amorce.resonance', spores: 'journal.amorce.spores',
+}
 
 function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?: string, magie = false, auteur?: Heros) {
   if (!debout(c)) return
