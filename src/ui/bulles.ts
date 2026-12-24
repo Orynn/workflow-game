@@ -120,13 +120,12 @@ export function detailAttaqueEn(a: AttaqueMonstre): string {
 }
 
 /** Les particularités d'un monstre en anglais, pour l'accueil (voir `particularites` dans `combat.ts`). */
-export function particularitesEn(pr: ProfilMonstre): string[] {
+export function particularitesEn(pr: ProfilMonstre, reste = pr.legendaire?.volontes ?? 0): string[] {
   const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, bouclier, epines, explosion, fureur, trait } = pr
   const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom}: ${l.map((x) => DEGATS_EN[x]).join(', ')}`] : [])
-  const reste = legendaire?.volontes ?? 0
   return [
     ...(legendaire?.coups ? [`Legendary strikes: ${legendaire.coups} per round, on any hero in reach`] : []),
-    ...(reste ? [`Legendary resistance: avoids ${reste} effect${reste > 1 ? 's' : ''}`] : []),
+    ...(legendaire?.volontes ? [reste ? `Legendary resistance: avoids ${reste} effect${reste > 1 ? 's' : ''}` : t('en', 'bulle.legendaire.epuisee')] : []),
     ...(regeneration ? [`Regeneration: ${regeneration} HP per round, except after fire or acid`] : []),
     ...(trait === 'meute' ? ['Advantage when another monster holds the front'] : []),
     ...(trait === 'robuste' ? ['Can stay at 1 HP instead of falling'] : []),
@@ -144,12 +143,12 @@ function bulleProfil(pr: ProfilMonstre, m?: Monstre, p?: Partie, l: Langue = 'fr
   const annoncee = visee && m?.intention?.attaque
   const fr = l === 'fr'
   return {
-    titre: m?.nom ?? nomMonstre(pr, l), sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
+    titre: m?.nom ?? nomMonstre(pr, l), titreFr: !!m, sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
     lignes: [
-      ...(m && p ? etatsDe(p, m) : []),
-      ...pr.attaques.map((a, i): string | [string, string] => { const d = fr ? detailAttaque(a) : detailAttaqueEn(a); return i === annoncee ? ['Prochain coup :', d] : d }),
+      ...(m && p ? etatsDe(p, m, l) : []),
+      ...pr.attaques.map((a, i): string | [string, string] => { const d = fr ? detailAttaque(a) : detailAttaqueEn(a); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),
       ...(pr.attaques.length ? [] : [t(l, 'bulle.sansAttaque')]),
-      ...(fr ? particularites(pr, m?.volontes) : particularitesEn(pr)),
+      ...(fr ? particularites(pr, m?.volontes) : particularitesEn(pr, m?.volontes)),
       t(l, 'bulle.sauvegardes', { liste: CARACS.map((c) => `${nomCarac(c, l).slice(0, 3)}. ${signe(pr.sauvegardes[c])}`).join(', ') }),
     ],
   }
@@ -257,7 +256,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'aide') return bulleAide(id, v, l)
     const h = p.heros.find((x) => x.id === id)
     const m = p.monstres.find((x) => x.id === id)
-    if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h, l) : m ? bulleProfil(profilDe(m), m, p) : null
+    if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h, l) : m ? bulleProfil(profilDe(m), m, p, l) : null
     const c = h ?? m
     if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtatDe(c, suite as Etat, l)), sous: c.nom, sousFr: true, lignes: [expliquerEtat(p, c, suite as Etat, l)] } : null
     if (genre === 'carte' && h) {
@@ -267,9 +266,8 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `carte|`, `etat|`, et `figure|` ou `onglet|` d'un héros : les autres (dont celles d'un monstre) restent françaises, sans attribut.
-  const heros = (genre === 'figure' || genre === 'onglet') && !!v?.partie.heros.some((x) => x.id === id)
-  return b && html(b, heros || ['aide', 'couvert', 'zone', 'carte', 'etat'].includes(genre) ? r.langue : 'fr')
+  // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `carte|`, `etat|`, `figure|` et `onglet|` : les autres (`terrain|`, `rencontre|`…) restent françaises, sans attribut.
+  return b && html(b, ['aide', 'couvert', 'zone', 'carte', 'etat', 'figure', 'onglet'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------

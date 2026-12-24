@@ -119,12 +119,13 @@ describe('états du combat : langue', () => {
     expect(h).not.toContain('<b>')
   })
 
-  it('7. les infobulles figure| et onglet| restent françaises', () => {
+  it('7. la figure| d’un monstre liste ses états dans la langue (depuis le #59)', () => {
     const { p, v } = avec('endormi')
     const h = bulle(`figure|${p.monstres[0].id}`, v, reglages('en'))!
-    expect(h).toContain('Endormi')
-    expect(h).toContain('Perd ses tours')
-    expect(h).not.toContain('lang="en"')
+    expect(h).toContain('Asleep')
+    expect(h).toContain('Loses their turns')
+    expect(h).not.toContain('Perd ses tours')
+    expect(bulle(`figure|${p.monstres[0].id}`, v, reglages('fr'))).toContain('Perd ses tours')
     expect(bulle(`etat|${p.heros[0].id}|aucun`, v, reglages('en'))).toBeNull()
   })
 
