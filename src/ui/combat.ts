@@ -4,7 +4,8 @@ import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
-import { balisesFr, esc, icone, pourcentDe, signe } from './html'
+import { balisesFr, esc, icone, imageDe, pourcentDe, signe, visage } from './html'
+import { boutonImage } from './zone-image'
 import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit } from './noms'
 import { ariaRaccourci as aks, reperes } from './clavier'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
@@ -144,7 +145,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const invoque = !heros && (c as Monstre).arrivee !== undefined
   const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
-    <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
+    <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
     <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
@@ -307,7 +308,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2${l}>${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}</div>`
+    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}</div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'
@@ -417,7 +418,7 @@ export function vueMeneur(v: VueCombat): string {
     : ''
   const n = p.attenteMeneur!.length
   return `<section class="meneur" role="group" aria-labelledby="titre-meneur" data-bulle="aide|meneur"${l}>
-    <h2 id="titre-meneur" tabindex="-1">${t(langue, 'meneur.titre', { nom: nomHtml(m, langue) })}</h2>
+    <h2 id="titre-meneur" tabindex="-1">${imageDe('monstre', m.profil)}${t(langue, 'meneur.titre', { nom: nomHtml(m, langue) })}</h2>
     <p class="meneur-etat">${t(langue, 'meneur.rang', { n })} · ${t(langue, 'meneur.pv', { pv: m.pv, max: m.pvMax })}</p>
     <ul class="meneur-attaques" aria-label="${t(langue, 'meneur.attaques')}">${lignes.join('')}</ul>
     ${cibles}

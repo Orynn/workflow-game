@@ -12,6 +12,7 @@
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
+import { EN_IMAGES, FR_IMAGES } from './textes-images'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
 
@@ -759,6 +760,7 @@ const FR = {
   ...FR_CAMPAGNE,
   ...FR_RECITS,
   ...FR_TUTORIEL,
+  ...FR_IMAGES,
 } as const
 
 export type Cle = keyof typeof FR
@@ -1500,6 +1502,7 @@ const EN: Record<Cle, string> = {
   ...EN_CAMPAGNE,
   ...EN_RECITS,
   ...EN_TUTORIEL,
+  ...EN_IMAGES,
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */

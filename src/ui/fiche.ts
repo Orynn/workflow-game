@@ -13,6 +13,7 @@ import { nb, t, type Cle, type Langue } from './textes'
 import { nomCarac, nomCarteMarque, nomClasse, nomEspece, nomSousClasse, nomSrd } from './noms'
 import { descriptionBase, descriptionLame, descriptionObjet, texteCarteMarque, texteDon, texteEspece } from './textes-cartes'
 import { intituleControle, texteImport } from './textes-import'
+import { zoneImage } from './zone-image'
 
 export interface OptionsFiche {
   /** Fiche pas encore enregistrée. */
@@ -104,6 +105,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
     <h2 id="titre-dialogue">${o.lecture ? t(l, 'fiche.verifier') : o.nouvelle ? t(l, 'fiche.nouveau') : t(l, 'fiche.titre', { nom: esc(f.nom) })}</h2>
     ${o.lecture ? `<p>${t(l, 'fiche.lu', { fichier: esc(o.lecture.fichier) })}</p>${remarques(t(l, 'fiche.averifier'), o.lecture, 'douteux', l)}${remarques(t(l, 'fiche.adapte'), o.lecture, 'adaptations', l)}` : `<p>${t(l, 'fiche.recopier')}</p>`}
     <h3>${t(l, 'fiche.personnage')}</h3>
+    ${zoneImage('heros', f.id, i.icone, l)}
     <div class="champs">
       <label for="f-nom" class="large">${t(l, 'fiche.nom')}<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
       ${choix('classe', t(l, 'fiche.classe'), f.classe, CLASSES.map((c) => [c, nomClasse(c, l)]))}

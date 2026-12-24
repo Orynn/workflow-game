@@ -2,7 +2,7 @@ import { REGLES } from '../moteur/campagne'
 import { PROFILS } from '../moteur/monstres'
 import { groupeAdmis, plageDe, RECITS, type Recit } from '../moteur/recits'
 import type { Fiche } from '../moteur/types'
-import { esc, icone } from './html'
+import { esc, visage } from './html'
 import { nomMonstre } from './noms'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
@@ -19,7 +19,7 @@ export function carteCampagne(r: Reglages, pret: Fiche[]): string {
     const admis = groupeAdmis(x, partants)
     const boss = PROFILS[x.boss.monstre]
     return `<li class="chemin" data-recit="${x.id}"><h4>${nom}</h4><p class="difficulte"><strong>${t(l, 'recit.niveaux', { bas, haut })}</strong></p><p>${t(l, `recit.${x.id}.accroche`)}</p>
-      <ul class="troupe"><li>${icone(boss.icone)}<span>${t(l, 'recit.boss', { boss: esc(nomMonstre(boss, l)) })}</span></li></ul>
+      <ul class="troupe"><li>${visage('monstre', boss.id, boss.icone)}<span>${t(l, 'recit.boss', { boss: esc(nomMonstre(boss, l)) })}</span></li></ul>
       ${partants.length && !admis ? `<p class="refus">${t(l, 'recit.refus', { bas, haut })}</p>` : ''}${partir(x.id, t(l, 'recit.partir.nom', { nom }), admis)}</li>`
   }
   const lieu = c && c.id !== 'libre' ? `<p>${t(l, 'recit.encours', { nom: t(l, `recit.${c.id}.nom`), lieu: t(l, `recit.${c.id}.lieu.${c.etape}` as Cle) })}</p>` : ''

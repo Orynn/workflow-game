@@ -22,6 +22,11 @@ import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
 import { changerTouche, commandeClavier, listeRaccourcis, nomAction, reglerTouches, toucheAffichee, vueRaccourcis, type ActionTouche, type Commande, type Contexte, type Touche } from './clavier'
 import { esc } from './html'
+import { retirer, traiter } from './cadrage'
+import { charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
+import { nomMonstre } from './noms'
+import { vueDialogueImage } from './zone-image'
+import { PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver, type Reglages } from './stockage'
@@ -144,6 +149,7 @@ function afficher() {
   }
   majTuto()
   suivreBulle()
+  programmerMenage()
 }
 
 /** Met la bulle du tutoriel à jour : sa consigne, l'élément entouré, et (au clavier) le focus sur l'élément utile. */
@@ -378,7 +384,11 @@ function quitter() {
 
 // ---------- Dialogues ----------
 
+/** Le `data-cle` du bouton qui a ouvert la fenêtre : la page a pu être refaite dessous, et le navigateur ne sait alors plus lui rendre le focus. */
+let ouvreur: string | undefined
+
 function montrer(html: string) {
+  if (!dialogue.open) ouvreur = racine.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.cle : undefined
   dialogue.innerHTML = html
   if (!dialogue.open) dialogue.showModal()
   dialogue.scrollTop = 0
@@ -482,6 +492,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (c.moment !== 'fin' || c.issue !== 'victoire') return
     const fiches = garderHeros(c, r.fiches, FICHES_MAX)
     if (fiches.length === r.fiches.length) return void placeLibre()
+    // Les nouvelles fiches ont un autre identifiant : elles reprennent l'image de leur héros.
+    for (const [de, vers] of copiesDeHeros(c.heros, fiches.slice(r.fiches.length))) void copier(de, vers)
     r.fiches = fiches
     majCampagne(null, false)
     window.scrollTo(0, 0)
@@ -530,6 +542,20 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     else montrer(confirmation(r.langue))
   },
   fermer: () => dialogue.close(),
+  // Les images du joueur : choisir, enlever, ou ouvrir le dialogue d'un type de monstre.
+  'image-ouvrir': ({ genre, id }) => {
+    if (genre !== 'monstre' || !id || !Object.hasOwn(PROFILS, id)) return
+    ouverte = null
+    montrer(vueDialogueImage('monstre', id, nomMonstre(PROFILS[id], r.langue), PROFILS[id].icone, r.langue))
+  },
+  'image-choisir': () => {
+    zoneVisee = dialogue.querySelector<HTMLElement>('#zone-image')
+    if (zoneVisee && !zoneVisee.dataset.occupe) choixImage.click()
+  },
+  'image-enlever': () => {
+    const zone = dialogue.querySelector<HTMLElement>('#zone-image')
+    if (zone) void retirer(zone, r.langue, poserFocus)
+  },
   regles: () => montrer(vueRegles(r.langue, !vue)),
   // Le tutoriel : son combat est à part, et le joueur peut le quitter à tout moment.
   'tuto-lancer': () => lancerTuto(),
@@ -892,8 +918,40 @@ function feuilleSuivante() {
 dialogue.addEventListener('close', () => {
   ouverte = null
   lectureEnCours = null
+  const actif = document.activeElement
+  if (ouvreur && (actif === document.body || dialogue.contains(actif))) focaliser(`[data-cle="${CSS.escape(ouvreur)}"]`)
+  ouvreur = undefined
+  programmerMenage()
   feuilleSuivante()
 })
+
+// ---------- Images du joueur ----------
+
+/** Le bloc d'image dont le joueur est en train de choisir le fichier. */
+let zoneVisee: HTMLElement | null = null
+
+const choixImage = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true })
+choixImage.id = 'choix-image'
+document.body.append(choixImage)
+choixImage.addEventListener('change', () => {
+  const fichier = choixImage.files?.[0]
+  choixImage.value = ''
+  const zone = zoneVisee
+  zoneVisee = null
+  if (fichier && zone?.isConnected) void traiter(zone, fichier, r.langue, poserFocus)
+})
+// Fichier non choisi : le focus revient sur le bouton.
+choixImage.addEventListener('cancel', () => {
+  poserFocus(zoneVisee?.querySelector<HTMLElement>('[data-a="image-choisir"]'))
+  zoneVisee = null
+})
+
+/** Enlève les images des héros dont plus rien ne se sert (fiche supprimée, campagne finie…). Une fois par tour de page, après l'affichage. */
+let menagePrevu = 0
+function programmerMenage() {
+  clearTimeout(menagePrevu)
+  menagePrevu = window.setTimeout(() => void menageImages(heroisUtilises(r, ouverte ? [ouverte.fiche.id] : [])), 0)
+}
 
 /** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
 function ficheSaisie(form: HTMLFormElement): Fiche {
@@ -1101,8 +1159,6 @@ const tous = (sel: string, dans: ParentNode = racine) => [...dans.querySelectorA
 
 /** L'action dont on attend la nouvelle touche. */
 let attendue: ActionTouche | null = null
-/** La page a été refaite sous la fenêtre : le bouton qui l'avait ouverte n'existe plus, et la fermeture ne peut plus lui rendre le focus. */
-let pageRefaite = false
 
 /** Refait la liste dans la fenêtre ouverte, dit ce qui s'est passé, et garde le focus sur la ligne. */
 function majTouches(message: string, focus?: ActionTouche) {
@@ -1119,7 +1175,6 @@ function poserTouches(choisies: Reglages['touches'], message: string, focus?: Ac
   sauver(r)
   // Les boutons et la bulle du tutoriel, derrière la fenêtre, montrent aussi les nouvelles touches.
   afficher()
-  pageRefaite = true
   majTouches(message, focus)
 }
 
@@ -1183,8 +1238,6 @@ dialogue.addEventListener('focusout', (e) => {
 })
 dialogue.addEventListener('close', () => {
   attendue = null
-  if (pageRefaite) focaliser('[data-cle="raccourcis"]')
-  pageRefaite = false
 })
 
 /** Lance la commande d'un raccourci ; vrai si la touche a servi (le navigateur n'en fait alors rien). */
@@ -1302,3 +1355,7 @@ try {
   sauver(r)
   afficher()
 }
+
+// Les images du joueur sont lues à part, après le premier affichage : il ne les attend pas et se refait quand elles sont là (le focus est gardé).
+suivreImages(() => afficher())
+void chargerImages()

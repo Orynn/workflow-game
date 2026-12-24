@@ -30,6 +30,10 @@ Demande du propriétaire.
 Demande du propriétaire.
 - [x] **Tutoriel** : un combat guidé de dix leçons, proposé à un nouveau joueur, repris à la même leçon après un rechargement (ticket #106).
 
+## Images du joueur
+Demande du propriétaire.
+- [x] **Images des personnages et des monstres** : un portrait par héros et une image par type de monstre, cadrés et réduits sur l'appareil, rangés à part de la sauvegarde (ticket #109).
+
 ## Pour une table de jeu
 - [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.

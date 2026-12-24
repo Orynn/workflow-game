@@ -1,7 +1,18 @@
 import { ICONES } from './icones'
+import { adresseSure, cle, image, type Genre } from './images'
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const icone = (nom: string) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONES[nom] ?? ''}</svg>`
+/**
+ * Le visage d'un héros (`id` de la fiche) ou d'un type de monstre (identifiant du profil) : l'image du joueur, sinon l'icône.
+ * Même place et même taille que l'icône ; l'image est décorative (`alt=""`), le nom est écrit à côté. `sans` : ne prend pas l'image (héros du tutoriel).
+ */
+export const visage = (genre: Genre, id: string, nomIcone: string, sans = false) => imageDe(genre, id, sans) || icone(nomIcone)
+/** Seulement l'image du joueur (rien s'il n'y en a pas) : pour les endroits qui n'avaient pas d'icône. */
+export const imageDe = (genre: Genre, id: string, sans = false) => {
+  const src = sans ? undefined : image(cle(genre, id))
+  return adresseSure(src) ? `<img class="visage" src="${esc(src)}" alt="" draggable="false">` : ''
+}
 export const pourcent = (x: number) => `${Math.round(x * 100)} %`
 /** Pourcentage dans la langue : « 56 % » en français (avec espace), « 56% » en anglais. */
 export const pourcentDe = (langue: 'fr' | 'en', x: number) => (langue === 'en' ? `${Math.round(x * 100)}%` : pourcent(x))
