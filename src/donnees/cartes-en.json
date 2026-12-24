@@ -560,10 +560,10 @@
   "x-shield-of-the-cavalier-2": "A protective field cancels all damage from one attack received by a hero.",
   "x-deviation": "+5 to AC against the attack received.",
   "breche": "Melee attack. If it hits, it opens a breach in the target’s defense until the end of the round: another hero can take advantage of it.",
-  "coup-breche": "Melee attack. If it hits a breach opened by another hero, 2d6 extra damage, and that hero draws a card.",
+  "coup-breche": "Melee attack. If it hits a breach opened by another hero, extra damage dice (2d6 at level 3, more later), and that hero draws a card.",
   "embrasement": "Spell attack. If it hits, the target is set ablaze until the end of the round: another hero can take advantage of it.",
-  "fleche-enflammee": "Ranged attack. If it hits a target set ablaze by another hero, 2d6 extra fire damage, and that hero draws a card.",
+  "fleche-enflammee": "Ranged attack. If it hits a target set ablaze by another hero, extra fire damage dice (2d6 at level 3, more later), and that hero draws a card.",
   "marque-sacree": "Spell attack. If it hits, the target bears a holy mark until the end of the round: another hero can take advantage of it.",
-  "chatiment-conjoint": "Melee attack. If it hits a target bearing another hero’s holy mark, 2d6 extra radiant damage, and that hero draws a card."
+  "chatiment-conjoint": "Melee attack. If it hits a target bearing another hero’s holy mark, extra radiant damage dice (2d6 at level 3, more later), and that hero draws a card."
  }
 }

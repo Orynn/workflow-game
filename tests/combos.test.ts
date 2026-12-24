@@ -9,6 +9,7 @@ import type { Action, Classe, Combo, Partie } from '../src/moteur/types'
 import { bulle } from '../src/ui/bulles'
 import { vueCombat, type VueCombat } from '../src/ui/combat'
 import { nomCarte, nomEtatDe } from '../src/ui/noms'
+import { vueRegles } from '../src/ui/regles'
 import { texteCarte } from '../src/ui/textes-cartes'
 import { texteEvenement } from '../src/ui/textes-journal'
 import type { Reglages } from '../src/ui/stockage'
@@ -144,6 +145,25 @@ describe.each(COMBOS)('combo $combo', ({ combo, amorce, conclusion, de, vers }) 
 })
 
 describe('cas particuliers', () => {
+  it('l’amorceur qui tombe entre l’amorce et la conclusion : pas de bonus, l’aperçu non plus', () => {
+    let p = jouer(partie(['guerrier', 'barbare']), 'guerrier', 'breche', 15)
+    expect(apercu(p, heros(p, 'barbare'), CARTES['coup-breche'], p.monstres[0]).combo).toBe(7)
+    heros(p, 'guerrier').pv = 0
+    expect(apercu(p, heros(p, 'barbare'), CARTES['coup-breche'], p.monstres[0]).combo).toBe(0)
+    p = jouer(p, 'barbare', 'coup-breche', 15)
+    expect(p.monstres[0].etats.amorce).toBeDefined()
+    expect(p.journal.some((e) => e.texte.startsWith('Combo !'))).toBe(false)
+  })
+  it('l’IA ne réamorce pas une cible qui porte déjà ce combo', () => {
+    const p = partie(['guerrier', 'barbare'])
+    heros(p, 'guerrier').main = [{ uid: 'a', carte: 'breche' }]
+    heros(p, 'barbare').main = [{ uid: 'b', carte: 'coup-breche' }]
+    heros(p, 'barbare').action = false
+    expect(choisir(p)).toMatchObject({ type: 'carte', heros: 'guerrier', uid: 'a' })
+    amorcer(p, 'faille', 'guerrier')
+    heros(p, 'barbare').action = true
+    expect(choisir(p)).toMatchObject({ heros: 'barbare', uid: 'b' })
+  })
   it('l’amorce d’un autre combo ne sert pas', () => {
     const p = partie(['guerrier', 'barbare'])
     amorcer(p, 'brasier', 'guerrier')
@@ -269,6 +289,11 @@ describe('textes', () => {
       expect(nomCarte(CARTES[c], 'en'), c).not.toMatch(FRANCAIS)
       expect(texteCarte(CARTES[c], 'en'), c).not.toMatch(FRANCAIS)
     }
+  })
+  it('les règles en bref anglaises citent les noms anglais des cartes', () => {
+    const regles = vueRegles('en')
+    for (const nom of ['Breach', 'Kindle', 'Sacred Mark', 'Strike the Breach', 'Flaming Arrow', 'Joint Smite']) expect(regles).toContain(nom)
+    expect(regles).not.toContain('Brèche')
   })
   it('le journal du combo en anglais', () => {
     const p = partie(['guerrier', 'barbare'])
