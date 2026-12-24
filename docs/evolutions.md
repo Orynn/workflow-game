@@ -14,12 +14,18 @@ Demande du propriétaire, à faire juste après le terrain.
 - [x] **Boss en plusieurs phases**, avec des règles propres à chaque combat. Livré : la mécanique des phases (seuil de PV, journal, CA, attaques, PV rendus, régénération) et trois boss, le dragon rouge ancien, la liche et le vampire (ticket #74). Les phases qui invoquent des monstres sont livrées pour la liche et le seigneur momie (ticket #76) : renforts qui arrivent à la phase, n'agissent qu'à la manche suivante, au plus 8 monstres debout. Les six autres boss ont maintenant leurs phases (ticket #78) : dragon blanc ancien, dragons rouge et blanc adultes, balor, marilith et golem de fer. Tous les boss du jeu en ont.
 - [x] **Cartes combinées** entre héros, pour récompenser le jeu d'équipe. Livré (ticket #80) : les amorces et les conclusions pour deux héros, avec trois combos de niveau 3 (guerrier → barbare, magicien → rôdeur, clerc → paladin). Livré (ticket #82) : trois combos de plus pour les six autres classes (moine → roublard, barde → ensorceleur, druide → occultiste), avec l'Estocade du roublard qui conclut aussi la Brèche du guerrier. Livré (ticket #85) : les combos à trois héros (amorce, relais, conclusion doublée) pour `faille`, `brasier` et `sacre`. Livré (ticket #88) : les conclusions de soutien (un soin ou une protection plus forts grâce à l'amorce d'un autre héros), pour `faille`, `brasier` et `sacre`.
 
+## Mode campagne
+Demande du propriétaire, à faire avant tous les autres points restants.
+- [ ] **Mode campagne** : des combats qui s'enchaînent, avec repos, butin et choix de nouvelles cartes. Découpage, un ticket par ligne, dans cet ordre :
+  1. Une campagne jouable du début à la fin : huit étapes, deux chemins au choix, blessures et sorts gardés d'un combat à l'autre, repos courts et long, butin, montées de niveau, boss final, sauvegarde.
+  2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet).
+  3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin.
+
 ## Pour une table de jeu
-- [ ] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur.
+- [ ] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur. Un cadrage et une conception sont déjà écrits dans le ticket #91 : les reprendre.
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.
 
 ## L'envie de rejouer
-- [ ] **Mode campagne** : des combats qui s'enchaînent, avec repos, butin et choix de nouvelles cartes.
 - [ ] **Personnalisation du paquet** de chaque héros.
 - [ ] **Habillage** : animations, sons et tutoriel.
 
