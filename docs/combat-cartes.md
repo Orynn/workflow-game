@@ -503,6 +503,44 @@ Récompenser le jeu d'équipe : un héros joue une carte d'**amorce**, un autre 
 
 **Tests** : `tests/combos.test.ts`. Copies de référence refaites : `langue-cartes.reference.json`, `langue-cartes-noms.reference.json` et `langue-etats.reference.json` (l'état `amorce`).
 
+#### Combos à trois : amorce, relais, conclusion (ticket #85)
+Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde s'entraidait. Un troisième héros peut maintenant **relayer** : l'amorce garde son auteur, reçoit le relayeur, et la conclusion d'un autre héros vaut le double. Les combos à deux restent tels quels ; seuls `faille`, `brasier` et `sacre` ont un relais.
+
+| Combo | Relais (niveau 5, 1 copie, sort à cible unique) | Dégâts |
+|---|---|---|
+| `faille` | clerc, **Éclat dans la faille** (`eclat-faille`) | radiants |
+| `brasier` | druide, **Souffle sur la braise** (`souffle-braise`) | feu |
+| `sacre` | barde, **Chant consacré** (`chant-consacre`) | radiants |
+
+**Critères d'acceptation.**
+1. Une carte de relais par combo (`faille`, `brasier`, `sacre`), de niveau 5, une copie, comme les autres cartes combinées. Un relais est une attaque de sort normale à cible unique, sans dés en plus : sa récompense est le doublement de la conclusion.
+2. Un relais qui touche (touche ou critique) une cible portant l'amorce de son combo, posée par un autre héros debout et pas encore relayée, écrit son porteur dans `relais` de l'amorce. Le journal le dit (« La faille ouverte sur … est relayée par … »). L'amorce reste jusqu'à la fin de la manche.
+3. Sans amorce, avec l'amorce d'un autre combo, avec sa propre amorce, si le relais rate ou effleure, ou si l'auteur est à terre : attaque simple, rien ne change. Une amorce déjà relayée garde son premier relayeur.
+4. Une conclusion du même combo, jouée par un héros qui n'est ni l'auteur ni le relayeur, ajoute le **double** de sa part de dés (4d6 au niveau 3, 8d6 au niveau 5 : le double de la part qui croît avec `croissance`). Le critique double toujours la part en dés. L'auteur **et** le relayeur piochent une carte (main de 7 au plus). Le journal dit « Combo à trois ! … », ou « … main pleine, pas de pioche : … » pour ceux dont la main est pleine.
+5. Relayeur à terre, ou conclueur qui est le relayeur : la conclusion vaut un combo à deux (bonus simple, seul l'auteur pioche). Auteur à terre : pas de bonus.
+6. Une nouvelle amorce remplace l'ancienne, relais compris (`poserEtat` ne recopie pas `relais`). Une conclusion à plusieurs attaques n'en profite qu'une fois. L'amorce et son relais finissent avec la manche.
+7. L'aperçu compte le bonus doublé (« combo : +4d6 »). L'infobulle de l'état ajoute « relayée par … » ; la pastille reste celle du combo.
+8. Un relais n'entre dans la pioche que si le groupe a trois héros différents : un avec l'amorce du combo, un autre avec une conclusion du combo, et le porteur. Sinon un groupe joue exactement comme avant.
+9. L'IA valorise le relais quand la cible porte l'amorce du combo (d'un autre héros) et qu'un troisième héros debout a la conclusion en main. Pas de code propre à un combo.
+10. Textes en français et en anglais ; rejeu, graine et sauvegarde donnent la même suite ; une vieille sauvegarde (amorce sans `relais`) ne casse pas.
+
+**Cas limites.** Relayeur qui est l'amorceur ; deux relais successifs (le premier reste) ; amorce remplacée après le relais ; conclusion à plusieurs attaques ; cible vaincue par la conclusion (bonus compté, les deux piochent) ; main pleine pour l'un ou pour les deux ; groupe de quatre avec deux conclusions possibles (une seule profite, car l'amorce disparaît) ; relayeur à terre avant la conclusion ; amorce d'une manche absente à la suivante.
+
+**Hypothèses.** Le relais n'a pas de dés en plus. « Double » est plus simple qu'un troisième palier de dés. Un héros peut avoir un relais et une carte d'un autre combo (le clerc a aussi « Marque sacrée »). Un seul maillon de relais, même à quatre.
+
+**Hors périmètre.** Relais pour les six combos de #82, chaînes à quatre héros, deux relais dans une chaîne, conclusions de soutien (soin, protection), bouton « jouer le combo ».
+
+**Conception.**
+- `types.ts` : `EtatActif.relais?: string` (identifiant du relayeur) et `Carte.relais?: { combo }`.
+- `cartes.ts` : `comboDe` renvoie aussi le rôle `'relais'`. `paquetsDuGroupe` garde un relais seulement si un héros `amorce` et un **autre** héros `conclusion` du même combo existent, tous deux différents du porteur ; amorces et conclusions se cherchent mutuellement, un relais ne compte pas pour elles.
+- `combat.ts` : `relayeurDe` (relayeur debout et différent du conclueur), `bonusCombo` (double la part si `relayeurDe` existe), `relayer(p, h, carte, cible)` (fonction pure près de `bonusCombo`, appelée par `attaquer` après une touche nette, écrit le relayeur et le journal). À la conclusion triple, `attaquer` fait piocher les deux héros, avec un message propre. `apercu` utilise `bonusCombo`, donc le bonus doublé.
+- `ia.ts` : `primeAmorce` (inchangée : 4 × la chance de toucher) et `primeRelais` : le **doublement** que la conclusion en main d'un troisième héros apporterait (deux fois sa part de dés), pas la prime fixe de 4. Avec 4, l'IA jouait d'abord la conclusion, qui rapporte plus tout de suite, et le relais ne servait jamais (mesuré : 0 combo à trois sur 360 parties).
+- Textes : `journal.relais.faille|brasier|sacre` (un message par combo, comme `journal.amorce.*`), `journal.combo.triple`, `journal.combo.triple.plein` ; `bulle.etat.amorce.relais` ; trois cartes (`cartes-classes.ts`, `cartes-en.json`) ; une phrase dans les règles en bref.
+
+**Équilibre mesuré** (`npm run equilibrage`, difficulté « extrême », groupe de départ guerrier-roublard-clerc-magicien qui forme un combo à trois sur la faille). Avant = relais retiré des paquets. Sur 100 parties, niveaux 5 à 20 : −2,5 points en moyenne par rencontre, avec du bruit (±7). Sur 400 parties, niveaux 11 et 14 : −2,4 points en moyenne, −6 au plus. Le relais prend une place dans la pioche du clerc et l'IA ne cherche pas l'ordre idéal ; un joueur qui enchaîne amorce, relais et conclusion fait mieux. Non mesuré : les autres groupes de quatre qui forment un combo à trois (`brasier`, `sacre`).
+
+**Tests** : `tests/combos.test.ts`, bloc « combos à trois ». Copies de référence refaites : `langue-cartes.reference.json` et `langue-cartes-noms.reference.json` (fiches des clercs, druides et bardes : la carte de relais s'y affiche), `langue-journal.reference.json` (les combats de groupes qui forment un combo à trois changent de pioche, donc de tirages). `tests/langue-journal.test.ts` : lignes pour les cinq nouvelles clés.
+
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.
 
