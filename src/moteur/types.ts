@@ -101,6 +101,8 @@ export interface EtatActif {
   epreuve?: Effet['epreuve']
   /** Combo d'une amorce. */
   combo?: Combo
+  /** Amorce relayée : identifiant du héros qui a relayé. */
+  relais?: string
 }
 
 export interface Effet {
@@ -183,6 +185,8 @@ export interface Carte {
   surclasse?: { des?: number; nombre?: number; cibles?: number }
   /** Carte de conclusion : dés en plus si la cible porte l'amorce de l'un de ces combos, posée par un autre héros. */
   conclusion?: { combo: Combo | Combo[]; des: number }
+  /** Carte de relais : si elle touche l'amorce de ce combo posée par un autre héros, l'amorce est relayée (la conclusion d'un troisième héros vaut le double). */
+  relais?: { combo: Combo }
   /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
   croissance?: boolean
   /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */

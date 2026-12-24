@@ -331,7 +331,10 @@
   "note-dissonante": "Dissonant Note",
   "onde-amplifiee": "Amplified Wave",
   "spores-brume": "Mist Spores",
-  "eclair-brume": "Bolt in the Mist"
+  "eclair-brume": "Bolt in the Mist",
+  "eclat-faille": "Flash into the Breach",
+  "souffle-braise": "Breath on the Embers",
+  "chant-consacre": "Consecrated Chant"
  },
  "textes": {
   "frappe-lourde": "Two-handed melee attack, stronger than the basic attack.",
@@ -576,6 +579,9 @@
   "note-dissonante": "Spell attack. If it hits, the target vibrates in resonance until the end of the round: another hero can take advantage of it.",
   "onde-amplifiee": "Spell attack. If it hits a target in resonance because of another hero, extra thunder damage dice (2d6 at level 3, more later), and that hero draws a card.",
   "spores-brume": "Spell attack. If it hits, the target is covered in spores until the end of the round: another hero can take advantage of it.",
-  "eclair-brume": "Spell attack. If it hits a target another hero has covered in spores, extra lightning damage dice (2d6 at level 3, more later), and that hero draws a card."
+  "eclair-brume": "Spell attack. If it hits a target another hero has covered in spores, extra lightning damage dice (2d6 at level 3, more later), and that hero draws a card.",
+  "eclat-faille": "Spell attack. If it hits an opening in the defense made by another hero, the opening is relayed: a third hero’s finishing card then deals twice as many extra dice, and the first two heroes each draw a card.",
+  "souffle-braise": "Spell attack. If it hits a target another hero has set ablaze, the blaze is relayed: a third hero’s finishing card then deals twice as many extra dice, and the first two heroes each draw a card.",
+  "chant-consacre": "Spell attack. If it hits a target bearing another hero’s holy mark, the mark is relayed: a third hero’s finishing card then deals twice as many extra dice, and the first two heroes each draw a card."
  }
 }

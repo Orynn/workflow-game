@@ -325,7 +325,31 @@ export function bonusCombo(p: Pick<Partie, 'heros'>, h: Heros, carte: Carte, cib
   const amorce = cible.etats.amorce
   if (!k || !amorce || !amorce.combo || !combosDe(k).includes(amorce.combo) || !amorce.auteur || amorce.auteur === h.id) return 0
   const auteur = p.heros.find((x) => x.id === amorce.auteur)
-  return auteur && debout(auteur) ? k.des : 0
+  if (!auteur || !debout(auteur)) return 0
+  return relayeurDe(p, h, cible) ? k.des * 2 : k.des
+}
+
+/** Héros qui a relayé l'amorce de la cible, s'il est encore debout et n'est pas celui qui conclut. */
+export function relayeurDe(p: Pick<Partie, 'heros'>, h: Heros, cible: Monstre): Heros | undefined {
+  const id = cible.etats.amorce?.relais
+  const relayeur = id && id !== h.id ? p.heros.find((x) => x.id === id) : undefined
+  return relayeur && debout(relayeur) ? relayeur : undefined
+}
+
+const JOURNAL_RELAIS: Partial<Record<Combo, string>> = { faille: 'journal.relais.faille', brasier: 'journal.relais.brasier', sacre: 'journal.relais.sacre' }
+
+/**
+ * Une carte de relais qui touche relaie l'amorce de son combo, posée par un autre héros debout et pas encore relayée.
+ * Écrit le relayeur sur l'amorce et le dit au journal ; renvoie vrai si l'amorce a été relayée.
+ */
+export function relayer(p: Partie, h: Heros, carte: Carte, cible: Monstre): boolean {
+  const amorce = cible.etats.amorce
+  if (!carte.relais || !amorce || amorce.combo !== carte.relais.combo || amorce.relais || !amorce.auteur || amorce.auteur === h.id) return false
+  const auteur = p.heros.find((x) => x.id === amorce.auteur)
+  if (!auteur || !debout(auteur)) return false
+  amorce.relais = h.id
+  noter(p, { genre: 'info', auteur: h.id, cible: cible.id, ...msg(JOURNAL_RELAIS[amorce.combo]!, { c: C(cible), c2: C(h) }) })
+  return true
 }
 
 /** Sauvagerie martiale : un quart de dés en plus à la première touche d'arme de la manche. */
@@ -924,6 +948,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     if (rage) h.sauvage = true
     const combo = net && !conclue ? bonusCombo(p, h, carte, cible) : 0
     const amorceur = combo ? p.heros.find((x) => x.id === cible.etats.amorce!.auteur) : undefined
+    const relayeur = combo ? relayeurDe(p, h, cible) : undefined
     if (combo) {
       conclue = true
       delete cible.etats.amorce
@@ -941,6 +966,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
         : msg('journal.attaque', { c: C(h), k: K(carte), c2: C(cible), w: W(r) })),
       destin: { ...t, bonus, total: t.gardee + bonus, contre: ca, camp: 'heros' },
     })
+    if (net) relayer(p, h, carte, cible)
     const marque = cible.etats.marque
     const touchee = cible
     const geant = net ? h.etats.geant : undefined
@@ -950,7 +976,12 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
     if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
     const perdus = blesserMonstre(p, cible, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
-    if (amorceur) {
+    if (amorceur && relayeur) {
+      const pleins = [amorceur, relayeur].filter((x) => x.main.length >= MAIN_MAX)
+      piocher(p, amorceur, 1)
+      piocher(p, relayeur, 1)
+      noter(p, { genre: 'info', auteur: h.id, cible: touchee.id, ...msg(pleins.length ? 'journal.combo.triple.plein' : 'journal.combo.triple', { c: C(h), k: K(carte), c2: C(amorceur), c3: C(relayeur), n: Math.round(combo / 3.5), ...(pleins.length && { p: `c:${pleins.map((x) => x.id).join(',')}` }) }) })
+    } else if (amorceur) {
       const pleine = amorceur.main.length >= MAIN_MAX
       piocher(p, amorceur, 1)
       noter(p, { genre: 'info', auteur: h.id, cible: touchee.id, ...msg(pleine ? 'journal.combo.plein' : 'journal.combo', { c: C(h), k: K(carte), c2: C(amorceur), n: Math.round(combo / 3.5) }) })

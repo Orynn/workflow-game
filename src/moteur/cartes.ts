@@ -145,8 +145,9 @@ export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece'
 export const combosDe = (k: NonNullable<Carte['conclusion']>): Combo[] => [k.combo].flat()
 
 /** Combos d'une carte combinée, et son rôle : `amorce` ou `conclusion`. Une amorce n'a qu'un combo, une conclusion peut en avoir plusieurs. Rien pour les autres cartes. */
-export const comboDe = (c: Carte): { combos: Combo[]; role: 'amorce' | 'conclusion' } | undefined => {
+export const comboDe = (c: Carte): { combos: Combo[]; role: 'amorce' | 'relais' | 'conclusion' } | undefined => {
   if (c.conclusion) return { combos: combosDe(c.conclusion), role: 'conclusion' }
+  if (c.relais) return { combos: [c.relais.combo], role: 'relais' }
   const combo = c.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
   return combo && { combos: [combo], role: 'amorce' }
 }
@@ -158,9 +159,14 @@ export const comboDe = (c: Carte): { combos: Combo[]; role: 'amorce' | 'conclusi
 export function paquetsDuGroupe(fiches: Fiche[]): Carte[][] {
   const paquets = fiches.map(paquetDe)
   const roles = paquets.map((x) => x.flatMap((c) => comboDe(c) ?? []))
+  /** Les héros autres que `i` qui ont ce rôle pour l'un de ces combos. */
+  const avec = (i: number, role: string, combos: Combo[]) => roles.flatMap((autres, j) => (j !== i && autres.some((y) => y.role === role && y.combos.some((o) => combos.includes(o))) ? [j] : []))
   return paquets.map((x, i) => x.filter((c) => {
     const k = comboDe(c)
-    return !k || roles.some((autres, j) => j !== i && autres.some((y) => y.role !== k.role && y.combos.some((o) => k.combos.includes(o))))
+    if (!k) return true
+    // Un relais demande deux autres héros : l'un amorce, un troisième conclut.
+    if (k.role === 'relais') return avec(i, 'amorce', k.combos).some((a) => avec(i, 'conclusion', k.combos).some((b) => b !== a))
+    return avec(i, k.role === 'amorce' ? 'conclusion' : 'amorce', k.combos).length > 0
   }))
 }
 
