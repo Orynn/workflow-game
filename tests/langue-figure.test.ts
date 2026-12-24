@@ -128,13 +128,14 @@ describe('figures du combat : langue', () => {
     expect(bas(monstre('simple', 'en'))).toContain('<span lang="en">')
     expect(bas(heros('heros-mort', 'fr'))).not.toContain('lang=')
   })
-  it('8. les chances de toucher sur une cible ne changent pas', () => {
+  it('8. les chances de toucher sont traduites (ticket #63), avec les mêmes chiffres', () => {
     const p = partie()
     const carte = Object.values(CARTES).find((c) => c.cible === 'ennemi' && !c.srd)!.id
     p.heros[0].main = [{ uid: 'x-1', carte }]
     const chances = (langue: 'fr' | 'en') => vueCombat({ ...vue(langue, p), choisie: 'x-1' }).match(/<span class="chances">.*?<\/span><\/span>/s)?.[0]
     expect(chances('fr')).toBeTruthy()
-    expect(chances('en')).toBe(chances('fr'))
+    expect(chances('en')).toContain('lang="en"')
+    expect(chances('en')!.match(/\d+/g)).toEqual(chances('fr')!.match(/\d+/g))
   })
   it('6. en français, rendu identique à la copie de référence', () => {
     const r = rendu('fr')

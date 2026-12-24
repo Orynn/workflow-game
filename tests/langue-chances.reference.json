@@ -1,0 +1,197 @@
+{
+  "base-guerrier": [
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "base-roublard": [
+    "<span class=\"chances\"><span><b>55 %</b> : 6 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 6 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 6 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "base-magicien": [
+    "<span class=\"chances\"><span><b>55 %</b> : 5 PV</span><small>45 % : 2 PV</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 5 PV</span><small>45 % : 2 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 5 PV</span><small>25 % : 2 PV</small></span>"
+  ],
+  "base-rodeur": [
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "plusieurs-attaques": [
+    "<span class=\"chances\"><span><b>65 %</b> : 7 PV</span><small>25 % : 3 PV</small><small>3 attaques</small></span>",
+    "<span class=\"chances\"><span><b>65 %</b> : 7 PV</span><small>25 % : 3 PV</small><small>3 attaques</small></span>",
+    "<span class=\"chances\"><span><b>85 %</b> : 7 PV</span><small>10 % : 3 PV</small><small>3 attaques</small></span>"
+  ],
+  "automatique": [
+    "<span class=\"chances\"><span><b>100 %</b> : 10 PV</span></span>",
+    "<span class=\"chances\"><span><b>100 %</b> : 10 PV</span></span>",
+    "<span class=\"chances\"><span><b>100 %</b> : 10 PV</span></span>"
+  ],
+  "sauvegarde": [
+    "<span class=\"chances\"><span><b>50 %</b> : 14 PV</span><small>50 % : 7 PV</small></span>",
+    "<span class=\"chances\"><span><b>50 %</b> : 14 PV</span><small>50 % : 7 PV</small></span>",
+    "<span class=\"chances\"><span><b>65 %</b> : 14 PV</span><small>35 % : 7 PV</small></span>"
+  ],
+  "zone-voisins": [
+    "<span class=\"chances\"><span><b>70 %</b> : 35 PV</span><small>30 % : 17 PV</small></span>",
+    "<span class=\"chances\"><span><b>70 %</b> : 35 PV</span><small>30 % : 17 PV</small></span>",
+    "<span class=\"chances\"><span><b>85 %</b> : 35 PV</span><small>15 % : 17 PV</small></span>"
+  ],
+  "zone-rang": [
+    "<span class=\"chances\"><span><b>70 %</b> : 20 PV</span><small>30 % : 10 PV</small></span>",
+    "<span class=\"chances\"><span><b>70 %</b> : 20 PV</span><small>30 % : 10 PV</small></span>",
+    "<span class=\"chances\"><span><b>85 %</b> : 20 PV</span><small>15 % : 10 PV</small></span>"
+  ],
+  "couvert-sans-motif": [
+    "<span class=\"chances\"><span><b>45 %</b> : 5 PV</span><small>55 % : 2 PV</small><small>couvert : CA +2</small></span>",
+    "<span class=\"chances\"><span><b>45 %</b> : 5 PV</span><small>55 % : 2 PV</small><small>couvert : CA +2</small></span>",
+    "<span class=\"chances\"><span><b>65 %</b> : 5 PV</span><small>35 % : 2 PV</small><small>couvert : CA +2</small></span>"
+  ],
+  "tir-contact": [
+    "<span class=\"chances\"><span><b>29 %</b> : 5 PV</span><small>71 % : 2 PV</small><small>désavantage : tir au contact</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 5 PV</span><small>71 % : 2 PV</small><small>désavantage : tir au contact</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 5 PV</span><small>45 % : 2 PV</small><small>désavantage : tir au contact</small></span>"
+  ],
+  "tir-contact-couvert": [
+    "<span class=\"chances\"><span><b>19 %</b> : 5 PV</span><small>81 % : 2 PV</small><small>désavantage : tir au contact</small><small>couvert : CA +2</small></span>",
+    "<span class=\"chances\"><span><b>19 %</b> : 5 PV</span><small>81 % : 2 PV</small><small>désavantage : tir au contact</small><small>couvert : CA +2</small></span>",
+    "<span class=\"chances\"><span><b>41 %</b> : 5 PV</span><small>59 % : 2 PV</small><small>désavantage : tir au contact</small><small>couvert : CA +2</small></span>"
+  ],
+  "effort": [
+    "<span class=\"chances\"><span><b>70 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>70 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>90 %</b> : 7 PV</span><small>5 % : 3 PV</small></span>"
+  ],
+  "pour-avantage": [
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-vise": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible exposée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-entrave": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible entravée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-endormi": [
+    "<span class=\"chances\"><span><b>81 %</b> : 12 PV</span><small>16 % : 3 PV</small><small>avantage : cible endormie</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-paralyse": [
+    "<span class=\"chances\"><span><b>81 %</b> : 12 PV</span><small>16 % : 3 PV</small><small>avantage : cible paralysée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-aveugle": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible aveuglée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-illumine": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible illuminée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-etourdi": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible étourdie</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-invisible": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : cible invisible</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-aTerre": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible à terre</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "pour-heros-avantage": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : en position</small></span>",
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : en position</small></span>",
+    "<span class=\"chances\"><span><b>95 %</b> : 7 PV</span><small>5 % : 3 PV</small><small>avantage : en position</small></span>"
+  ],
+  "pour-heros-invisible": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : invisible</small></span>",
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : invisible</small></span>",
+    "<span class=\"chances\"><span><b>95 %</b> : 7 PV</span><small>5 % : 3 PV</small><small>avantage : invisible</small></span>"
+  ],
+  "contre-gene": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : gêné</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : gêné</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>35 % : 3 PV</small><small>désavantage : gêné</small></span>"
+  ],
+  "contre-empoisonne": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : empoisonné</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : empoisonné</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>35 % : 3 PV</small><small>désavantage : empoisonné</small></span>"
+  ],
+  "contre-entrave": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible entravée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-aveugle": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible aveuglée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-invisible": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : cible invisible</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-aura": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : aura sacrée</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-esquive": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : cible sur ses gardes</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-aTerre": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible à terre</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "contre-heros-effraye": [
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : effrayé</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : effrayé</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>35 % : 3 PV</small><small>désavantage : effrayé</small></span>"
+  ],
+  "pour-temeraire": [
+    "<span class=\"chances\"><span><b>81 %</b> : 9 PV</span><small>16 % : 4 PV</small><small>avantage : téméraire</small></span>",
+    "<span class=\"chances\"><span><b>81 %</b> : 9 PV</span><small>16 % : 4 PV</small><small>avantage : téméraire</small></span>",
+    "<span class=\"chances\"><span><b>95 %</b> : 9 PV</span><small>5 % : 4 PV</small><small>avantage : téméraire</small></span>"
+  ],
+  "plusieurs-motifs": [
+    "<span class=\"chances\"><span><b>55 %</b> : 12 PV</span><small>25 % : 3 PV</small><small>avantage : cible exposée, avantage : cible endormie, désavantage : gêné</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : gêné</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>35 % : 3 PV</small><small>désavantage : gêné</small></span>"
+  ],
+  "pour-et-contre": [
+    "<span class=\"chances\"><span><b>55 %</b> : 12 PV</span><small>25 % : 3 PV</small><small>avantage : cible endormie, désavantage : empoisonné, désavantage : cible sur ses gardes</small></span>",
+    "<span class=\"chances\"><span><b>29 %</b> : 7 PV</span><small>34 % : 3 PV</small><small>désavantage : empoisonné</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>35 % : 3 PV</small><small>désavantage : empoisonné</small></span>"
+  ],
+  "a-terre-melee": [
+    "<span class=\"chances\"><span><b>81 %</b> : 7 PV</span><small>16 % : 3 PV</small><small>avantage : cible à terre</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 7 PV</span><small>25 % : 3 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 7 PV</span><small>20 % : 3 PV</small></span>"
+  ],
+  "a-terre-distance": [
+    "<span class=\"chances\"><span><b>29 %</b> : 5 PV</span><small>71 % : 2 PV</small><small>désavantage : cible à terre</small></span>",
+    "<span class=\"chances\"><span><b>55 %</b> : 5 PV</span><small>45 % : 2 PV</small></span>",
+    "<span class=\"chances\"><span><b>75 %</b> : 5 PV</span><small>25 % : 2 PV</small></span>"
+  ]
+}
