@@ -121,10 +121,20 @@ describe('figures du combat : langue', () => {
     for (const [k, h] of Object.entries(rendu('en'))) {
       expect(h, k).not.toMatch(/<button[^>]* lang=/)
       expect(h.match(/<strong>[^<]*<\/strong>/)![0], k).not.toContain('lang=')
-      for (const m of bas(h).matchAll(/<span[^>]*class="annonce"[^>]*>/g)) expect(m[0] + k).toBeTruthy()
+      const texte = bas(h)
+      // Chaque annonce porte lang="en" elle-même, ou par le <span> de son texte quand elle a une icône.
+      if (texte) expect(texte, k).toMatch(/^<span class="annonce" lang="en">|^<span class="annonce"><span lang="en">/)
     }
     expect(bas(monstre('simple', 'en'))).toContain('<span lang="en">')
     expect(bas(heros('heros-mort', 'fr'))).not.toContain('lang=')
+  })
+  it('8. les chances de toucher sur une cible ne changent pas', () => {
+    const p = partie()
+    const carte = Object.values(CARTES).find((c) => c.cible === 'ennemi' && !c.srd)!.id
+    p.heros[0].main = [{ uid: 'x-1', carte }]
+    const chances = (langue: 'fr' | 'en') => vueCombat({ ...vue(langue, p), choisie: 'x-1' }).match(/<span class="chances">.*?<\/span><\/span>/s)?.[0]
+    expect(chances('fr')).toBeTruthy()
+    expect(chances('en')).toBe(chances('fr'))
   })
   it('6. en français, rendu identique à la copie de référence', () => {
     const r = rendu('fr')
