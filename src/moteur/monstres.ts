@@ -119,6 +119,7 @@ const ECRITS: ProfilMonstre[] = [
     attaques: [
       { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 3, bonus: 9, des: 12, plus: 4, element: { des: 7, degats: 'necrotique' }, poids: 1 },
     ],
+    phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
     id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Multiattack', 'Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
@@ -141,6 +142,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Doigt de mort', icone: 'death-zone', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 61.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Mot de pouvoir mortel', icone: 'death-skull', type: 'souffle', magie: true, niveau: 9, nombre: 1, bonus: 0, des: 78, plus: 0, element: { degats: 'psychique' }, fois: 1, seul: true, poids: 1 },
     ],
+    phases: [{
+      sous: 0.35, id: 'phylactere', nom: 'Phylactère', ca: 2, soin: 0.1,
+      attaques: [{ nom: 'Terreur', icone: 'evil-eyes', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 20 }, surTouche: { etat: 'effraye', duree: 2 }, poids: 2 }],
+    }],
   },
   {
     id: 'troll', srd: 'Troll', fp: '5', simplifie: ['Loathsome Limbs'], nom: 'Troll', icone: 'troll', ca: 15, pv: 94, xp: 1800, rang: 'avant', type: 'geant', sauvegardes: mods(4, 1, 5, -2, -1, -2),
@@ -247,6 +252,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 91, plus: 0, sauvegarde: { carac: 'dex', dd: 24 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
       { nom: 'Boule de feu', icone: 'fireball', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 38.5, plus: 0, sauvegarde: { carac: 'dex', dd: 23 }, element: { degats: 'feu' }, fois: 1, poids: 1 },
     ],
+    phases: [{
+      sous: 0.5, id: 'furie', nom: 'Furie',
+      attaques: [{ nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 91, plus: 0, sauvegarde: { carac: 'dex', dd: 24 }, element: { degats: 'feu' }, poids: 4 }],
+    }],
   },
   {
     id: 'hezrou', srd: 'Hezrou', fp: '8', simplifie: ['Stench'], nom: 'Hezrou', icone: 'toad-teeth', ca: 18, pv: 157, xp: 3900, rang: 'avant', type: 'fielon', sauvegardes: mods(7, 3, 8, -3, 4, 1),

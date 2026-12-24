@@ -1,7 +1,7 @@
 // Infobulles : ce que montre le survol à la souris, ou le focus au clavier, d'un élément marqué `data-bulle`.
 // La clé dit de quoi il s'agit ; le contenu n'est calculé qu'au moment de l'afficher.
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe } from '../moteur/combat'
+import { attaquesDe, bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe } from '../moteur/combat'
 import { CARACS, INFOS } from '../moteur/fiches'
 import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
@@ -113,7 +113,7 @@ function bulleProfil(pr: ProfilMonstre, m?: Monstre, p?: Partie, l: Langue = 'fr
     titre: m ? nomCombattant(m, l) : nomMonstre(pr, l), titreFr: !!m && !nomTraduit(m, l), sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
     lignes: [
       ...(m && p ? etatsDe(p, m, l) : []),
-      ...pr.attaques.map((a, i): string | [string, string] => { const d = detailAttaque(a, pr, l); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),
+      ...(m ? attaquesDe(m) : pr.attaques).map((a, i): string | [string, string] => { const d = detailAttaque(a, pr, l); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),
       ...(pr.attaques.length ? [] : [t(l, 'bulle.sansAttaque')]),
       ...particularites(pr, m?.volontes, l),
       t(l, 'bulle.sauvegardes', { liste: CARACS.map((c) => `${nomCarac(c, l).slice(0, 3)}. ${signe(pr.sauvegardes[c])}`).join(', ') }),

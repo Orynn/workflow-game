@@ -373,6 +373,23 @@ export interface AttaqueMonstre {
 
 export type TypeMonstre = 'aberration' | 'artificiel' | 'bete' | 'celeste' | 'dragon' | 'elementaire' | 'fee' | 'fielon' | 'geant' | 'humanoide' | 'monstruosite' | 'mort-vivant' | 'plante' | 'vase'
 
+/** Un palier de combat d'un boss : il commence quand ses PV passent à ce seuil ou en dessous, une seule fois. */
+export interface PhaseMonstre {
+  /** Part des PV max (0 à 1) : la phase commence quand les PV sont à ce niveau ou en dessous. */
+  sous: number
+  /** Identifiant, propre au boss : il porte le message du journal (`journal.phase.<id>`) et le nom anglais. */
+  id: string
+  nom: string
+  /** CA en plus, jusqu'à la fin du combat. */
+  ca?: number
+  /** Attaques en plus, placées à la suite de celles du profil. */
+  attaques?: AttaqueMonstre[]
+  /** PV rendus au début de la phase, en part des PV max. */
+  soin?: number
+  /** PV regagnés à chaque manche : la plus forte valeur des phases commencées remplace celle du profil si elle est plus haute. */
+  regeneration?: number
+}
+
 export interface ProfilMonstre {
   id: string
   /** Nom dans le SRD. */
@@ -414,6 +431,8 @@ export interface ProfilMonstre {
   explosion?: AttaqueMonstre
   description: string
   attaques: AttaqueMonstre[]
+  /** Phases du combat, dans l'ordre des seuils décroissants. */
+  phases?: PhaseMonstre[]
 }
 
 export interface Monstre extends Combattant {
@@ -431,6 +450,8 @@ export interface Monstre extends Combattant {
   volontes: number
   /** Blessé par le feu ou l'acide depuis le début de la manche. */
   brule: boolean
+  /** Nombre de phases déjà commencées. Absent d'un combat enregistré avant les phases : 0. */
+  phase?: number
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'

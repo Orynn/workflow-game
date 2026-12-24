@@ -123,6 +123,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .ca b { position: relative; color: var(--clair); font-size: 15px }
 .infos { display: grid; gap: 2px }
 .infos strong { overflow-wrap: anywhere }
+.phase { font-size: 14px; font-weight: 700; color: var(--sang); background: #1c0610; border-radius: 6px; padding: 1px 6px; justify-self: start; overflow-wrap: anywhere }
 .vie { display: flex; align-items: center; gap: 6px }
 .barre { flex: 1; height: 8px; border-radius: 4px; background: #16040b; overflow: hidden }
 .barre i { display: block; height: 100%; background: var(--sang); transition: width .3s }

@@ -7,7 +7,7 @@ import { ATTAQUES_EN, ATTAQUES_EN_DE } from '../donnees/attaques-en'
 import { DESCRIPTIONS_EN } from '../donnees/descriptions-en'
 import CARTES_EN from '../donnees/cartes-en.json'
 import { ARMES } from '../moteur/armes'
-import type { AttaqueMonstre, Carac, Carte, Classe, Etat, Fiche, Heros, Monstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
+import type { AttaqueMonstre, Carac, Carte, Classe, Etat, Fiche, Heros, Monstre, PhaseMonstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
 import { INFOS, NOMS } from '../moteur/fiches'
 import { nomEtat, NOMS_ETATS, profilDe } from '../moteur/combat'
 import { allureDe, NOMS_TYPES } from '../moteur/monstres'
@@ -46,6 +46,11 @@ export const ETATS_EN: Record<Etat, string> = {
   armure: 'magic armor', hate: 'haste', vol: 'flying', mirage: 'mirror images', sanctuaire: 'sanctuary', epines: 'fire shield', peau: 'resistance', resistance: 'stoneskin',
   isole: 'shielded from breath', rage: 'raging', temeraire: 'reckless', inspire: 'inspired', sacree: 'sacred weapon', abri: 'sheltered', innee: 'innate sorcery', intensifie: 'heightened spell', surcharge: 'overchannel', lien: 'warding bond', sursis: 'death ward', heroisme: 'heroism', auraVie: 'aura of life', espoir: 'hope', rempart: 'rampart', geant: 'giant’s might', enduit: 'coated weapon', antidote: 'antidote', tenu: 'held at bay', libre: 'free', silence: 'silenced', globe: 'globe', antimagie: 'antimagic', esprit: 'closed mind',
 }
+
+/** Noms anglais des phases des boss, par identifiant de phase (`PhaseMonstre.id`). */
+export const PHASES_EN: Record<string, string> = { furie: 'Fury', phylactere: 'Phylactery', brume: 'Mist Form' }
+/** Nom d'une phase dans la langue. */
+export const nomPhase = (f: Pick<PhaseMonstre, 'id' | 'nom'>, l: Langue) => (l === 'fr' ? f.nom : PHASES_EN[f.id])
 
 /** Monstres écrits à la main dont le nom du SRD (« Goblin Warrior ») n'est pas le nom courant. */
 const MONSTRES_EN: Record<string, string> = { gobelin: 'Goblin', 'gobelin-archer': 'Goblin archer', 'chef-gobelin': 'Goblin boss' }
