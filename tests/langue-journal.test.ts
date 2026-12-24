@@ -242,6 +242,10 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['refus.effort.double', undefined, 'Carte d’effort en double.', 'Effort card used twice.'],
     ['refus.effort.invalide', undefined, 'Carte d’effort invalide.', 'Invalid effort card.'],
     ['refus.cible.figure', undefined, 'Cette cible est hors d’atteinte.', 'This target is out of reach.'],
+    ['refus.meneur.attente', undefined, 'Le meneur n’a pas encore choisi.', 'The game master has not chosen yet.'],
+    ['refus.meneur.monstre', undefined, 'Ce monstre n’attend pas le choix du meneur.', 'This monster is not waiting for the game master.'],
+    ['refus.meneur.attaque', undefined, 'Cette attaque n’est pas possible.', 'This attack is not possible.'],
+    ['refus.meneur.cible', undefined, 'Cette cible n’est pas possible.', 'This target is not possible.'],
   ]
   it('la liste couvre toutes les clés', () => {
     expect([...new Set(lignes.map((l) => l[0]))].sort()).toEqual(Object.keys(GABARITS).sort())

@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
@@ -39,6 +39,8 @@ export interface VueCombat {
   langue?: Langue
   /** Combat d'une campagne : pas de « Rejouer », « Continuer » rend la main à la campagne, et « Abandonner » compte comme une défaite. */
   campagne?: boolean
+  /** Mode meneur : l'attaque choisie pour le monstre en cours, en attendant sa cible. Gardée ici, pas dans la partie. */
+  meneur?: number | null
 }
 
 /** Ruban des cartes en français : le moteur et les anciens tests s'en servent. Pour l'affichage, voir `typeCarte`. */
@@ -301,7 +303,7 @@ function scene(v: VueCombat): string {
     return `<div class="scene examen"><h2${l}>${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}</div>`
   }
   const carte = carteChoisie(v)
-  const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : 'depart'
+  const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'
   const message = texteRefus(v.message, p, langue)
   const texte = message ? balisesFr(esc(message), langue) : t(langue, `combat.scene.invite.${invite}`)
   return `<div class="scene repos"><p class="manche"${l}>${t(langue, 'combat.scene.manche', { n: p.manche })}</p><p role="status"${l}>${texte}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
@@ -377,18 +379,56 @@ export function vuePupitre(v: VueCombat): string {
   </section>`
 }
 
+/** Bandeau du meneur : le monstre dont c'est le tour de choisir, ses attaques, puis les cibles de celle qu'il a prise. Vide s'il n'y a rien à choisir. */
+export function vueMeneur(v: VueCombat): string {
+  const p = v.partie
+  const m = v.scene || p.phase !== 'heros' ? undefined : p.monstres.find((x) => x.id === p.attenteMeneur?.[0])
+  if (!m) return ''
+  const langue = v.langue ?? 'fr'
+  const l = attrLang(langue)
+  const pr = profilDe(m)
+  const choix = choixDuMeneur(p, m)
+  const attaques = attaquesDe(m)
+  const prise = choix.find((o) => o.attaque === v.meneur)
+  const libelleMode = (mode: number) => (mode ? t(langue, mode > 0 ? 'meneur.avantage' : 'meneur.desavantage') : '')
+  const lignes = choix.map(({ attaque, cibles }) => {
+    const a = attaques[attaque]
+    const modes = cibles.map((c) => modeContre(p, m, attaque, c))
+    // Un avantage n'est « connu » que s'il vaut pour toutes les cibles possibles.
+    const mode = modes.length && modes.every((x) => x === modes[0]) ? modes[0] : 0
+    const degats = a.type === 'soutien' ? t(langue, 'meneur.soutien') : a.des + a.plus > 0 ? t(langue, 'meneur.degats', { n: texteAttaque(a) }) : t(langue, 'meneur.sansDegats')
+    const nom = balisesFr(nomAttaque(a, pr, langue), langue)
+    return `<li><button class="option" data-a="meneur-attaque" data-id="${attaque}" data-cle="meneur-attaque-${attaque}" aria-pressed="${attaque === v.meneur}">${icone(a.icone)}<span${l}><strong>${nom}</strong> : ${degats}${mode ? `<small>${libelleMode(mode)}</small>` : ''}</span></button></li>`
+  })
+  const cibles = prise?.cibles.length
+    ? `<div class="meneur-cibles" role="group" aria-label="${esc(t(langue, 'meneur.cibles', { attaque: nomAttaque(attaques[prise.attaque], pr, langue) }))}"${l}>${prise.cibles.map((id) => {
+        const h = p.heros.find((x) => x.id === id)!
+        const mode = libelleMode(modeContre(p, m, prise.attaque, id))
+        return `<button class="secondaire" data-a="meneur-cible" data-id="${id}" data-cle="meneur-cible-${id}">${nomHtml(h, langue)}${mode ? ` <small>${mode}</small>` : ''}</button>`
+      }).join('')}</div>`
+    : ''
+  const n = p.attenteMeneur!.length
+  return `<section class="meneur" role="group" aria-labelledby="titre-meneur" data-bulle="aide|meneur"${l}>
+    <h2 id="titre-meneur" tabindex="-1">${t(langue, 'meneur.titre', { nom: nomHtml(m, langue) })}</h2>
+    <p class="meneur-etat">${t(langue, 'meneur.rang', { n })} · ${t(langue, 'meneur.pv', { pv: m.pv, max: m.pvMax })}</p>
+    <ul class="meneur-attaques" aria-label="${t(langue, 'meneur.attaques')}">${lignes.join('')}</ul>
+    ${cibles}
+    <div class="meneur-actions"><button class="secondaire" data-a="meneur-auto" data-cle="meneur-auto">${t(langue, 'meneur.auto')}</button><button class="secondaire" data-a="meneur-tous" data-cle="meneur-tous">${t(langue, 'meneur.tous')}</button></div>
+  </section>`
+}
+
 export function vueCombat(v: VueCombat): string {
   const p = v.partie
   const carte = v.scene || p.phase !== 'heros' ? null : carteChoisie(v)
   const h = p.heros.find((x) => x.id === v.actif)!
   const cibles = carte && !refusCarte(p, h, carte) ? ciblesPossibles(p, h, carte) : []
-  const joue = !v.scene && p.phase === 'heros'
+  const joue = !v.scene && p.phase === 'heros' && !p.attenteMeneur?.length
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
     <header class="barre-haut">${destin(t(langue, 'combat.destin.groupe'), p.destin.heros, 'heros', langue)}${destin(t(langue, 'combat.destin.monstres'), p.destin.monstres, 'monstres', langue)}
       <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, v.campagne ? 'campagne.combat.abandonner' : 'combat.quitter')}</button></div></header>
-    <div class="plateau">
+    ${vueMeneur(v)}<div class="plateau">
       ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
       ${scene(v)}
       ${rang(v, 'monstres', 'avant', cibles, carte)}${rang(v, 'monstres', 'arriere', cibles, carte)}

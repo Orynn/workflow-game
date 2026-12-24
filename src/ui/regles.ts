@@ -3,6 +3,7 @@ import { t, type Cle, type Langue } from './textes'
 /** Sections des règles en bref : le nom de la section dans les clés `regles.<section>.*`, et le nombre de paragraphes. */
 const SECTIONS: readonly [string, number][] = [
   ['manche', 1],
+  ['meneur', 1],
   ['destin', 1],
   ['toucher', 1],
   ['sacrifice', 1],

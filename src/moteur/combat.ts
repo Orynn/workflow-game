@@ -632,13 +632,26 @@ function emplacementARendre(h: Heros, carte: Carte): number {
 
 export const accepteEffort = (c: Carte) => !!(c.attaque || c.sauvegarde)
 
+function motifMeneur(p: Partie, a: Extract<Action, { type: 'meneur' }>): Message | null {
+  const m = monstreDe(p, a.monstre)
+  if (!m || !p.attenteMeneur?.includes(m.id)) return msg('refus.meneur.monstre')
+  if (a.auto) return null
+  const option = choixDuMeneur(p, m).find((o) => o.attaque === a.attaque)
+  if (!option) return msg('refus.meneur.attaque')
+  if (option.cibles.length ? !a.cible || !option.cibles.includes(a.cible) : a.cible !== undefined) return msg('refus.meneur.cible')
+  return null
+}
+
 export function motifRefus(p: Partie, a: Action): Message | null {
   if (p.phase === 'victoire' || p.phase === 'defaite') return msg('refus.termine')
   if (p.phase === 'reaction') {
     if (a.type === 'laisser') return null
+    if (a.type === 'meneur') return msg('refus.reaction.attente')
     if (a.type === 'reagir') return p.attente!.options.some((o) => o.heros === a.heros && o.uid === a.uid) ? null : msg('refus.reaction.impossible')
     return msg('refus.reaction.attente')
   }
+  if (a.type === 'meneur') return motifMeneur(p, a)
+  if (p.attenteMeneur?.length) return msg('refus.meneur.attente')
   if (a.type === 'fin') return null
   if (a.type === 'laisser' || a.type === 'reagir') return msg('refus.coup.aucun')
   const h = herosDe(p, a.heros)
@@ -1215,12 +1228,29 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
   return !a.surTouche || a.des + a.plus > 0 || visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
 }
 
-function annoncer(p: Partie, m: Monstre) {
-  if (m.arrivee === p.manche) return
+/** Début de manche d'un monstre : ses attaques se rechargent, l'ancienne intention s'efface. Faux s'il vient d'arriver. */
+function preparer(p: Partie, m: Monstre): boolean {
+  if (m.arrivee === p.manche) return false
   const attaques = attaquesDe(m)
   m.epuisees = m.epuisees.filter((i) => alea(p) >= (attaques[i].recharge ?? 1))
   delete m.touche
   m.intention = null
+  return true
+}
+
+/** Attaques que le monstre peut annoncer, avec les héros qu'elles peuvent viser (aucun pour un soutien). Une seule règle, pour l'ordinateur comme pour le meneur. */
+export function choixDuMeneur(p: Partie, m: Monstre): { attaque: number; cibles: string[] }[] {
+  const attaques = attaquesDe(m)
+  return attaques.flatMap((a, attaque) => (utile(p, m, a, attaque) ? [{ attaque, cibles: a.type === 'soutien' ? [] : visables(p, auContact(a)).map((h) => h.id) }] : []))
+}
+
+function annoncer(p: Partie, m: Monstre) {
+  if (preparer(p, m)) choisirPourLui(p, m)
+}
+
+/** Choix de l'ordinateur, au hasard de la graine. */
+function choisirPourLui(p: Partie, m: Monstre) {
+  const attaques = attaquesDe(m)
   let choix = attaques.flatMap((a, i) => (utile(p, m, a, i) ? Array<number>(a.poids).fill(i) : []))
   // Abrité derrière les siens, un tireur ne va pas à la mêlée.
   if (m.rang === 'arriere' && p.monstres.some((x) => present(x) && x.rang === 'avant') && choix.some((i) => !auContact(attaques[i]))) choix = choix.filter((i) => !auContact(attaques[i]))
@@ -1255,6 +1285,13 @@ function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
 export function modeIntention(p: Partie, m: Monstre): Mode {
   const h = m.intention && herosDe(p, m.intention.cible)
   const a = m.intention && attaquesDe(m)[m.intention.attaque]
+  return h && a && (a.type === 'melee' || a.type === 'distance') ? contexteMonstre(p, m, a, h).mode : 0
+}
+
+/** Avantage ou désavantage d'une attaque du monstre contre un héros donné (0 pour un sort ou un soutien). */
+export function modeContre(p: Partie, m: Monstre, attaque: number, cible: string): Mode {
+  const h = herosDe(p, cible)
+  const a = attaquesDe(m)[attaque]
   return h && a && (a.type === 'melee' || a.type === 'distance') ? contexteMonstre(p, m, a, h).mode : 0
 }
 
@@ -1718,7 +1755,14 @@ function debutManche(p: Partie) {
     }
     m.brule = false
     if (debout(m) && deplacerMonstre(p, m) && verifierFin(p)) return
-    if (debout(m)) annoncer(p, m)
+    if (!debout(m)) continue
+    if (p.meneur) preparer(p, m)
+    else annoncer(p, m)
+  }
+  // Mode meneur : les monstres qui peuvent agir attendent son choix.
+  if (p.meneur) {
+    const attente = p.monstres.filter((m) => debout(m) && m.arrivee !== p.manche && !agitPas(m) && choixDuMeneur(p, m).length).map((m) => m.id)
+    if (attente.length) p.attenteMeneur = attente
   }
 }
 
@@ -1746,10 +1790,10 @@ function destinee(p: Partie, h: Heros) {
 /** Protections permanentes : résistance à un élément du druide, de l'ensorceleur et de l'occultiste. */
 const gardes = (f: Pick<Fiche, 'classe' | 'niveau'>): Heros['etats'] => ((f.classe === 'druide' || f.classe === 'occultiste') && f.niveau >= 10) || (f.classe === 'ensorceleur' && f.niveau >= 6) ? { isole: { jusqua: null } } : {}
 
-export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number, terrain: Terrain = {}): Partie {
+export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number, terrain: Terrain = {}, meneur = false): Partie {
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
-  const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
+  const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), ...(meneur && { meneur: true as const }), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
   const presents = fiches.filter((f) => f.pv > 0)
   const paquets = paquetsDuGroupe(presents)
   const deBase = presents.map((f) => new Set(f.cartesPlus?.length ? paquetDe({ ...f, cartesPlus: [] }).map((c) => c.id) : []))
@@ -1790,6 +1834,15 @@ export function agir(avant: Partie, a: Action): Partie {
   const raison = refus(avant, a)
   if (raison) throw new Error(raison)
   const p = structuredClone(avant)
+  if (a.type === 'meneur') {
+    const m = monstreDe(p, a.monstre)!
+    if (a.auto) choisirPourLui(p, m)
+    // Un soutien n'a pas de cible : l'intention garde un héros visable, comme pour l'ordinateur.
+    else m.intention = { attaque: a.attaque!, cible: a.cible ?? visables(p, false)[0].id }
+    p.attenteMeneur = p.attenteMeneur!.filter((id) => id !== m.id)
+    if (!p.attenteMeneur.length) delete p.attenteMeneur
+    return p
+  }
   if (a.type === 'reagir' || a.type === 'laisser') {
     reagir(p, a)
     return p

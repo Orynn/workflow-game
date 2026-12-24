@@ -520,6 +520,10 @@ export interface Partie {
   /** Présent dès les phases qui invoquent (ticket #76) : les phases de la liche comptent celle de l'invocation. Absent d'un combat enregistré avant. */
   invocations?: true
   graine: number
+  /** Mode meneur : une personne choisit l'attaque et la cible de chaque monstre. Absent hors de ce mode. */
+  meneur?: true
+  /** Monstres qui attendent le choix du meneur, au début de la manche. Absent quand la liste est vide. */
+  attenteMeneur?: string[]
   /** Couvert de chaque rang. Absent dans les combats enregistrés avant le terrain : tout y est à découvert. */
   terrain?: Terrain
   manche: number
@@ -540,4 +544,5 @@ export type Action =
   | { type: 'fouiller'; heros: string; rang: Rang }
   | { type: 'reagir'; heros: string; uid: string; auto?: boolean }
   | { type: 'laisser' }
+  | { type: 'meneur'; monstre: string; attaque?: number; cible?: string; auto?: true }
   | { type: 'fin' }
