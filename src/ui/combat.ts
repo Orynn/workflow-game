@@ -3,7 +3,7 @@ import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, ci
 import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
-import { esc, icone, pourcent, signe } from './html'
+import { esc, icone, pourcentDe, signe } from './html'
 import { nomEtatDe } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
@@ -46,6 +46,44 @@ const etats = (c: Heros | Monstre, langue: Langue) => (Object.keys(c.etats) as E
 
 const barre = (pv: number, max: number) => `<span class="barre"><i style="width:${(pv / max) * 100}%"></i></span>`
 
+/** Les motifs d'avantage et de désavantage donnés par le moteur (en français), avec la clé de leur phrase. */
+export const MOTIFS: Record<string, Cle> = {
+  'en position': 'combat.motif.position',
+  'cible exposée': 'combat.motif.exposee',
+  'cible entravée': 'combat.motif.entravee',
+  'cible endormie': 'combat.motif.endormie',
+  'cible paralysée': 'combat.motif.paralysee',
+  'cible aveuglée': 'combat.motif.aveuglee',
+  'cible illuminée': 'combat.motif.illuminee',
+  'cible étourdie': 'combat.motif.etourdie',
+  invisible: 'combat.motif.invisible',
+  'cible à terre': 'combat.motif.aTerre',
+  téméraire: 'combat.motif.temeraire',
+  'sorcellerie innée': 'combat.motif.sorcellerie',
+  'proie marquée': 'combat.motif.proie',
+  'maîtrise élémentaire': 'combat.motif.maitrise',
+  gêné: 'combat.motif.gene',
+  empoisonné: 'combat.motif.empoisonne',
+  entravé: 'combat.motif.entrave',
+  aveuglé: 'combat.motif.aveugle',
+  effrayé: 'combat.motif.effraye',
+  'cible invisible': 'combat.motif.cibleInvisible',
+  'aura sacrée': 'combat.motif.aura',
+  'cible sur ses gardes': 'combat.motif.gardes',
+  'tir au contact': 'combat.motif.contact',
+  'trop de PV': 'combat.motif.troppv',
+  'cible insensible': 'combat.motif.insensible',
+  'volonté légendaire': 'combat.motif.volonte',
+  'résiste à la magie': 'combat.motif.resiste',
+}
+
+/** Un motif du moteur dans la langue ; un motif inconnu reste en français, marqué `lang="fr"` en anglais. */
+export function motifDe(texte: string, l: Langue): string {
+  if (l === 'fr') return texte
+  const cle = Object.hasOwn(MOTIFS, texte) ? MOTIFS[texte] : undefined
+  return cle ? t(l, cle) : `<span lang="fr">${esc(texte)}</span>`
+}
+
 function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte | null): string {
   const p = v.partie
   const pv = v.scene?.pvs[c.id] ?? c.pv
@@ -61,8 +99,9 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   if (heros) bas = c.mort ? `<span class="annonce"${lg}>${t(l, 'combat.figure.mort')}</span>` : pv === 0 ? `<span class="annonce"${lg}>${c.succes >= 3 ? t(l, 'combat.figure.stable') : t(l, 'combat.figure.inconscient', { succes: nb(l, c.succes, 'bulle.heros.succes'), echecs: nb(l, c.echecs, 'bulle.heros.echec') })}</span>` : ''
   else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
-    const motifs = [...a.pour.map((x) => `avantage : ${x}`), ...a.contre.map((x) => `désavantage : ${x}`)].join(', ')
-    bas = `<span class="chances"><span><b>${pourcent(a.touche)}</b>${a.degats ? ` : ${a.degats} PV` : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small>${pourcent(a.effleure)} : ${a.moitie} PV</small>` : ''}${a.nombre > 1 ? `<small>${a.nombre} attaques${Math.abs(a.suite - a.touche) > 0.005 ? `, ${pourcent(a.suite)} après la première` : ''}</small>` : ''}${motifs ? `<small>${motifs}</small>` : ''}${a.couvert ? `<small>couvert : CA +${a.couvert}</small>` : ''}</span>`
+    const motifs = [...a.pour.map((x) => t(l, 'combat.chances.avantage', { motif: motifDe(x, l) })), ...a.contre.map((x) => t(l, 'combat.chances.desavantage', { motif: motifDe(x, l) }))].join(', ')
+    const pct = (x: number) => pourcentDe(l, x)
+    bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = profilDe(c).attaques[c.intention.attaque]
     const h = cibleReelle(p, c)
