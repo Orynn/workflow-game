@@ -8,6 +8,7 @@ import { nomDegats } from './combat'
 import { esc, icone } from './html'
 import { nomCarac } from './noms'
 import type { Reglages } from './stockage'
+import { texteCarte } from './textes-cartes'
 import { t, type Cle, type Langue } from './textes'
 
 const cle = (k: string) => k as Cle
@@ -40,7 +41,7 @@ export function vueCartesFiche(f: Fiche, l: Langue): string {
   // Sans carte maison, la fiche reste exactement comme avant.
   if (!toutes.length) return ''
   return `<h3>${t(l, 'carteMaison.fiche.titre')}</h3><p>${t(l, 'carteMaison.fiche.aide', { max })} <span id="compte-cartes-maison" data-max="${max}" role="status">${t(l, 'carteMaison.fiche.compte', { n: prises.size, max })}</span></p>
-    <div class="cartes-maison-fiche" role="group" aria-label="${esc(t(l, 'carteMaison.fiche.titre'))}">${toutes.map((c) => `<label class="sort"><input type="checkbox" name="carteMaison" value="${esc(c.id)}" ${prises.has(c.id) ? 'checked' : prises.size >= max ? 'disabled' : ''}><span><strong>${esc(c.nom)}</strong><small>${esc(c.texte)}</small></span></label>`).join('')}</div>`
+    <div class="cartes-maison-fiche" role="group" aria-label="${esc(t(l, 'carteMaison.fiche.titre'))}">${toutes.map((c) => `<label class="sort"><input type="checkbox" name="carteMaison" value="${esc(c.id)}" ${prises.has(c.id) ? 'checked' : prises.size >= max ? 'disabled' : ''}><span><strong>${esc(c.nom)}</strong><small>${esc(texteCarte(c, l))}</small></span></label>`).join('')}</div>`
 }
 
 const nombre = (n: number) => (Number.isFinite(n) ? String(n) : '')

@@ -126,7 +126,7 @@ export function enregistrerCartesMaison(defs: DefCarte[]): void {
   for (const d of defs) CARTES[d.id] = carteDe(d)
 }
 
-/** Les cartes maison de `CARTES`, dans l'ordre de leur numéro. */
+/** Les cartes maison de `CARTES`, dans l'ordre où elles ont été enregistrées. */
 export const cartesMaison = (): Carte[] => Object.values(CARTES).filter((c) => c.maison)
 
 type Zones = { heros: { main: { carte: string }[]; pioche: { carte: string }[]; defausse: { carte: string }[] }[] }

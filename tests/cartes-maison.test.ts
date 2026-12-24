@@ -373,7 +373,11 @@ describe('écran « Mes cartes », fiche et menu', () => {
     expect(quatre.match(/name="carteMaison"[^>]*checked/g)).toHaveLength(4)
     expect(quatre.match(/name="carteMaison"[^>]*disabled/g)).toHaveLength(2)
     expect(quatre).toContain('4 sur 4 cochées')
-    expect(vueCartesFiche({ ...f, cartesMaison: ids.slice(0, 1) }, 'en')).toContain('1 of 4 ticked')
+    const en = vueCartesFiche({ ...f, cartesMaison: ids.slice(0, 1) }, 'en')
+    expect(en).toContain('1 of 4 ticked')
+    // Sans description du joueur, la phrase du jeu est en anglais.
+    expect(en).toMatch(/melee attack/i)
+    expect(en).not.toMatch(/Attaque de mêlée/)
   })
 })
 
