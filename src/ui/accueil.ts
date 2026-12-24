@@ -129,7 +129,7 @@ export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { n
 
 /** Le haut commun des écrans : « Menu » à gauche et la langue à droite, toujours sur la même ligne. */
 export const barreMenu = (l: Langue, texte: Cle = 'menu.bouton', nom: Cle = 'menu.bouton.nom', langue = true) =>
-  `<div class="barre"><button class="secondaire" data-a="menu" data-cle="menu" aria-label="${esc(t(l, nom))}">${t(l, texte)}</button>${langue ? choixLangue(l) : ''}</div>`
+  `<div class="barre-menu"><button class="secondaire" data-a="menu" data-cle="menu" aria-label="${esc(t(l, nom))}">${t(l, texte)}</button>${langue ? choixLangue(l) : ''}</div>`
 
 /** L'attribution du SRD : lisible depuis le menu et depuis chaque écran. */
 export const pied = (l: Langue) => `<footer><p>${t(l, 'mentions.texte', { attribution: l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION })}</p></footer>`
@@ -162,8 +162,8 @@ export function blocGroupe(r: Reglages, gerer: boolean): string {
     ${gerer
       ? `<div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">${t(l, 'groupe.importer')}</button><button class="secondaire" data-a="creer" data-cle="creer">${t(l, 'groupe.creer')}</button>
       <p>${t(l, 'groupe.aide')}</p></div>`
-      : `<p>${t(l, 'menu.groupe.choix')}</p>`}
-    <ul class="tarots">${r.fiches.map((f) => heros(r, f, gerer)).join('')}</ul>
+      : `<p class="aide-groupe">${t(l, 'menu.groupe.choix')}</p>`}
+    <ul class="${gerer ? 'tarots' : 'tarots compact'}">${r.fiches.map((f) => heros(r, f, gerer)).join('')}</ul>
     ${!gerer && !pret.length ? `<p class="alerte">${t(l, 'groupe.alerte')} ${t(l, 'menu.groupe.vide')}</p>` : ''}
   </section>`
 }
@@ -175,7 +175,7 @@ export const vueHeros = (r: Reglages): string => coque(r, 'menu.heros', 'menu.he
 export function vueLectures(r: Reglages): string {
   const l = r.langue
   const ligne = (a: string, nom: Cle, texte: Cle) => `<li><button class="secondaire" data-a="${a}" data-cle="${a}"${aks(a)}>${t(l, nom)}</button><p>${t(l, texte)}</p></li>`
-  return coque(r, 'menu.lectures', 'menu.lectures.intro', `<ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul>`)
+  return coque(r, 'menu.lectures', 'menu.lectures.intro', `<section aria-label="${esc(t(l, 'menu.lectures'))}"><ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul></section>`)
 }
 
 /** « Options » : la langue et les raccourcis. */

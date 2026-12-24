@@ -93,14 +93,14 @@ describe('2. un écran par entrée, avec « Menu » toujours au même endroit', 
       if (ecran !== 'menu') {
         expect(html.indexOf('data-a="menu"'), ecran).toBeLessThan(html.indexOf('<h1>'))
         expect(html, ecran).toContain(`>${langue === 'fr' ? 'Menu' : 'Menu'}</button>`)
-        expect(html, ecran).toContain('class="barre"')
+        expect(html, ecran).toContain('class="barre-menu"')
       }
     }
   })
   it('l’écran de la campagne en cours a le même bouton « Menu », au même endroit', async () => {
     const { vueCampagne } = await import('../src/ui/campagne')
     const html = vueCampagne(reglages({ campagne: campagne('givre') }))
-    expect(html).toContain('class="barre"')
+    expect(html).toContain('class="barre-menu"')
     expect(html).toContain('data-a="menu" data-cle="menu"')
     expect(html.indexOf('data-a="menu"')).toBeLessThan(html.indexOf('<h1>'))
     expect(html).toContain('Retour au menu : la campagne est gardée')

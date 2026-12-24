@@ -68,7 +68,7 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'libre': return groupe()
     case 'heros': return 'importer'
     case 'lectures': return 'regles'
-    case 'options': return 'langue-fr'
+    case 'options': return `langue-${r.langue}`
   }
 }
 
