@@ -160,7 +160,7 @@ describe('pupitre du combat', () => {
     const f: Modif = (v) => { actif(v).pv = 0 }
     const { fr, en } = deux(0, f)
     const nom = actif(vue('en', 0)).nom
-    expect(en).toContain(`<li class="vide" lang="en">${nom} is down. Healing can bring them back up.</li>`)
+    expect(en).toContain('<li class="vide" lang="en">Brunhild is down. Healing can bring them back up.</li>')
     expect(fr).toContain(`<li class="vide">${nom} est à terre. Un soin peut le relever.</li>`)
     expect(en).not.toContain('class="carte')
   })

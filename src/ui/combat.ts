@@ -2,9 +2,9 @@ import { baseDe, CARTES } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
-import type { AttaqueMonstre, Carac, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
-import { esc, icone, pourcentDe, signe } from './html'
-import { nomEtatDe } from './noms'
+import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import { balisesFr, esc, icone, pourcentDe, signe } from './html'
+import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCombattant, nomEtatDe, nomTraduit } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
 export const BASE = 'base'
@@ -84,6 +84,12 @@ export function motifDe(texte: string, l: Langue): string {
   return cle ? t(l, cle) : `<span lang="fr">${esc(texte)}</span>`
 }
 
+/** Nom d'un combattant en HTML. Un nom saisi par le joueur ne change pas : en anglais, il garde `lang="fr"`. Un nom traduit n'en a pas. */
+const nomHtml = (c: Heros | Monstre, l: Langue) => {
+  const nom = esc(nomCombattant(c, l))
+  return l === 'en' && !nomTraduit(c, l) ? `<span lang="fr">${nom}</span>` : nom
+}
+
 function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte | null): string {
   const p = v.partie
   const pv = v.scene?.pvs[c.id] ?? c.pv
@@ -93,8 +99,6 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const effet = s?.cible === c.id && s.montant ? `<span class="chiffre ${s.genre}">${s.genre === 'soin' ? '+' : '−'}${s.montant}</span>` : ''
   const l = v.langue ?? 'fr'
   const lg = attrLang(l)
-  /** Un nom du jeu (attaque, héros) reste en français : on le marque quand la figure est en anglais. */
-  const nomFr = (s: string) => (l === 'en' ? `<span lang="fr">${s}</span>` : s)
   let bas = ''
   if (heros) bas = c.mort ? `<span class="annonce"${lg}>${t(l, 'combat.figure.mort')}</span>` : pv === 0 ? `<span class="annonce"${lg}>${c.succes >= 3 ? t(l, 'combat.figure.stable') : t(l, 'combat.figure.inconscient', { succes: nb(l, c.succes, 'bulle.heros.succes'), echecs: nb(l, c.echecs, 'bulle.heros.echec') })}</span>` : ''
   else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
@@ -108,17 +112,17 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
     const fuit = agitPas(c) || (c.etats.souleve && auContact(a)) || (a.magie && c.etats.silence)
-    const nomA = nomFr(a.nom)
+    const nomA = balisesFr(nomAttaque(a, profilDe(c), l), l)
     const attaque = a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : nomA
-    const cibleTexte = a.type === 'souffle' && !a.seul ? t(l, h?.rang === 'avant' ? 'combat.figure.surRang.avant' : 'combat.figure.surRang.arriere') : nomFr(esc(h?.nom ?? ''))
+    const cibleTexte = a.type === 'souffle' && !a.seul ? t(l, h?.rang === 'avant' ? 'combat.figure.surRang.avant' : 'combat.figure.surRang.arriere') : h ? nomHtml(h, l) : ''
     const phrase = a.type === 'soutien' ? t(l, 'combat.figure.intentionSoutien', { attaque: nomA }) : t(l, 'combat.figure.intention', { attaque, cible: cibleTexte })
     const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
     bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
-  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: c.nom, pv, max: c.pvMax, ca: caActuelle(c) })}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
+  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -148,7 +152,7 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
 export function vueFinManche(p: Partie, langue: Langue = 'fr'): string | null {
-  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => esc(h.nom))
+  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => esc(nomCombattant(h, langue)))
   if (!noms.length) return null
   const liste = noms.length > 1 ? t(langue, 'combat.fin.liste', { debut: noms.slice(0, -1).join(', '), dernier: noms.at(-1)! }) : noms[0]
   const l = attrLang(langue)
@@ -164,36 +168,42 @@ function destin(nom: string, pioche: number[], camp: string, langue: Langue) {
 
 export const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
 
-const CARACS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
+/** Nom d'un type de dégâts dans la langue. */
+export const nomDegats = (x: TypeDegats, l: Langue) => (l === 'fr' ? DEGATS[x] : DEGATS_EN[x])
 
-/** Une attaque en une ligne : dégâts, façon de l'éviter, portée et suites. */
-export function detailAttaque(a: AttaqueMonstre): string {
-  if (a.type === 'soutien') return `${a.nom} (sort) : rend ${texteAttaque(a)} PV à un monstre${a.fois ? `, ${a.fois} fois par combat` : ''}`
-  const effet = a.surTouche && (a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
-  return `${a.nom}${a.magie ? ' (sort)' : ''} : ${[
-    ...(a.des + a.plus > 0 ? [`${texteAttaque(a)} dégâts`] : []),
-    a.type !== 'souffle' ? `${signe(a.bonus)} pour toucher` : a.sauvegarde ? `sauvegarde de ${CARACS[a.sauvegarde.carac]} ${a.sauvegarde.dd}` : 'sans sauvegarde',
-    a.type === 'melee' ? 'mêlée' : a.type === 'distance' ? 'distance' : `${a.seul ? 'un héros' : 'tout un rang'}${a.proche ? ' au contact' : ''}`,
-    ...(effet ? [effet] : []), ...(a.fois ? [`${a.fois} fois par combat`] : []),
-  ].join(', ')}`
+/**
+ * Une attaque en une ligne : dégâts, façon de l'éviter, portée et suites, dans la langue. Le nom vient de `nomAttaque` :
+ * sans nom anglais, il reste français entre les bornes de `marquerFr` (à passer par `balisesFr`).
+ */
+export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr'): string {
+  const nom = nomAttaque(a, pr, l)
+  const fois = a.fois ? t(l, 'monstre.attaque.fois', { n: a.fois }) : ''
+  if (a.type === 'soutien') return t(l, 'monstre.attaque.soutien', { nom, degats: texteAttaque(a), fois: fois ? `, ${fois}` : '' })
+  const effet = a.surTouche && (l === 'en' ? ETATS_EN[a.surTouche.etat] : a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
+  return t(l, 'monstre.attaque.forme', { nom, sort: a.magie ? t(l, 'monstre.attaque.sort') : '', liste: [
+    ...(a.des + a.plus > 0 ? [t(l, 'monstre.attaque.degats', { texte: texteAttaque(a) })] : []),
+    a.type !== 'souffle' ? t(l, 'monstre.attaque.toucher', { bonus: signe(a.bonus) }) : a.sauvegarde ? t(l, 'monstre.attaque.sauvegarde', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }) : t(l, 'monstre.attaque.sansSauvegarde'),
+    a.type === 'melee' ? t(l, 'monstre.attaque.melee') : a.type === 'distance' ? t(l, 'monstre.attaque.distance') : `${t(l, a.seul ? 'monstre.attaque.heros' : 'monstre.attaque.rang')}${a.proche ? t(l, 'monstre.attaque.proche') : ''}`,
+    ...(effet ? [effet] : []), ...(fois ? [fois] : []),
+  ].join(', ') })
 }
 
-/** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes. */
-export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volontes ?? 0): string[] {
+/** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes, dans la langue. */
+export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volontes ?? 0, l: Langue = 'fr'): string[] {
   const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, bouclier, epines, explosion, fureur, trait } = pr
-  const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom} : ${l.map((t) => DEGATS[t]).join(', ')}`] : [])
+  const types = (cle: Cle, liste: TypeDegats[]) => (liste.length ? [t(l, cle, { liste: liste.map((x) => nomDegats(x, l)).join(', ') })] : [])
   return [
-    ...(legendaire?.coups ? [`Coups légendaires : ${legendaire.coups} par manche, sur n’importe quel héros à portée`] : []),
-    ...(legendaire?.volontes ? [reste ? `Volonté légendaire : évite encore ${reste} effet${reste > 1 ? 's' : ''}` : 'Volonté légendaire épuisée'] : []),
-    ...(regeneration ? [`Régénération : ${regeneration} PV par manche, sauf après du feu ou de l’acide`] : []),
-    ...(trait === 'meute' ? ['Avantage quand un autre monstre tient l’avant'] : []),
-    ...(trait === 'robuste' ? ['Peut rester à 1 PV au lieu de tomber'] : []),
-    ...(fureur ? [fureur === 'soi' ? 'Avantage quand il a perdu la moitié de ses PV' : 'Avantage contre un héros blessé'] : []),
-    ...(parade ? [`Parade : +${parade} CA contre un coup${bouclier ? '' : ' de mêlée'} par manche`] : []),
-    ...(epines ? [`Le toucher en mêlée coûte ${Math.floor(epines.des)} PV (${DEGATS[epines.degats]})`] : []),
-    ...(explosion ? [`Explose en tombant : ${Math.floor(explosion.des)} dégâts à l’avant, sauvegarde ${explosion.sauvegarde!.dd}`] : []),
-    ...(resistanceMagie ? ['Avantage aux sauvegardes contre les sorts'] : []),
-    ...types('Immunisé', immunites), ...types('Résiste (moitié)', resistances), ...types('Vulnérable (double)', vulnerabilites),
+    ...(legendaire?.coups ? [t(l, 'monstre.part.coups', { n: legendaire.coups })] : []),
+    ...(legendaire?.volontes ? [reste ? nb(l, reste, 'monstre.part.volontes') : t(l, 'bulle.legendaire.epuisee')] : []),
+    ...(regeneration ? [t(l, 'monstre.part.regeneration', { n: regeneration })] : []),
+    ...(trait === 'meute' ? [t(l, 'monstre.part.meute')] : []),
+    ...(trait === 'robuste' ? [t(l, 'monstre.part.robuste')] : []),
+    ...(fureur ? [t(l, fureur === 'soi' ? 'monstre.part.fureur.soi' : 'monstre.part.fureur.cible')] : []),
+    ...(parade ? [t(l, bouclier ? 'monstre.part.parade.bouclier' : 'monstre.part.parade.melee', { n: parade })] : []),
+    ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
+    ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
+    ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
+    ...types('monstre.part.immunise', immunites), ...types('monstre.part.resiste', resistances), ...types('monstre.part.vulnerable', vulnerabilites),
   ]
 }
 
@@ -203,7 +213,7 @@ export function vueFin(v: VueCombat): string {
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
   const gagne = p.phase === 'victoire'
-  const morts = p.heros.filter((h) => h.mort).map((h) => h.nom)
+  const morts = p.heros.filter((h) => h.mort).map((h) => nomCombattant(h, langue))
   const resume = gagne ? nb(langue, p.manche, 'combat.fin.duree') : t(langue, 'combat.fin.perdu')
   return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume} ${t(langue, 'combat.fin.reportes')}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
       <button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`
@@ -223,29 +233,29 @@ export function vueReaction(v: VueCombat): string {
     return !vues.has(k) && vues.add(k)
   })
   const a = profilDe(m).attaques[x.coup.attaque]
-  const monstre = esc(m.nom)
+  const monstre = esc(nomCombattant(m, langue))
   let annonce = ''
   if (x.sort) {
-    const attaque = `<strong>${a.nom}</strong>`
+    const attaque = `<strong>${balisesFr(nomAttaque(a, profilDe(m), langue), langue)}</strong>`
     if (a.type === 'soutien') annonce = t(langue, 'combat.reagir.sort.soutien', { monstre, attaque })
     else {
-      const cible = a.type === 'souffle' && !a.seul ? t(langue, h.rang === 'avant' ? 'combat.reagir.rang.avant' : 'combat.reagir.rang.arriere') : esc(h.nom)
+      const cible = a.type === 'souffle' && !a.seul ? t(langue, h.rang === 'avant' ? 'combat.reagir.rang.avant' : 'combat.reagir.rang.arriere') : esc(nomCombattant(h, langue))
       annonce = a.des + a.plus > 0
         ? t(langue, 'combat.reagir.sort.cible.degats', { monstre, attaque, cible, degats: t(langue, 'combat.reagir.degats', { n: texteAttaque(a) }) })
         : t(langue, 'combat.reagir.sort.cible', { monstre, attaque, cible })
     }
   } else {
     const cle = x.resultat === 'effleure' ? 'combat.reagir.effleure' : x.resultat === 'critique' ? 'combat.reagir.critique' : 'combat.reagir.touche'
-    annonce = t(langue, cle, { monstre, heros: esc(h.nom), degats: t(langue, 'combat.reagir.degats', { n: x.degats }), pv: h.pv })
+    annonce = t(langue, cle, { monstre, heros: esc(nomCombattant(h, langue)), degats: t(langue, 'combat.reagir.degats', { n: x.degats }), pv: h.pv })
   }
   return `<div class="scene reagir"><h2${l}>${t(langue, 'combat.reagir.titre')}</h2><p${l}>${annonce}</p>
       ${options.map((o) => {
         const qui = p.heros.find((y) => y.id === o.heros)!
         const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
-        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
+        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(nomCombattant(qui, langue))})<small>${c.texte}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
       }).join('')}
       <button class="secondaire" data-a="laisser" data-cle="laisser"${l}>${t(langue, x.sort ? 'combat.reagir.laisser' : 'combat.reagir.encaisser')}</button>
-      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(p.heros.find((y) => y.id === id)!.nom) })}</button>`).join('')}</div>`
+      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(nomCombattant(p.heros.find((y) => y.id === id)!, langue)) })}</button>`).join('')}</div>`
 }
 
 function scene(v: VueCombat): string {
@@ -268,7 +278,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2>${esc(m.nom)}</h2><p>${pr.description}</p><ul>${pr.attaques.map((a) => `<li>${detailAttaque(a)}</li>`).join('')}${particularites(pr, m.volontes).map((x) => `<li>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, 'Lire son profil dans le SRD')}</div>`
+    return `<div class="scene examen"><h2${l}>${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${pr.attaques.map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}</div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : 'depart'
@@ -328,8 +338,8 @@ export function vuePupitre(v: VueCombat): string {
   // Sur petit écran le texte des cartes est masqué : on affiche celui de la carte choisie.
   const detail = v.message || selection?.texte
   const risque = h.rang === 'avant' && menace(p)
-  return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(h.nom) })}">
-    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(x.nom)}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
+  return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
+    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
       <ul class="jetons">${jeton(t(langue, 'combat.pupitre.jeton.action'), h.action, 'action', langue)}${jeton(t(langue, 'combat.pupitre.jeton.bonus'), h.bonus, 'bonus', langue)}${jeton(t(langue, 'combat.pupitre.jeton.deplacement'), h.mouvement, 'mouvement', langue)}${jeton(t(langue, 'combat.pupitre.jeton.reaction'), h.reaction, 'reaction', langue)}</ul>
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" data-bulle="aide|esquive" aria-disabled="${!h.action}"${l}>${icone('dodging')}${t(langue, 'combat.pupitre.esquiver')}</button>
       <button class="secondaire" data-a="rang" data-cle="rang" data-bulle="aide|rang" aria-disabled="${!h.mouvement}"${l}>${icone('run')}${t(langue, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer')}${risque && h.mouvement ? `<small>${t(langue, 'combat.pupitre.expose')}</small>` : ''}</button>
@@ -337,7 +347,7 @@ export function vuePupitre(v: VueCombat): string {
       <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${l}>${t(langue, 'combat.fin.finir')}</button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}"${l}>${t(langue, v.auto.includes(h.id) ? 'combat.pupitre.auto.oui' : 'combat.pupitre.auto.non')}</button>` : ''}${choixNiveau(v, h, selection, langue) || `<p${l}>${t(langue, 'combat.pupitre.statut', { attaque: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0)), dd: ddSorts(h) })}${i.progression ? `. ${sortsRestants(h.emplacements, langue)}` : ''}${h.concentration ? `. ${t(langue, 'combat.pupitre.concentre', { carte: CARTES[h.concentration].nom })}` : ''}. ${t(langue, 'combat.pupitre.pioche', { pioche: h.pioche.length, defausse: h.defausse.length })}</p>`}</div>
     ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
-    <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte], langue)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(h.nom) })}</li>`}</ul>
+    <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte], langue)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(nomCombattant(h, langue)) })}</li>`}</ul>
   </section>`
 }
 

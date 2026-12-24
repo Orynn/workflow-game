@@ -65,9 +65,11 @@ describe('infobulles du combat : langue', () => {
   it('4. « Action encore disponible » est traduit, avec 0, 1 ou 2 héros ; les noms sont échappés', () => {
     const p = partie()
     const [a, b] = p.heros
-    expect(aide('fin', p, 'en')).toContain(`Action still available: ${a.nom}, ${b.nom}.`)
+    // Un héros d'exemple prend son nom anglais ; un nom saisi ne change pas.
+    expect(aide('fin', p, 'en')).toContain('Action still available: Brunhild, Anselm.')
+    expect(aide('fin', p, 'fr')).toContain(`Action encore disponible : ${a.nom}, ${b.nom}.`)
     a.action = false
-    expect(aide('fin', p, 'en')).toContain(`Action still available: ${b.nom}.`)
+    expect(aide('fin', p, 'en')).toContain('Action still available: Anselm.')
     b.action = false
     expect(aide('fin', p, 'en')).not.toContain('Action still available')
     expect(aide('fin', p, 'fr')).not.toContain('Action encore disponible')

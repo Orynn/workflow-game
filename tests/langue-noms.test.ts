@@ -4,7 +4,8 @@ import { MONSTRES, PROFILS } from '../src/moteur/monstres'
 import { EFFET_COUVERT } from '../src/moteur/terrain'
 import type { Classe } from '../src/moteur/types'
 import { vueAccueil, vueErreurImport, vueFiche } from '../src/ui/accueil'
-import { bulle, detailAttaqueEn, particularitesEn } from '../src/ui/bulles'
+import { bulle } from '../src/ui/bulles'
+import { detailAttaque, particularites } from '../src/ui/combat'
 import { CLASSES_EN, EXEMPLES_EN, nomHeros, nomMonstre } from '../src/ui/noms'
 import { charger, type Reglages } from '../src/ui/stockage'
 import { t } from '../src/ui/textes'
@@ -79,14 +80,14 @@ describe('infobulles de l’accueil', () => {
       expect(b, id).toContain('Saves:')
       expect(b, id).not.toMatch(/PV|puissance|Sauvegardes|dégâts|mêlée|pour toucher/)
     }
-    expect(bulle('profil|gobelin', null, r)).toContain('Melee attack')
+    expect(bulle('profil|gobelin', null, r)).toContain('Scimitar: 5 damage, +4 to hit, melee')
     expect(bulle('profil|gobelin', null, r)).not.toContain('Cimeterre')
     expect(bulle('troupe|gobelin', null, r)).toBe(bulle('profil|gobelin', null, r))
   })
   it('toutes les attaques et particularités de tous les monstres se disent en anglais', () => {
     for (const m of MONSTRES) {
-      for (const a of m.attaques) expect(detailAttaqueEn(a), m.id).not.toMatch(/undefined|NaN|[éèêà]|dégâts|mêlée/)
-      for (const x of particularitesEn(m)) expect(x, m.id).not.toMatch(/undefined|NaN|[éèêà]/)
+      for (const a of m.attaques) expect(detailAttaque(a, m, 'en'), m.id).not.toMatch(/undefined|NaN|[éèêà]|dégâts|mêlée/)
+      for (const x of particularites(m, undefined, 'en')) expect(x, m.id).not.toMatch(/undefined|NaN|[éèêà]/)
     }
   })
   it('le profil reste en français en français', () => {

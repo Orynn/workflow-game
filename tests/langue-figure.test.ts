@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CARTES } from '../src/moteur/cartes'
 import { PROFILS } from '../src/moteur/monstres'
 import { vueCombat } from '../src/ui/combat'
+import { nomAttaque } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
 import { annonce, attaque, casHeros, casMonstres, figureDe, partie, rendreMonstre, rendu, vue } from './langue-figure.rendu'
 
@@ -43,10 +44,11 @@ describe('figures du combat : langue', () => {
   })
   it('3. intention : attaque, cible, rang, avantage, confus, légendaire', () => {
     const simple = bas(monstre('simple', 'en'))
-    expect(simple).toMatch(/<span lang="en">\d+ on <span lang="fr">Brunehaut<\/span>/)
+    // Le héros d'exemple prend son nom anglais, sans `lang="fr"`.
+    expect(simple).toMatch(/<span lang="en">\d+ on Brunhild<\/span>/)
     expect(bas(monstre('souffle-rang', 'en'))).toContain(' on the front rank')
     expect(bas(monstre('souffle-rang-arriere', 'en'))).toContain(' on the back rank')
-    expect(bas(monstre('souffle-seul', 'en'))).toContain(' on <span lang="fr">Brunehaut</span>')
+    expect(bas(monstre('souffle-seul', 'en'))).toContain(' on Brunhild')
     expect(bas(monstre('multiple', 'en'))).toMatch(/\d+ × \d+ on /)
     expect(bas(monstre('ralenti', 'en'))).toMatch(/<span lang="en">\d+ on /)
     expect(bas(monstre('confus', 'en'))).toContain(', lost half the time')
@@ -55,9 +57,12 @@ describe('figures du combat : langue', () => {
     expect(bas(monstre('legendaire-un', 'fr'))).toContain(', puis 1 coup légendaire<')
     expect(bas(monstre('legendaire-plusieurs', 'fr'))).toContain(', puis 3 coups légendaires<')
   })
-  it('attaque à 0 dégât : le nom seul, en français', () => {
+  it('attaque à 0 dégât : le nom seul, dans la langue', () => {
     const x = attaque((a) => a.type === 'souffle' && a.des + a.plus <= 0)
-    expect(bas(monstre('zero-degat', 'en'))).toContain(`<span lang="fr">${PROFILS[x.id].attaques[x.i].nom}</span> on `)
+    const a = PROFILS[x.id].attaques[x.i]
+    expect(bas(monstre('zero-degat', 'en'))).toContain(`${nomAttaque(a, PROFILS[x.id], 'en')} on `)
+    expect(bas(monstre('zero-degat', 'en'))).not.toContain('lang="fr"')
+    expect(bas(monstre('zero-degat', 'fr'))).toContain(`${a.nom} sur `)
   })
   it('attaque de soutien : « for its allies »', () => {
     const x = attaque(() => true)
@@ -67,7 +72,7 @@ describe('figures du combat : langue', () => {
     try {
       const p = partie([x.id])
       annonce(p, x.i)
-      expect(bas(figureDe('en', p, p.monstres[0].id))).toContain(`<span lang="fr">${sauve.nom}</span> for its allies`)
+      expect(bas(figureDe('en', p, p.monstres[0].id))).toContain(`${nomAttaque(sauve, PROFILS[x.id], 'en')} for its allies`)
       expect(bas(figureDe('fr', p, p.monstres[0].id))).toContain(`${sauve.nom} pour les siens`)
     } finally {
       sauve.type = type
@@ -103,7 +108,7 @@ describe('figures du combat : langue', () => {
   it('4. aria-label dans la langue, avec et sans « cible possible »', () => {
     const p = partie()
     const id = p.monstres[0].id
-    expect(aria(figureDe('en', p, id))).toBe(`Gobelin, ${p.monstres[0].pv} HP of ${p.monstres[0].pvMax}, armor class ${p.monstres[0].ca}`)
+    expect(aria(figureDe('en', p, id))).toBe(`Goblin, ${p.monstres[0].pv} HP of ${p.monstres[0].pvMax}, armor class ${p.monstres[0].ca}`)
     expect(aria(figureDe('fr', p, id))).toBe(`Gobelin, ${p.monstres[0].pv} PV sur ${p.monstres[0].pvMax}, classe d’armure ${p.monstres[0].ca}`)
     expect(aria(figureDe(undefined, p, id))).toBe(aria(figureDe('fr', p, id)))
   })
@@ -117,10 +122,10 @@ describe('figures du combat : langue', () => {
     expect(aria(cible(rendre('fr')))).toMatch(/^[^,]+, \d+ PV sur \d+, classe d’armure \d+, cible possible$/)
     expect(aria(figureDe('en', p, p.monstres[0].id))).not.toContain('possible target')
   })
-  it('5. lang="en" sur les textes traduits, pas sur le nom ni le bouton', () => {
+  it('5. lang="en" sur les textes traduits et sur le nom, pas sur le bouton', () => {
     for (const [k, h] of Object.entries(rendu('en'))) {
       expect(h, k).not.toMatch(/<button[^>]* lang=/)
-      expect(h.match(/<strong>[^<]*<\/strong>/)![0], k).not.toContain('lang=')
+      expect(h.match(/<strong[^>]*>[^<]*<\/strong>/)![0], k).toContain('<strong lang="en">')
       const texte = bas(h)
       // Chaque annonce porte lang="en" elle-même, ou par le <span> de son texte quand elle a une icône.
       if (texte) expect(texte, k).toMatch(/^<span class="annonce" lang="en">|^<span class="annonce"><span lang="en">/)
@@ -168,7 +173,8 @@ describe('figures du combat : langue', () => {
       const fr = REFERENCE[k]
       const en = rendu('en')[k]
       for (const a of ['class', 'data-a', 'data-id', 'data-cible', 'data-tombe', 'data-actif']) expect(en.match(new RegExp(` ${a}="[^"]*"`, 'g')), `${k} ${a}`).toEqual(fr.match(new RegExp(` ${a}="[^"]*"`, 'g')))
-      expect(en.match(/<strong>.*?<\/strong>/)![0], k).toBe(fr.match(/<strong>.*?<\/strong>/)![0])
+      // Le nom est traduit (tests/langue-combattants.test.ts) : il porte lang="en" et n'a plus le texte français.
+      expect(en.match(/<strong[^>]*>.*?<\/strong>/)![0], k).toContain(' lang="en"')
     }
   })
 })
