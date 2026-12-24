@@ -27,6 +27,8 @@ export interface Reglages {
   rapide: boolean
   /** Prochain combat libre : un meneur joue les monstres. */
   meneur: boolean
+  /** Prochaine campagne : un meneur joue les monstres de chaque combat. */
+  meneurCampagne: boolean
   /** Raccourcis à une touche (WCAG 2.1.4) : cochés au départ. Tab, Entrée, Échap et les flèches marchent toujours. */
   raccourcis: boolean
   /** Touches changées par le joueur ; vide : celles d'origine. */
@@ -124,6 +126,7 @@ export function charger(): Reglages {
     cartesMaison,
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,
+    meneurCampagne: lu.meneurCampagne === true,
     raccourcis: lu.raccourcis !== false,
     touches: lireTouches(lu.touches),
     sons: lu.sons !== false,

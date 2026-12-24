@@ -338,8 +338,8 @@ function majCampagne(c: Campagne | null, titre = true) {
 
 /** Lance le combat de l'étape en cours (ou le reprend, si la page a été rechargée avant son début). */
 function lancerCombatCampagne() {
-  const { fiches, monstres, terrain, graine } = combatDe(r.campagne!)
-  const partie = nouvellePartie(fiches, monstres, graine, terrain)
+  const { fiches, monstres, terrain, graine, meneur } = combatDe(r.campagne!)
+  const partie = nouvellePartie(fiches, monstres, graine, terrain, meneur)
   r.tutoriel.propose = false
   r.partie = partie
   ecran.campagne = true
@@ -347,7 +347,7 @@ function lancerCombatCampagne() {
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
-  poserFocus(focusDeDepart())
+  poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
 }
 
 /** Sort du combat de la campagne : la campagne a reporté l'issue, son écran reprend la main. */
@@ -451,6 +451,7 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
   meneur: () => { r.meneur = !r.meneur },
+  'meneur-campagne': () => { r.meneurCampagne = !r.meneurCampagne },
   sons: () => {
     r.sons = !r.sons
     if (!r.sons) couper()
@@ -477,7 +478,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const pret = groupePret(r)
     const recit = RECITS.find((x) => x.id === id)
     if (r.campagne || !pret.length || (recit && !groupeAdmis(recit, pret.slice(0, GROUPE_MAX)))) return
-    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0], recit?.id))
+    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0], recit?.id, r.meneurCampagne))
   },
   'campagne-commencer': () => majCampagne(commencer(r.campagne!)),
   'campagne-ouvrir': () => {

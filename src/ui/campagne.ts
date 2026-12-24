@@ -253,6 +253,7 @@ export function vueCampagne(r: Reglages): string {
   <header class="titre">${barreMenu(l, 'campagne.accueil', 'campagne.accueil.nom')}<h1>${t(l, c.id === 'libre' ? 'campagne.titre' : `recit.${c.id}.nom`)}</h1>
     <div class="lectures"><button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div>
   </header>
+  ${c.meneur ? `<p class="meneur-etat"><span aria-hidden="true">${t(l, 'campagne.meneur.etat')}</span><span class="sr">${t(l, 'campagne.meneur.nom')}</span></p>` : ''}
   ${cheminDesEtapes(c, l)}
   ${c.id === 'libre' || c.moment === 'fin' ? '' : `<p class="lieu">${t(l, 'recit.lieu', { n: c.etape, total: REGLES.etapes, lieu: lieuDe(c, c.etape, l) })}</p>`}
   <p class="or">${icone('two-coins')}<span>${t(l, 'campagne.or', { n: c.or })}</span></p>
