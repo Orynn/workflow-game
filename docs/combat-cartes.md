@@ -506,14 +506,14 @@ Récompenser le jeu d'équipe : un héros joue une carte d'**amorce**, un autre 
 #### Combos à trois : amorce, relais, conclusion (ticket #85)
 Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde s'entraidait. Un troisième héros peut maintenant **relayer** : l'amorce garde son auteur, reçoit le relayeur, et la conclusion d'un autre héros vaut le double. Les combos à deux restent tels quels ; seuls `faille`, `brasier` et `sacre` ont un relais.
 
-| Combo | Relais (niveau 5, 1 copie, sort à cible unique) | Dégâts |
+| Combo | Relais (niveau 5, 1 copie, action bonus, sort à cible unique) | Dégâts |
 |---|---|---|
 | `faille` | clerc, **Éclat dans la faille** (`eclat-faille`) | radiants |
 | `brasier` | druide, **Souffle sur la braise** (`souffle-braise`) | feu |
 | `sacre` | barde, **Chant consacré** (`chant-consacre`) | radiants |
 
 **Critères d'acceptation.**
-1. Une carte de relais par combo (`faille`, `brasier`, `sacre`), de niveau 5, une copie, comme les autres cartes combinées. Un relais est une attaque de sort normale à cible unique, sans dés en plus : sa récompense est le doublement de la conclusion.
+1. Une carte de relais par combo (`faille`, `brasier`, `sacre`), de niveau 5, une copie, comme les autres cartes combinées. Un relais est une attaque de sort normale à cible unique, sans dés en plus : sa récompense est le doublement de la conclusion. Il se joue en action bonus.
 2. Un relais qui touche (touche ou critique) une cible portant l'amorce de son combo, posée par un autre héros debout et pas encore relayée, écrit son porteur dans `relais` de l'amorce. Le journal le dit (« La faille ouverte sur … est relayée par … »). L'amorce reste jusqu'à la fin de la manche.
 3. Sans amorce, avec l'amorce d'un autre combo, avec sa propre amorce, si le relais rate ou effleure, ou si l'auteur est à terre : attaque simple, rien ne change. Une amorce déjà relayée garde son premier relayeur.
 4. Une conclusion du même combo, jouée par un héros qui n'est ni l'auteur ni le relayeur, ajoute le **double** de sa part de dés (4d6 au niveau 3, 8d6 au niveau 5 : le double de la part qui croît avec `croissance`). Le critique double toujours la part en dés. L'auteur **et** le relayeur piochent une carte (main de 7 au plus). Le journal dit « Combo à trois ! … », ou « … main pleine, pas de pioche : … » pour ceux dont la main est pleine.
@@ -537,7 +537,7 @@ Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde 
 - `ia.ts` : `primeAmorce` (inchangée : 4 × la chance de toucher) et `primeRelais` : le **doublement** que la conclusion en main d'un troisième héros apporterait (deux fois sa part de dés), pas la prime fixe de 4. Avec 4, l'IA jouait d'abord la conclusion, qui rapporte plus tout de suite, et le relais ne servait jamais (mesuré : 0 combo à trois sur 360 parties).
 - Textes : `journal.relais.faille|brasier|sacre` (un message par combo, comme `journal.amorce.*`), `journal.combo.triple`, `journal.combo.triple.plein` ; `bulle.etat.amorce.relais` ; trois cartes (`cartes-classes.ts`, `cartes-en.json`) ; une phrase dans les règles en bref.
 
-**Équilibre mesuré** (`npm run equilibrage`, difficulté « extrême », groupe de départ guerrier-roublard-clerc-magicien qui forme un combo à trois sur la faille). Avant = relais retiré des paquets. Sur 100 parties, niveaux 5 à 20 : −2,5 points en moyenne par rencontre, avec du bruit (±7). Sur 400 parties, niveaux 11 et 14 : −2,4 points en moyenne, −6 au plus. Le relais prend une place dans la pioche du clerc et l'IA ne cherche pas l'ordre idéal ; un joueur qui enchaîne amorce, relais et conclusion fait mieux. Non mesuré : les autres groupes de quatre qui forment un combo à trois (`brasier`, `sacre`).
+**Équilibre mesuré** (`npm run equilibrage 250 … 8,14,20 extrême embuscade,pont,dragon`, avant = jeu sans relais). Joué en action, le relais faisait perdre environ 3 points de victoires, quels que soient ses dégâts (2d8 à 4d8), la prime de l'IA ou une pioche en plus : il coûtait l'action d'un lanceur de sorts, qui a mieux à faire. En action bonus, le groupe de départ perd 1 point en moyenne et magicien-druide-rôdeur-clerc reste au même niveau (69,4 contre 69,8 %).
 
 **Tests** : `tests/combos.test.ts`, bloc « combos à trois ». Copies de référence refaites : `langue-cartes.reference.json` et `langue-cartes-noms.reference.json` (fiches des clercs, druides et bardes : la carte de relais s'y affiche), `langue-journal.reference.json` (les combats de groupes qui forment un combo à trois changent de pioche, donc de tirages). `tests/langue-journal.test.ts` : lignes pour les cinq nouvelles clés.
 

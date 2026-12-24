@@ -754,8 +754,8 @@ describe('combos à trois', () => {
       for (const [id, [fr, en]] of Object.entries(noms)) {
         expect(nomCarte(CARTES[id], 'fr')).toBe(fr)
         expect(nomCarte(CARTES[id], 'en')).toBe(en)
-        expect(texteCarte(CARTES[id], 'fr')).toMatch(/relayé/)
-        expect(texteCarte(CARTES[id], 'en')).toMatch(/relayed/)
+        expect(texteCarte(CARTES[id], 'fr')).toMatch(/relaie/)
+        expect(texteCarte(CARTES[id], 'en')).toMatch(/relays/)
       }
     })
     it('les règles en bref citent les relais dans les deux langues', () => {

@@ -68,7 +68,10 @@ utilisable à la souris, au doigt et au clavier, dès 360 px de large.
 
 Lance `npm test` puis `npm run build`. Note le nombre de tests passés et échoués. Si le
 changement touche l'équilibre des combats ou ajoute une rencontre, lance aussi
-`npm run equilibrage` et compare avec les rencontres existantes. Pour une nouvelle
+`npm run equilibrage` et compare avec les rencontres existantes. Pour comparer,
+lance-le aussi AVANT d'écrire le code (la machine n'a pas de copie de `main`), avec le
+groupe de départ (`guerrier,roublard,clerc,magicien`) et un groupe qui a la nouveauté : une
+carte neuve ne doit pas faire baisser les victoires de plus de 2 points en moyenne. Pour une nouvelle
 rencontre, vérifie aussi où se placent les monstres : il en faut à l'avant.
 Si tu ajoutes un bouton ou une étiquette, relis aussi les règles `@media` de
 `src/ui/style.css` : tout doit rester lisible à 360 px de large.
