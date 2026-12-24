@@ -71,7 +71,7 @@ jobs:
             texte du ticket. Tiens ton commentaire de suivi à jour, rôle par rôle,
             en français, et termine-le par le lien de la pull request.
           claude_args: |
-            --max-turns 150
+            --max-turns 400
             --permission-mode acceptEdits
             --allowedTools "Agent,Task,TodoWrite,Bash(npm test:*),Bash(npm run build:*),Bash(npm run equilibrage:*),Bash(npm run icones:*),Bash(npx vitest run:*),Bash(npx tsc --noEmit:*),Bash(gh pr create:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "WebFetch,WebSearch"
