@@ -13,6 +13,7 @@
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
 import { EN_IMAGES, FR_IMAGES } from './textes-images'
+import { EN_MAISON, FR_MAISON } from './textes-maison'
 import { EN_MENU, FR_MENU } from './textes-menu'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
@@ -763,6 +764,7 @@ const FR = {
   ...FR_TUTORIEL,
   ...FR_IMAGES,
   ...FR_MENU,
+  ...FR_MAISON,
 } as const
 
 export type Cle = keyof typeof FR
@@ -1506,6 +1508,7 @@ const EN: Record<Cle, string> = {
   ...EN_TUTORIEL,
   ...EN_IMAGES,
   ...EN_MENU,
+  ...EN_MAISON,
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */

@@ -4,14 +4,15 @@ import { GROUPE_MAX } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
 import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions } from './accueil'
 import { vueCampagnes } from './campagne-carte'
+import { vueMonstres } from './monstres-maison'
 import { esc } from './html'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
 /** Les écrans hors combat, hors campagne en cours et tutoriel : un seul à la fois, en mémoire seulement. */
-export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'lectures' | 'options'
+export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'lectures' | 'options'
 
-export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'lectures' | 'options'
+export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'lectures' | 'options'
 
 export interface Entree {
   id: IdEntree
@@ -39,7 +40,7 @@ export function entrees(r: Reglages): Entree[] {
   const aller = (id: Exclude<Ecran, 'menu'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
   liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'))
   liste.push({ id: 'tutoriel', titre: t(l, 'menu.tutoriel'), texte: t(l, neuf ? 'menu.tutoriel.neuf' : 'menu.tutoriel.texte'), vedette: neuf, action: 'tuto-lancer' })
-  liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
+  liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
   // Un nouveau joueur trouve le tutoriel tout de suite.
   return neuf ? [liste.find((e) => e.id === 'tutoriel')!, ...liste.filter((e) => e.id !== 'tutoriel')] : liste
 }
@@ -67,6 +68,7 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'campagnes': return r.campagne ? 'campagne-ouvrir' : groupe()
     case 'libre': return groupe()
     case 'heros': return 'importer'
+    case 'monstres': return 'monstre-creer'
     case 'lectures': return 'regles'
     case 'options': return `langue-${r.langue}`
   }
@@ -94,6 +96,7 @@ export function vueEcran(ecran: Ecran, r: Reglages): string {
     case 'campagnes': return vueCampagnes(r)
     case 'libre': return vueCombatLibre(r)
     case 'heros': return vueHeros(r)
+    case 'monstres': return vueMonstres(r)
     case 'lectures': return vueLectures(r)
     case 'options': return vueOptions(r)
   }

@@ -11,7 +11,8 @@ import type { AttaqueMonstre, Carac, Carte, Classe, Combo, Etat, Fiche, Heros, M
 import { INFOS, NOMS } from '../moteur/fiches'
 import { nomEtat, NOMS_ETATS, profilDe } from '../moteur/combat'
 import { allureDe, NOMS_TYPES } from '../moteur/monstres'
-import { marquerFr } from './html'
+import { descriptionDeRepli } from '../moteur/monstres-maison'
+import { esc, marquerFr } from './html'
 import { t, type Cle, type Langue } from './textes'
 
 export const CLASSES_EN: Record<Classe, string> = {
@@ -64,7 +65,8 @@ export const nomEtatEn = (e: Etat, l: Langue) => (l === 'fr' ? NOMS_ETATS[e] : E
 /** Nom anglais d'une amorce, selon son combo. */
 export const COMBOS_EN: Record<Combo, string> = { faille: 'open breach', brasier: 'ablaze', sacre: 'holy mark', desequilibre: 'off balance', resonance: 'resonating', spores: 'spore-covered' }
 export const nomEtatDe = (c: Heros | Monstre, e: Etat, l: Langue) => (l === 'fr' ? nomEtat(c, e) : e === 'amorce' && c.etats?.amorce?.combo ? COMBOS_EN[c.etats.amorce.combo] : ETATS_EN[e])
-export const nomMonstre =(m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langue) => (l === 'fr' ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
+/** Un monstre maison garde le nom que le joueur a écrit, dans les deux langues. */
+export const nomMonstre = (m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd' | 'maison'>, l: Langue) => (l === 'fr' || m.maison ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
 
 /** Un héros d'exemple prend son nom anglais ; un nom saisi par le joueur ne change jamais. */
 export const nomHeros = (f: Pick<Fiche, 'classe' | 'nom'>, l: Langue) => (l === 'en' && f.nom === INFOS[f.classe].exemple ? EXEMPLES_EN[f.classe] : f.nom)
@@ -81,18 +83,23 @@ export function nomCombattant(c: Heros | Monstre, l: Langue): string {
 }
 
 /** Le nom affiché a-t-il été traduit ? Non pour un nom saisi par le joueur ou un monstre renommé : il reste tel quel, donc français. */
-export const nomTraduit = (c: Heros | Monstre, l: Langue) => (c.camp === 'heros' ? nomHeros(c, l) !== c.nom : c.nom.startsWith(profilDe(c).nom))
+export const nomTraduit = (c: Heros | Monstre, l: Langue) => (c.camp === 'heros' ? nomHeros(c, l) !== c.nom : c.nom.startsWith(profilDe(c).nom) || !!profilDe(c).maison)
 
 /** Le nom anglais d'une attaque (SRD 5.2.1), ou `undefined` s'il manque : le test des données l'interdit. */
-export const attaqueEn = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id'>): string | undefined =>
-  Object.hasOwn(ATTAQUES_EN_DE[pr.id] ?? {}, a.nom) ? ATTAQUES_EN_DE[pr.id][a.nom] : Object.hasOwn(ATTAQUES_EN, a.nom) ? ATTAQUES_EN[a.nom] : undefined
+export const attaqueEn = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id' | 'maison'>): string | undefined =>
+  pr.maison ? a.nom : Object.hasOwn(ATTAQUES_EN_DE[pr.id] ?? {}, a.nom) ? ATTAQUES_EN_DE[pr.id][a.nom] : Object.hasOwn(ATTAQUES_EN, a.nom) ? ATTAQUES_EN[a.nom] : undefined
 
 /** Nom d'une attaque dans la langue. Sans correspondance, le nom français reste, marqué pour `balisesFr` (`lang="fr"` en anglais). */
-export const nomAttaque = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id'>, l: Langue) => (l === 'fr' ? a.nom : (attaqueEn(a, pr) ?? marquerFr(a.nom)))
+export const nomAttaque = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id' | 'maison'>, l: Langue) => (l === 'fr' ? a.nom : (attaqueEn(a, pr) ?? marquerFr(a.nom)))
+
+/** Le texte d'un monstre maison est saisi par le joueur : avant de l'écrire dans du HTML, on l'échappe. Celui du SRD reste tel quel. */
+export const protege = (pr: Pick<ProfilMonstre, 'maison'>, texte: string) => (pr.maison ? esc(texte) : texte)
 
 /** Description d'un monstre : écrite à la main (table), ou recomposée en anglais d'après son type, sa puissance et sa façon de se battre. */
 export function descriptionDe(pr: ProfilMonstre, l: Langue): string {
   if (l === 'fr') return pr.description
+  // Un monstre maison garde le texte du joueur ; sans texte, la phrase de repli est recomposée en anglais comme celle d'un monstre converti.
+  if (pr.maison && pr.description !== descriptionDeRepli(pr)) return pr.description
   if (Object.hasOwn(DESCRIPTIONS_EN, pr.id)) return DESCRIPTIONS_EN[pr.id]
   const { allure, n } = allureDe(pr)
   return t(l, 'monstre.description', { type: nomType(pr.type, l), fp: pr.fp, allure: t(l, `monstre.allure.${allure}` as Cle, { n }) })

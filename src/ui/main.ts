@@ -24,7 +24,9 @@ import { brancher, bulle } from './bulles'
 import { changerTouche, commandeClavier, listeRaccourcis, nomAction, reglerTouches, toucheAffichee, vueRaccourcis, type ActionTouche, type Commande, type Contexte, type Touche } from './clavier'
 import { esc } from './html'
 import { retirer, traiter } from './cadrage'
-import { charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
+import { BORNES, attaqueVide, enregistrerMonstresMaison, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
+import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
+import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
 import { nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { PROFILS } from '../moteur/monstres'
@@ -468,8 +470,42 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   /** Le bouton « Menu » : la campagne est gardée. */
   menu: () => allerA('menu'),
   aller: ({ id }) => {
-    if (id && ['menu', 'campagnes', 'libre', 'heros', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
+    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
   },
+  // Les monstres maison : créer, modifier, supprimer, et les attaques du formulaire.
+  'monstre-creer': () => {
+    if (r.monstresMaison.length >= BORNES.total) return montrerMessage('maison.complet', { max: BORNES.total })
+    ouvrirMonstre(monstreVide(nouvelIdentifiant(r.monstresMaison)), [], true)
+  },
+  'monstre-modifier': ({ id }) => {
+    const def = r.monstresMaison.find((m) => m.id === id)
+    if (!def) return
+    if (monstreUtilise(def.id)) return montrerMessage('maison.utilise')
+    ouvrirMonstre(structuredClone(def), [], false)
+  },
+  'monstre-supprimer': ({ id }) => {
+    const def = r.monstresMaison.find((m) => m.id === id)
+    if (!def) return
+    if (monstreUtilise(def.id)) return montrerMessage('maison.utilise')
+    const nom = esc(def.nom)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'maison.supprimer.titre', { nom })}</h2><p>${t(r.langue, 'maison.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="monstre-effacer" data-id="${esc(def.id)}">${t(r.langue, 'maison.supprimer')}</button></div>`)
+  },
+  'monstre-effacer': ({ id }) => {
+    if (!id || monstreUtilise(id)) return montrerMessage('maison.utilise')
+    r.monstresMaison = r.monstresMaison.filter((m) => m.id !== id)
+    enregistrerMonstresMaison(r.monstresMaison)
+    r.libre = r.libre.filter((x) => x !== id)
+    // « Rejouer ce combat » ne peut plus nommer ce monstre.
+    if (r.depart?.monstres.includes(id)) r.depart = null
+    void enleverImage(cleImage('monstre', id))
+    sauver(r)
+    dialogue.close()
+    afficher()
+    // Le bouton d'où l'on venait n'existe plus : le focus va sur « Créer un monstre ».
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="monstre-creer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('main h1'))
+  },
+  'monstre-attaque-plus': () => changerAttaques(1),
+  'monstre-attaque-moins': ({ id }) => changerAttaques(-1, Number(id)),
   'campagne-chemin': ({ id }) => {
     const c = choisirChemin(r.campagne!, Number(id))
     if (c === r.campagne) return
@@ -887,6 +923,64 @@ function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts
   montrer(vueFiche(fiche, options, r.langue))
 }
 
+// ---------- Monstres maison ----------
+
+/** Le formulaire de monstre ouvert : l'identifiant et l'état « pas encore enregistré ». */
+let editeurMonstre: { id: string; nouveau: boolean } | null = null
+
+/** Un monstre du combat en cours ne peut être ni modifié ni supprimé. */
+const monstreUtilise = (id: string) => utiliseParPartie(r.partie, id)
+
+function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise', valeurs: Record<string, number> = {}) {
+  editeurMonstre = null
+  montrer(`<h2 id="titre-dialogue">${t(r.langue, 'maison.creer')}</h2><p role="status">${t(r.langue, cleTexte, valeurs)}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
+}
+
+function ouvrirMonstre(def: DefMonstre, erreurs: Erreur[], nouveau: boolean) {
+  editeurMonstre = { id: def.id, nouveau }
+  ouverte = null
+  montrer(vueEditeurMonstre(def, erreurs, r.langue, nouveau))
+}
+
+/** Ce que le formulaire ouvert contient. */
+const monstreSaisi = () => defDeSaisie(new FormData(dialogue.querySelector<HTMLFormElement>('#form-monstre')!), editeurMonstre!.id)
+
+/** Ajoute (`sens` 1) ou retire (`sens` -1, l'attaque `place`) une attaque, sans perdre le reste de la saisie. */
+function changerAttaques(sens: 1 | -1, place = 0) {
+  if (!editeurMonstre) return
+  const def = monstreSaisi()
+  if (sens > 0 && def.attaques.length < BORNES.attaquesMax) def.attaques.push(attaqueVide())
+  if (sens < 0 && def.attaques.length > BORNES.attaquesMin) def.attaques.splice(place, 1)
+  const position = dialogue.scrollTop
+  ouvrirMonstre(def, [], editeurMonstre.nouveau)
+  dialogue.scrollTop = position
+  poserFocus(dialogue.querySelector<HTMLElement>(sens > 0 ? `#m-a${def.attaques.length - 1}-nom` : '[data-a="monstre-attaque-plus"]') ?? dialogue.querySelector<HTMLElement>('#m-nom'))
+}
+
+/** Enregistre le monstre du formulaire, ou le montre avec ses erreurs : rien n'est gardé tant qu'un champ est faux. */
+function enregistrerMonstre() {
+  if (!editeurMonstre) return
+  const { id, nouveau } = editeurMonstre
+  const def = monstreSaisi()
+  const erreurs = validerMonstre(def, r.monstresMaison.filter((m) => m.id !== id))
+  if (nouveau && r.monstresMaison.length >= BORNES.total) return montrerMessage('maison.complet', { max: BORNES.total })
+  if (monstreUtilise(id)) return montrerMessage('maison.utilise')
+  if (erreurs.length) {
+    const position = dialogue.scrollTop
+    ouvrirMonstre(def, erreurs, nouveau)
+    dialogue.scrollTop = position
+    const premier = erreurs[0].champ
+    poserFocus(dialogue.querySelector<HTMLElement>(`[aria-invalid="true"]`) ?? document.getElementById(`m-${premier.replace('.', '-')}`) ?? dialogue.querySelector<HTMLElement>('#erreurs-monstre'))
+    return
+  }
+  const propre: DefMonstre = { ...def, nom: def.nom.trim(), description: def.description.trim(), attaques: def.attaques.map((a) => ({ ...a, nom: a.nom.trim() })) }
+  r.monstresMaison = nouveau ? [...r.monstresMaison, propre] : r.monstresMaison.map((m) => (m.id === id ? propre : m))
+  enregistrerMonstresMaison(r.monstresMaison)
+  sauver(r)
+  dialogue.close()
+  afficher()
+}
+
 const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
 choixFichier.id = 'choix-feuille'
 document.body.append(choixFichier)
@@ -929,6 +1023,7 @@ function feuilleSuivante() {
 
 dialogue.addEventListener('close', () => {
   ouverte = null
+  editeurMonstre = null
   lectureEnCours = null
   const actif = document.activeElement
   if (ouvreur && (actif === document.body || dialogue.contains(actif))) focaliser(`[data-cle="${CSS.escape(ouvreur)}"]`)
@@ -991,6 +1086,15 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
 
 dialogue.addEventListener('change', (e) => {
   const champ = e.target as HTMLInputElement
+  // Le genre d'une attaque change les champs montrés (le souffle a une sauvegarde, pas de bonus pour toucher).
+  if (editeurMonstre && champ.matches('[data-genre]')) {
+    const def = monstreSaisi()
+    const position = dialogue.scrollTop
+    ouvrirMonstre(def, [], editeurMonstre.nouveau)
+    dialogue.scrollTop = position
+    poserFocus(document.getElementById(champ.id))
+    return
+  }
   if (champ.name === 'don') {
     const siens = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=don]')]
     champ.closest('details')!.querySelector('summary small')!.textContent = t(r.langue, 'fiche.sur', { n: siens.filter((c) => c.checked).length, total: siens.length })
@@ -1092,6 +1196,7 @@ function changerClasseOuNiveau(form: HTMLFormElement) {
 
 document.addEventListener('submit', (e) => {
   e.preventDefault()
+  if ((e.target as HTMLElement).id === 'form-monstre') return enregistrerMonstre()
   if (!ouverte) return
   const fiche = ficheSaisie(e.target as HTMLFormElement)
   if (ouverte.options.nouvelle) {

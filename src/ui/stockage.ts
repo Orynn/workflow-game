@@ -3,6 +3,7 @@ import { CARTES } from '../moteur/cartes'
 import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { enregistrerMonstresMaison, lireMonstresMaison, type DefMonstre } from '../moteur/monstres-maison'
 import { equipementDe } from '../moteur/objets'
 import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
@@ -18,6 +19,8 @@ export interface Reglages {
   rencontre: string
   difficulte: Difficulte
   libre: string[]
+  /** Les monstres inventés par le joueur (30 au plus) : le jeu les met dans `PROFILS` à la lecture et à chaque changement. */
+  monstresMaison: DefMonstre[]
   rapide: boolean
   /** Prochain combat libre : un meneur joue les monstres. */
   meneur: boolean
@@ -92,6 +95,9 @@ export function charger(): Reglages {
   const fiches = lireFiches(lu.fiches)
   const ids = (x: unknown) => (Array.isArray(x) ? fiches.map((f) => f.id).filter((id) => x.includes(id)) : [])
   const groupe = ids(lu.groupe).slice(0, GROUPE_MAX)
+  // Les monstres maison d'abord : `libre`, `partie` et `depart` les nomment.
+  const monstresMaison = lireMonstresMaison(lu.monstresMaison)
+  enregistrerMonstresMaison(monstresMaison)
   reparer(lu.partie)
   // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
   const campagne = lireCampagne(lu.campagne)
@@ -102,14 +108,16 @@ export function charger(): Reglages {
     rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
+    monstresMaison,
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,
     raccourcis: lu.raccourcis !== false,
     touches: lireTouches(lu.touches),
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
-    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
-    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lireDepart(lu.depart) : null,
+    // Un combat qui nomme un monstre devenu inconnu (un monstre maison supprimé) est écarté.
+    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 && lu.partie.monstres.every((m) => Object.hasOwn(PROFILS, m?.profil)) ? lu.partie : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) && lu.depart.monstres.every((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)) ? lireDepart(lu.depart) : null,
     campagne,
     ecranCampagne: !!campagne && lu.ecranCampagne === true,
     tutoriel: lireTutoriel(lu, fiches),

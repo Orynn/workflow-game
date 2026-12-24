@@ -6,6 +6,7 @@
 import { CARTES } from '../moteur/cartes'
 import { texteFrancais } from '../moteur/combat'
 import { formater } from '../moteur/messages'
+import { PROFILS } from '../moteur/monstres'
 import type { Etat, Evenement, Message, Partie } from '../moteur/types'
 import { marquerFr } from './html'
 import { ETATS_EN, nomAttaque, nomCarteMarque, nomCombattant } from './noms'
@@ -199,7 +200,8 @@ function valeurEn(p: Noms, v: string | number): string | number {
   }
   if (g === 'a') {
     const i = reste.indexOf('|')
-    return nomAttaque({ nom: reste.slice(i + 1) }, { id: reste.slice(0, i) }, 'en')
+    const id = reste.slice(0, i)
+    return nomAttaque({ nom: reste.slice(i + 1) }, { id, maison: PROFILS[id]?.maison }, 'en')
   }
   if (g === 'e') return ETATS_EN[reste.split('@')[0] as Etat]
   if (g === 'z') return t('en', `combat.zone.etiquette.${reste}` as never)

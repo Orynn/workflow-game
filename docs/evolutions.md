@@ -41,6 +41,7 @@ Demande du propriétaire.
 ## Pour une table de jeu
 - [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.
+  - Livré (ticket #102) : les monstres maison. Créer, modifier, supprimer, image, et jouer ses monstres en combat libre (écran « Mes monstres » et « Combat libre »).
 
 ## L'envie de rejouer
 - [ ] **Personnalisation du paquet** de chaque héros.

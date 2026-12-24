@@ -143,7 +143,7 @@ export function dansLeJeu(a: Article, langue: Langue = 'fr'): string[] {
     const carte = CARTES[carteDuSort(n) ?? '']
     return `${t(langue, SORTIES[destinee(n)])}${carte ? t(langue, 'srd.carte', { nom: nomCarteMarque(carte, langue), texte: texteCarteMarque(carte, langue) }) : ''}`
   })
-  if (a.partie === 'Monstres') return MONSTRES.filter((m) => noms.includes(m.srd)).map((m) => t(langue, m.simplifie?.length ? 'srd.monstre.simplifie' : 'srd.monstre.fidele', { nom: nomMonstre(m, langue) }))
+  if (a.partie === 'Monstres') return MONSTRES.filter((m) => !m.maison && noms.includes(m.srd)).map((m) => t(langue, m.simplifie?.length ? 'srd.monstre.simplifie' : 'srd.monstre.fidele', { nom: nomMonstre(m, langue) }))
   if (a.partie !== 'Objets magiques') return []
   const objet = (nom: string, simplifie: boolean | undefined, texte: string) => t(langue, simplifie ? 'srd.objet.simplifie' : 'srd.objet.fidele', { nom, texte })
   return [
