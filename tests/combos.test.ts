@@ -528,8 +528,19 @@ describe('combos à trois', () => {
         const s = trio(t)
         amorcer(s, t.combo, a)
         const ecart = perdu(jouer(q, c, t.conclusion, jet)) - perdu(jouer(s, c, t.conclusion, jet))
-        expect(ecart, `jet ${jet}`).toBeGreaterThanOrEqual(Math.floor(simple * (jet === 20 ? 2 : 1)) - 1)
+        // La part en plus du doublement est exactement `simple` (doublée sur un critique), à un point d'arrondi près.
+        const attendu = simple * (jet === 20 ? 2 : 1)
+        expect(ecart, `jet ${jet}`).toBeGreaterThanOrEqual(Math.floor(attendu) - 1)
+        expect(ecart, `jet ${jet}`).toBeLessThanOrEqual(Math.ceil(attendu) + 1)
       }
+    })
+    it('l’amorce relayée n’existe plus à la manche suivante', () => {
+      let p = trio(t)
+      avecRelais(p, t.combo, a, r)
+      p = agir(p, { type: 'fin' } as Action)
+      for (let i = 0; i < 60 && p.phase !== 'victoire' && p.phase !== 'defaite' && p.manche < 2; i++) p = agir(p, choisir(p) as Action)
+      expect(p.manche).toBeGreaterThanOrEqual(2)
+      expect(p.monstres[0].etats.amorce).toBeUndefined()
     })
     it('les deux héros piochent, le journal dit « Combo à trois ! », l’amorce disparaît', () => {
       const p = trio(t)
@@ -701,6 +712,15 @@ describe('combos à trois', () => {
       heros(p, 'clerc').main = [{ uid: 'r', carte: 'eclat-faille' }]
       heros(p, 'guerrier').action = false
       heros(p, 'roublard').action = false
+      heros(p, 'roublard').main = [{ uid: 'e', carte: 'estocade' }]
+      expect(choisir(p)).toMatchObject({ heros: 'clerc', uid: 'r' })
+    })
+    it('avec l’amorce, le relais et la conclusion en main, la conclusion attend le relais', () => {
+      // Sans la prime du relais, l'IA jouerait d'abord l'Estocade, qui rapporte plus tout de suite.
+      const p = partie(['guerrier', 'clerc', 'roublard'], 5)
+      avecRelais(p, 'faille', 'guerrier')
+      heros(p, 'guerrier').action = false
+      heros(p, 'clerc').main = [{ uid: 'r', carte: 'eclat-faille' }]
       heros(p, 'roublard').main = [{ uid: 'e', carte: 'estocade' }]
       expect(choisir(p)).toMatchObject({ heros: 'clerc', uid: 'r' })
     })

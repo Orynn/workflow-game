@@ -526,7 +526,7 @@ Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde 
 
 **Cas limites.** Relayeur qui est l'amorceur ; deux relais successifs (le premier reste) ; amorce remplacée après le relais ; conclusion à plusieurs attaques ; cible vaincue par la conclusion (bonus compté, les deux piochent) ; main pleine pour l'un ou pour les deux ; groupe de quatre avec deux conclusions possibles (une seule profite, car l'amorce disparaît) ; relayeur à terre avant la conclusion ; amorce d'une manche absente à la suivante.
 
-**Hypothèses.** Le relais n'a pas de dés en plus. « Double » est plus simple qu'un troisième palier de dés. Un héros peut avoir un relais et une carte d'un autre combo (le clerc a aussi « Marque sacrée »). Un seul maillon de relais, même à quatre.
+**Hypothèses.** Le relais n'a pas de dés en plus. « Double » est plus simple qu'un troisième palier de dés. Un héros peut avoir un relais et une carte d'un autre combo (le clerc a aussi « Marque sacrée »). Un seul maillon de relais, même à quatre. Une amorce déjà relayée n'est jamais relayée de nouveau, même si son relayeur est tombé depuis : elle vaut alors un combo à deux.
 
 **Hors périmètre.** Relais pour les six combos de #82, chaînes à quatre héros, deux relais dans une chaîne, conclusions de soutien (soin, protection), bouton « jouer le combo ».
 

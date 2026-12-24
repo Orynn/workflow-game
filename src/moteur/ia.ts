@@ -24,6 +24,8 @@ function primeAmorce(p: Partie, h: Heros, carte: Carte, cible: Monstre): number 
 function primeRelais(p: Partie, h: Heros, carte: Carte, cible: Monstre): number {
   const amorce = cible.etats.amorce
   if (!carte.relais || !amorce || amorce.combo !== carte.relais.combo || amorce.relais || !amorce.auteur || amorce.auteur === h.id) return 0
+  // Un auteur à terre : le relais ne relaiera rien.
+  if (!p.heros.some((x) => x.id === amorce.auteur && debout(x))) return 0
   return conclusionEnMain(p, [h.id, amorce.auteur], carte.relais.combo) * 2
 }
 
