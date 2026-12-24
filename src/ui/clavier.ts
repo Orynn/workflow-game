@@ -48,7 +48,7 @@ export type IdCommande = Commande['c']
 
 /** Une ligne de la liste des raccourcis. `cmds` vide : la touche marche d'elle-même (Entrée). */
 export interface Raccourci {
-  /** Touches telles qu'on les montre. */
+  /** Touches telles qu'on les montre en français ; voir `nomTouches` pour l'anglais. */
   touches: string
   /** Valeur de `aria-keyshortcuts` des boutons concernés. */
   aria?: string
@@ -79,6 +79,11 @@ export const RACCOURCIS: Raccourci[] = [
   { touches: 'I', aria: 'I', cmds: ['bulle'], texte: 'clavier.bulle' },
   { touches: '?', aria: '?', boutons: ['raccourcis'], cmds: ['aide'], texte: 'clavier.aide' },
 ]
+
+const TOUCHES_EN: Record<string, string> = { Entrée: 'Enter', Échap: 'Esc', Espace: 'Space', Maj: 'Shift' }
+
+/** Le nom des touches, comme il est écrit sur un clavier de cette langue. */
+export const nomTouches = (touches: string, langue: Langue): string => (langue === 'en' ? touches.replace(/Entrée|Échap|Espace|Maj/g, (x) => TOUCHES_EN[x]) : touches)
 
 /** ` aria-keyshortcuts="…"` du bouton `data-a`, ou rien. */
 export function ariaRaccourci(bouton: string): string {
@@ -160,6 +165,6 @@ export function vueRaccourcis(langue: Langue, actives: boolean): string {
   return `<h2 id="titre-dialogue">${t(langue, 'clavier.titre')}</h2><div lang="${langue}">
 <label class="case-raccourcis"><input type="checkbox" data-a="raccourcis-actifs" data-cle="raccourcis-actifs" ${actives ? 'checked' : ''}> ${t(langue, 'clavier.case')}</label>
 <p>${t(langue, 'clavier.consigne')}</p>
-<dl class="raccourcis">${RACCOURCIS.map((x) => `<dt><kbd>${x.touches}</kbd></dt><dd>${t(langue, x.texte)}</dd>`).join('')}</dl></div>
+<dl class="raccourcis">${RACCOURCIS.map((x) => `<dt><kbd>${nomTouches(x.touches, langue)}</kbd></dt><dd>${t(langue, x.texte)}</dd>`).join('')}</dl></div>
 <div class="actions"><button class="principal" data-a="fermer">${t(langue, 'regles.fermer')}</button></div>`
 }

@@ -5,7 +5,7 @@ import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Partie } from '../src/moteur/types'
 import { vueAccueil } from '../src/ui/accueil'
-import { ariaRaccourci, chiffreDe, commandeClavier, numeroDe, RACCOURCIS, vueRaccourcis, type Contexte, type IdCommande, type Touche } from '../src/ui/clavier'
+import { ariaRaccourci, chiffreDe, commandeClavier, numeroDe, RACCOURCIS, vueRaccourcis, type Contexte, type IdCommande, type Touche, nomTouches } from '../src/ui/clavier'
 import { vueCombat, vueMeneur, type VueCombat } from '../src/ui/combat'
 import { vueRegles } from '../src/ui/regles'
 import { charger, sauver } from '../src/ui/stockage'
@@ -192,11 +192,16 @@ describe('5. la table est la seule source', () => {
       const html = vueRaccourcis(l, true)
       expect(html.match(/<dt>/g)).toHaveLength(RACCOURCIS.length)
       for (const x of RACCOURCIS) {
-        expect(html).toContain(`<kbd>${x.touches}</kbd>`)
+        expect(html).toContain(`<kbd>${nomTouches(x.touches, l)}</kbd>`)
         expect(dictionnaire(l)[x.texte], x.texte).toBeTruthy()
       }
     }
     expect(CLES.filter((c) => c.startsWith('clavier.')).length).toBeGreaterThan(RACCOURCIS.length)
+  })
+  it('les touches portent le nom écrit sur un clavier de la langue', () => {
+    expect(['Entrée', 'Échap', 'Espace', 'H, Maj+H', '← →'].map((x) => nomTouches(x, 'en'))).toEqual(['Enter', 'Esc', 'Space', 'H, Shift+H', '← →'])
+    expect(nomTouches('Entrée', 'fr')).toBe('Entrée')
+    expect(vueRaccourcis('en', true)).not.toMatch(/Entrée|Échap|Espace|Maj/)
   })
   it('chaque bouton cité par la table porte son aria-keyshortcuts', () => {
     for (const x of RACCOURCIS) for (const b of x.boutons ?? []) expect(ariaRaccourci(b), b).toBe(` aria-keyshortcuts="${x.aria}"`)

@@ -396,7 +396,8 @@ dialog :focus-visible { outline-color: #0b6b55 }
 
 /* Jouer au clavier : petits numéros, liste des raccourcis, place du pupitre pour le focus */
 .num { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 4px; border-radius: 6px; background: var(--encre); color: var(--clair); font: 700 13px/1 var(--texte); box-shadow: 0 0 0 1px var(--clair) }
-.carte .num { position: absolute; top: -8px; left: -2px; z-index: 1; pointer-events: none }
+.carte .num { position: absolute; top: 4px; left: 4px; z-index: 1; pointer-events: none }
+@media (hover: hover) { :root:not([data-raccourcis=non]) .carte .num + .face .ruban { padding-inline-start: 22px } }
 .option .num, .meneur-cibles .num { margin-inline-end: 8px; flex: none; vertical-align: middle }
 :root[data-raccourcis=non] .num { display: none }
 @media (hover: none) { .num { display: none } }

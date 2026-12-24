@@ -66,7 +66,8 @@ function poserFocus(el: HTMLElement | null | undefined) {
   if (!el) return
   if (!el.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) el.tabIndex = -1
   el.focus({ preventScroll: true })
-  if (dernierClavier) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  // Un titre se met en haut : on lit ce qui le suit.
+  if (dernierClavier) el.scrollIntoView({ block: /^H\d$/.test(el.tagName) ? 'start' : 'nearest', inline: 'nearest' })
 }
 
 /** Où mettre le focus quand celui d'avant a disparu : le premier élément utile de l'écran. */
@@ -112,7 +113,11 @@ function afficher() {
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
   majPupitre()
-  if (retrouve) poserFocus(retrouve() ?? focusDeDepart())
+  if (retrouve) {
+    // Pendant une animation, le pupitre est inerte : son bouton existe encore mais ne peut plus recevoir le focus.
+    const meme = retrouve()
+    poserFocus(meme && !meme.closest('[inert]') ? meme : focusDeDepart())
+  }
   suivreBulle()
 }
 
@@ -192,8 +197,8 @@ function majCampagne(c: Campagne | null, titre = true) {
   sauver(r)
   afficher()
   const h = titre ? racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2') : null
-  if (h) poserFocus(h)
   if (titre) window.scrollTo(0, 0)
+  if (h) poserFocus(h)
   // Le bouton qui avait le focus a disparu ou s'est éteint (dernier repos, retour à l'accueil) : le focus passe au titre de la page.
   if (!racine.contains(document.activeElement) || (document.activeElement as HTMLButtonElement).disabled) poserFocus(racine.querySelector<HTMLElement>('h1'))
 }
@@ -479,6 +484,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: motif ?? raison })
     else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], emplacement: undefined, message: '', examine: null })
     afficher()
+    // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue.
+    if (dernierClavier && v.choisie) poserFocus(racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
   },
   effort: ({ uid }) => {
     const v = vue!
@@ -599,8 +606,6 @@ function executer(nom: string, d: DOMStringMap = {}) {
     commandes[nom](d)
     sauver(r)
     afficher()
-    // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue.
-    if (nom === 'carte' && dernierClavier && vue?.choisie) poserFocus(racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
   } else directes[nom]?.(d)
 }
 
