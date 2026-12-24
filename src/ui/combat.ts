@@ -1,12 +1,13 @@
 import { baseDe, CARTES } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
-import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, pourcentDe, signe } from './html'
 import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomTraduit } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 import { texteCarte, texteCarteMarque, texteTraduit } from './textes-cartes'
+import { texteEvenement, texteMessage, texteRefus } from './textes-journal'
 
 export const BASE = 'base'
 
@@ -27,7 +28,8 @@ export interface VueCombat {
   emplacement?: number
   /** Événement rejoué en ce moment ; null quand le joueur a la main. */
   scene: Evenement | null
-  message: string
+  /** Raison d'un refus ou remarque du jeu : un message du moteur (traduit à l'affichage) ou un texte français déjà écrit. Vide : rien. */
+  message: Message | string
   examine: string | null
   rapide: boolean
   /** Héros dont les réactions sont automatiques. */
@@ -270,8 +272,6 @@ function scene(v: VueCombat): string {
   const p = v.partie
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
-  /** Texte écrit par le moteur ou par `main.ts` : il reste français, et le dit en anglais. */
-  const fr = (s: string) => (langue === 'en' ? `<span lang="fr">${esc(s)}</span>` : esc(s))
   if (v.scene) {
     const e = v.scene
     const d = e.destin
@@ -279,7 +279,7 @@ function scene(v: VueCombat): string {
     return `<div class="scene" data-res="${e.resultat ?? ''}">
       ${d ? `<div class="tirage">${d.tirees.map((x, i) => `<span class="carte-destin" data-perdue="${d.tirees.length > 1 && i !== d.tirees.indexOf(d.gardee)}">${x}</span>`).join('')}</div>
         <p class="verdict"${l}>${e.resultat ? t(langue, `combat.scene.verdict.${e.resultat}`) : ''}</p><p class="calcul"${l}>${calcul}</p>` : ''}
-      <p>${fr(e.texte)}</p><button class="secondaire" data-a="passer" data-cle="passer"${l}>${t(langue, 'combat.scene.passer')}</button></div>`
+      <p${e.cle ? l : ''}>${balisesFr(esc(texteEvenement(e, p, langue)), langue)}</p><button class="secondaire" data-a="passer" data-cle="passer"${l}>${t(langue, 'combat.scene.passer')}</button></div>`
   }
   if (p.phase === 'reaction') return vueReaction(v)
   if (p.phase === 'victoire' || p.phase === 'defaite') return vueFin(v)
@@ -290,7 +290,8 @@ function scene(v: VueCombat): string {
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : 'depart'
-  const texte = v.message ? fr(v.message) : t(langue, `combat.scene.invite.${invite}`)
+  const message = texteRefus(v.message, p, langue)
+  const texte = message ? balisesFr(esc(message), langue) : t(langue, `combat.scene.invite.${invite}`)
   return `<div class="scene repos"><p class="manche"${l}>${t(langue, 'combat.scene.manche', { n: p.manche })}</p><p role="status"${l}>${texte}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
 }
 
@@ -299,7 +300,8 @@ const lireSrd = (nom: string, texte: string, lang = '') => `<button class="lien"
 function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue): string {
   const p = v.partie
   const l = attrLang(langue)
-  const refus = refusCarte(p, h, c)
+  const motif = motifRefusCarte(p, h, c)
+  const refus = motif && texteMessage(motif, p, langue)
   const choisie = v.choisie === uid
   const selection = carteChoisie(v)
   const sacrifiee = v.effort.includes(uid)
@@ -338,7 +340,7 @@ const sortsRestants = (e: number[], langue: Langue) => {
   return haut < 0 ? t(langue, 'combat.pupitre.sorts.aucun') : t(langue, 'combat.pupitre.sorts.liste', { liste: e.slice(0, haut + 1).map((n, i) => t(langue, 'combat.pupitre.sorts.niv', { niveau: i + 1, k: n })).join(', ') })
 }
 
-/** Le bas de l'écran de combat : héros, jetons, boutons, statut et main. Le nom et le texte des cartes suivent la langue ; les messages du moteur restent en français. */
+/** Le bas de l'écran de combat : héros, jetons, boutons, statut et main. Le nom et le texte des cartes, et les messages du moteur, suivent la langue. */
 export function vuePupitre(v: VueCombat): string {
   const p = v.partie
   const langue = v.langue ?? 'fr'
@@ -347,7 +349,8 @@ export function vuePupitre(v: VueCombat): string {
   const i = INFOS[h.classe]
   const selection = carteChoisie(v)
   // Sur petit écran le texte des cartes est masqué : on affiche celui de la carte choisie.
-  const detail = v.message || (selection ? texteCarte(selection, langue) : '')
+  const message = texteRefus(v.message, p, langue)
+  const detail = message || (selection ? texteCarte(selection, langue) : '')
   const risque = h.rang === 'avant' && menace(p)
   return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
     <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
@@ -357,7 +360,7 @@ export function vuePupitre(v: VueCombat): string {
       ${(['avant', 'arriere'] as const).map((r) => `<button class="secondaire" data-a="fouiller" data-id="${r}" data-cle="fouiller-${r}" data-bulle="aide|fouiller-${r}" aria-disabled="${!h.action}"${l}>${icone('torch')}${t(langue, r === 'avant' ? 'combat.pupitre.fouiller.avant' : 'combat.pupitre.fouiller.arriere')}</button>`).join('')}</div>
       <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${l}>${t(langue, 'combat.fin.finir')}</button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}"${l}>${t(langue, v.auto.includes(h.id) ? 'combat.pupitre.auto.oui' : 'combat.pupitre.auto.non')}</button>` : ''}${choixNiveau(v, h, selection, langue) || `<p${l}>${t(langue, 'combat.pupitre.statut', { attaque: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0)), dd: ddSorts(h) })}${i.progression ? `. ${sortsRestants(h.emplacements, langue)}` : ''}${h.concentration ? `. ${t(langue, 'combat.pupitre.concentre', { carte: balisesFr(esc(nomCarteMarque(CARTES[h.concentration], langue)), langue) })}` : ''}. ${t(langue, 'combat.pupitre.pioche', { pioche: h.pioche.length, defausse: h.defausse.length })}</p>`}</div>
-    ${detail ? `<p class="detail"${v.message || !selection ? '' : texteTraduit(selection, langue) ? l : langue === 'en' ? ' lang="fr"' : ''}>${esc(detail)}</p>` : ''}
+    ${detail ? `<p class="detail"${message || !selection ? l : texteTraduit(selection, langue) ? l : langue === 'en' ? ' lang="fr"' : ''}>${balisesFr(esc(detail), langue)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte], langue)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(nomCombattant(h, langue)) })}</li>`}</ul>
   </section>`
 }

@@ -215,10 +215,10 @@ describe('cadre des cartes du combat : langue', () => {
     } finally { sort(a).srd = srd }
   })
 
-  it('9b. l’alerte de refus, écrite par le moteur en français, porte lang="fr" en anglais', () => {
+  it('9b. l’alerte de refus du moteur est traduite en anglais (ticket #71)', () => {
     const id = avec((c) => !!c.srd && c.emplacement === 1 && !c.concentration)[0]
     const sans = (langue: L) => bulleDe(langue, 'magicien', 5, id, 'sans-emplacement')
-    expect(sans('en')).toMatch(/<span class="alerte-bulle" lang="fr">[^<]+<\/span>/)
+    expect(sans('en')).toMatch(/<span class="alerte-bulle" lang="en">No spell slot of level 1 left\.<\/span>/)
     expect(sans('fr')).toMatch(/<span class="alerte-bulle">[^<]+<\/span>/)
   })
 

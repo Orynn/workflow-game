@@ -9,10 +9,10 @@ const TAILLE_MAX = 30 * 1024 * 1024
 
 /** Lit les champs remplissables d'un PDF. Rien ne quitte l'appareil. */
 export async function lirePdf(fichier: Blob): Promise<Champs> {
-  if (fichier.size > TAILLE_MAX) throw new FeuilleIllisible('le fichier dépasse 30 Mo.')
+  if (fichier.size > TAILLE_MAX) throw new FeuilleIllisible('illisible.gros')
   const data = new Uint8Array(await fichier.arrayBuffer())
   const debut = new TextDecoder('latin1').decode(data.subarray(0, 1024))
-  if (!debut.includes('%PDF-')) throw new FeuilleIllisible('ce n’est pas un PDF. Une photo ou un scan ne peut pas être lu.')
+  if (!debut.includes('%PDF-')) throw new FeuilleIllisible('illisible.pasPdf')
   const tache = pdfjs.getDocument({ data, verbosity: 0, useSystemFonts: true })
   try {
     const doc = await tache.promise
@@ -26,12 +26,12 @@ export async function lirePdf(fichier: Blob): Promise<Champs> {
         if (valeur && !champs[a.fieldName]) champs[a.fieldName] = valeur
       }
     }
-    if (!Object.keys(champs).length) throw new FeuilleIllisible('ce PDF n’a pas de champ rempli. Une feuille scannée, imprimée ou aplatie ne peut pas être lue.')
+    if (!Object.keys(champs).length) throw new FeuilleIllisible('illisible.sansChamp')
     return champs
   } catch (e) {
     if (e instanceof FeuilleIllisible) throw e
-    if ((e as Error)?.name === 'PasswordException') throw new FeuilleIllisible('ce PDF est protégé par un mot de passe.')
-    throw new FeuilleIllisible('ce PDF est abîmé ou incomplet.')
+    if ((e as Error)?.name === 'PasswordException') throw new FeuilleIllisible('illisible.motDePasse')
+    throw new FeuilleIllisible('illisible.abime')
   } finally {
     await tache.destroy()
   }
