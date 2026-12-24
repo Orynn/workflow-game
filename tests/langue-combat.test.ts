@@ -52,7 +52,9 @@ describe('barre du haut du combat', () => {
     const corps = vueCombat(vue('en')).replace(entete(vueCombat(vue('en'))), '')
     const plateau = corps.slice(0, corps.indexOf('<section class="pupitre')).replace(/<div class="scene repos">[\s\S]*?<\/p><\/div>/, '')
     expect(plateau).toContain('Mélusine')
-    expect(plateau.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
+    // Le texte sous les figures est traduit (tests/langue-figure.test.ts) : on le retire aussi.
+    const sansFigures = plateau.replace(/<span class="annonce"( lang="en")?>(<svg.*?<\/svg><span lang="en">.*?<\/span><\/span>|[^<]*)<\/span>/g, '')
+    expect(sansFigures.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
     expect(corps).toContain('End the round')
     expect(corps).not.toContain('Finir la manche')
   })
