@@ -22,6 +22,7 @@ export function rendre(bitmap: ImageBitmap, c: Cadrage): string | null {
   toile.width = toile.height = COTE
   const ctx = toile.getContext('2d')
   if (!ctx) return null
+  ctx.imageSmoothingQuality = 'high'
   const { sx, sy, cote } = cadre(bitmap.width, bitmap.height, c)
   return reduire((type, qualite) => {
     ctx.clearRect(0, 0, COTE, COTE)
@@ -47,6 +48,7 @@ export function cadrer(zone: HTMLElement, bitmap: ImageBitmap, l: Langue, focus:
   const apercu = zone.querySelector<HTMLElement>('.cadrage-apercu')!
   const toile = apercu.querySelector('canvas')!
   const ctx = toile.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
   const curseur = zone.querySelector<HTMLInputElement>('[data-cadrage=zoom]')!
   curseur.max = String(ZOOM_MAX)
   let c = bornerCadrage(CADRAGE_DEPART)
@@ -101,6 +103,13 @@ export function cadrer(zone: HTMLElement, bitmap: ImageBitmap, l: Langue, focus:
       fini(adresse)
     }
     zone.querySelector('[data-cadrage=annuler]')!.addEventListener('click', () => sortir(null))
+    // Échap n'annule que le cadrage : la fiche autour garde ce qui a été saisi.
+    zone.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !attend) return
+      e.preventDefault()
+      e.stopPropagation()
+      sortir(null)
+    })
     zone.querySelector('[data-cadrage=valider]')!.addEventListener('click', () => sortir(rendre(bitmap, c) ?? false))
     // Un dialogue fermé pendant le cadrage : on n'attend plus rien.
     zone.closest('dialog')?.addEventListener('close', () => sortir(null), { once: true })
@@ -110,7 +119,10 @@ export function cadrer(zone: HTMLElement, bitmap: ImageBitmap, l: Langue, focus:
 /** Le texte d'état du bloc, lu par les lecteurs d'écran. */
 export function dire(zone: HTMLElement, texte: string) {
   const statut = zone.querySelector('.statut-image')
-  if (statut) statut.textContent = texte
+  if (!statut) return
+  // Une zone `role="status"` qui vient d'être créée n'annonce pas son premier texte : on le pose un instant après.
+  statut.textContent = ''
+  setTimeout(() => { statut.textContent = texte }, 60)
 }
 
 /** Refait le bloc d'image d'après la table des images. */
@@ -126,9 +138,22 @@ export function rafraichir(zone: HTMLElement, l: Langue) {
 export async function traiter(zone: HTMLElement, fichier: File, l: Langue, focus: (el: HTMLElement | null) => void): Promise<void> {
   const { genre, id } = zone.dataset as { genre: Genre; id: string }
   const retour = () => focus(zone.querySelector<HTMLElement>('[data-a="image-choisir"]'))
+  // Un seul choix à la fois sur ce bloc.
+  if (zone.dataset.occupe) return
+  zone.dataset.occupe = '1'
+  try {
+    await parcours(zone, fichier, l, focus, genre, id, retour)
+  } finally {
+    delete zone.dataset.occupe
+  }
+}
+
+async function parcours(zone: HTMLElement, fichier: File, l: Langue, focus: (el: HTMLElement | null) => void, genre: Genre, id: string, retour: () => void): Promise<void> {
   dire(zone, t(l, 'image.lecture'))
   const lu = await decoder(fichier)
-  if (!zone.isConnected) return void ('bitmap' in lu && lu.bitmap.close?.())
+  // Dialogue fermé pendant la lecture : rien à montrer.
+  const ferme = !zone.isConnected || zone.closest('dialog')?.open === false
+  if (ferme) return void ('bitmap' in lu && lu.bitmap.close?.())
   if ('erreur' in lu) {
     dire(zone, t(l, lu.erreur as Cle))
     return retour()

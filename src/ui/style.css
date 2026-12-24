@@ -452,7 +452,7 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .vignette:has(> .visage), .figure .dessin:has(> .visage) { padding: 0 }
 .tarot .visage { object-position: 50% 15% }
 .compteurs .visage { width: 40px; height: 40px; border-radius: 8px }
-.compteurs .lien { min-height: 32px; padding: 0 2px; font-size: 15px }
+.compteurs .lien { height: auto; min-height: 32px; padding: 0 2px; font-size: 15px; background: none }
 .troupe .visage { flex: none; width: 34px; height: 34px; border-radius: 6px }
 .meneur h2 .visage, .examen h2 .visage { display: inline-block; width: 40px; height: 40px; border-radius: 8px; vertical-align: middle; margin-inline-end: 8px }
 .zone-image { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; margin: 6px 0 12px }

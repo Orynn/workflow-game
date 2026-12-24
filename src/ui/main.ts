@@ -546,7 +546,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   'image-choisir': () => {
     zoneVisee = dialogue.querySelector<HTMLElement>('#zone-image')
-    if (zoneVisee) choixImage.click()
+    if (zoneVisee && !zoneVisee.dataset.occupe) choixImage.click()
   },
   'image-enlever': () => {
     const zone = dialogue.querySelector<HTMLElement>('#zone-image')

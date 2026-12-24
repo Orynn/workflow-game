@@ -30,7 +30,7 @@ export const vueDialogueImage = (genre: Genre, id: string, nom: string, nomIcone
 /** Le cadrage : aperçu carré, zoom, valider et annuler. Les boutons n'ont pas de `data-a` : `cadrage.ts` les branche lui-même. */
 export const vueCadrage = (l: Langue) => `<div class="cadrage" role="group" aria-labelledby="cadrage-titre">
   <h3 id="cadrage-titre">${t(l, 'cadrage.titre')}</h3>
-  <div class="cadrage-apercu" tabindex="0" role="img" aria-label="${esc(t(l, 'cadrage.aria'))}" aria-describedby="cadrage-aide"><canvas width="256" height="256"></canvas></div>
+  <div class="cadrage-apercu" tabindex="0" role="group" aria-label="${esc(t(l, 'cadrage.aria'))}" aria-describedby="cadrage-aide"><canvas width="256" height="256"></canvas></div>
   <p id="cadrage-aide">${t(l, 'cadrage.aide')}</p>
   <div class="cadrage-zoom"><button type="button" class="secondaire" data-cadrage="moins" aria-label="${esc(t(l, 'cadrage.zoom.moins'))}">−</button><input type="range" min="1" max="4" step="0.05" value="1" aria-label="${esc(t(l, 'cadrage.zoom'))}" data-cadrage="zoom"><button type="button" class="secondaire" data-cadrage="plus" aria-label="${esc(t(l, 'cadrage.zoom.plus'))}">+</button></div>
   <div class="actions"><button type="button" class="secondaire" data-cadrage="annuler">${t(l, 'cadrage.annuler')}</button><button type="button" class="principal" data-cadrage="valider">${t(l, 'cadrage.valider')}</button></div>

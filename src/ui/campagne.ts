@@ -76,7 +76,7 @@ function carteChemin(c: Campagne, x: Chemin, i: number, l: Langue): string {
   const { nom, texte } = rencontreTraduite(x.rencontre, niveaux, l)
   const compte = new Map<string, number>()
   for (const m of x.monstres) compte.set(m, (compte.get(m) ?? 0) + 1)
-  const troupe = [...compte].map(([id, n]) => `<li>${visage('monstre', id, PROFILS[id].icone)}<span>${n} ×${esc(nomMonstre(PROFILS[id], l))}</span></li>`).join('')
+  const troupe = [...compte].map(([id, n]) => `<li>${visage('monstre', id, PROFILS[id].icone)}<span>${n} × ${esc(nomMonstre(PROFILS[id], l))}</span></li>`).join('')
   const butin = x.boss ? t(l, 'campagne.chemin.butin.boss') : t(l, `campagne.chemin.butin.${x.difficulte}` as Cle)
   return `<li class="chemin">
     <h3>${esc(nom)}</h3>
