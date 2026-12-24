@@ -136,6 +136,8 @@ function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
+  // Le bouton « Lancer » a disparu avec l'accueil : le focus va au bandeau du meneur, s'il y en a un.
+  focaliser('#titre-meneur')
 }
 
 // ---------- Campagne ----------
@@ -802,7 +804,11 @@ try {
   if (r.partie) vue = ouvrir(r.partie)
   // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
   if (!vue && r.campagne?.moment === 'combat') lancerCombatCampagne()
-  else afficher()
+  else {
+    afficher()
+    // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
+    if (vue) focaliser('#titre-meneur')
+  }
 } catch {
   // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.
   vue = null

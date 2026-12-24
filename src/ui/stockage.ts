@@ -60,6 +60,12 @@ export function lireTerrain(lu: unknown): Terrain {
   return t
 }
 
+/** Départ du combat relu ; `meneur` n'est gardé que s'il vaut `true`. */
+function lireDepart(d: NonNullable<Reglages['depart']>): NonNullable<Reglages['depart']> {
+  const { meneur, ...reste } = d
+  return { ...reste, fiches: lireFiches(d.fiches), ...(d.terrain && { terrain: lireTerrain(d.terrain) }), ...(meneur === true && { meneur: true as const }) }
+}
+
 /** Relit la sauvegarde du navigateur ; tout champ absent ou abîmé reprend sa valeur par défaut. */
 export function charger(): Reglages {
   let lu: Partial<Reglages> = {}
@@ -104,8 +110,10 @@ export function charger(): Reglages {
     const lue: unknown = q.attenteMeneur
     delete q.attenteMeneur
     if (q.meneur !== true) delete q.meneur
-    else if (Array.isArray(lue)) {
-      const attente = [...new Set(lue)].filter((id): id is string => typeof id === 'string' && Array.isArray(q.monstres) && q.monstres.some((m) => m.id === id))
+    else if (lue !== undefined) {
+      // Seuls attendent un monstre debout qui n'a pas encore choisi. Une liste illisible se refait avec tous ceux-là : sinon ils resteraient muets.
+      const attendent = (Array.isArray(q.monstres) ? q.monstres : []).filter((m) => m.pv > 0 && !m.intention).map((m) => m.id)
+      const attente = Array.isArray(lue) ? attendent.filter((id) => lue.includes(id)) : attendent
       if (attente.length) q.attenteMeneur = attente
     }
   }
@@ -123,7 +131,7 @@ export function charger(): Reglages {
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
-    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? { ...lu.depart, fiches: lireFiches(lu.depart.fiches), ...(lu.depart.terrain && { terrain: lireTerrain(lu.depart.terrain) }), ...(lu.depart.meneur === true ? { meneur: true as const } : { meneur: undefined }) } : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lireDepart(lu.depart) : null,
     campagne,
     ecranCampagne: !!campagne && lu.ecranCampagne === true,
   }

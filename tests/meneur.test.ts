@@ -294,8 +294,15 @@ describe('7. sauvegarde', () => {
     expect(lire({ ...p, meneur: false }).partie!.attenteMeneur).toBeUndefined()
     expect(lire({ ...p, meneur: 'oui' }).partie!.attenteMeneur).toBeUndefined()
     expect(lire({ ...p, attenteMeneur: ['m0'] }).partie!.attenteMeneur).toEqual(['m0'])
-    expect(lire({ ...p, attenteMeneur: 'm0' }).partie!.attenteMeneur).toBeUndefined()
+    // Une liste illisible se refait avec les monstres debout qui n'ont pas choisi : aucun ne reste muet.
+    expect(lire({ ...p, attenteMeneur: 'm0' }).partie!.attenteMeneur).toEqual(['m0', 'm1'])
+    expect(lire({ ...p, attenteMeneur: ['zz'] }).partie!.attenteMeneur).toBeUndefined()
     expect(lire({ ...p, attenteMeneur: ['zz', 4, 'm1', 'm1'] }).partie!.attenteMeneur).toEqual(['m1'])
+    // Ni un monstre mort, ni un monstre qui a déjà choisi.
+    const q = copie(p)
+    q.monstres[0].pv = 0
+    q.monstres[1].intention = { attaque: 0, cible: 'guerrier' }
+    expect(lire(q).partie!.attenteMeneur).toBeUndefined()
     expect(lire({ ...p, attenteMeneur: [] }).partie!.attenteMeneur).toBeUndefined()
   })
   it('le réglage et le départ gardent le choix, décoché au départ', () => {
