@@ -322,6 +322,8 @@ export interface Heros extends Combattant {
   blesse?: boolean
   /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
   evasion?: number
+  /** Sorts gagnés en campagne, pas encore lancés dans ce combat : le premier lancer ne dépense pas d'emplacement. */
+  offertes?: string[]
   /** Dons d'une fois par manche déjà utilisés. */
   sauvage?: boolean
   prouesse?: boolean

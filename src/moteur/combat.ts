@@ -1,5 +1,5 @@
 import { ARMES, LAMES, tientBouclier } from './armes'
-import { baseDe, CARTES, combosDe, paquetsDuGroupe } from './cartes'
+import { baseDe, CARTES, combosDe, paquetDe, paquetsDuGroupe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
@@ -125,8 +125,8 @@ const enMaintien = (h: Heros, carte: Carte) => !!carte.maintien && h.concentrati
 /** Ressource que coûte la carte à ce moment du combat. */
 export const typeDe = (h: Heros, carte: Carte) => (enMaintien(h, carte) ? carte.maintien! : carte.type)
 
-/** Projectile magique à volonté, à son niveau de base. */
-const aVolonte = (h: Heros, carte: Carte) => carte.id === 'projectile' && h.niveau >= 18
+/** Lancé à son niveau de base sans emplacement : projectile magique à volonté, ou premier lancer d'un sort gagné en campagne. */
+const aVolonte = (h: Heros, carte: Carte) => (carte.id === 'projectile' && h.niveau >= 18) || !!h.offertes?.includes(carte.id)
 
 /** Un arcane mystique d'occultiste, de niveau 6 à 9, ne lance qu'un sort de son niveau. */
 const convient = (h: Heros, carte: Carte, rang: number) => INFOS[h.classe].progression !== 'pacte' || rang < 5 || rang === carte.emplacement - 1
@@ -1571,6 +1571,7 @@ function retirer(p: Partie, h: Heros, uid: string, carte: Carte, choix?: number)
     if (carte.objet) h.consommes.push(carte.objet)
     if (!carte.unique) h.defausse.push(c)
   }
+  if (e !== null && e < 0 && h.offertes && !enMaintien(h, carte)) h.offertes = h.offertes.filter((id) => id !== carte.id)
   if (e === null || e < 0) return
   if (e < 4 && possede(h, 'rappel') && alea(p) < 0.25) noter(p, { genre: 'info', auteur: h.id, ...msg('journal.rappel', { c: C(h) }) })
   else h.emplacements[e]--
@@ -1751,18 +1752,24 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
   const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
   const presents = fiches.filter((f) => f.pv > 0)
   const paquets = paquetsDuGroupe(presents)
+  const deBase = presents.map((f) => new Set(f.cartesPlus?.length ? paquetDe({ ...f, cartesPlus: [] }).map((c) => c.id) : []))
   p.heros = presents.map((f, i) => {
     let n = 0
     const equipement = equipementDe(f)
     const paquet = paquets[i].flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
+    // Les cartes gagnées en campagne ouvrent le combat en main, en plus de la pioche : elles n'épaississent pas le paquet de départ.
+    // Un sort gagné se lance une fois par combat sans emplacement.
+    const offertes = (f.cartesPlus ?? []).filter((id) => CARTES[id].emplacement > 0 && !deBase[i].has(id))
+    const gagnee = (c: { carte: string }) => !!f.cartesPlus?.includes(c.carte) && !deBase[i].has(c.carte)
     return {
       camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],
       ...(f.arme && { arme: f.arme }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
       // Endurance de l'orc : une chute évitée par combat.
       etats: { ...gardes(f), ...(f.espece === 'orc' && { sursis: { jusqua: null } }) },
-      emplacements: [...f.emplacements], main: [], pioche: melanger(p, paquet), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
+      emplacements: [...f.emplacements], main: paquet.filter(gagnee), pioche: melanger(p, paquet.filter((c) => !gagnee(c))), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
       sournoise: false, concentration: null, concentrationNiveau: 0, presences: [], temporaires: 0, inflexible: f.classe === 'guerrier' ? Number(f.niveau >= 9) + Number(f.niveau >= 13) + Number(f.niveau >= 17) : 0, succes: 0, echecs: 0, mort: false,
+      ...(offertes.length && { offertes }),
     }
   })
   const total: Record<string, number> = {}

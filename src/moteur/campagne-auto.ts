@@ -1,4 +1,5 @@
 // Joue une campagne entière avec le joueur automatique : pour l'équilibrage et les tests.
+import { CARTES } from './cartes'
 import { agir, nouvellePartie } from './combat'
 import { choisir } from './ia'
 import { EVENEMENTS } from './evenements'
@@ -20,6 +21,16 @@ function reposer(c: Campagne): Campagne {
   if (faible && c.repos.courts > 0) return reposCourt(c)
   if (faible && c.repos.long > 0) return reposLongCampagne(c)
   return c
+}
+
+/** La carte qui fait le plus de dégâts : le joueur automatique ne sait pas bien se servir des autres. Aucune si aucune ne blesse. */
+function meilleureCarte(ids: string[]): string | null {
+  const degats = (id: string) => {
+    const { attaque, sauvegarde } = CARTES[id]
+    return (attaque ? attaque.nombre * attaque.des : 0) + (sauvegarde?.des ?? 0)
+  }
+  const [id] = [...ids].sort((a, b) => degats(b) - degats(a))
+  return degats(id) > 0 ? id : null
 }
 
 /** Un combat joué jusqu'au bout par le joueur automatique. */
@@ -66,7 +77,7 @@ export function jouerCampagne(depart: Campagne, options: OptionsAuto): Campagne 
       const objet = c.butin!.objets.find((o) => porteursDe(c, o).length)
       c = objet ? prendreButin(choisirObjet(c, objet), objet, porteursDe(c, objet)[0].id) : passer(c)
     } else if (c.moment === 'niveau') c = passer(c)
-    else if (c.moment === 'cartes') c = choisirCarte(c, c.cartes[0].heros, c.cartes[0].propositions[0])
+    else if (c.moment === 'cartes') c = choisirCarte(c, c.cartes[0].heros, meilleureCarte(c.cartes[0].propositions))
     else if (c.moment === 'marchand') c = boutique(c)
     else if (c.moment === 'sanctuaire') c = sanctuaire(c, 'repos')
     else if (c.moment === 'evenement') c = evenement(c)

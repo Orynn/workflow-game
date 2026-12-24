@@ -62,7 +62,7 @@ function carteChemin(c: Campagne, x: Chemin, i: number, l: Langue): string {
     <h3><span class="genre" aria-hidden="true">${icone(ICONES_GENRE[x.genre])}</span>${esc(nom)}</h3>
     <p>${t(l, `campagne.chemin.sans.texte.${x.genre}` as Cle)}</p>
     <p class="difficulte"><strong>${t(l, 'campagne.genre.' + x.genre as Cle)}</strong></p>
-    <p>${t(l, 'campagne.chemin.sans.butin')}</p>
+    <p>${t(l, 'campagne.chemin.sans.butin')}${c.etape + 1 < REGLES.etapes ? ` ${t(l, 'campagne.chemin.sans.suite')}` : ''}</p>
     <button class="principal" data-a="campagne-chemin" data-id="${i}" data-cle="chemin-${i}" aria-label="${esc(t(l, 'campagne.chemin.prendre.nom', { nom }))}">${t(l, 'campagne.chemin.prendre')}</button>
   </li>`
   }

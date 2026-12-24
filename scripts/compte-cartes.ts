@@ -1,4 +1,4 @@
-// Combien de cartes un héros peut-il gagner, par classe et par niveau ? Usage : npx vite-node scripts/compte-cartes.ts
+// Combien de cartes un héros peut-il gagner, par classe et par niveau ? Usage : npm run equilibrage cartes
 import { CLASSES } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { cartesCandidates } from '../src/moteur/cartes'

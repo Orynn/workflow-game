@@ -151,12 +151,15 @@ export function cheminBoss(niveaux: number[]): Chemin {
   return { genre: 'combat', rencontre: 'dragon', difficulte: 'élevée', monstres: composer(dragon, niveaux, 'élevée'), boss: true }
 }
 
-/** Les deux combats au choix d'une étape de 1 à 7, ou le boss de l'étape 8. Jamais deux fois la même rencontre, ni une de celles proposées à l'étape d'avant. */
-export function cheminsDe(graine: number, etape: number, niveaux: number[], precedents: string[] = [], genre: Genre = 'combat'): Chemin[] {
+/** Les deux combats au choix d'une étape de 1 à 7, ou le boss de l'étape 8. Jamais deux fois la même rencontre, ni une de celles proposées à l'étape d'avant. `prepares` : l'étape d'avant était sans combat, les ennemis ont eu le temps de s'organiser et les deux combats sont « élevée ». */
+export function cheminsDe(graine: number, etape: number, niveaux: number[], precedents: string[] = [], genre: Genre = 'combat', prepares = false): Chemin[] {
   if (etape >= REGLES.etapes) return [cheminBoss(niveaux)]
   const libres = RENCONTRES.map((r) => r.id).filter((id) => !precedents.includes(id))
   const deux = melanger(semer(graine, etape, 0), libres.length >= 2 ? libres : RENCONTRES.map((r) => r.id)).slice(0, 2)
-  const combats = deux.map((id, i): Chemin => ({ genre: 'combat', rencontre: id, difficulte: REGLES.difficultes[i], monstres: composer(RENCONTRES.find((r) => r.id === id)!, niveaux, REGLES.difficultes[i]) }))
+  const combats = deux.map((id, i): Chemin => {
+    const difficulte = prepares ? 'élevée' : REGLES.difficultes[i]
+    return { genre: 'combat', rencontre: id, difficulte, monstres: composer(RENCONTRES.find((r) => r.id === id)!, niveaux, difficulte) }
+  })
   // Une étape sans combat : un combat « modérée » d'un côté, l'étape sans combat de l'autre.
   return genre === 'combat' ? combats : [combats[0], { genre, rencontre: '', difficulte: REGLES.difficultes[0], monstres: [] }]
 }
@@ -495,7 +498,7 @@ function avancer(c: Campagne): Campagne {
   const long = c.repos.long + Number(c.etape === REGLES.longOffertApres)
   return {
     ...c, etape, moment: 'chemin', choisi: null, butin: null, montees: [], cartes: [], boutique: null, evenement: null, avant: null, repos: { ...c.repos, long },
-    chemins: cheminsDe(c.graine, etape, niveauxDe(c.heros), c.chemins.map((x) => x.rencontre), c.genres[etape - 1]),
+    chemins: cheminsDe(c.graine, etape, niveauxDe(c.heros), c.chemins.map((x) => x.rencontre), c.genres[etape - 1], c.chemins[c.choisi ?? 0].genre !== 'combat'),
   }
 }
 

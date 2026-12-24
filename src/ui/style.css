@@ -333,7 +333,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne .titre { grid-template-columns: minmax(0, 1fr); }
 .campagne .lectures { margin-top: 4px }
 .etapes { display: flex; flex-wrap: wrap; gap: 10px 14px; background: var(--fond) }
-.etapes li { display: grid; justify-items: center; gap: 2px; width: 64px; text-align: center }
+.etapes li { display: grid; justify-items: center; align-content: start; gap: 6px; width: 64px; text-align: center }
 .etapes .numero { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 20px/1 var(--texte); box-shadow: inset 0 0 0 2px var(--doux); color: var(--doux) }
 .etapes .numero svg { width: 26px; height: 26px }
 .etapes .legende { font-size: 14px; line-height: 1.1; color: var(--doux) }
@@ -362,7 +362,9 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne section > .actions { justify-content: flex-start }
 .or { display: flex; align-items: center; gap: 8px; font: 700 20px/1.2 var(--texte); color: #ffc76b }
 .or svg { width: 26px; height: 26px; flex: none }
-.etapes .legende svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px }
+.etapes .legende svg { display: block; width: 18px; height: 18px; margin: 2px auto }
+.chemin[data-genre] .difficulte strong { display: inline-block }
+.chemin[data-genre] .difficulte strong::first-letter { text-transform: uppercase }
 .chemin .genre svg { width: 26px; height: 26px; vertical-align: -5px; margin-right: 8px }
 .prix { font-weight: 700; color: #ffc76b }
 .cartes-heros { display: grid; gap: 10px }

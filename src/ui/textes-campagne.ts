@@ -118,9 +118,10 @@ export const FR_CAMPAGNE = {
   'campagne.chemin.sans.texte.sanctuaire': 'Un lieu calme et gratuit : se recueillir, ou prier pour un compagnon tombé.',
   'campagne.chemin.sans.texte.evenement': 'Un événement au hasard : on tente un jet pour gagner de l’or, un objet ou une carte, au risque de perdre des PV ou de l’or.',
   'campagne.chemin.sans.butin': 'Pas de combat, pas de butin.',
+  'campagne.chemin.sans.suite': 'Pendant ce temps, l’ennemi se prépare : à l’étape suivante, les deux combats seront de difficulté élevée.',
 
   'campagne.cartes.titre': 'De nouvelles cartes',
-  'campagne.cartes.consigne': 'Chaque héros peut prendre une carte parmi trois, ou aucune. Elle sert jusqu’à la fin de la campagne, puis disparaît.',
+  'campagne.cartes.consigne': 'Chaque héros peut prendre une carte parmi trois, ou aucune. Elle sera en main au début de chaque combat, jusqu’à la fin de la campagne. Un sort gagné se lance une fois par combat sans emplacement.',
   'campagne.cartes.pour': 'Cartes pour {nom}',
   'campagne.cartes.prendre': 'Prendre',
   'campagne.cartes.prendre.nom': 'Donner {carte} à {nom}',
@@ -189,7 +190,7 @@ export const FR_CAMPAGNE = {
 
   'regles.campagne.titre': 'Campagne',
   'regles.campagne.texte1': 'Le même groupe traverse huit étapes, sur des copies de vos fiches : PV, sorts dépensés et consommables passent d’un combat au suivant. À chaque étape, deux chemins ; après une victoire, un objet à choisir ; le groupe gagne un niveau après les étapes 2, 4 et 6, puis affronte un boss. Deux repos courts et un repos long (plus un offert après l’étape 4) pour toute la campagne. Une seconde chance rejoue une étape perdue.',
-  'regles.campagne.texte2': 'Chaque victoire rapporte de l’or (sauf le boss). Aux étapes 3, 5 et 7, un chemin mène à une étape sans combat : un marchand (acheter des objets), un sanctuaire (se recueillir ou ramener un compagnon) ou un événement (un jet contre un DD). Après les étapes 2, 4 et 6, chaque héros peut prendre une carte parmi trois, utile jusqu’à la fin de la campagne.',
+  'regles.campagne.texte2': 'Chaque victoire rapporte de l’or (sauf le boss). Aux étapes 3, 5 et 7, un chemin mène à une étape sans combat : un marchand (acheter des objets), un sanctuaire (se recueillir ou ramener un compagnon) ou un événement (un jet contre un DD). L’ennemi en profite : à l’étape suivante, sauf pour le boss, les deux combats sont de difficulté élevée. Après les étapes 2, 4 et 6, chaque héros peut prendre une carte parmi trois, en main au début de chaque combat jusqu’à la fin de la campagne ; un sort gagné se lance une fois par combat sans emplacement.',
 } as const
 
 export const EN_CAMPAGNE: Record<keyof typeof FR_CAMPAGNE, string> = {
@@ -311,9 +312,10 @@ export const EN_CAMPAGNE: Record<keyof typeof FR_CAMPAGNE, string> = {
   'campagne.chemin.sans.texte.sanctuaire': 'A calm place, free of charge: gather yourselves, or pray for a fallen companion.',
   'campagne.chemin.sans.texte.evenement': 'A random event: attempt a check to win gold, an item or a card, at the risk of losing HP or gold.',
   'campagne.chemin.sans.butin': 'No combat, no loot.',
+  'campagne.chemin.sans.suite': 'Meanwhile, the enemy gets ready: at the next stage, both combats will be of high difficulty.',
 
   'campagne.cartes.titre': 'New cards',
-  'campagne.cartes.consigne': 'Each hero may take one card out of three, or none. It is used until the end of the campaign, then it disappears.',
+  'campagne.cartes.consigne': 'Each hero may take one card out of three, or none. It will be in hand at the start of every combat until the end of the campaign. A spell won this way can be cast once per combat without a spell slot.',
   'campagne.cartes.pour': 'Cards for {nom}',
   'campagne.cartes.prendre': 'Take',
   'campagne.cartes.prendre.nom': 'Give {carte} to {nom}',
@@ -382,5 +384,5 @@ export const EN_CAMPAGNE: Record<keyof typeof FR_CAMPAGNE, string> = {
 
   'regles.campagne.titre': 'Campaign',
   'regles.campagne.texte1': 'The same party goes through eight stages, on copies of your sheets: HP, spent spells and consumables carry over from one combat to the next. Each stage offers two paths; after a victory, you choose one item; the party gains a level after stages 2, 4 and 6, then faces a boss. Two short rests and one long rest (plus one given after stage 4) for the whole campaign. A second chance replays a lost stage.',
-  'regles.campagne.texte2': 'Each victory brings gold (except the boss). At stages 3, 5 and 7, one path leads to a non-combat stage: a merchant (buy items), a shrine (gather yourselves or bring back a companion) or an event (a check against a DC). After stages 2, 4 and 6, each hero may take one card out of three, useful until the end of the campaign.',
+  'regles.campagne.texte2': 'Each victory brings gold (except the boss). At stages 3, 5 and 7, one path leads to a non-combat stage: a merchant (buy items), a shrine (gather yourselves or bring back a companion) or an event (a check against a DC). The enemy makes use of it: at the next stage, except for the boss, both combats are of high difficulty. After stages 2, 4 and 6, each hero may take one card out of three, in hand at the start of every combat until the end of the campaign; a spell won this way can be cast once per combat without a spell slot.',
 }

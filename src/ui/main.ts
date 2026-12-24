@@ -265,7 +265,10 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const c = r.campagne!
     if (c.butin?.choisi) majCampagne(prendreButin(c, c.butin.choisi, id!))
   },
-  'campagne-carte': ({ heros, id }) => majCampagne(choisirCarte(r.campagne!, heros!, id || null), false),
+  'campagne-carte': ({ heros, id }) => {
+    const c = choisirCarte(r.campagne!, heros!, id || null)
+    majCampagne(c, c.moment !== 'cartes')
+  },
   'campagne-achat': ({ id }) => majCampagne(choisirAchat(r.campagne!, id!), false),
   'campagne-autre-achat': () => majCampagne(choisirAchat(r.campagne!, null), false),
   'campagne-acheter': ({ id }) => {
