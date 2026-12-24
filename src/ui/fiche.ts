@@ -8,10 +8,10 @@ import { ARMES, ARMURES, caArmure, DEUX_MAINS, lamePossible, LAMES } from '../mo
 import { GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
 import type { Fiche } from '../moteur/types'
 import type { Controle, Lecture } from '../import/feuille'
-import { esc, signe } from './html'
+import { balisesFr, esc, signe } from './html'
 import { nb, t, type Cle, type Langue } from './textes'
-import { nomCarac, nomCarte, nomClasse, nomEspece, nomSousClasse, nomSrd } from './noms'
-import { descriptionBase, descriptionLame, descriptionObjet, texteCarte, texteDon, texteEspece } from './textes-cartes'
+import { nomCarac, nomCarteMarque, nomClasse, nomEspece, nomSousClasse, nomSrd } from './noms'
+import { descriptionBase, descriptionLame, descriptionObjet, texteCarteMarque, texteDon, texteEspece } from './textes-cartes'
 
 export interface OptionsFiche {
   /** Fiche pas encore enregistrée. */
@@ -33,7 +33,7 @@ function vueSorts(f: Fiche, l: Langue): string {
   return `<h3>${t(l, 'fiche.sorts.titre')}</h3><p>${t(l, 'fiche.sorts.aide')} <span id="compte-sorts" data-max="${max}">${t(l, 'fiche.sorts.compte', { n: pris.size, max })}</span>. ${t(l, 'fiche.sorts.court')}</p>
     ${niveaux.map((n) => {
       const sorts = tous.filter((c) => c.emplacement === n)
-      return `<details class="sorts"><summary>${n ? t(l, 'fiche.sorts.niveau', { n }) : t(l, 'fiche.sorts.mineurs')} <small>${t(l, 'fiche.sorts.nombre', { n: sorts.filter((c) => pris.has(c.id)).length, total: sorts.length })}</small></summary>${sorts.map((c) => `<label class="sort"><input type="checkbox" name="sort" value="${c.id}" ${pris.has(c.id) ? 'checked' : pris.size >= max ? 'disabled' : ''}><span><strong>${esc(nomCarte(c, l))}</strong><small>${esc(texteCarte(c, l))}${c.concentration ? t(l, 'fiche.sorts.concentration') : ''}</small></span></label>`).join('')}</details>`
+      return `<details class="sorts"><summary>${n ? t(l, 'fiche.sorts.niveau', { n }) : t(l, 'fiche.sorts.mineurs')} <small>${t(l, 'fiche.sorts.nombre', { n: sorts.filter((c) => pris.has(c.id)).length, total: sorts.length })}</small></summary>${sorts.map((c) => `<label class="sort"><input type="checkbox" name="sort" value="${c.id}" ${pris.has(c.id) ? 'checked' : pris.size >= max ? 'disabled' : ''}><span><strong>${balisesFr(esc(nomCarteMarque(c, l)), l)}</strong><small>${balisesFr(esc(texteCarteMarque(c, l)), l)}${c.concentration ? t(l, 'fiche.sorts.concentration') : ''}</small></span></label>`).join('')}</details>`
     }).join('')}`
 }
 

@@ -116,7 +116,7 @@ describe('fenêtre « Réagir ? » traduite', () => {
     const n = emplacementUtilise(mage, c)! + 1
     const en = vueReaction(vue(p, 'en'))
     expect(en).toContain(`${texteCarte(c, 'en')} <span lang="en">Uses a level ${n} spell slot.</span>`)
-    expect(en).toContain(`<strong>${nomCarte(c, 'en')}</strong> (${nomCombattant(mage, 'en')})`)
+    expect(en).toContain(`<strong lang="en">${nomCarte(c, 'en')}</strong> (${nomCombattant(mage, 'en')})`)
     expect(en).not.toContain('lang="fr"')
     expect(vueReaction(vue(p, 'fr'))).toContain(`${c.texte} <span>Coûte un sort de niveau ${n}.</span>`)
   })

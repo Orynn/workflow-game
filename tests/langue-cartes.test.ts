@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { baseDe, CARTES } from '../src/moteur/cartes'
 import { bulle } from '../src/ui/bulles'
-import { BASE, SEUIL_COURT, TYPES, typeCarte, vueCombat, vuePupitre } from '../src/ui/combat'
+import { BASE, longueurCarte, SEUIL_COURT, TYPES, typeCarte, vueCombat, vuePupitre } from '../src/ui/combat'
 import { nomCarte } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
 import { texteCarte } from '../src/ui/textes-cartes'
@@ -13,7 +13,7 @@ const cartes = (html: string) => html.split('<ul class="main">')[1]
 const lis = (html: string) => cartes(html).split('<li class="carte').slice(1)
 const sansIcones = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, '')
 /** Le cadre d'une face de carte : le nom et le texte français en sont retirés. */
-const cadre = (li: string) => sansIcones(li).replace(/<strong>[\s\S]*?<\/strong>/, '').replace(/(<span class="texte">)[\s\S]*?( <span lang="en">|<\/span>)/, '$1$2')
+const cadre = (li: string) => sansIcones(li).replace(/<strong[^>]*>[\s\S]*?<\/strong>/, '').replace(/(<span class="texte"[^>]*>)[\s\S]*?( <span lang="en">|<\/span>)/, '$1$2')
 const bulleDe = (langue: L, classe: 'guerrier' | 'clerc' | 'magicien' | 'barde', niveau: number, id: string, situation: Parameters<typeof vue>[3] = 'depart', f: (v: ReturnType<typeof vue>) => void = () => {}) => {
   const v = vue(langue, classe, niveau, situation)
   f(v)
@@ -45,7 +45,7 @@ describe('cadre des cartes du combat : langue', () => {
     expect(vuePupitre({ ...v, langue: 'fr' })).toContain('<span>En cours</span>')
     // Un sort mineur (emplacement 0) n'a pas de coût : son ruban garde le type et un coût vide.
     const mineur = sort(avec((c) => !!c.srd && !c.emplacement)[0])
-    const li = lis(vuePupitre(vue('en', 'magicien', 5, 'depart'))).find((x) => x.includes(`<strong>${nomCarte(mineur, 'en')}</strong>`))!
+    const li = lis(vuePupitre(vue('en', 'magicien', 5, 'depart'))).find((x) => x.includes(`<strong lang="en">${nomCarte(mineur, 'en')}</strong>`))!
     expect(li).toMatch(/<span class="ruban"><span lang="en">[^<]+<\/span><span lang="en"><\/span><\/span>/)
   })
 
@@ -166,7 +166,7 @@ describe('cadre des cartes du combat : langue', () => {
       expect(c).not.toMatch(/Une fois par combat|Concentration\.(?!<\/span>)/)
       expect(c).toContain('<span class="ruban"><span lang="en">')
       // Le nom français n'est jamais marqué anglais.
-      expect(li).toMatch(/<strong>[^<]*<\/strong>/)
+      expect(li).toMatch(/<strong lang="en">[^<]*<\/strong>/)
       expect(li).toMatch(/<span class="vignette"/)
     }
     // Aucune infobulle de carte n'a de mot français hors nom, texte et alerte du moteur.
@@ -199,7 +199,7 @@ describe('cadre des cartes du combat : langue', () => {
       const h = v.partie.heros[0]
       lis(html).forEach((li, i) => {
         const c = i === 0 ? baseDe(h) : CARTES[h.main[i - 1].carte]
-        const long = nomCarte(c, langue).length + texteCarte(c, langue).length + (c.unique ? 22 : 0) > SEUIL_COURT[langue]
+        const long = longueurCarte(c, langue) > SEUIL_COURT[langue]
         expect(li.includes('data-court'), `${langue} ${c.id}`).toBe(long)
       })
     }

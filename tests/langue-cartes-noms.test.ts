@@ -8,9 +8,10 @@ import { CARTES } from '../src/moteur/cartes'
 import { CLASSES_BOTTES } from '../src/moteur/classes'
 import { cartesObjet, OBJETS } from '../src/moteur/objets'
 import { DONS, ESPECES } from '../src/moteur/origines'
+import { agir, nouvellePartie } from '../src/moteur/combat'
 import { decrire } from '../src/moteur/sorts'
 import { bulle } from '../src/ui/bulles'
-import { BASE, SEUIL_COURT, vuePupitre } from '../src/ui/combat'
+import { BASE, longueurCarte, SEUIL_COURT, vuePupitre, vueReaction } from '../src/ui/combat'
 import { vueFiche } from '../src/ui/fiche'
 import { carteTraduite, nomCarte, nomCarteEn, NOMS_CARTES_EN } from '../src/ui/noms'
 import { dansLeJeu, ARTICLES } from '../src/ui/srd'
@@ -156,8 +157,8 @@ describe('noms, textes et listes de la fiche des cartes et objets : langue', () 
     const v = vue('en', 'magicien', 11, 'depart')
     const main = vuePupitre(v)
     expect(main).not.toContain('lang="fr"')
-    expect(main).toContain('<strong>Heavy Strike</strong>')
-    expect(main).toContain('<span class="texte">Two-handed melee attack, stronger than the basic attack.</span>')
+    expect(main).toContain('<strong lang="en">Heavy Strike</strong>')
+    expect(main).toContain('<span class="texte" lang="en">Two-handed melee attack, stronger than the basic attack.</span>')
     const h = v.partie.heros[0]
     const b = bulle(`carte|${h.id}|x-frappe-lourde`, v, reglages('en'))!
     expect(b).toContain('<strong class="titre-bulle" lang="en">Heavy Strike</strong>')
@@ -177,22 +178,78 @@ describe('noms, textes et listes de la fiche des cartes et objets : langue', () 
     try {
       expect(carteTraduite(sape, 'en')).toBe(false)
       const html = vuePupitre(vue('en', 'guerrier', 11, 'depart'))
-      expect(html).toContain('<strong><span lang="fr">Sape</span></strong>')
-      expect(html).toContain('<span class="texte"><span lang="fr">Attaque de mêlée. Si elle touche, la prochaine attaque de la cible a un désavantage.</span></span>')
+      expect(html).toContain('<strong lang="en"><span lang="fr">Sape</span></strong>')
+      expect(html).toContain('<span class="texte" lang="en"><span lang="fr">Attaque de mêlée. Si elle touche, la prochaine attaque de la cible a un désavantage.</span></span>')
     } finally { NOMS_CARTES_EN.sape = nom; en.sape = t }
   })
 
   it('6. data-court se calcule sur le texte affiché, avec un seuil par langue', () => {
     expect(SEUIL_COURT.fr).toBe(105)
     expect(typeof SEUIL_COURT.en).toBe('number')
-    const longue = cartes.find((c) => nomCarte(c, 'fr').length + texteCarte(c, 'fr').length > SEUIL_COURT.fr && nomCarte(c, 'en').length + texteCarte(c, 'en').length <= SEUIL_COURT.en)
-    if (longue) {
-      const v = vue('en', 'magicien', 11, 'depart')
-      const h = v.partie.heros[0]
-      h.main = [{ uid: 'k', carte: longue.id }]
-      expect(vuePupitre(v)).not.toContain('data-court')
-      expect(vuePupitre({ ...v, langue: 'fr' })).toContain('data-court')
-    }
+    // Un texte anglais très long déclenche `data-court` en anglais, pas en français, et inversement.
+    const textes = CARTES_EN.textes as Record<string, string>
+    const court = textes['frappe-lourde']
+    const v = vue('en', 'guerrier', 11, 'depart')
+    v.partie.heros[0].main = [{ uid: 'k', carte: 'frappe-lourde' }]
+    const main = (langue: 'fr' | 'en') => vuePupitre({ ...v, langue }).split('<ul class="main">')[1]
+    expect(main('en')).not.toContain('data-court')
+    textes['frappe-lourde'] = 'x'.repeat(200)
+    try {
+      expect(main('en')).toContain('data-court')
+      expect(main('fr')).not.toContain('data-court')
+    } finally { textes['frappe-lourde'] = court }
+    // Le suffixe « Once per combat. » compte un peu moins que « Une fois par combat. ».
+    const unique = cartes.find((c) => c.unique && !c.srd)!
+    expect(longueurCarte(unique, 'en')).toBe(nomCarte(unique, 'en').length + texteCarte(unique, 'en').length + 17)
+    expect(longueurCarte(unique, 'fr')).toBe(unique.nom.length + unique.texte.length + 22)
+  })
+
+  it('les noms d’armes sont uniques : l’attaque de base armée retrouve son arme par son nom', () => {
+    const noms = Object.values(ARMES).map((a) => a.nom)
+    expect(new Set(noms).size).toBe(noms.length)
+  })
+
+  it('la ligne de statut du pupitre dit la concentration dans la langue', () => {
+    const v = vue('en', 'clerc', 5, 'concentre')
+    expect(vuePupitre(v)).toContain('Concentrating on Bless')
+    expect(vuePupitre({ ...v, langue: 'fr' })).toContain('Concentré sur Bénédiction')
+  })
+
+  it('échappement : fenêtre « Réagir ? », infobulle, fiche et cadre SRD', () => {
+    const c = CARTES.bouclier
+    const textes = CARTES_EN.textes as Record<string, string>
+    const [nomEn, texteEn, srd] = [NOMS_CARTES_EN.parade, textes.parade, c.srd]
+    NOMS_CARTES_EN.parade = 'A<b>&"x'
+    textes.parade = 'T<i>'
+    try {
+      const p = nouvellePartie([nouvelleFiche('guerrier')], ['gobelin-archer'], 1)
+      const h = p.heros[0]
+      Object.assign(h, { pioche: [], defausse: [], main: [{ uid: 'b0', carte: 'parade' }] })
+      p.monstres[0].intention = { attaque: 0, cible: 'guerrier' }
+      p.destin.monstres = [15]
+      const q = agir(p, { type: 'fin' })
+      const html = vueReaction({ partie: q, actif: h.id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [], langue: 'en' })
+      expect(html).toContain('A&#60;b&#62;')
+      expect(html).not.toContain('A<b>')
+      expect(html).toContain('T&#60;i&#62;')
+      expect(html).not.toContain('T<i>')
+    } finally { NOMS_CARTES_EN.parade = nomEn; textes.parade = texteEn }
+    // Le nom du SRD (ici modifié) passe par `esc` dans le titre de l'infobulle, la fiche et le cadre du SRD.
+    c.srd = 'A<b>&"x'
+    try {
+      const v = vue('en', 'magicien', 5, 'depart')
+      const b = bulle(`carte|${v.partie.heros[0].id}|x-bouclier`, v, reglages('en'))!
+      expect(b).toContain('A&#60;b&#62;&#38;&#34;x')
+      expect(b).not.toContain('A<b>')
+    } finally { c.srd = srd }
+    // Dans la fiche, le texte écrit à la main d'un sort passe aussi par `esc`.
+    const texteGuide = textes['eclair-guidant']
+    textes['eclair-guidant'] = 'T<i>'
+    try {
+      const f = vueFiche(fiche('clerc'), {}, 'en')
+      expect(f).toContain('<small>T&#60;i&#62;</small>')
+      expect(f).not.toContain('T<i>')
+    } finally { textes['eclair-guidant'] = texteGuide }
   })
 
   it('échappement : un nom ou un texte avec « < » est échappé, en français et en anglais', () => {
