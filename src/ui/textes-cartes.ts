@@ -37,7 +37,7 @@ const DEGATS: Record<TypeDegats, string> = {
 }
 
 const PHRASES: Partial<Record<Etat, string>> = {
-  gene: 'disadvantage on its attack', vise: 'exposed', aTerre: 'prone', empoisonne: 'poisoned', entrave: 'restrained', endormi: 'asleep', effraye: 'fleeing until hurt', fascine: 'charmed until hurt', paralyse: 'paralyzed',
+  amorce: 'primed for a combo', gene: 'disadvantage on its attack', vise: 'exposed', aTerre: 'prone', empoisonne: 'poisoned', entrave: 'restrained', endormi: 'asleep', effraye: 'fleeing until hurt', fascine: 'charmed until hurt', paralyse: 'paralyzed',
   aveugle: 'blinded', interdit: 'loses its turn', etourdi: 'stunned', banni: 'out of the fight', domine: 'forced to strike its own side', confus: 'confused', souleve: 'cannot melee', ralenti: 'slowed (1 attack, −2 AC)',
   maudit: 'cursed (−2 to attacks and saving throws)', affaibli: 'weakened (less damage)', illumine: 'illuminated (advantage against it)', marque: 'extra damage on each of your hits', ronge: 'damage each round',
   arme: 'extra damage on each weapon hit', armeMagique: 'bonus to weapon attacks and damage', essaim: 'extra damage on each attack that hits', chatiment: 'extra damage on the next weapon hit', armure: 'better AC if it is low',

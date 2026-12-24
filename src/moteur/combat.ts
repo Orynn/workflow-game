@@ -1,5 +1,5 @@
 import { ARMES, LAMES, tientBouclier } from './armes'
-import { baseDe, CARTES, paquetDe } from './cartes'
+import { baseDe, CARTES, paquetsDuGroupe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
@@ -7,7 +7,7 @@ import { equipementDe, modsPortes } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
-import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
+import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
 export const EFFORT = 3
@@ -19,12 +19,14 @@ export const NOMS_ETATS: Record<Etat, string> = {
   esquive: 'sur ses gardes', avantage: 'en position', bouclier: 'bouclier +5', beni: 'béni', foi: 'foi +2',
   fascine: 'fasciné', paralyse: 'paralysé', aveugle: 'aveuglé', invisible: 'invisible', aura: 'aura sacrée', chance: 'coup de chance',
   interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
-  affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', ronge: 'rongé', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
+  affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
   armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
   isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
 }
 /** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
-export const nomEtat = (c: Heros | Monstre, e: Etat) => (e === 'effraye' && c.camp === 'heros' ? 'effrayé' : NOMS_ETATS[e])
+/** Nom d'une amorce selon son combo. */
+export const NOMS_COMBOS: Record<Combo, string> = { faille: 'faille ouverte', brasier: 'embrasé', sacre: 'marque sacrée' }
+export const nomEtat = (c: Heros | Monstre, e: Etat) => (e === 'effraye' && c.camp === 'heros' ? 'effrayé' : e === 'amorce' && c.etats?.amorce?.combo ? NOMS_COMBOS[c.etats.amorce.combo] : NOMS_ETATS[e])
 
 /** Une valeur de message (`c:m0`, `k:soin|Soin`, `e:effraye@heros`…) en français ; un nombre reste un nombre. */
 function valeurFrancaise(p: Pick<Partie, 'heros' | 'monstres'>, v: string | number): string | number {
@@ -166,6 +168,7 @@ export function carteDe(h: Heros, base: Carte, choix?: number): Carte {
   if (palier && c.soin) c.soin.des = palier
   if (palier && c.attaque) c.attaque.des = palier
   c.type = typeDe(h, base)
+  if (c.conclusion) c.conclusion.des *= fois
   // Le souffle d'un drakéide a l'élément de son ancêtre.
   if (base.id === 'o-souffle' && c.sauvegarde) c.sauvegarde.degats = h.resistances[0] ?? 'elementaire'
   // Une arme polyvalente se tient d'une main avec un bouclier.
@@ -313,6 +316,18 @@ function sournoise(p: Partie, h: Heros, a: Attaque, mode: Mode, cible: Monstre):
   return mode > 0 || diversion ? Math.ceil(h.niveau / 2) * 3.5 : 0
 }
 
+/**
+ * Dés en plus d'une carte de conclusion : la cible porte l'amorce du même combo, posée par un autre héros encore debout.
+ * `carte` est la carte déjà adaptée au niveau (`carteDe`).
+ */
+export function bonusCombo(p: Pick<Partie, 'heros'>, h: Heros, carte: Carte, cible: Monstre): number {
+  const k = carte.conclusion
+  const amorce = cible.etats.amorce
+  if (!k || !amorce || amorce.combo !== k.combo || !amorce.auteur || amorce.auteur === h.id) return 0
+  const auteur = p.heros.find((x) => x.id === amorce.auteur)
+  return auteur && debout(auteur) ? k.des : 0
+}
+
 /** Sauvagerie martiale : un quart de dés en plus à la première touche d'arme de la manche. */
 const sauvagerie = (h: Heros, a: Attaque) => (a.genre === 'arme' && !h.sauvage && possede(h, 'sauvagerie') ? a.des / 4 : 0)
 
@@ -384,6 +399,8 @@ export interface Apercu {
   /** Dégâts d'un coup qui effleure, ou d'une sauvegarde réussie. */
   moitie: number
   nombre: number
+  /** Dés en plus d'une conclusion de combo qui profiterait de l'amorce de la cible (valeur moyenne) ; 0 sinon. Déjà comptés dans `degats`. */
+  combo: number
   /** Chances de toucher des attaques suivantes, une fois consommés les avantages qui ne servent qu'une fois. */
   suite: number
   pour: string[]
@@ -403,7 +420,7 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   h = tenant(h, base)
   // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
   if (carte.concentration && !enMaintien(h, base)) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, combo: 0, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
   if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
   if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
   if (carte.sauvegarde) {
@@ -459,7 +476,8 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   }
   const plus = a.mod ? modDe(h, a.genre) : 0
   const critique = critiqueOffice || !!h.etats.chance
-  r.degats = selonType(cible, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a), plus), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  r.combo = bonusCombo(p, h, carte, cible)
+  r.degats = selonType(cible, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
   r.moitie = selonType(cible, degatsSelon('effleure', a.des, plus), typeArme(h, a), h)
   return r
 }
@@ -662,6 +680,8 @@ function volonte(p: Partie, m: Monstre): boolean {
 const puissance = (e: Effet, auteur: Heros | undefined, c: Heros | Monstre): number | undefined =>
   e.valeur === 'mod' ? Math.max(1, modDe(auteur!, 'sort')) : e.valeur === 'inspiration' ? inspiration(auteur!) : e.valeur === 'armure' ? 13 + (c as Heros).mods.dex : e.valeur
 
+const JOURNAL_AMORCE: Record<Combo, string> = { faille: 'journal.amorce.faille', brasier: 'journal.amorce.brasier', sacre: 'journal.amorce.sacre' }
+
 function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?: string, magie = false, auteur?: Heros) {
   if (!debout(c)) return
   if (c.camp === 'heros' && c.etats.libre && (e.etat === 'entrave' || e.etat === 'paralyse')) {
@@ -689,8 +709,8 @@ function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?:
   if (c.camp === 'monstres' && (e.sauvegarde || e.etat === 'banni') && volonte(p, c)) return
   if (e.sauvegarde && sauver(p, c, e.sauvegarde, dd, E(c, e.etat), magie, e.etat)) return
   const valeur = puissance(e, auteur, c)
-  c.etats[e.etat] = { jusqua: fin, ...(source && { source }), ...(auteur && { auteur: auteur.id }), ...(valeur !== undefined && { valeur }), ...(e.degats && { degats: e.degats }), ...(e.fragile && { fragile: true }), ...(e.suite && { suite: e.suite }), ...(e.epreuve && { epreuve: e.epreuve }), ...(e.repete && { sauvegarde: { carac: e.repete, dd, magie } }) }
-  noter(p, { genre: 'etat', cible: c.id, ...msg('journal.etat', { c: C(c), e: E(c, e.etat) }) })
+  c.etats[e.etat] = { jusqua: fin, ...(source && { source }), ...(auteur && { auteur: auteur.id }), ...(valeur !== undefined && { valeur }), ...(e.degats && { degats: e.degats }), ...(e.combo && { combo: e.combo }), ...(e.fragile && { fragile: true }), ...(e.suite && { suite: e.suite }), ...(e.epreuve && { epreuve: e.epreuve }), ...(e.repete && { sauvegarde: { carac: e.repete, dd, magie } }) }
+  noter(p, { genre: 'etat', cible: c.id, ...(e.etat === 'amorce' && e.combo ? msg(JOURNAL_AMORCE[e.combo], { c: C(c) }) : msg('journal.etat', { c: C(c), e: E(c, e.etat) })) })
 }
 
 function finConcentration(p: Partie, h: Heros) {
@@ -869,6 +889,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
   let cible = monstreDe(p, cibleId)!
   let balayage = a.enchaine
   let pique = false
+  // Une conclusion à plusieurs attaques ne profite de l'amorce qu'une fois.
+  let conclue = false
   for (let i = 0; i < a.nombre; i++) {
     if (!debout(h)) return
     if (!debout(cible)) {
@@ -897,6 +919,12 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     if (extra) h.sournoise = true
     const rage = net ? sauvagerie(h, a) : 0
     if (rage) h.sauvage = true
+    const combo = net && !conclue ? bonusCombo(p, h, carte, cible) : 0
+    const amorceur = combo ? p.heros.find((x) => x.id === cible.etats.amorce!.auteur) : undefined
+    if (combo) {
+      conclue = true
+      delete cible.etats.amorce
+    }
     // Attaque irrésistible : un 20 ajoute la valeur de la caractéristique.
     const vingt = t.gardee === 20 && possede(h, 'irresistible') ? [{ montant: 10 + 2 * modDe(h, a.genre), type: a.degats }] : []
     delete h.etats.chance
@@ -918,7 +946,12 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const lame = net && a.genre === 'arme' && h.equipement.lame ? LAMES[h.equipement.lame] : undefined
     const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
     if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
-    const perdus = blesserMonstre(p, cible, degatsSelon(r, a.des + extra + rage, a.mod ? modDe(h, a.genre) : 0), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
+    const perdus = blesserMonstre(p, cible, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
+    if (amorceur) {
+      const pleine = amorceur.main.length >= MAIN_MAX
+      piocher(p, amorceur, 1)
+      noter(p, { genre: 'info', auteur: h.id, cible: touchee.id, ...msg(pleine ? 'journal.combo.plein' : 'journal.combo', { c: C(h), k: K(carte), c2: C(amorceur), n: Math.round(combo / 3.5) }) })
+    }
     if (a.draine && perdus && h.pv < h.pvMax) soigner(p, h, Math.max(1, Math.floor(perdus * a.draine)))
     if (naturel?.vole) h.temporaires = Math.max(h.temporaires, Math.floor(naturel.valeur))
     for (const e of naturel?.suite ?? []) poserEtat(p, cible, e, 0, undefined, false, h)
@@ -977,6 +1010,8 @@ function frappeMortelle(p: Partie, m: Monstre, v: NonNullable<(typeof LAMES)[str
 
 /** L'effet déjà en place dure au moins autant que le nouveau. */
 function dureDeja(p: Partie, m: Monstre, e: Effet): boolean {
+  // Une nouvelle amorce remplace l'ancienne, même de durée égale.
+  if (e.etat === 'amorce') return false
   const actif = m.etats[e.etat]
   return !!actif && (actif.jusqua === null || (e.duree !== null && actif.jusqua >= p.manche + e.duree))
 }
@@ -1647,10 +1682,12 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
   const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
-  p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
+  const presents = fiches.filter((f) => f.pv > 0)
+  const paquets = paquetsDuGroupe(presents)
+  p.heros = presents.map((f, i) => {
     let n = 0
     const equipement = equipementDe(f)
-    const paquet = paquetDe(f).flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
+    const paquet = paquets[i].flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
     return {
       camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],

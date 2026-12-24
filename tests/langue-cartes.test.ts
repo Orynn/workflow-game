@@ -225,7 +225,7 @@ describe('cadre des cartes du combat : langue', () => {
   it('10. les deux dictionnaires ont les mêmes clés et les mêmes {marques}', () => {
     const [fr, en] = [dictionnaire('fr'), dictionnaire('en')]
     const nouvelles = CLES.filter((c) => c.startsWith('carte.') || c.startsWith('bulle.carte.'))
-    expect(nouvelles.length).toBe(33)
+    expect(nouvelles.length).toBe(34)
     expect(Object.keys(en).sort()).toEqual(Object.keys(fr).sort())
     for (const c of nouvelles) expect(marques(en[c]), c).toEqual(marques(fr[c]))
   })

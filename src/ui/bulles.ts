@@ -28,6 +28,7 @@ function effetEtat(c: Heros | Monstre, etat: Etat, e: EtatActif): [string, Recor
   if (etat === 'effraye' && heros) return ['effraye.heros']
   if (etat === 'aTerre' && heros) return ['aTerre.heros']
   if (etat === 'peau' && e.degats === 'arme') return ['peau.arme']
+  if (etat === 'amorce' && e.combo) return [`amorce.${e.combo}`]
   if ((etat === 'geant' || etat === 'enduit') && !v) return [`${etat}.vide`]
   if (etat === 'enduit' && e.epreuve) return ['enduit.epreuve', { n: v }]
   return [etat, { n: v }]

@@ -7,7 +7,7 @@ import { ATTAQUES_EN, ATTAQUES_EN_DE } from '../donnees/attaques-en'
 import { DESCRIPTIONS_EN } from '../donnees/descriptions-en'
 import CARTES_EN from '../donnees/cartes-en.json'
 import { ARMES } from '../moteur/armes'
-import type { AttaqueMonstre, Carac, Carte, Classe, Etat, Fiche, Heros, Monstre, PhaseMonstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
+import type { AttaqueMonstre, Carac, Carte, Classe, Combo, Etat, Fiche, Heros, Monstre, PhaseMonstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
 import { INFOS, NOMS } from '../moteur/fiches'
 import { nomEtat, NOMS_ETATS, profilDe } from '../moteur/combat'
 import { allureDe, NOMS_TYPES } from '../moteur/monstres'
@@ -42,7 +42,7 @@ export const ETATS_EN: Record<Etat, string> = {
   esquive: 'on guard', avantage: 'in position', bouclier: 'shield +5', beni: 'blessed', foi: 'faith +2',
   fascine: 'charmed', paralyse: 'paralyzed', aveugle: 'blinded', invisible: 'invisible', aura: 'holy aura', chance: 'lucky strike',
   interdit: 'loses their turn', etourdi: 'stunned', banni: 'banished', domine: 'dominated', confus: 'confused', souleve: 'held back', ralenti: 'slowed', maudit: 'cursed',
-  affaibli: 'weakened', illumine: 'illuminated', marque: 'marked', ronge: 'gnawed', arme: 'empowered weapon', armeMagique: 'magic weapon', essaim: 'elementals', chatiment: 'smite ready',
+  affaibli: 'weakened', illumine: 'illuminated', marque: 'marked', amorce: 'primed', ronge: 'gnawed', arme: 'empowered weapon', armeMagique: 'magic weapon', essaim: 'elementals', chatiment: 'smite ready',
   armure: 'magic armor', hate: 'haste', vol: 'flying', mirage: 'mirror images', sanctuaire: 'sanctuary', epines: 'fire shield', peau: 'resistance', resistance: 'stoneskin',
   isole: 'shielded from breath', rage: 'raging', temeraire: 'reckless', inspire: 'inspired', sacree: 'sacred weapon', abri: 'sheltered', innee: 'innate sorcery', intensifie: 'heightened spell', surcharge: 'overchannel', lien: 'warding bond', sursis: 'death ward', heroisme: 'heroism', auraVie: 'aura of life', espoir: 'hope', rempart: 'rampart', geant: 'giant’s might', enduit: 'coated weapon', antidote: 'antidote', tenu: 'held at bay', libre: 'free', silence: 'silenced', globe: 'globe', antimagie: 'antimagic', esprit: 'closed mind',
 }
@@ -61,7 +61,9 @@ export const nomCarac = (c: Carac, l: Langue) => (l === 'fr' ? NOMS[c] : CARACS_
 export const nomType = (t: TypeMonstre, l: Langue) => (l === 'fr' ? NOMS_TYPES[t] : TYPES_EN[t])
 export const nomEtatEn = (e: Etat, l: Langue) => (l === 'fr' ? NOMS_ETATS[e] : ETATS_EN[e])
 /** Nom d'un état pour son porteur : en français, « en fuite » (monstre) ou « effrayé » (héros) ; en anglais, « frightened » pour les deux. */
-export const nomEtatDe = (c: Heros | Monstre, e: Etat, l: Langue) => (l === 'fr' ? nomEtat(c, e) : ETATS_EN[e])
+/** Nom anglais d'une amorce, selon son combo. */
+export const COMBOS_EN: Record<Combo, string> = { faille: 'open breach', brasier: 'ablaze', sacre: 'holy mark' }
+export const nomEtatDe = (c: Heros | Monstre, e: Etat, l: Langue) => (l === 'fr' ? nomEtat(c, e) : e === 'amorce' && c.etats?.amorce?.combo ? COMBOS_EN[c.etats.amorce.combo] : ETATS_EN[e])
 export const nomMonstre =(m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langue) => (l === 'fr' ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
 
 /** Un héros d'exemple prend son nom anglais ; un nom saisi par le joueur ne change jamais. */

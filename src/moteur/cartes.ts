@@ -4,7 +4,7 @@ import { INFOS, sortMaximal } from './classes'
 import { baseArmee, cartesArme, CARTES_ARMES } from './armes'
 import { cartesObjets, cartesPortees, OBJETS } from './objets'
 import { cartesOrigines, origineDe } from './origines'
-import type { Carte, Classe, Fiche } from './types'
+import type { Carte, Classe, Combo, Fiche } from './types'
 
 /** Valeur moyenne de n dés à f faces. */
 const d = (n: number, f: number) => (n * (f + 1)) / 2
@@ -141,14 +141,34 @@ export const parcheminLisible = (classe: Classe, id: string): boolean => {
 export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets'>): Carte[] =>
   [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
 
+/** Combo d'une carte combinée, et son rôle : `amorce` ou `conclusion`. Rien pour les autres cartes. */
+export const comboDe = (c: Carte): { combo: Combo; role: 'amorce' | 'conclusion' } | undefined => {
+  if (c.conclusion) return { combo: c.conclusion.combo, role: 'conclusion' }
+  const combo = c.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
+  return combo && { combo, role: 'amorce' }
+}
+
+/**
+ * Paquets d'un groupe, dans l'ordre des fiches. Une carte combinée n'y entre que si un autre héros a l'autre moitié du combo :
+ * seule, elle ne serait qu'une attaque simple qui prend la place d'une meilleure carte.
+ */
+export function paquetsDuGroupe(fiches: Fiche[]): Carte[][] {
+  const paquets = fiches.map(paquetDe)
+  const roles = paquets.map((x) => x.flatMap((c) => comboDe(c) ?? []))
+  return paquets.map((x, i) => x.filter((c) => {
+    const k = comboDe(c)
+    return !k || roles.some((autres, j) => j !== i && autres.some((y) => y.combo === k.combo && y.role !== k.role))
+  }))
+}
+
 /** Cartes de classe et sorts, avec leur nombre de copies. `sorts` remplace les sorts conseillés par ceux du joueur. */
 export function cartesDe(classe: Classe, niveau: number, sorts?: string[]): Carte[] {
   const base = conseillees(classe, niveau)
   if (!sorts && !CONSEILS[classe]) return base
   const choisis = (sorts ?? sortsConseilles(classe, niveau)).map((id) => ({ ...CARTES[id], copies: 1 }))
   const paquet = [...base.filter((c) => !c.srd), ...choisis]
-  // Un petit choix de sorts est doublé, dans l'ordre, pour ne pas vider la pioche.
-  let manque = PAQUET_MIN - paquet.reduce((s, c) => s + c.copies, 0)
+  // Un petit choix de sorts est doublé, dans l'ordre, pour ne pas vider la pioche. Une carte combinée ne compte pas : elle peut manquer.
+  let manque = PAQUET_MIN - paquet.reduce((s, c) => s + (comboDe(c) ? 0 : c.copies), 0)
   for (const c of choisis) if (manque-- > 0) c.copies++
   return paquet
 }

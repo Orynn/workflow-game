@@ -14,6 +14,7 @@ const SECTIONS: readonly [string, number][] = [
   ['sorts', 2],
   ['legendaires', 1],
   ['phases', 2],
+  ['combos', 1],
   ['zero', 1],
 ]
 
