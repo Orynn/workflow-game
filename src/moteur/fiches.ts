@@ -73,7 +73,8 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const cartesPlus = [...new Set(Array.isArray(f.cartesPlus) ? f.cartesPlus : [])].filter((id) => !!connu(id, CARTES) && !CARTES[id].id.startsWith('base-') && !CARTES[id].maison && CARTES[id].copies > 0).slice(0, CARTES_PLUS_MAX)
   const cartesMaison = [...new Set(Array.isArray(f.cartesMaison) ? f.cartesMaison : [])].filter((id) => typeof id === 'string' && Object.hasOwn(CARTES, id) && CARTES[id].maison).slice(0, CARTES_MAISON_PAR_HEROS)
   const sorts = lanceur(f.classe) && Array.isArray(f.sorts) ? sortsValides(f.sorts, f.classe, niveau) : undefined
-  const { cartesRetirees, cartesPrises } = choixPaquet(f, { classe: f.classe, niveau, sorts, espece: connu(f.espece, ESPECES), historique: connu(f.historique, HISTORIQUES), dons, arme, lame: magie, objets, cartesPlus, cartesMaison })
+  // Le plancher ne compte ni les cartes gagnées en campagne ni les cartes maison : elles peuvent disparaître sans que la fiche soit relue.
+  const { cartesRetirees, cartesPrises } = choixPaquet(f, { classe: f.classe, niveau, sorts, espece: connu(f.espece, ESPECES), historique: connu(f.historique, HISTORIQUES), dons, arme, lame: magie, objets })
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -111,8 +112,10 @@ function choixPaquet(f: Partial<Fiche>, reste: Parameters<typeof paquetDe>[0]): 
   const retirables = new Set(cartesRetirables(reste).map((c) => c.id))
   let retirees = ids(f.cartesRetirees).filter((id) => retirables.has(id)).slice(0, PERSO_MAX)
   // Un retrait qui ferait tomber le paquet sous le plancher est écarté, en commençant par le dernier. Une carte prise le remplit déjà.
-  const prenables = (r: string[]) => new Set(cartesPrenables({ ...reste, cartesRetirees: r }).map((c) => c.id))
-  const valides = (r: string[]) => ids(f.cartesPrises).filter((id) => prenables(r).has(id)).slice(0, r.length)
+  const valides = (r: string[]) => {
+    const prenables = new Set(cartesPrenables({ ...reste, cartesRetirees: r }).map((c) => c.id))
+    return ids(f.cartesPrises).filter((id) => prenables.has(id)).slice(0, r.length)
+  }
   while (retirees.length && tailleDuPaquet({ ...reste, cartesRetirees: retirees, cartesPrises: valides(retirees) }) < PAQUET_PLANCHER) retirees = retirees.slice(0, -1)
   return { cartesRetirees: retirees, cartesPrises: valides(retirees) }
 }

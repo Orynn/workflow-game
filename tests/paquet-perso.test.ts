@@ -128,6 +128,30 @@ describe('normaliser', () => {
     }
   })
 
+  it('le plancher ne compte ni les cartes gagnées en campagne ni les cartes maison', () => {
+    // 12 cartes : sans la carte gagnée, retirer la hachette (2 copies) tient juste ; avec, on ne gagne rien de plus.
+    const f = barbare(3, { cartesPlus: ['bond', 'brutal-force'], cartesRetirees: ['hachette', 'rage'] })
+    expect(f.cartesRetirees).toEqual(['hachette'])
+    expect(tailleDuPaquet({ ...f, cartesPlus: [] })).toBeGreaterThanOrEqual(PAQUET_PLANCHER)
+  })
+
+  it('une carte à renfort (Fougue du guerrier : 1 copie, puis 2) se retire avec toutes ses copies', () => {
+    for (const niveau of [3, 17]) {
+      const f = normaliser({ ...nouvelleFiche('guerrier', niveau), cartesRetirees: ['fougue'] })
+      expect(f.cartesRetirees).toEqual(['fougue'])
+      expect(copies(f, 'fougue')).toBe(0)
+      expect(tailleDuPaquet(f)).toBe(tailleDuPaquet(nouvelleFiche('guerrier', niveau)) - copies(nouvelleFiche('guerrier', niveau), 'fougue'))
+    }
+  })
+
+  it('un lanceur de sorts met de côté une carte sans sort, ses sorts ne bougent pas', () => {
+    const base = nouvelleFiche('magicien', 3)
+    const f = normaliser({ ...base, cartesRetirees: ['recuperation'] })
+    expect(f.cartesRetirees).toEqual(['recuperation'])
+    const sorts = (x: Fiche) => paquetDe(x).filter((c) => c.srd).map((c) => `${c.id}x${c.copies}`)
+    expect(sorts(f)).toEqual(sorts(base))
+  })
+
   it('un changement de classe vide le choix', () => {
     const f = barbare(3, { cartesRetirees: ['hachette'], cartesPrises: ['bond'] })
     const guerrier = normaliser({ ...f, classe: 'guerrier' })

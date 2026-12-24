@@ -57,7 +57,7 @@ export function etatPaquet(base: number, copies: Record<string, number>, retiree
   const priseBloquee = (cochee: boolean) => (cochee ? taille - 1 < PAQUET_PLANCHER : echangeAtteint)
   const raisons: Cle[] = []
   if (maxAtteint) raisons.push('fiche.paquet.max')
-  if (priseBloquee(true) && prises.length || Object.keys(copies).some((id) => !retirees.includes(id) && taille - copies[id] < PAQUET_PLANCHER)) raisons.push('fiche.paquet.plancher')
+  if ((prises.length > 0 && priseBloquee(true)) || Object.keys(copies).some((id) => !retirees.includes(id) && taille - copies[id] < PAQUET_PLANCHER)) raisons.push('fiche.paquet.plancher')
   if (echangeAtteint) raisons.push('fiche.paquet.echange')
   return { taille, retraitBloque, priseBloquee, raisons }
 }
@@ -92,7 +92,8 @@ function vuePaquet(f: Fiche, l: Langue): string {
   const retirees = new Set(f.cartesRetirees)
   const prises = new Set(f.cartesPrises)
   const copies = Object.fromEntries(retirables.map((c) => [c.id, c.copies]))
-  const base = tailleDuPaquet({ ...f, cartesRetirees: [], cartesPrises: [] })
+  // Comme dans `normaliser`, le plancher ne compte ni les cartes gagnées ni les cartes maison.
+  const base = tailleDuPaquet({ ...f, cartesRetirees: [], cartesPrises: [], cartesPlus: [], cartesMaison: [] })
   const e = etatPaquet(base, copies, [...retirees], [...prises])
   const carte = (nom: 'retiree' | 'prise', c: Carte, coche: boolean, grise: boolean) => `<label class="sort"><input type="checkbox" name="${nom}" value="${esc(c.id)}" data-copies="${c.copies}" ${coche ? 'checked' : ''} ${grise ? 'disabled' : ''}><span><strong>${balisesFr(esc(nomCarteMarque(c, l)), l)}</strong><small>${balisesFr(esc(texteCarteMarque(c, l)), l)}${nom === 'retiree' && c.copies > 1 ? t(l, 'fiche.paquet.copies', { n: c.copies }) : ''}${nom === 'prise' ? t(l, 'fiche.paquet.niveau', { n: c.niveau }) : ''}</small></span></label>`
   const pli = (titre: Cle, vide: Cle, cartes: Carte[], nombre: number, ligne: (c: Carte) => string) => `<details class="sorts"><summary>${t(l, titre)} <small>${t(l, 'fiche.paquet.nombre', { n: nombre, total: cartes.length })}</small></summary>${cartes.length ? cartes.map(ligne).join('') : `<p>${t(l, vide)}</p>`}</details>`
