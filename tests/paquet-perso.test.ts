@@ -269,7 +269,7 @@ describe('fiche (vue)', () => {
   it('le compteur dit combien de cartes sont mises de côté et prises, et la taille du paquet', () => {
     const e = etatPaquet(12, { hachette: 2, rage: 2 }, ['hachette'], ['bond'])
     expect(e.taille).toBe(11)
-    expect(vueFiche(f)).toContain('1 sur 3 cartes mises de côté, 1 prise(s) : 11 cartes au paquet.')
+    expect(vueFiche(f)).toContain('1 sur 3 cartes mises de côté, 1 en échange : 11 cartes au paquet.')
     expect(vueFiche(f)).toContain('Paquet de 11 cartes')
   })
 
