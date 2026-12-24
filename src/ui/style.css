@@ -413,7 +413,7 @@ kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box
 @media (max-width: 700px) { .raccourcis { grid-template-columns: minmax(0, 1fr) } .raccourcis dt { margin-top: 6px } }
 
 /* Tutoriel : la bulle reste en haut de l'écran (le pupitre est en bas) ; `main.ts` mesure sa hauteur dans `--tuto` pour que rien ne passe dessous. */
-#tuto { position: fixed; inset: 0 0 auto 0; z-index: 8; display: grid; gap: 4px; padding: 8px max(12px, calc((100vw - 1180px) / 2)); background: #0d4d3f; color: #fff; border-bottom: 3px solid var(--accent); box-shadow: 0 6px 16px #0008 }
+#tuto { position: fixed; inset: 0 0 auto 0; z-index: 8; max-height: 42dvh; overflow-y: auto; display: grid; gap: 4px; padding: 8px max(12px, calc((100vw - 1180px) / 2)); background: #0d4d3f; color: #fff; border-bottom: 3px solid var(--accent); box-shadow: 0 6px 16px #0008 }
 #tuto[hidden] { display: none }
 #tuto .tuto-tete { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; font-size: 14px }
 #tuto .tuto-tete strong { font: 600 20px/1.1 var(--titre) }
@@ -435,7 +435,9 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .tuto-fin .decouvrir .actions { justify-content: flex-start; margin-top: 6px }
 .tuto-fin > .actions { justify-content: flex-start }
 @media (max-width: 700px) {
-  #tuto #tuto-texte { font-size: 16px }
-  #tuto .tuto-tete strong { font-size: 18px }
+  #tuto { padding-block: 6px; gap: 2px }
+  #tuto #tuto-texte { font-size: 15px; line-height: 1.25 }
+  #tuto .tuto-tete strong { font-size: 17px }
+  #tuto :is(.principal, .secondaire, .lien) { min-height: 32px; padding: 2px 10px; font-size: 15px }
   .tuto-propose .actions { width: 100% }
 }

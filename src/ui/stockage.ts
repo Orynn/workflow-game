@@ -171,9 +171,12 @@ function lireTutoriel(lu: Partial<Reglages>, fiches: Fiche[]): EtatTutoriel {
   if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < 0 || etape > LECONS.length) return { propose, etape: null, partie: null }
   if (etape === LECONS.length) return { propose, etape, partie: null }
   const partie = ecrit.partie
-  reparer(partie)
-  const lisible = !!partie && Array.isArray(partie.heros) && Array.isArray(partie.monstres) && partie.monstres.length > 0 && ['guerrier', 'magicien'].every((id) => partie.heros.some((h) => h.id === id))
-  return lisible ? { propose, etape, partie } : { propose, etape: null, partie: null }
+  try {
+    reparer(partie)
+    const lisible = !!partie && Array.isArray(partie.heros) && Array.isArray(partie.monstres) && partie.monstres.length > 0 && ['guerrier', 'magicien'].every((id) => partie.heros.some((h) => h?.id === id)) && partie.heros.every((h) => h && typeof h === 'object') && partie.monstres.every((m) => m && typeof m === 'object')
+    if (lisible) return { propose, etape, partie }
+  } catch { /* un combat trop abîmé pour être remis à niveau : le tutoriel se ferme */ }
+  return { propose, etape: null, partie: null }
 }
 
 export function sauver(r: Reglages) {

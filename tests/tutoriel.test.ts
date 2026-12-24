@@ -224,6 +224,13 @@ describe('3. « Passer cette étape » partout', () => {
     expect(parties[2].monstres[0].pv).toBe(0)
     expect(parties.some((x) => x.phase === 'reaction')).toBe(true)
   })
+  it('« Passer » ne plante pas dans un état inattendu : un autre héros actif, une carte déjà prise, plus de sort', () => {
+    const p = partieTutoriel()
+    for (const lecon of LECONS) for (const e of [etat(p, 'magicien'), etat(p, 'guerrier', BASE_TUTORIEL, ['x'])]) expect(() => actionPourPasser(lecon, e)).not.toThrow()
+    const sansSort = structuredClone(p)
+    sansSort.heros[1].main = []
+    expect(actionPourPasser(LECONS[5], etat(sansSort))).toBeNull()
+  })
   it('la leçon à lire n’a pas d’action', () => {
     for (const l of LECONS.filter((x) => x.lire)) expect(l.passer(etat(partieTutoriel()))).toBeNull()
     expect(LECONS.filter((x) => x.lire).map((x) => x.id)).toEqual(['plateau', 'annonces', 'destin', 'jetons'])
@@ -431,6 +438,8 @@ describe('7. la sauvegarde', () => {
     ['un combat sans monstres', { propose: false, etape: 3, partie: { heros: [{ id: 'guerrier' }, { id: 'magicien' }], monstres: [] } }],
     ['d’autres héros que ceux du tutoriel', { propose: false, etape: 3, partie: { heros: [{ id: 'clerc' }], monstres: [{}] } }],
     ['un combat qui n’est pas un objet', { propose: false, etape: 3, partie: 'abîmé' }],
+    ['un héros nul', { propose: false, etape: 3, partie: { heros: [null, { id: 'guerrier' }, { id: 'magicien' }], monstres: [{ id: 'm0' }] } }],
+    ['un monstre nul', { propose: false, etape: 3, partie: { heros: [{ id: 'guerrier' }, { id: 'magicien' }], monstres: [null] } }],
   ])('une sauvegarde abîmée ferme le tutoriel sans rien perdre d’autre : %s', (_, tutoriel) => {
     const base = charger()
     ecrire({ ...base, tutoriel, langue: 'en', rapide: true })

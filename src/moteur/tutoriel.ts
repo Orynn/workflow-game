@@ -107,7 +107,10 @@ export const LECONS: Lecon[] = [
         || (c.nom === 'figure' && !!sort && e.choisie === sort.uid && !!e.partie.monstres.find((m) => m.id === c.id && debout(m)))
     },
     reussie: (a, avant) => a.type === 'carte' && a.heros === MAGICIEN && CARTES[heros(avant, MAGICIEN).main.find((c) => c.uid === a.uid)?.carte ?? '']?.emplacement > 0,
-    passer: (e) => ({ type: 'carte', heros: MAGICIEN, uid: sortDuTutoriel(e.partie)!.uid, cible: devant(e.partie).id }),
+    passer: (e) => {
+      const sort = sortDuTutoriel(e.partie)
+      return sort ? { type: 'carte', heros: MAGICIEN, uid: sort.uid, cible: devant(e.partie).id } : null
+    },
   },
   {
     id: 'rang',

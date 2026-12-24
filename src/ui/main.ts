@@ -1140,7 +1140,8 @@ function lancerRaccourci(cmd: Commande): boolean {
       const ids = vue.partie.heros.map((h) => h.id)
       const id = ids[(ids.indexOf(vue.actif) + cmd.sens + ids.length) % ids.length]
       executer('actif', { id })
-      focaliser(`[data-cle="onglet-${CSS.escape(id)}"]`)
+      // Une commande refusée par le tutoriel ne change pas de héros : le focus reste où il est.
+      if (vue.actif === id) focaliser(`[data-cle="onglet-${CSS.escape(id)}"]`)
       return true
     }
     case 'fouiller': {
@@ -1188,7 +1189,8 @@ function reprendreTuto(): boolean {
 try {
   // Un tutoriel en cours passe avant : le combat enregistré du joueur reste enregistré, pour après.
   if (!reprendreTuto()) {
-    if (r.partie) vue = ouvrir(r.partie)
+    // L'écran de fin du tutoriel passe aussi avant un combat enregistré, qui reste enregistré.
+    if (r.partie && r.tutoriel.etape !== LECONS.length) vue = ouvrir(r.partie)
     // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
     if (!vue && r.campagne?.moment === 'combat' && r.tutoriel.etape !== LECONS.length) lancerCombatCampagne()
     else {
