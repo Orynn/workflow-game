@@ -1,0 +1,236 @@
+{
+ "objets": {
+  "potion-of-poison": {
+   "laisse": "A trap: nobody drinks it on purpose."
+  },
+  "potion-of-diminution": {
+   "laisse": "Shrinking reduces damage: the card would be useless."
+  },
+  "oil-of-etherealness": {
+   "laisse": "It makes you leave the combat."
+  },
+  "philter-of-love": {
+   "laisse": "It charms whoever drinks it."
+  },
+  "chain": {
+   "laisse": "The target must be restrained first, and the check takes an action."
+  },
+  "manacles": {
+   "laisse": "The target must be restrained first, and the check takes an action."
+  },
+  "midnight-tears": {
+   "laisse": "The poison only takes effect at midnight."
+  },
+  "amulet-of-health": {
+   "note": "The extra HP are to count on the sheet."
+  },
+  "belt-of-dwarvenkind": {
+   "note": "Advantage against being poisoned."
+  },
+  "bracers-of-defense": {
+   "note": "By the rules, only without armor or shield."
+  },
+  "cloak-of-displacement": {
+   "note": "Disadvantage on attacks against you, until the first wound of the round."
+  },
+  "gem-of-seeing": {
+   "note": "No disadvantage against an invisible target, nor because of blindness."
+  },
+  "helm-of-teleportation": {
+   "laisse": "Long-distance teleportation makes you leave the combat."
+  },
+  "ioun-stone-awareness": {
+   "note": "One more card in the first round."
+  },
+  "ioun-stone-mastery": {
+   "note": "Proficiency bonus +1."
+  },
+  "mantle-of-spell-resistance": {
+   "note": "Advantage on saving throws against spells."
+  },
+  "mirror-of-life-trapping": {
+   "laisse": "It weighs 25 kg and hangs on a wall."
+  },
+  "mysterious-deck": {
+   "laisse": "Their effects change the whole adventure, not a combat."
+  },
+  "necklace-of-adaptation": {
+   "note": "Advantage against being poisoned."
+  },
+  "periapt-of-health": {
+   "note": "Advantage against being poisoned."
+  },
+  "periapt-of-wound-closure": {
+   "note": "At 0 HP, drawing 9 or less counts as a success."
+  },
+  "ring-of-elemental-command-air": {
+   "note": "Advantage against elementals, and disadvantage for them."
+  },
+  "ring-of-elemental-command-earth": {
+   "note": "Advantage against elementals, and disadvantage for them."
+  },
+  "ring-of-elemental-command-fire": {
+   "note": "Advantage against elementals, and disadvantage for them."
+  },
+  "ring-of-elemental-command-water": {
+   "note": "Advantage against elementals, and disadvantage for them."
+  },
+  "ring-of-evasion": {
+   "note": "Three times per combat, a failed Dexterity saving throw succeeds."
+  },
+  "ring-of-spell-turning": {
+   "note": "Advantage on saving throws against spells."
+  },
+  "robe-of-eyes": {
+   "note": "No disadvantage against an invisible target, nor because of blindness."
+  },
+  "robe-of-the-archmagi": {
+   "note": "Advantage on saving throws against spells. AC of 15 plus Dexterity without armor, to count on the sheet."
+  },
+  "scarab-of-protection": {
+   "note": "Advantage on saving throws against spells."
+  },
+  "talisman-of-the-sphere": {
+   "laisse": "It is only used to steer a sphere of annihilation."
+  },
+  "sphere-of-annihilation": {
+   "laisse": "It destroys everything it touches, with no saving throw and no combat."
+  },
+  "instant-fortress": {
+   "laisse": "Locking yourself in a tower ends the combat."
+  },
+  "bag-of-devouring": {
+   "laisse": "A trap for whoever opens it."
+  },
+  "rod-of-alertness": {
+   "note": "One more card in the first round."
+  },
+  "rod-of-security": {
+   "laisse": "It takes the whole group out of the combat."
+  },
+  "staff-of-the-magi": {
+   "note": "Advantage on saving throws against spells."
+  },
+  "adamantine-armor": {
+   "note": "A critical hit against you becomes a normal hit."
+  },
+  "armor-of-vulnerability-bludgeoning": {
+   "laisse": "The game does not distinguish slashing, piercing and bludgeoning blows from monsters."
+  },
+  "armor-of-vulnerability-piercing": {
+   "laisse": "The game does not distinguish slashing, piercing and bludgeoning blows from monsters."
+  },
+  "armor-of-vulnerability-slashing": {
+   "laisse": "The game does not distinguish slashing, piercing and bludgeoning blows from monsters."
+  },
+  "black-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "blue-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "brass-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "bronze-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "copper-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "gold-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "green-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "red-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "silver-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "white-dragon-scale-mail": {
+   "note": "Advantage on saving throws against breath weapons."
+  },
+  "animated-shield": {
+   "note": "Leaves both hands free."
+  },
+  "arrow-catching-shield": {
+   "note": "+2 to AC against ranged attacks."
+  },
+  "sentinel-shield": {
+   "note": "One more card in the first round."
+  },
+  "shield-of-missile-attraction": {
+   "note": "Half damage from ranged attacks."
+  },
+  "spellguard-shield": {
+   "note": "Advantage on saving throws against spells."
+  },
+  "mithral-armor": {
+   "laisse": "It only changes stealth and the Strength required."
+  },
+  "plate-armor-of-etherealness": {
+   "laisse": "It makes you leave the combat."
+  }
+ },
+ "lames": {
+  "berserker": "1 more maximum HP per level, to count on the sheet.",
+  "marque-givre": "Half fire damage.",
+  "vengeresse": "Advantage on saving throws against spells, for its wielder.",
+  "chance": "+1 to saving throws.",
+  "massue-tonnante": "Strength of at least +5."
+ },
+ "especes": {
+  "drakeide-noir": "Half acid damage, a breath, and wings at level 5.",
+  "drakeide-bleu": "Half lightning damage, a breath, and wings at level 5.",
+  "drakeide-airain": "Half fire damage, a breath, and wings at level 5.",
+  "drakeide-bronze": "Half lightning damage, a breath, and wings at level 5.",
+  "drakeide-cuivre": "Half acid damage, a breath, and wings at level 5.",
+  "drakeide-or": "Half fire damage, a breath, and wings at level 5.",
+  "drakeide-vert": "Half poison damage, a breath, and wings at level 5.",
+  "drakeide-rouge": "Half fire damage, a breath, and wings at level 5.",
+  "drakeide-argent": "Half cold damage, a breath, and wings at level 5.",
+  "drakeide-blanc": "Half cold damage, a breath, and wings at level 5.",
+  "elfe-drow": "Faerie Fire at level 3 and Darkness at level 5, without a spell slot.",
+  "elfe-haut": "Misty Step at level 5, without a spell slot.",
+  "elfe-sylvestre": "Its benefits are not useful in combat.",
+  "gnome-forets": "Advantage on Intelligence, Wisdom and Charisma saving throws.",
+  "gnome-roches": "Advantage on Intelligence, Wisdom and Charisma saving throws.",
+  "goliath-nuages": "Twice per combat, teleports from one rank to another.",
+  "goliath-feu": "Twice per combat, burns an enemy it hits.",
+  "goliath-givre": "Twice per combat, freezes an enemy it hits.",
+  "goliath-collines": "Twice per combat, knocks an enemy it hits prone.",
+  "goliath-pierre": "Twice per combat, absorbs part of a hit.",
+  "goliath-tempetes": "Twice per combat, strikes an attacker with lightning.",
+  "halfelin": "A 1 drawn on an attack or saving throw is replaced by a new fate card.",
+  "humain": "Heroic Inspiration once per combat, and an origin feat to choose below.",
+  "nain": "Half poison damage, advantage against being poisoned, 1 more HP per level (to count in the maximum HP).",
+  "orc": "Stays at 1 HP the first time he should drop. Two rushes per combat.",
+  "tieffelin-abyssal": "Half poison damage, and three spells without a spell slot (levels 1, 3 and 5).",
+  "tieffelin-chthonien": "Half necrotic damage, and three spells without a spell slot (levels 1, 3 and 5).",
+  "tieffelin-infernal": "Half fire damage, and three spells without a spell slot (levels 1, 3 and 5)."
+ },
+ "dons": {
+  "vigilant": "One more card in the first round.",
+  "initie-clerc": "Sacred Flame, and Cure Wounds once per combat without a spell slot.",
+  "initie-druide": "Starry Wisp, and Healing Word once per combat without a spell slot.",
+  "initie-magicien": "Fire Bolt, and Magic Missile once per combat without a spell slot.",
+  "sauvagerie": "One quarter of a damage die more on the first weapon hit of the round.",
+  "doue": "Skills: no effect in combat.",
+  "carac": "To count in the modifiers.",
+  "lutteur": "A Grapple card, which restrains the target.",
+  "archerie": "+2 to ranged weapon attacks.",
+  "defense": "+1 to AC, to count on the sheet.",
+  "deux-mains": "One tenth of dice more on melee attacks made with an action.",
+  "deux-armes": "Weapon attacks made as a bonus action add the modifier to the damage.",
+  "prouesse": "Once per round, an attack that misses hits anyway.",
+  "voyage": "Changing rank never provokes an opportunity attack.",
+  "destin": "Once per combat, +5 to a hero’s next attack or saving throw.",
+  "irresistible": "Weapons ignore resistances; extra damage on a 20.",
+  "rappel": "A one in four chance of not spending a spell slot of level 1 to 4.",
+  "nuit": "A card to blend into the shadows.",
+  "verite": "No disadvantage against an invisible target, nor because of blindness."
+ }
+}

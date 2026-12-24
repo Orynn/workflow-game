@@ -2,13 +2,14 @@
 import textes from '../donnees/srd-texte.json'
 import textesAnglais from '../donnees/srd-texte-en.json'
 import { CARTES } from '../moteur/cartes'
-import { decrireLame, decrireObjet, OBJETS } from '../moteur/objets'
+import { OBJETS } from '../moteur/objets'
 import { LAMES } from '../moteur/armes'
 import { MONSTRES } from '../moteur/monstres'
 import { carteDuSort, destinee } from '../moteur/sorts'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc } from './html'
-import { nomMonstre } from './noms'
+import { nomCarte, nomMonstre, nomSrd } from './noms'
 import { nb, t, type Langue } from './textes'
+import { descriptionLame, descriptionObjet, texteCarte } from './textes-cartes'
 
 export interface Article {
   id: string
@@ -135,19 +136,19 @@ export function mettreEnPage(texte: string, ici?: string, titre = 'Tableau', lan
 
 const SORTIES = { combat: 'srd.sortie.combat', simplifie: 'srd.sortie.simplifie', long: 'srd.sortie.long', utilitaire: 'srd.sortie.utilitaire' } as const
 
-/** Ce que le jeu fait d'un sort, d'un monstre ou d'un objet : une ligne chacun. `langue` : celle de l'interface ; les noms de cartes et d'objets et leurs descriptions restent ceux du jeu. */
+/** Ce que le jeu fait d'un sort, d'un monstre ou d'un objet : une ligne chacun. `langue` : celle de l'interface ; les noms de cartes et d'objets et leurs descriptions la suivent. */
 export function dansLeJeu(a: Article, langue: Langue = 'fr'): string[] {
   const noms = a.srd ?? []
   if (a.partie === 'Sorts') return noms.map((n) => {
     const carte = CARTES[carteDuSort(n) ?? '']
-    return `${t(langue, SORTIES[destinee(n)])}${carte ? t(langue, 'srd.carte', { nom: carte.nom, texte: carte.texte }) : ''}`
+    return `${t(langue, SORTIES[destinee(n)])}${carte ? t(langue, 'srd.carte', { nom: nomCarte(carte, langue), texte: texteCarte(carte, langue) }) : ''}`
   })
   if (a.partie === 'Monstres') return MONSTRES.filter((m) => noms.includes(m.srd)).map((m) => t(langue, m.simplifie?.length ? 'srd.monstre.simplifie' : 'srd.monstre.fidele', { nom: nomMonstre(m, langue) }))
   if (a.partie !== 'Objets magiques') return []
   const objet = (nom: string, simplifie: boolean | undefined, texte: string) => t(langue, simplifie ? 'srd.objet.simplifie' : 'srd.objet.fidele', { nom, texte })
   return [
-    ...Object.entries(LAMES).filter(([, l]) => noms.includes(l.srd)).map(([id, l]) => objet(l.nom, l.simplifie, decrireLame(id, CARTES))),
-    ...Object.entries(OBJETS).filter(([, o]) => o.genre !== 'parchemin' && o.srd.some((n) => noms.includes(n))).map(([id, o]) => objet(o.nom, o.simplifie, decrireObjet(id))),
+    ...Object.entries(LAMES).filter(([, l]) => noms.includes(l.srd)).map(([id, l]) => objet(nomSrd(l, langue), l.simplifie, descriptionLame(id, CARTES, langue))),
+    ...Object.entries(OBJETS).filter(([, o]) => o.genre !== 'parchemin' && o.srd.some((n) => noms.includes(n))).map(([id, o]) => objet(nomSrd(o, langue), o.simplifie, descriptionObjet(id, langue))),
   ]
 }
 

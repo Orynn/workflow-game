@@ -5,7 +5,8 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Partie, Resultat } from '../src/moteur/types'
 import { vueReaction, type VueCombat } from '../src/ui/combat'
 import { esc } from '../src/ui/html'
-import { nomCombattant } from '../src/ui/noms'
+import { nomCarte, nomCombattant } from '../src/ui/noms'
+import { texteCarte } from '../src/ui/textes-cartes'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
 type L = 'fr' | 'en' | undefined
@@ -114,8 +115,9 @@ describe('fenêtre « Réagir ? » traduite', () => {
     const c = CARTES.bouclier
     const n = emplacementUtilise(mage, c)! + 1
     const en = vueReaction(vue(p, 'en'))
-    expect(en).toContain(`${c.texte} <span lang="en">Uses a level ${n} spell slot.</span>`)
-    expect(en).toContain(`<strong>${c.nom}</strong> (${nomCombattant(mage, 'en')})`)
+    expect(en).toContain(`${texteCarte(c, 'en')} <span lang="en">Uses a level ${n} spell slot.</span>`)
+    expect(en).toContain(`<strong>${nomCarte(c, 'en')}</strong> (${nomCombattant(mage, 'en')})`)
+    expect(en).not.toContain('lang="fr"')
     expect(vueReaction(vue(p, 'fr'))).toContain(`${c.texte} <span>Coûte un sort de niveau ${n}.</span>`)
   })
   it('5. français identique à la copie de référence', () => {

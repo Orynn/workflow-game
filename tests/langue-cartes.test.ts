@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CARTES } from '../src/moteur/cartes'
+import { baseDe, CARTES } from '../src/moteur/cartes'
 import { bulle } from '../src/ui/bulles'
-import { BASE, TYPES, typeCarte, vueCombat, vuePupitre } from '../src/ui/combat'
+import { BASE, SEUIL_COURT, TYPES, typeCarte, vueCombat, vuePupitre } from '../src/ui/combat'
+import { nomCarte } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
+import { texteCarte } from '../src/ui/textes-cartes'
 import { empreinte, reglages, rendu, vue, type L } from './langue-cartes.rendu'
 
 const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
@@ -43,17 +45,17 @@ describe('cadre des cartes du combat : langue', () => {
     expect(vuePupitre({ ...v, langue: 'fr' })).toContain('<span>En cours</span>')
     // Un sort mineur (emplacement 0) n'a pas de coût : son ruban garde le type et un coût vide.
     const mineur = sort(avec((c) => !!c.srd && !c.emplacement)[0])
-    const li = lis(vuePupitre(vue('en', 'magicien', 5, 'depart'))).find((x) => x.includes(`<strong>${mineur.nom}</strong>`))!
+    const li = lis(vuePupitre(vue('en', 'magicien', 5, 'depart'))).find((x) => x.includes(`<strong>${nomCarte(mineur, 'en')}</strong>`))!
     expect(li).toMatch(/<span class="ruban"><span lang="en">[^<]+<\/span><span lang="en"><\/span><\/span>/)
   })
 
-  it('3. suffixes « Concentration. » et « Once per combat. » dans un span à part ; le texte reste français', () => {
+  it('3. suffixes « Concentration. » et « Once per combat. » dans un span à part ; le texte est anglais, sans lang="fr"', () => {
     const conc = avec((c) => !!c.concentration)[0]
     const unique = avec((c) => !!c.unique)[0]
     const v = vue('en', 'magicien', 5, 'depart')
     const html = cartes(vuePupitre(v))
-    expect(html).toContain(`${sort(conc).texte} <span lang="en">Concentration.</span>`)
-    expect(html).toContain(`${sort(unique).texte}${sort(unique).concentration ? ' <span lang="en">Concentration.</span>' : ''} <span lang="en">Once per combat.</span>`)
+    expect(html).toContain(`${texteCarte(sort(conc), 'en')} <span lang="en">Concentration.</span>`)
+    expect(html).toContain(`${texteCarte(sort(unique), 'en')}${sort(unique).concentration ? ' <span lang="en">Concentration.</span>' : ''} <span lang="en">Once per combat.</span>`)
     const fr = cartes(vuePupitre(vue('fr', 'magicien', 5, 'depart')))
     expect(fr).toContain(`${sort(conc).texte} Concentration.`)
     expect(fr).toContain('Une fois par combat.</span>')
@@ -125,10 +127,11 @@ describe('cadre des cartes du combat : langue', () => {
     expect(texte(bulleDe('en', 'clerc', 11, partage))).toContain('HP to share out:')
   })
 
-  it('6c. concentration qui remplace un autre sort : le nom français est marqué à part', () => {
+  it('6c. concentration qui remplace un autre sort : son nom est celui du SRD, sans lang="fr"', () => {
     const [a, b] = avec((c) => !!c.concentration && !!c.srd)
     const en = bulleDe('en', 'magicien', 11, b, 'depart', (v) => { v.partie.heros[0].concentration = a })
-    expect(en).toContain(` Ends <span lang="fr">${sort(a).nom}</span>.`)
+    expect(en).toContain(` Ends ${sort(a).srd}.`)
+    expect(en).not.toContain('lang="fr"')
     const fr = bulleDe('fr', 'magicien', 11, b, 'depart', (v) => { v.partie.heros[0].concentration = a })
     expect(fr).toContain(` Met fin à ${sort(a).nom}.`)
     expect(fr).not.toContain('lang=')
@@ -154,7 +157,7 @@ describe('cadre des cartes du combat : langue', () => {
     expect(rendu(undefined)).toEqual(maintenant)
   }, 60000)
 
-  it('8. en anglais : aucun mot français courant dans le cadre ; lang="en" sur le cadre, jamais sur le nom ni le texte français', () => {
+  it('8. en anglais : aucun mot français courant dans le cadre ; lang="en" sur le cadre, jamais de lang="fr" sur une carte traduite', () => {
     const pupitre = vuePupitre(vue('en', 'magicien', 11, 'concentre'))
     for (const li of lis(pupitre)) {
       const ruban = li.match(/<span class="ruban">[\s\S]*?<\/span><\/span>/)![0]
@@ -173,9 +176,9 @@ describe('cadre des cartes du combat : langue', () => {
       expect(h).not.toMatch(/lang="fr"[^>]*lang="en"/)
     }
     const html = bulleDe('en', 'magicien', 11, ids.find((id) => CARTES[id].srd)!)
-    expect(html).toContain(`<strong class="titre-bulle" lang="fr">${CARTES[ids.find((id) => CARTES[id].srd)!].nom}</strong>`)
+    expect(html).toContain(`<strong class="titre-bulle" lang="en">${CARTES[ids.find((id) => CARTES[id].srd)!].srd}</strong>`)
     expect(html).toContain('<span class="sous" lang="en">')
-    expect(html).toMatch(/<span class="ligne" lang="en"><span lang="fr">/)
+    expect(html).toMatch(/<span class="ligne" lang="en">[^<]/)
     // Les autres infobulles ne changent pas.
     const v = vue('en', 'magicien', 5, 'depart')
     const h = v.partie.heros[0]
@@ -186,21 +189,30 @@ describe('cadre des cartes du combat : langue', () => {
     expect(bulle(`etat|${h.id}|gene`, v, reglages('en'))).toContain('>Hindered</strong>')
   })
 
-  it('9. data-bulle, data-cle, classes, data-court et data-refus ne changent pas entre les langues', () => {
+  it('9. data-bulle, data-cle, classes et data-refus ne changent pas entre les langues ; data-court suit le texte affiché', () => {
     const attr = (html: string, nom: string) => [...html.matchAll(new RegExp(`${nom}="([^"]*)"`, 'g'))].map((m) => m[1])
     const [fr, en] = [vuePupitre(vue('fr', 'magicien', 5, 'concentre')), vuePupitre(vue('en', 'magicien', 5, 'concentre'))]
     for (const nom of ['data-bulle', 'data-cle', 'class', 'data-uid', 'data-choisie', 'data-bloquee', 'aria-pressed']) expect(attr(en, nom), nom).toEqual(attr(fr, nom))
-    expect(en.match(/data-court/g)).toEqual(fr.match(/data-court/g))
+    // Le seuil se calcule sur le nom et le texte affichés, dans chaque langue.
+    for (const [html, langue] of [[fr, 'fr'], [en, 'en']] as const) {
+      const v = vue(langue, 'magicien', 5, 'concentre')
+      const h = v.partie.heros[0]
+      lis(html).forEach((li, i) => {
+        const c = i === 0 ? baseDe(h) : CARTES[h.main[i - 1].carte]
+        const long = nomCarte(c, langue).length + texteCarte(c, langue).length + (c.unique ? 22 : 0) > SEUIL_COURT[langue]
+        expect(li.includes('data-court'), `${langue} ${c.id}`).toBe(long)
+      })
+    }
     expect(en.match(/data-refus/g)?.length).toBeGreaterThan(0)
-    // Le HTML reste échappé : le nom de la carte remplacée, mis entre deux marques, passe par `esc`.
+    // Le HTML reste échappé : le nom du SRD de la carte remplacée, mis dans la phrase, passe par `esc`.
     const [a, b] = avec((c) => !!c.concentration && !!c.srd)
-    const nom = sort(a).nom
-    sort(a).nom = 'A<b>&"x'
+    const srd = sort(a).srd
+    sort(a).srd = 'A<b>&"x'
     try {
       const html = bulleDe('en', 'magicien', 11, b, 'depart', (v) => { v.partie.heros[0].concentration = a })
-      expect(html).toContain('Ends <span lang="fr">A&#60;b&#62;&#38;&#34;x</span>.')
+      expect(html).toContain('Ends A&#60;b&#62;&#38;&#34;x.')
       expect(html).not.toContain('A<b>')
-    } finally { sort(a).nom = nom }
+    } finally { sort(a).srd = srd }
   })
 
   it('9b. l’alerte de refus, écrite par le moteur en français, porte lang="fr" en anglais', () => {

@@ -406,6 +406,8 @@ const COMMUN_SORT = { niveau: 1, emplacement: 0, unique: true, carac: 'mentale' 
 const PREFIXE = 'parchemin-'
 /** Cartes de chaque objet. Rempli par `cartesObjets`, que `cartes.ts` appelle une fois. */
 const DONNEES: Record<string, Carte[]> = {}
+/** Cartes d'un objet (lecture seule, pour l'affichage). */
+export const cartesObjet = (id: string): Carte[] => DONNEES[id]
 
 /** Toutes les cartes d'objets, d'armes magiques et de parchemins, à partir de celles des sorts. */
 export function cartesObjets(lire: (srd: string) => Carte, sorts: Carte[]): Carte[] {

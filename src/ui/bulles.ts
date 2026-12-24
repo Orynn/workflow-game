@@ -12,7 +12,8 @@ import type { Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonst
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
 import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
-import { DEGATS_EN, nomCarac, nomClasse, nomEtatDe, nomCombattant, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomTraduit, nomType } from './noms'
+import { texteCarteMarque } from './textes-cartes'
+import { carteTraduite, DEGATS_EN, nomCarac, nomCarte, nomCarteMarque, nomClasse, nomEtatDe, nomCombattant, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomTraduit, nomType } from './noms'
 import type { Reglages } from './stockage'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
@@ -69,7 +70,6 @@ interface Bulle {
 
 /** Bornes d'un morceau français (nom ou texte de carte) au milieu d'une ligne traduite : `html` en fait un `<span lang="fr">` en anglais, et les retire en français. */
 const [DEBUT_FR, FIN_FR] = ['', '']
-const marquerFr = (s: string) => `${DEBUT_FR}${s}${FIN_FR}`
 
 /** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
 const html = ({ titre, titreFr, sous, sousFr, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
@@ -87,18 +87,18 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
   const portee = c.portee === 'melee' ? 'melee' : c.portee === 'souple' ? 'souple' : c.portee === 'distance' ? 'distance' : ''
   const ligne = (cle: Cle, valeur: string): [string, string] => [t(l, cle), valeur]
   return {
-    titre: c.nom, titreFr: true,
+    titre: nomCarte(c, l), titreFr: !carteTraduite(c, l),
     sous: `${typeCarte(typeDe(h, c), l)}${portee ? `, ${t(l, `bulle.carte.sous.${portee}` as Cle)}` : ''}${c.srd ? `, ${c.emplacement ? t(l, 'bulle.carte.sous.niveau', { n: c.emplacement }) : t(l, 'bulle.carte.sous.mineur')}` : ''}`,
     alerte: c.type === 'reaction' ? null : refusCarte(p, h, c), alerteFr: true,
     lignes: [
-      `${marquerFr(c.texte)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
+      `${texteCarteMarque(c, l)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
       ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
       ...(m.sauvegarde ? [ligne('bulle.carte.sauvegarde', t(l, 'bulle.carte.sauvegarde.valeur', { carac: nomCarac(m.sauvegarde.carac, l), dd: m.sauvegarde.dd, suite: m.sauvegarde.degats ? t(l, 'bulle.carte.ratee', { degats: m.sauvegarde.degats, type: element(m.sauvegarde.type), moitie: m.sauvegarde.moitie ? t(l, 'bulle.carte.moitie') : '' }) : '' }))] : []),
       ...(m.auto ? [ligne('bulle.carte.auto', `${m.auto.degats}${element(m.auto.type)}`)] : []),
       ...(m.soin ? [ligne(c.soin!.temporaire ? 'bulle.carte.pvTemp' : c.soin!.partage ? 'bulle.carte.pvPartage' : 'bulle.carte.soin', m.soin >= 999 ? t(l, 'bulle.carte.tous') : t(l, 'bulle.carte.pv', { n: m.soin }))] : []),
       ...(m.epargne ? [ligne('bulle.carte.evite', t(l, 'bulle.carte.evite.valeur', { n: m.epargne }))] : []),
       ...(c.type === 'reaction' ? [t(l, 'bulle.carte.reaction')] : []),
-      ...(c.concentration ? [t(l, 'bulle.carte.concentration', { suite: h.concentration && h.concentration !== c.id ? t(l, 'bulle.carte.metFin', { carte: marquerFr(CARTES[h.concentration].nom) }) : '' })] : []),
+      ...(c.concentration ? [t(l, 'bulle.carte.concentration', { suite: h.concentration && h.concentration !== c.id ? t(l, 'bulle.carte.metFin', { carte: nomCarteMarque(CARTES[h.concentration], l) }) : '' })] : []),
       ...(c.emplacement && cout !== null ? [cout < 0 ? t(l, 'bulle.carte.cout.gratuit') : t(l, 'bulle.carte.cout.emplacement', { n: cout + 1, reste: h.emplacements[cout] })] : []),
     ],
   }
@@ -133,7 +133,7 @@ function bulleHeros(p: Partie, h: Heros, l: Langue = 'fr'): Bulle {
       [t(l, 'bulle.heros.attaque'), t(l, 'bulle.heros.attaque.valeur', { toucher: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0)), dd: ddSorts(h) })],
       [t(l, 'bulle.modificateurs'), CARACS.map((c) => `${nomCarac(c, l).slice(0, 3)}. ${signe(h.mods[c])}`).join(', ')],
       ...(i.progression ? [[t(l, 'bulle.heros.emplacements'), sorts || t(l, 'bulle.heros.emplacements.aucun')] as [string, string]] : []),
-      ...(h.concentration ? [[t(l, 'bulle.heros.concentration'), marquerFr(CARTES[h.concentration].nom)] as [string, string]] : []),
+      ...(h.concentration ? [[t(l, 'bulle.heros.concentration'), nomCarteMarque(CARTES[h.concentration], l)] as [string, string]] : []),
       ...(h.resistances.length ? [[t(l, 'bulle.heros.resistances'), h.resistances.map((x) => (l === 'fr' ? DEGATS[x] : DEGATS_EN[x])).join(', ')] as [string, string]] : []),
       [t(l, 'bulle.heros.disponible'), dispo.join(', ') || t(l, 'bulle.heros.dispo.rien')],
     ],

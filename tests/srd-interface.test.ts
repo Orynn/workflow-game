@@ -69,14 +69,15 @@ describe('interface du SRD dans la langue choisie', () => {
     remise()
   })
 
-  it('« Dans le jeu » : phrases fixes traduites, noms de cartes et d’objets du jeu inchangés', () => {
-    expect(dansLeJeu(de('Fireball'), 'en')[0]).toMatch(/^Playable, faithful to the SRD\. Card “Boule de feu”: /)
+  it('« Dans le jeu » : phrases fixes, noms et textes de cartes et d’objets suivent la langue', () => {
+    expect(dansLeJeu(de('Fireball'), 'en')[0]).toMatch(/^Playable, faithful to the SRD\. Card “Fireball”: /)
     expect(dansLeJeu(de('Fireball'))[0]).toMatch(/^Jouable, fidèle au SRD\. Carte « Boule de feu » : /)
     expect(dansLeJeu(de('Alarm'), 'en')[0]).toBe('No card: too long to cast during a combat.')
     expect(dansLeJeu(de('Alarm'))[0]).toBe('Pas de carte : trop long à lancer pendant un combat.')
     const lame = dansLeJeu(de('Flame Tongue'), 'en').join()
-    expect(lame).toContain('“Langue de feu”')
+    expect(lame).toContain('“Flame Tongue”')
     expect(lame).not.toContain('« ')
+    expect(lame).not.toContain('Langue de feu')
     const monstre = dansLeJeu(de('Goblin Warrior'), 'en')
     expect(monstre).toHaveLength(2)
     for (const x of monstre) expect(x).toMatch(/^“.+”, (faithful to the SRD|in a simplified version: some of its abilities are not played)\.$/)

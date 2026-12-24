@@ -4,10 +4,14 @@ import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, pourcentDe, signe } from './html'
-import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCombattant, nomEtatDe, nomTraduit } from './noms'
+import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomTraduit } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
+import { texteCarte, texteCarteMarque, texteTraduit } from './textes-cartes'
 
 export const BASE = 'base'
+
+/** Longueur (nom + texte affichés) au-delà de laquelle la vignette d'une carte se réduit (`data-court`), pour que le texte tienne : un seuil par langue. */
+export const SEUIL_COURT: Record<Langue, number> = { fr: 105, en: 105 }
 
 export interface VueCombat {
   partie: Partie
@@ -252,7 +256,7 @@ export function vueReaction(v: VueCombat): string {
       ${options.map((o) => {
         const qui = p.heros.find((y) => y.id === o.heros)!
         const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
-        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${c.nom}</strong> (${esc(nomCombattant(qui, langue))})<small>${c.texte}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
+        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}">${icone(c.icone)}<span><strong>${balisesFr(esc(nomCarteMarque(c, langue)), langue)}</strong> (${esc(nomCombattant(qui, langue))})<small>${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
       }).join('')}
       <button class="secondaire" data-a="laisser" data-cle="laisser"${l}>${t(langue, x.sort ? 'combat.reagir.laisser' : 'combat.reagir.encaisser')}</button>
       ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(nomCombattant(p.heros.find((y) => y.id === id)!, langue)) })}</button>`).join('')}</div>`
@@ -297,14 +301,16 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue
   const sacrifiee = v.effort.includes(uid)
   const offre = uid !== BASE && !choisie && selection && accepteEffort(selection)
   const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? t(langue, 'carte.cout.encours') : t(langue, 'carte.cout.sort', { n: c.emplacement })
-  // Le texte de la carte reste français : en anglais, seuls ses suffixes sont traduits, chacun dans son `<span lang="en">`.
+  // Le nom et le texte de la carte suivent la langue ; leurs suffixes sont chacun dans leur `<span lang="en">`.
+  const nom = nomCarte(c, langue)
+  const texte = texteCarte(c, langue)
   const suffixe = (cle: Cle) => (langue === 'fr' ? ` ${t(langue, cle)}` : ` <span${l}>${t(langue, cle)}</span>`)
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
       <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span></span>
-      <span class="vignette"${c.texte.length + c.nom.length + (c.unique ? 22 : 0) > 105 ? ' data-court' : ''}>${icone(c.icone)}</span>
-      <strong>${c.nom}</strong>
-      <span class="texte">${c.texte}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>
+      <span class="vignette"${nom.length + texte.length + (c.unique ? 22 : 0) > SEUIL_COURT[langue] ? ' data-court' : ''}>${icone(c.icone)}</span>
+      <strong>${balisesFr(esc(nomCarteMarque(c, langue)), langue)}</strong>
+      <span class="texte">${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>
     </button>
     ${choisie && c.cible !== 'ennemi' && c.cible !== 'allie' ? `<button class="pose principal" data-a="jouer" data-cle="jouer"${l}>${t(langue, 'combat.pupitre.jouer')}</button>` : ''}
     ${offre ? `<button class="pose" data-a="effort" data-uid="${uid}" data-cle="effort-${uid}" data-bulle="aide|effort|${uid}" aria-pressed="${sacrifiee}" ${sacrifiee || v.effort.length < EFFORT_MAX ? '' : 'disabled'}${l}>${t(langue, sacrifiee ? 'combat.pupitre.sacrifiee' : 'combat.pupitre.sacrifier', { n: EFFORT })}</button>` : ''}
@@ -327,7 +333,7 @@ const sortsRestants = (e: number[], langue: Langue) => {
   return haut < 0 ? t(langue, 'combat.pupitre.sorts.aucun') : t(langue, 'combat.pupitre.sorts.liste', { liste: e.slice(0, haut + 1).map((n, i) => t(langue, 'combat.pupitre.sorts.niv', { niveau: i + 1, k: n })).join(', ') })
 }
 
-/** Le bas de l'écran de combat : héros, jetons, boutons, statut et main. Le texte des cartes, les messages et les infobulles restent en français. */
+/** Le bas de l'écran de combat : héros, jetons, boutons, statut et main. Le nom et le texte des cartes suivent la langue ; les messages du moteur restent en français. */
 export function vuePupitre(v: VueCombat): string {
   const p = v.partie
   const langue = v.langue ?? 'fr'
@@ -336,7 +342,7 @@ export function vuePupitre(v: VueCombat): string {
   const i = INFOS[h.classe]
   const selection = carteChoisie(v)
   // Sur petit écran le texte des cartes est masqué : on affiche celui de la carte choisie.
-  const detail = v.message || selection?.texte
+  const detail = v.message || (selection ? texteCarte(selection, langue) : '')
   const risque = h.rang === 'avant' && menace(p)
   return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
     <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
@@ -346,7 +352,7 @@ export function vuePupitre(v: VueCombat): string {
       ${(['avant', 'arriere'] as const).map((r) => `<button class="secondaire" data-a="fouiller" data-id="${r}" data-cle="fouiller-${r}" data-bulle="aide|fouiller-${r}" aria-disabled="${!h.action}"${l}>${icone('torch')}${t(langue, r === 'avant' ? 'combat.pupitre.fouiller.avant' : 'combat.pupitre.fouiller.arriere')}</button>`).join('')}</div>
       <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${l}>${t(langue, 'combat.fin.finir')}</button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}"${l}>${t(langue, v.auto.includes(h.id) ? 'combat.pupitre.auto.oui' : 'combat.pupitre.auto.non')}</button>` : ''}${choixNiveau(v, h, selection, langue) || `<p${l}>${t(langue, 'combat.pupitre.statut', { attaque: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0)), dd: ddSorts(h) })}${i.progression ? `. ${sortsRestants(h.emplacements, langue)}` : ''}${h.concentration ? `. ${t(langue, 'combat.pupitre.concentre', { carte: CARTES[h.concentration].nom })}` : ''}. ${t(langue, 'combat.pupitre.pioche', { pioche: h.pioche.length, defausse: h.defausse.length })}</p>`}</div>
-    ${detail ? `<p class="detail">${esc(detail)}</p>` : ''}
+    ${detail ? `<p class="detail"${v.message || !selection ? '' : texteTraduit(selection, langue) ? l : langue === 'en' ? ' lang="fr"' : ''}>${esc(detail)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue) + h.main.map((c) => carteHtml(v, h, c.uid, CARTES[c.carte], langue)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(nomCombattant(h, langue)) })}</li>`}</ul>
   </section>`
 }
