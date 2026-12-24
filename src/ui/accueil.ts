@@ -128,18 +128,18 @@ export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { n
 }
 
 /** Le haut commun des écrans : « Menu » à gauche et la langue à droite, toujours sur la même ligne. */
-export const barreMenu = (l: Langue, texte: Cle = 'menu.bouton', nom: Cle = 'menu.bouton.nom') =>
-  `<div class="barre"><button class="secondaire" data-a="menu" data-cle="menu" aria-label="${esc(t(l, nom))}">${t(l, texte)}</button>${choixLangue(l)}</div>`
+export const barreMenu = (l: Langue, texte: Cle = 'menu.bouton', nom: Cle = 'menu.bouton.nom', langue = true) =>
+  `<div class="barre"><button class="secondaire" data-a="menu" data-cle="menu" aria-label="${esc(t(l, nom))}">${t(l, texte)}</button>${langue ? choixLangue(l) : ''}</div>`
 
 /** L'attribution du SRD : lisible depuis le menu et depuis chaque écran. */
 export const pied = (l: Langue) => `<footer><p>${t(l, 'mentions.texte', { attribution: l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION })}</p></footer>`
 
 /** Un écran hors combat : « Menu », le titre, une phrase, puis son contenu. */
-export function coque(r: Reglages, titre: Cle, intro: Cle | null, corps: string): string {
+export function coque(r: Reglages, titre: Cle, intro: Cle | null, corps: string, langue = true): string {
   const l = r.langue
   return `<main class="accueil ecran" lang="${l}">
   <header class="titre">
-    ${barreMenu(l)}
+    ${barreMenu(l, 'menu.bouton', 'menu.bouton.nom', langue)}
     <h1>${t(l, titre)}</h1>
     ${intro ? `<p>${t(l, intro)}</p>` : ''}
   </header>
@@ -183,7 +183,7 @@ export function vueOptions(r: Reglages): string {
   const l = r.langue
   return coque(r, 'menu.options', 'menu.options.intro', `<section aria-labelledby="t-langue"><h2 id="t-langue">${t(l, 'menu.options.langue')}</h2>${choixLangue(l)}</section>
     <section aria-labelledby="t-touches"><h2 id="t-touches">${t(l, 'menu.options.raccourcis')}</h2><p>${t(l, 'menu.options.raccourcis.texte')}</p>
-    <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>`)
+    <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>`, false)
 }
 
 /** « Combat libre » : le groupe, la rencontre, le mode meneur et le bouton de départ. */

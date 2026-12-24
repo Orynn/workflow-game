@@ -34,7 +34,7 @@ export function carteCampagne(r: Reglages, pret: Fiche[], ecran = false): string
        <button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button></div>`
     : `<h3>${t(l, 'recit.choix')}</h3><ul class="chemins">${RECITS.map(histoire).join('')}
       <li class="chemin" data-recit="libre"><h4>${t(l, 'recit.libre.nom')}</h4><p>${t(l, 'recit.libre.texte')}</p>${partir('libre', t(l, 'campagne.partir.nom', { n: partants.length }), partants.length > 0)}</li></ul>`
-  return `<section class="campagne-carte" aria-labelledby="t-campagne">
+  return `<section class="campagne-carte"${ecran ? '' : ' aria-labelledby="t-campagne"'}>
     ${ecran ? '' : `<h2 id="t-campagne">${t(l, 'campagne.titre')}</h2>`}
     ${ecran ? '' : `<p>${t(l, 'campagne.intro')}</p>`}
     ${!ecran && !c && !partants.length ?`<p class="alerte">${t(l, 'campagne.partir.vide')}</p>` : ''}

@@ -105,6 +105,19 @@ describe('2. un écran par entrée, avec « Menu » toujours au même endroit', 
     expect(html.indexOf('data-a="menu"')).toBeLessThan(html.indexOf('<h1>'))
     expect(html).toContain('Retour au menu : la campagne est gardée')
   })
+  it('dans un écran, aucun data-cle n’est en double et chaque aria-labelledby désigne un titre qui existe', () => {
+    for (const r of [reglages(), reglages({ campagne: campagne('givre') }), sansHeros()]) for (const ecran of ECRANS) {
+      const html = vueEcran(ecran, r)
+      const cles = [...html.matchAll(/data-cle="([^"]+)"/g)].map((m) => m[1])
+      const doubles = cles.filter((c, i) => cles.indexOf(c) !== i && !c.startsWith('plus-') && !c.startsWith('moins-'))
+      expect(doubles, ecran).toEqual([])
+      for (const m of html.matchAll(/aria-labelledby="([^"]+)"/g)) expect(html, `${ecran} ${m[1]}`).toContain(`id="${m[1]}"`)
+    }
+  })
+  it('« Options » a la langue une seule fois, dans sa section', () => {
+    expect(vueOptions(reglages()).match(/data-cle="langue-fr"/g)).toHaveLength(1)
+    expect(vueOptions(reglages())).toContain('id="t-langue"')
+  })
   it('les titres des écrans sont ceux des entrées', () => {
     const r = reglages()
     const titres: Record<string, string> = Object.fromEntries(entrees(r).map((e) => [e.id, e.titre]))
