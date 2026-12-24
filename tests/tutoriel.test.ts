@@ -1,4 +1,5 @@
 // Ticket #106 : le tutoriel jouable. Le moteur (`src/moteur/tutoriel.ts`), les textes, les vues et la sauvegarde.
+import { reglerTouches } from '../src/ui/clavier'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agir } from '../src/moteur/combat'
 import { nouvelleCampagne } from '../src/moteur/campagne'
@@ -477,4 +478,12 @@ describe('l’indice', () => {
     expect(cleDeAction(sans, { ...e, choisie: uid })).toBe('jouer')
     expect(cleDeAction({ ...sans, cible: 'm0' }, { ...e, choisie: uid })).toBe('fig-m0')
   })
+})
+
+it('la consigne nomme la touche choisie par le joueur', () => {
+  const e = { partie: partieTutoriel(), actif: 'guerrier', choisie: null, effort: [] }
+  reglerTouches({ fin: 'g' })
+  expect(toucheDe('fin', e, 'fr')).toBe('G')
+  reglerTouches({})
+  expect(toucheDe('fin', e, 'fr')).toBe('T')
 })
