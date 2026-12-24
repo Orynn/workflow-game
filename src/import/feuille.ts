@@ -1,17 +1,15 @@
-import { CARACS, maitrise, NIVEAU_MAX, NOMS, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
+import { CARACS, maitrise, NIVEAU_MAX, normaliser, nouvelleFiche, pvSelonConstitution } from '../moteur/fiches'
 import { BASES, CARTES, sortsConseilles } from '../moteur/cartes'
 import { INFOS, lanceur, sortMaximal, sortsMax } from '../moteur/classes'
-import type { Carac, Carte, Classe, Fiche, Mods } from '../moteur/types'
-import { DONS, ESPECES } from '../moteur/origines'
-import { ARMES, ARMURES, LAMES } from '../moteur/armes'
-import { OBJETS } from '../moteur/objets'
+import type { Carac, Carte, Classe, Fiche, Message, Mods } from '../moteur/types'
+import { CC, CL, ES, ITEM, liste, msg, SC, texteFrancaisImport, TX } from './messages'
 import { equipementLu, type ObjetLu } from './equipement'
 import { classeSrd, cle, donConnu, donDuNom, especeConnue, especeDuNom, historiqueConnu, historiqueDuNom, niveauDuSort, nomDuSort, objetConnu, sortMax, sousClasseConnue, type ClasseSrd } from './srd'
 
 /** Champs remplis d'une feuille : nom du champ dans le PDF, puis texte saisi. */
 export type Champs = Record<string, string>
 
-/** Éléments d'une même sorte, comparés aux noms du SRD. */
+/** Éléments d'une même sorte, comparés aux noms du SRD. `nom` est l'intitulé français ; l'écran le traduit (`intituleControle`). */
 export interface Controle { nom: string; connus: string[]; absents: string[] }
 
 /** Compte rendu montré au joueur avant d'ajouter le personnage. */
@@ -27,9 +25,22 @@ export interface Lecture {
   douteux: string[]
   /** Informations lues que le jeu n'utilise pas. */
   ignores: string[]
+  /** Les mêmes remarques en messages (même ordre, même nombre), pour les traduire à l'affichage. Absents : on montre le français. */
+  messages?: { adaptations: Message[]; douteux: Message[]; ignores: Message[] }
 }
 
-export class FeuilleIllisible extends Error {}
+/**
+ * Feuille impossible à lire. `message` est le motif en français (la référence) ; `motif` en est la clé, que l'écran traduit.
+ * Clés : `illisible.gros`, `illisible.pasPdf`, `illisible.sansChamp`, `illisible.motDePasse`, `illisible.abime`, `illisible.inconnue`.
+ */
+export class FeuilleIllisible extends Error {
+  readonly motif: Message
+  constructor(cle: string) {
+    const motif = msg(cle)
+    super(texteFrancaisImport(motif))
+    this.motif = motif
+  }
+}
 
 const ALIAS = {
   nom: ['charactername', 'charactername2', 'nomdupersonnage', 'nompersonnage', 'charname', 'character', 'personnage', 'name', 'nom'],
@@ -180,11 +191,8 @@ function lireObjets(texte: string): ObjetLu[] {
 }
 
 /** Début de la ligne du compte rendu qui liste les sorts retenus. */
-export const DANS_PAQUET = 'Sorts dans le paquet : '
 /** En dessous de ce nombre de sorts de combat préparés, le jeu complète le paquet. */
 const SORTS_MIN = 6
-
-const court = (l: string[], max = 12) => (l.length > max ? `${l.slice(0, max).join(', ')} et ${l.length - max} autres` : l.join(', '))
 
 /**
  * Traduit les champs d'une feuille 5.5 en fiche du jeu, avec le détail de ce qui a été adapté ou laissé.
@@ -205,6 +213,17 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const manquants: string[] = []
   const adaptations: string[] = []
   const ignores: string[] = []
+  const douteux: string[] = []
+  // Chaque remarque est écrite en français (la référence) et gardée sous forme de message, pour être traduite à l'affichage.
+  const messages = { adaptations: [] as Message[], douteux: [] as Message[], ignores: [] as Message[] }
+  const remarque = (texte: string[], liste: Message[]) => (cle: string, params?: Record<string, string | number>) => {
+    const m = msg(cle, params)
+    texte.push(texteFrancaisImport(m))
+    liste.push(m)
+  }
+  const adapter = remarque(adaptations, messages.adaptations)
+  const ignorer = remarque(ignores, messages.ignores)
+  const douter = remarque(douteux, messages.douteux)
 
   const mods: Partial<Mods> = {}
   for (const c of CARACS) {
@@ -221,7 +240,7 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const pvEcrits = nombre(lire(ALIAS.pvMax))
   const pvLus = pvEcrits !== undefined && pvEcrits > 0 ? pvEcrits : undefined
   if (manquants.length === CARACS.length && !texteClasse && ca === undefined && pvLus === undefined) {
-    throw new FeuilleIllisible('aucune valeur connue n’a été trouvée. Ce n’est peut-être pas une feuille de personnage, ou ses champs ont des noms que le jeu ne connaît pas.')
+    throw new FeuilleIllisible('illisible.inconnue')
   }
 
   // Classe et niveau
@@ -236,37 +255,38 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const corrige = niveauChoisi !== undefined && niveauChoisi !== borner(niveauEcrit ?? 3)
   const niveauLu = corrige ? niveauChoisi : niveauEcrit
   const niveau = borner(niveauLu ?? 3)
-  if (corrige && niveauEcrit !== undefined) adaptations.push(`Niveau ${niveauEcrit} sur la feuille : le personnage joue au niveau ${niveau}, comme vous l’avez choisi.`)
+  if (corrige && niveauEcrit !== undefined) adapter('import.niveau.choisi', { ecrit: niveauEcrit, niveau })
   if (!principale) {
     manquants.push('classe')
-    if (texteClasse) adaptations.push(`Classe « ${texteClasse.slice(0, 40)} » inconnue : choisissez la plus proche.`)
+    if (texteClasse) adapter('import.classe.inconnue', { classe: TX(texteClasse.slice(0, 40)) })
   } else if (classe !== proche) {
-    adaptations.push(`${principale.nom} sur la feuille : le personnage joue avec les cartes de ${INFOS[classe].nom.toLowerCase()}, comme vous l’avez choisi.`)
+    adapter('import.classe.choisie', { lue: TX(principale.nom), classe: CL(classe) })
   }
   if (principale && classes.length > 1) {
     const ecartees = classes.filter((c) => c !== principale).map((c) => c.nom)
-    adaptations.push(`Multiclassage non géré : ${principale.nom} est gardé, au niveau total. Classe laissée de côté : ${ecartees.join(', ')}.`)
+    adapter('import.multiclasse', { lue: TX(principale.nom), autres: TX(ecartees.join(', ')) })
   }
   if (niveauLu === undefined) manquants.push('niveau')
 
   // Une classe d'armes légères se bat avec la meilleure de Force et Dextérité ; un lanceur garde sa caractéristique.
-  const { armes, attaque: habituelle, sousClasse } = INFOS[classe]
+  const { armes, attaque: habituelle } = INFOS[classe]
   const autre: Carac = habituelle === 'for' ? 'dex' : 'for'
   const attaque = armes && (mods[autre] ?? -9) > (mods[habituelle] ?? 9) ? autre : habituelle
 
-  if (niveau >= 3) adaptations.push(`Sous-classe : le jeu n’a que celle du SRD, « ${sousClasse.nom} » pour ${INFOS[classe].nom.toLowerCase()}.`)
+  if (niveau >= 3) adapter('import.sousclasse', { sous: SC(classe), classe: CL(classe) })
 
   // Points de vie
   let pvMax = pvLus
   let pv = nombre(lire(ALIAS.pv))
   // Une case à 0 est presque toujours une case jamais remplie.
   if (pv !== undefined && pv <= 0) {
-    adaptations.push('PV actuels à 0 sur la feuille : le personnage commence avec tous ses PV.')
+    adapter('import.pv.zero')
     pv = undefined
   }
   if (niveauLu !== undefined && niveauLu > NIVEAU_MAX) {
     pvMax = pvSelonConstitution(classe, niveau, mods.con ?? INFOS[classe].mods.con)
-    adaptations.push(`Niveau ${niveauLu} ramené à ${NIVEAU_MAX}, le maximum du jeu${pvLus === undefined ? '' : ` : ${pvMax} PV au lieu de ${pvLus}`}.`)
+    if (pvLus === undefined) adapter('import.niveau.max', { lu: niveauLu, max: NIVEAU_MAX })
+    else adapter('import.niveau.max.pv', { lu: niveauLu, max: NIVEAU_MAX, pvmax: pvMax, pvlus: pvLus })
     // On garde la même proportion de blessures.
     if (pv !== undefined && pvLus) pv = Math.min(pvMax, Math.ceil((pv / pvLus) * pvMax))
   } else if (pvMax === undefined) {
@@ -277,13 +297,15 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   if (ca === undefined) manquants.push('ca')
 
   const fiche = normaliser({ ...nouvelleFiche(classe, niveau), nom, pvMax, pv, ca, attaque, mods: mods as Mods, emplacements: undefined })
-  for (const [libelle, lu, garde] of [['Classe d’armure', ca, fiche.ca], ...CARACS.map((c) => [`Modificateur (${c})`, mods[c], fiche.mods[c]])] as [string, number | undefined, number][]) {
-    if (lu !== undefined && lu !== garde) adaptations.push(`${libelle} : ${lu} ramené à ${garde}.`)
+  if (ca !== undefined && ca !== fiche.ca) adapter('import.ca.ramenee', { lu: ca, garde: fiche.ca })
+  for (const c of CARACS) {
+    const lu = mods[c]
+    if (lu !== undefined && lu !== fiche.mods[c]) adapter('import.mod.ramene', { carac: CC(c), lu, garde: fiche.mods[c] })
   }
-  if (pvMax !== fiche.pvMax) adaptations.push(`PV maximum : ${pvMax} ramené à ${fiche.pvMax}.`)
-  if (pv !== undefined && pv !== fiche.pv) adaptations.push(`PV actuels : ${pv} ramené à ${fiche.pv}.`)
-  if (nom && nom.trim() !== fiche.nom) adaptations.push(`Nom raccourci : « ${fiche.nom} ».`)
-  if (lanceur(classe)) adaptations.push('Emplacements de sorts : tous disponibles. Baissez-les si le personnage en a déjà dépensé.')
+  if (pvMax !== fiche.pvMax) adapter('import.pvmax.ramene', { lu: pvMax, garde: fiche.pvMax })
+  if (pv !== undefined && pv !== fiche.pv) adapter('import.pv.ramene', { lu: pv, garde: fiche.pv })
+  if (nom && nom.trim() !== fiche.nom) adapter('import.nom.raccourci', { nom: TX(fiche.nom) })
+  if (lanceur(classe)) adapter('import.emplacements')
 
   // Ce que le jeu ne reprend pas
   const valeurs = (motif: RegExp) => [...new Set([...parCle].filter(([k]) => motif.test(k)).map(([, v]) => v))]
@@ -300,22 +322,22 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     // Au-delà de la limite, les sorts les plus hauts passent d'abord.
     const max = sortsMax(classe, niveau)
     choisis = (prets.length > max ? prets.sort((a, b) => CARTES[b].emplacement - CARTES[a].emplacement) : [...prets, ...ajouts]).slice(0, max)
-    const noms = (l: string[]) => court(l.map((id) => CARTES[id].nom), 25)
+    const noms = (l: string[]) => liste(l.map(ITEM.carte), { max: 25 })
     const base = lus.filter((s) => s.carte && s.carte.srd === BASES[classe].srd).map(() => BASES[classe].id)
-    if (choisis.length) adaptations.push(`${DANS_PAQUET}${noms([...base, ...choisis])}. Vous pouvez en changer plus bas.`)
+    if (choisis.length) adapter('import.paquet', { liste: noms([...base, ...choisis]) })
     else {
       choisis = undefined
-      adaptations.push('Aucun sort de cette feuille n’a de carte à ce niveau : le paquet prend les sorts conseillés par le jeu.')
+      adapter('import.paquet.aucun')
     }
-    if (prets.length > max) adaptations.push(`Le paquet est limité à ${max} sorts au niveau ${niveau} : les plus hauts ont été gardés.`)
-    if (ajouts.length) adaptations.push(`La feuille n’a que ${prets.length} sort${prets.length > 1 ? 's' : ''} de combat préparé${prets.length > 1 ? 's' : ''} : le jeu a ajouté ${noms(ajouts)}, qui y figurent aussi.`)
+    if (prets.length > max) adapter('import.paquet.limite', { max, niveau })
+    if (ajouts.length) adapter('import.paquet.ajouts', { n: prets.length, liste: noms(ajouts) })
     const reste = [...autres].filter((id) => !choisis?.includes(id))
-    if (reste.length) ignores.push(`Sorts jouables mais pas dans le paquet : ${noms(reste)}.`)
+    if (reste.length) ignorer('import.sorts.reste', { liste: noms(reste) })
     const hauts = lus.filter((s) => s.carte && s.carte.emplacement > sortMaximal(classe, niveau))
-    if (hauts.length) ignores.push(`Sorts trop hauts pour le niveau ${niveau} : ${court(hauts.map((s) => s.nom))}.`)
+    if (hauts.length) ignorer('import.sorts.hauts', { niveau, liste: liste(hauts.map((s) => ITEM.texte(s.nom))) })
     const sans = lus.filter((s) => !s.carte)
-    if (sans.length) ignores.push(`Sorts sans effet dans un combat du jeu, ou hors du SRD : ${court(sans.map((s) => s.nom))}.`)
-  } else if (sorts.length) ignores.push(`Sorts : les cartes de ${INFOS[classe].nom.toLowerCase()} n’en utilisent pas.`)
+    if (sans.length) ignorer('import.sorts.sans', { liste: liste(sans.map((s) => ITEM.texte(s.nom))) })
+  } else if (sorts.length) ignorer('import.sorts.classe', { classe: CL(classe) })
   const lesArmes = valeurs(/^(wpnname\d*|weaponname\d*|weapon\d+name|arme\d+|nomarme\d*)$/)
     // L'export range aussi les sorts d'attaque et les mains nues parmi les armes.
     .filter((a) => !/unarmedstrike$/.test(cle(a)) && nomDuSort(a) === undefined && !sorts.some((s) => cle(sansNote(s)) === cle(a)))
@@ -333,24 +355,24 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
   const lesDons = lireDons(capacites)
   const lue = espece ? especeDuNom(espece, capacites) : undefined
   fiche.espece = lue?.id
-  if (lue && !lue.sure) adaptations.push(`Lignée non précisée pour « ${espece} » : le jeu a pris « ${ESPECES[lue.id].nom} ». Changez-la plus bas si besoin.`)
+  if (lue && !lue.sure) adapter('import.lignee', { espece: TX(espece!), pris: ES(lue.id) })
   fiche.historique = historique ? historiqueDuNom(historique) : undefined
   const joues = [...new Set(lesDons.map(donDuNom).filter((x) => x !== undefined))]
   if (joues.length) fiche.dons = joues
-  if (joues.length) adaptations.push(`Dons repris : ${joues.map((x) => DONS[x].nom).join(', ')}.`)
+  if (joues.length) adapter('import.dons', { liste: liste(joues.map(ITEM.don), { max: joues.length }) })
   const { equipe, enTrop, parchemins } = equipementLu(lesArmes, portes, ca, fiche.mods.dex, classe)
   Object.assign(fiche, equipe)
   const quantites = new Map<string, number>()
   for (const id of equipe.objets ?? []) quantites.set(id, (quantites.get(id) ?? 0) + 1)
   const repris = [
-    ...(equipe.arme ? [`${ARMES[equipe.arme].nom}${equipe.lame ? ` (${LAMES[equipe.lame].nom})` : ''}`] : []),
-    ...(equipe.armure ? [ARMURES[equipe.armure].nom] : []), ...(equipe.bouclier ? ['Bouclier'] : []),
-    ...[...quantites].map(([id, n]) => `${OBJETS[id].nom}${n > 1 ? ` × ${n}` : ''}`),
+    ...(equipe.arme ? [ITEM.arme(equipe.arme, equipe.lame)] : []),
+    ...(equipe.armure ? [ITEM.armure(equipe.armure)] : []), ...(equipe.bouclier ? [ITEM.bouclier()] : []),
+    ...[...quantites].map(([id, n]) => ITEM.objet(id, n)),
   ]
-  if (repris.length) adaptations.push(`Équipement repris : ${court(repris, 25)}. La classe d’armure reste celle de la feuille.`)
-  if (lesArmes.length > 1) adaptations.push('Le jeu n’utilise qu’une arme par combat : vous pouvez en changer plus bas.')
-  if (enTrop.length) ignores.push(`Objets laissés de côté (trois objets harmonisés, une armure, un bouclier et une sorte de munitions au plus) : ${court(enTrop)}.`)
-  if (parchemins.length) ignores.push(`Parchemins laissés de côté (sort non précisé, sans carte, ou hors de la liste de la classe) : ${court(parchemins)}.`)
+  if (repris.length) adapter('import.equipement', { liste: liste(repris, { max: 25 }) })
+  if (lesArmes.length > 1) adapter('import.arme.unique')
+  if (enTrop.length) ignorer('import.objets.trop', { liste: liste(enTrop.map(ITEM.texte)) })
+  if (parchemins.length) ignorer('import.parchemins', { liste: liste(parchemins.map(ITEM.texte)) })
   const controles = ([
     ['Classe', classes.map((c) => c.nom), (n) => connues.some((c) => c.nom === n)],
     ['Sous-classe', sousClasses, (n) => srdLues.some((c) => sousClasseConnue(c, n))],
@@ -363,10 +385,9 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
     .map(([nom, l, connu]) => ({ nom, connus: l.filter(connu), absents: l.filter((x) => !connu(x)) }))
 
   // Valeurs de la feuille face aux règles, au niveau écrit et non à celui que le joueur a choisi.
-  const douteux: string[] = []
   if (niveauEcrit !== undefined && niveauEcrit >= 1 && niveauEcrit <= NIVEAU_MAX) {
     const bonus = nombre(lire(['profbonus', 'proficiencybonus', 'bonusdemaitrise']))
-    if (bonus !== undefined && bonus !== maitrise(niveauEcrit)) douteux.push(`Bonus de maîtrise : +${bonus} sur la feuille, +${maitrise(niveauEcrit)} au niveau ${niveauEcrit}. Le jeu prend +${maitrise(niveau)}.`)
+    if (bonus !== undefined && bonus !== maitrise(niveauEcrit)) douter('import.maitrise', { bonus, attendu: maitrise(niveauEcrit), ecrit: niveauEcrit, pris: maitrise(niveau) })
     if (principale && connues.length === classes.length && (classes.length === 1 || classes.every((c) => c.niveau))) {
       const niveaux = connues.map((c) => ({ srd: c.lue!.srd, niveau: c.niveau ?? niveauEcrit }))
       if (pvLus !== undefined && mods.con !== undefined) {
@@ -375,21 +396,21 @@ export function interpreter(champs: Champs, fichier: string, choix?: Classe, niv
         const min = Math.max(1, Math.min(...srdLues.map((c) => c.de)) + con) + (niveauEcrit - 1) * Math.max(1, 1 + con)
         // Jusqu'à 3 PV de plus par niveau avec une espèce, un don ou une sous-classe.
         const max = niveaux.reduce((s, c) => s + c.niveau * c.srd.de, 0) + niveauEcrit * (Math.max(1 - de, con) + 3)
-        if (pvLus < min || pvLus > max) douteux.push(`PV maximum : ${pvLus}, alors que cette classe en a entre ${min} et ${max} au niveau ${niveauEcrit} avec cette Constitution.`)
+        if (pvLus < min || pvLus > max) douter('import.pv.douteux', { lu: pvLus, min, max, niveau: niveauEcrit })
       }
       const plafonds = niveaux.map((c) => sortMax(c.srd, c.niveau))
       // Une espèce ou un don apporte des sorts jusqu'au niveau 2 ; une sous-classe de guerrier ou de roublard, jusqu'au niveau 4.
       const plafond = Math.max(2, ...plafonds, ...niveaux.map((c) => (c.srd.sorts ? 0 : Math.ceil(c.niveau / 6))))
       const tropHauts = plafonds.some(Boolean) ? sorts.filter((s) => (niveauDuSort(s) ?? 0) > plafond) : []
-      if (tropHauts.length) douteux.push(`Sorts trop hauts pour ce personnage, qui s’arrête au niveau ${plafond} : ${court(tropHauts)}.`)
+      if (tropHauts.length) douter('import.sorts.hauts.perso', { plafond, liste: liste(tropHauts.map(ITEM.texte)) })
     }
     const maitrisees = CARACS.filter((c) => lire(NOMS_CARACS[c].map((n) => `${n}prof`)))
     const oubliees = classes.length === 1 && principale && maitrisees.length ? principale.lue!.srd.sauvegardes.filter((c) => !maitrisees.includes(c)) : []
-    if (oubliees.length) douteux.push(`Sauvegardes : la classe ${principale.nom} maîtrise aussi ${oubliees.map((c) => NOMS[c]).join(' et ')}, absente${oubliees.length > 1 ? 's' : ''} de la feuille.`)
+    if (oubliees.length) douter('import.sauvegardes', { classe: TX(principale.nom), liste: liste(oubliees.map(ITEM.carac), { et: true }), n: oubliees.length })
   }
-  const inconnus = [...(espece && !lue ? [`espèce ${espece}`] : []), ...(historique && !fiche.historique ? [`historique ${historique}`] : []), ...lesDons.filter((x) => !donDuNom(x)).map((x) => `don ${x}`)]
-  if (inconnus.length) ignores.push(`Hors du SRD, donc sans effet dans le jeu : ${court(inconnus)}.`)
-  ignores.push('Compétences et objets sans usage en combat : les cartes viennent de la classe, du niveau, des sorts, de l’espèce, des dons et de l’équipement.')
+  const inconnus = [...(espece && !lue ? [ITEM.hors('espece', espece)] : []), ...(historique && !fiche.historique ? [ITEM.hors('historique', historique)] : []), ...lesDons.filter((x) => !donDuNom(x)).map((x) => ITEM.hors('don', x))]
+  if (inconnus.length) ignorer('import.inconnus', { liste: liste(inconnus) })
+  ignorer('import.competences')
   if (choisis) fiche.sorts = choisis
-  return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores } }
+  return { fiche, lecture: { fichier, manquants, adaptations, controles, douteux, ignores, messages } }
 }

@@ -1,0 +1,198 @@
+/**
+ * Le journal du combat et les raisons de refus dans la langue choisie.
+ * Le moteur écrit le français (`texte`) et une clé avec ses paramètres (`cle`, `params`, voir `moteur/messages.ts`) ;
+ * ici, la table anglaise de ces clés et le moyen de retrouver le texte d'un événement ou d'un message dans la langue.
+ */
+import { CARTES } from '../moteur/cartes'
+import { texteFrancais } from '../moteur/combat'
+import { formater } from '../moteur/messages'
+import type { Etat, Evenement, Message, Partie } from '../moteur/types'
+import { marquerFr } from './html'
+import { ETATS_EN, nomAttaque, nomCarteMarque, nomCombattant } from './noms'
+import { t, type Langue } from './textes'
+
+/** Ce qu'il faut de la partie pour retrouver un nom. */
+type Noms = Pick<Partie, 'heros' | 'monstres'>
+
+/** Mots des phrases (`W(…)`) en anglais. */
+export const MOTS_EN: Record<string, string> = {
+  critique: 'critical hit', touche: 'hit', effleure: 'graze', rate: 'miss',
+  frenesie: 'frenzy', tueur: 'colossus slayer', sournoise: 'sneak attack',
+  robustesse: 'Undead Fortitude', rageImplacable: 'Relentless Rage', concentration: 'concentration', destruction: 'destruction', volDeVie: 'life drain', enduite: 'coated weapon',
+  lavant: 'the front', larriere: 'the back',
+}
+
+export const JOURNAL_EN: Record<string, string> = {
+  // Journal
+  'journal.manche': 'Round {n}',
+  'journal.chance': 'Lucky: {c} rerolls a 1.',
+  'journal.sauvegarde.reussie': '{c} resists ({contre}).',
+  'journal.sauvegarde.manquee': '{c} fails to resist ({contre}).',
+  'journal.evasion': 'Ring of Evasion: {c} succeeds anyway.',
+  'journal.inflexible': 'Indomitable: {c} tries again, with +{n}.',
+  'journal.volonte.encore': 'Legendary Resistance: {c} shrugs off the effect ({n} left).',
+  'journal.volonte.derniere': 'Legendary Resistance: {c} shrugs off the effect (that was the last).',
+  'journal.libre': '{c} moves freely.',
+  'journal.protege': '{c} is protected from it by an item.',
+  'journal.poison': '{c} is immune to poison.',
+  'journal.insensible': '{c} is unaffected by this effect.',
+  'journal.etat': '{c}: {e}.',
+  'journal.concentration': '{c} loses concentration on {k}.',
+  'journal.revient': '{c} comes back into the fight.',
+  'journal.victoire': 'Victory: no enemy left standing.',
+  'journal.defaite': 'Defeat: no hero left standing.',
+  'journal.immunise': '{c} is immune.',
+  'journal.degats': '{c} loses {n} HP.',
+  'journal.vaincu': '{c} is defeated.',
+  'journal.explose': '{c} explodes.',
+  'journal.lien': 'Warding Bond: {c} takes half the blow.',
+  'journal.temporaires.perdus': '{c} loses {n} temporary HP.',
+  'journal.echappe': '{c} cheats death.',
+  'journal.inconscient': '{c} falls unconscious.',
+  'journal.soin': '{c} regains {n} HP.',
+  'journal.devie': '{c} deflects the blow.',
+  'journal.attaque': '{c}, {k} on {c2}: {w}.',
+  'journal.attaque.plus': '{c}, {k} on {c2}: {w}, {plus}.',
+  'journal.contact': '{c} is hurt on contact with {c2}.',
+  'journal.joue': '{c} plays {k}.',
+  'journal.temporaires.a': '{c} has {n} temporary HP.',
+  'journal.tourne': '{c} turns toward {c2}.',
+  'journal.esprit': '{c}’s mind stays closed.',
+  'journal.sort.hors': 'The spell does not reach {c}.',
+  'journal.coup.part': '{c}, {a}: the blow goes to {c2}.',
+  'journal.ne.peut.agir': '{c} cannot act.',
+  'journal.ne.peut.atteindre': '{c} cannot reach anyone.',
+  'journal.erre': '{c} wanders without striking.',
+  'journal.trop.lent': '{c} is too slow to strike again.',
+  'journal.silence': '{c}, silenced, cannot cast {a}.',
+  'journal.soigne': '{c}, {a}: {c2} regains {n} HP.',
+  'journal.vise.heros': '{c}: {a} on {c2}.',
+  'journal.vise.rang': '{c}: {a} on the {r} rank.',
+  'journal.attaque.rate': '{a} does not reach {c}.',
+  'journal.monstre': '{c}, {a} on {c2}: {w}.',
+  'journal.monstre.opportunite': '{c}, opportunity attack, {a} on {c2}: {w}.',
+  'journal.monstre.legendaire': '{c}, legendary action, {a} on {c2}: {w}.',
+  'journal.image': 'The blow destroys an image of {c}.',
+  'journal.reaction.auto': 'Automatic reaction from {c}: {k}.',
+  'journal.reaction': '{c} reacts: {k}.',
+  'journal.sort.echoue': '{a}: {c}’s spell fails.',
+  'journal.coup.devient': 'The blow becomes: {w}.',
+  'journal.reduits': 'Damage reduced to {n}.',
+  'journal.pare': 'Blow fully parried.',
+  'journal.rappel': 'Spell Recall: {c} keeps the spell slot.',
+  'journal.piege.heros': 'Trap! {c} falls into a hidden pit and takes {n} damage. The trap is spent.',
+  'journal.piege.heros.rien': 'Trap! {c} falls into a hidden pit but is unharmed. The trap is spent.',
+  'journal.piege.monstre': 'Trap! {c} falls into a hidden pit. The trap is spent.',
+  'journal.passe.avant': '{c} moves to the front.',
+  'journal.passe.arriere': '{c} moves to the back.',
+  'journal.fouille.trouve': '{c} searches {w}: a hidden pit! It is disarmed, nobody is hurt.',
+  'journal.fouille.rien': '{c} searches {w}: nothing found.',
+  'journal.zone.degats': '{z}: {c} takes {n} damage.',
+  'journal.zone.resiste': '{z}: {c} resists.',
+  'journal.zone.passe.heros.avant': '{z}: the zone moves to the party’s front.',
+  'journal.zone.passe.heros.arriere': '{z}: the zone moves to the party’s back.',
+  'journal.zone.passe.monstres.avant': '{z}: the zone moves to the monsters’ front.',
+  'journal.zone.passe.monstres.arriere': '{z}: the zone moves to the monsters’ back.',
+  'journal.releve': '{c} gets up and loses their movement.',
+  'journal.regenere': '{c} regenerates {n} HP.',
+  'journal.mourant.releve': '{c} gets up with 1 HP.',
+  'journal.mourant.meurt': '{c} dies.',
+  'journal.mourant.stable': '{c} is stable.',
+  'journal.mourant.lutte': '{c} struggles ({succes} {succes#success|successes}, {echecs} {echecs#failure|failures}).',
+
+  // Raisons de refus
+  'refus.inconscient': '{c} is unconscious.',
+  'refus.reaction': 'A reaction is played when a blow lands.',
+  'refus.antimagie': 'The antimagic field smothers spells.',
+  'refus.sans.sorts': 'No enemy casts spells.',
+  'refus.sans.niveau': 'No enemy casts a spell of level 1 to 5.',
+  'refus.sans.esprit': 'No enemy attacks the mind.',
+  'refus.action': 'Action already used this round.',
+  'refus.bonus': 'Bonus action already used this round.',
+  'refus.emplacement': 'No spell slot of level {n} left.',
+  'refus.fougue': 'The action is still available.',
+  'refus.visee': 'Movement already used.',
+  'refus.cacher': 'You must be in the back to hide.',
+  'refus.recharge.niveau': 'No slot of level {n} to recover.',
+  'refus.recharge.pleins': 'No slot to recover: they are all full.',
+  'refus.soin.moitie': 'No hero below half their HP.',
+  'refus.personne.blesse': 'Nobody is hurt.',
+  'refus.pv.pleins': '{c} already has full HP.',
+  'refus.profite': '{c} already benefits from it.',
+  'refus.renvoi': 'No undead to turn.',
+  'refus.seuil': 'No enemy with {n} HP or less.',
+  'refus.dernier': 'Pointless against the last enemy: it would come back at once.',
+  'refus.melee': 'You must be in the front to strike in melee.',
+  'refus.ranimer': 'No hero is dead.',
+  'refus.stabiliser': 'No hero to stabilize.',
+  'refus.purge': 'Nobody needs freeing.',
+  'refus.cible.aucune': 'No possible target.',
+  'refus.termine': 'The combat is over.',
+  'refus.reaction.impossible': 'This reaction is not possible.',
+  'refus.reaction.attente': 'A reaction is pending.',
+  'refus.coup.aucun': 'No blow pending.',
+  'refus.heros.inconnu': 'Unknown hero.',
+  'refus.deplacement': 'Movement already used this round.',
+  'refus.rang.inconnu': 'Unknown rank.',
+  'refus.carte.absente': 'This card is not in hand.',
+  'refus.hors.portee': 'Target out of reach.',
+  'refus.emplacement.indisponible': 'This spell slot is not available.',
+  'refus.effort.non': 'This card does not accept effort.',
+  'refus.effort.max': 'No more than {n} effort cards.',
+  'refus.effort.double': 'Effort card used twice.',
+  'refus.effort.invalide': 'Invalid effort card.',
+  'refus.cible.figure': 'This target is out of reach.',
+}
+
+/** Une valeur de message en anglais. Un nom sans traduction reste français, borné par `marquerFr`. */
+function valeurEn(p: Noms, v: string | number): string | number {
+  if (typeof v === 'number') return v
+  const genre = /^([ckeazrw]):(.*)$/s.exec(v)
+  if (!genre) return v
+  const [, g, reste] = genre
+  if (g === 'c') {
+    const c = [...p.heros, ...p.monstres].find((x) => x.id === reste)
+    return c ? nomCombattant(c, 'en') : reste
+  }
+  if (g === 'k') {
+    const i = reste.indexOf('|')
+    const id = reste.slice(0, i)
+    const nom = reste.slice(i + 1)
+    const carte = CARTES[id]
+    // L'attaque de base armée prend le nom de l'arme : le nom du SRD de la carte de base ne vaut plus.
+    return nomCarteMarque({ id, nom, srd: carte?.nom === nom ? carte.srd : undefined, inne: carte?.nom === nom ? carte.inne : undefined }, 'en')
+  }
+  if (g === 'a') {
+    const i = reste.indexOf('|')
+    return nomAttaque({ nom: reste.slice(i + 1) }, { id: reste.slice(0, i) }, 'en')
+  }
+  if (g === 'e') return ETATS_EN[reste.split('@')[0] as Etat]
+  if (g === 'z') return t('en', `combat.zone.etiquette.${reste}` as never)
+  if (g === 'r') return t('en', reste === 'avant' ? 'combat.rang.avant.bas' : 'combat.rang.arriere.bas')
+  return MOTS_EN[reste]
+}
+
+/** Texte d'un message du moteur dans la langue. */
+export function texteMessage(m: Message, p: Noms, langue: Langue): string {
+  if (langue === 'fr') return texteFrancais(p, m)
+  return formater(JOURNAL_EN[m.cle], Object.fromEntries(Object.entries(m.params ?? {}).map(([k, v]) => [k, valeurEn(p, v)])), 'en')
+}
+
+/**
+ * Texte d'un événement du journal dans la langue. Sans clé (combat enregistré avant les messages), c'est le texte français :
+ * en anglais il est borné par `marquerFr`, pour que l'écran le marque `lang="fr"` (voir `balisesFr`).
+ */
+export function texteEvenement(e: Pick<Evenement, 'texte' | 'cle' | 'params'>, p: Noms, langue: Langue): string {
+  if (langue === 'fr') return e.texte
+  return e.cle && Object.hasOwn(JOURNAL_EN, e.cle) ? texteMessage({ cle: e.cle, params: e.params }, p, 'en') : marquerFr(e.texte)
+}
+
+/**
+ * Message à afficher : un message du moteur (traduit), ou un texte déjà écrit, resté français (`message` en `string`).
+ * En anglais, un texte français porte les bornes de `marquerFr`.
+ */
+export function texteRefus(m: Message | string | null | undefined, p: Noms, langue: Langue): string {
+  if (!m) return ''
+  if (typeof m === 'string') return langue === 'en' ? marquerFr(m) : m
+  return texteMessage(m, p, langue)
+}

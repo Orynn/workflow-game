@@ -163,10 +163,10 @@ describe('noms, textes et listes de la fiche des cartes et objets : langue', () 
     const b = bulle(`carte|${h.id}|x-frappe-lourde`, v, reglages('en'))!
     expect(b).toContain('<strong class="titre-bulle" lang="en">Heavy Strike</strong>')
     expect(b).not.toContain('<span lang="fr">')
-    // Le refus du moteur reste français et le dit.
+    // Le refus du moteur est traduit.
     h.emplacements = h.emplacements.map(() => 0)
     const refuse = bulle(`carte|${h.id}|x-${Object.values(CARTES).find((c) => c.srd && c.emplacement === 1 && !c.concentration)!.id}`, v, reglages('en'))!
-    expect(refuse).toMatch(/<span class="alerte-bulle" lang="fr">/)
+    expect(refuse).toMatch(/<span class="alerte-bulle" lang="en">No spell slot of level 1 left\.<\/span>/)
     expect(vuePupitre(vue('en', 'magicien', 11, 'sans-emplacement'))).toContain('data-refus=')
     // Une carte sans traduction reste en français, sous lang="fr".
     const sape = CARTES.sape

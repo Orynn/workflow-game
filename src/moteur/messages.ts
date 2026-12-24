@@ -1,0 +1,171 @@
+/**
+ * Messages du moteur : une clé, des paramètres, et le gabarit français qui donne le texte de référence.
+ * Le moteur écrit toujours le français (`texte`, refus) à partir de cette table ; l'interface retrouve la clé pour traduire à l'affichage.
+ *
+ * Gabarit : `{nom}` est remplacé par la valeur ; `{n#singulier|pluriel}` choisit selon le nombre `n`.
+ * Une valeur qui désigne une donnée du jeu est écrite avec un préfixe, pour être traduite à l'affichage :
+ * `c:` combattant, `k:` carte, `e:` état, `a:` attaque de monstre, `z:` zone, `r:` rang, `w:` mot de la table `MOTS`.
+ */
+import type { Etat, Message, Monstre, Rang } from './types'
+
+type Valeurs = Record<string, string | number>
+
+export const C = (c: { id: string }) => `c:${c.id}`
+export const K = (c: { id: string; nom: string }) => `k:${c.id}|${c.nom}`
+export const E = (c: { camp: string }, e: Etat) => `e:${e}@${c.camp}`
+export const A = (m: Pick<Monstre, 'profil'>, a: { nom: string }) => `a:${m.profil}|${a.nom}`
+export const Z = (id: string) => `z:${id}`
+export const R = (rang: Rang) => `r:${rang}`
+export const W = (mot: keyof typeof MOTS) => `w:${mot}`
+
+/** Mots qui reviennent dans les phrases, en français. */
+export const MOTS = {
+  critique: 'coup critique', touche: 'touche', effleure: 'effleure', rate: 'raté',
+  frenesie: 'frénésie', tueur: 'tueur de colosses', sournoise: 'attaque sournoise',
+  robustesse: 'robustesse', rageImplacable: 'rage implacable', concentration: 'concentration', destruction: 'destruction', volDeVie: 'vol de vie', enduite: 'arme enduite',
+  lavant: 'l’avant', larriere: 'l’arrière',
+} as const
+
+export const msg = (cle: string, params?: Valeurs): Message => (params ? { cle, params } : { cle })
+
+/** Gabarits français. La clé de chaque message du moteur y figure, et rien d'autre. */
+export const GABARITS: Record<string, string> = {
+  // Journal
+  'journal.manche': 'Manche {n}',
+  'journal.chance': 'Chance : {c} remplace un 1.',
+  'journal.sauvegarde.reussie': '{c} résiste ({contre}).',
+  'journal.sauvegarde.manquee': '{c} ne résiste pas ({contre}).',
+  'journal.evasion': 'Anneau d’évasion : {c} réussit quand même.',
+  'journal.inflexible': 'Inflexible : {c} retente, avec +{n}.',
+  'journal.volonte.encore': 'Volonté légendaire : {c} refuse l’effet (encore {n}).',
+  'journal.volonte.derniere': 'Volonté légendaire : {c} refuse l’effet (c’était la dernière).',
+  'journal.libre': '{c} est libre de ses mouvements.',
+  'journal.protege': '{c} en est protégé par un objet.',
+  'journal.poison': '{c} est immunisé contre le poison.',
+  'journal.insensible': '{c} est insensible à cet effet.',
+  'journal.etat': '{c} : {e}.',
+  'journal.concentration': '{c} perd sa concentration sur {k}.',
+  'journal.revient': '{c} revient dans le combat.',
+  'journal.victoire': 'Victoire : plus un ennemi debout.',
+  'journal.defaite': 'Défaite : plus un héros debout.',
+  'journal.immunise': '{c} est immunisé.',
+  'journal.degats': '{c} perd {n} PV.',
+  'journal.vaincu': '{c} est vaincu.',
+  'journal.explose': '{c} explose.',
+  'journal.lien': 'Lien de protection : {c} prend la moitié du coup.',
+  'journal.temporaires.perdus': '{c} perd {n} PV temporaires.',
+  'journal.echappe': '{c} échappe à la mort.',
+  'journal.inconscient': '{c} tombe inconscient.',
+  'journal.soin': '{c} récupère {n} PV.',
+  'journal.devie': '{c} dévie le coup.',
+  'journal.attaque': '{c}, {k} sur {c2} : {w}.',
+  'journal.attaque.plus': '{c}, {k} sur {c2} : {w}, {plus}.',
+  'journal.contact': '{c} se blesse au contact de {c2}.',
+  'journal.joue': '{c} joue {k}.',
+  'journal.temporaires.a': '{c} a {n} PV temporaires.',
+  'journal.tourne': '{c} se tourne vers {c2}.',
+  'journal.esprit': 'L’esprit de {c} reste fermé.',
+  'journal.sort.hors': 'Le sort n’atteint pas {c}.',
+  'journal.coup.part': '{c}, {a} : le coup part sur {c2}.',
+  'journal.ne.peut.agir': '{c} ne peut pas agir.',
+  'journal.ne.peut.atteindre': '{c} ne peut atteindre personne.',
+  'journal.erre': '{c} erre sans frapper.',
+  'journal.trop.lent': '{c} est trop lent pour frapper encore.',
+  'journal.silence': '{c}, réduit au silence, ne peut pas lancer {a}.',
+  'journal.soigne': '{c}, {a} : {c2} récupère {n} PV.',
+  'journal.vise.heros': '{c} : {a} sur {c2}.',
+  'journal.vise.rang': '{c} : {a} sur le rang {r}.',
+  'journal.attaque.rate': '{a} n’atteint pas {c}.',
+  'journal.monstre': '{c}, {a} sur {c2} : {w}.',
+  'journal.monstre.opportunite': '{c}, attaque d’opportunité, {a} sur {c2} : {w}.',
+  'journal.monstre.legendaire': '{c}, action légendaire, {a} sur {c2} : {w}.',
+  'journal.image': 'Le coup détruit une image de {c}.',
+  'journal.reaction.auto': 'Réaction automatique de {c} : {k}.',
+  'journal.reaction': '{c} réagit : {k}.',
+  'journal.sort.echoue': '{a} : le sort de {c} échoue.',
+  'journal.coup.devient': 'Le coup devient : {w}.',
+  'journal.reduits': 'Dégâts réduits à {n}.',
+  'journal.pare': 'Coup entièrement paré.',
+  'journal.rappel': 'Rappel de sort : {c} garde son emplacement.',
+  'journal.piege.heros': 'Piège ! {c} tombe dans une fosse cachée et subit {n} dégâts. Le piège est utilisé.',
+  'journal.piege.heros.rien': 'Piège ! {c} tombe dans une fosse cachée mais n’a rien. Le piège est utilisé.',
+  'journal.piege.monstre': 'Piège ! {c} tombe dans une fosse cachée. Le piège est utilisé.',
+  'journal.passe.avant': '{c} passe à l’avant.',
+  'journal.passe.arriere': '{c} passe à l’arrière.',
+  'journal.fouille.trouve': '{c} fouille {w} : une fosse cachée ! Elle est désamorcée, personne n’est blessé.',
+  'journal.fouille.rien': '{c} fouille {w} : rien trouvé.',
+  'journal.zone.degats': '{z} : {c} subit {n} dégâts.',
+  'journal.zone.resiste': '{z} : {c} y résiste.',
+  'journal.zone.passe.heros.avant': '{z} : la zone passe à l’avant du groupe.',
+  'journal.zone.passe.heros.arriere': '{z} : la zone passe à l’arrière du groupe.',
+  'journal.zone.passe.monstres.avant': '{z} : la zone passe à l’avant des monstres.',
+  'journal.zone.passe.monstres.arriere': '{z} : la zone passe à l’arrière des monstres.',
+  'journal.releve': '{c} se relève et perd son déplacement.',
+  'journal.regenere': '{c} régénère {n} PV.',
+  'journal.mourant.releve': '{c} se relève avec 1 PV.',
+  'journal.mourant.meurt': '{c} meurt.',
+  'journal.mourant.stable': '{c} est stable.',
+  'journal.mourant.lutte': '{c} lutte ({succes} succès, {echecs} {echecs#échec|échecs}).',
+
+  // Raisons de refus
+  'refus.inconscient': '{c} est inconscient.',
+  'refus.reaction': 'Une réaction se joue quand un coup porte.',
+  'refus.antimagie': 'Le champ antimagie étouffe ses sorts.',
+  'refus.sans.sorts': 'Aucun ennemi ne lance de sorts.',
+  'refus.sans.niveau': 'Aucun ennemi ne lance de sort de niveau 1 à 5.',
+  'refus.sans.esprit': 'Aucun ennemi n’attaque l’esprit.',
+  'refus.action': 'Action déjà utilisée cette manche.',
+  'refus.bonus': 'Action bonus déjà utilisée cette manche.',
+  'refus.emplacement': 'Plus d’emplacement de sort de niveau {n}.',
+  'refus.fougue': 'L’action est encore disponible.',
+  'refus.visee': 'Le déplacement est déjà utilisé.',
+  'refus.cacher': 'Il faut être à l’arrière pour se cacher.',
+  'refus.recharge.niveau': 'Aucun emplacement de niveau {n} à récupérer.',
+  'refus.recharge.pleins': 'Aucun emplacement à récupérer : ils sont pleins.',
+  'refus.soin.moitie': 'Aucun héros sous la moitié de ses PV.',
+  'refus.personne.blesse': 'Personne n’est blessé.',
+  'refus.pv.pleins': '{c} a déjà tous ses PV.',
+  'refus.profite': '{c} en profite déjà.',
+  'refus.renvoi': 'Aucun mort-vivant à repousser.',
+  'refus.seuil': 'Aucun ennemi à {n} PV ou moins.',
+  'refus.dernier': 'Inutile contre le dernier ennemi : il reviendrait aussitôt.',
+  'refus.melee': 'Il faut être à l’avant pour frapper en mêlée.',
+  'refus.ranimer': 'Aucun héros n’est mort.',
+  'refus.stabiliser': 'Aucun héros à stabiliser.',
+  'refus.purge': 'Personne n’a besoin d’être libéré.',
+  'refus.cible.aucune': 'Aucune cible possible.',
+  'refus.termine': 'Le combat est terminé.',
+  'refus.reaction.impossible': 'Cette réaction n’est pas possible.',
+  'refus.reaction.attente': 'Une réaction est en attente.',
+  'refus.coup.aucun': 'Aucun coup en attente.',
+  'refus.heros.inconnu': 'Héros inconnu.',
+  'refus.deplacement': 'Déplacement déjà utilisé cette manche.',
+  'refus.rang.inconnu': 'Rang inconnu.',
+  'refus.carte.absente': 'Cette carte n’est pas dans la main.',
+  'refus.hors.portee': 'Cible hors d’atteinte.',
+  'refus.emplacement.indisponible': 'Cet emplacement de sort n’est pas disponible.',
+  'refus.effort.non': 'Cette carte n’accepte pas d’effort.',
+  'refus.effort.max': 'Pas plus de {n} cartes d’effort.',
+  'refus.effort.double': 'Carte d’effort en double.',
+  'refus.effort.invalide': 'Carte d’effort invalide.',
+  // Posé par l'écran quand on touche une figure qui n'est pas une cible de la carte choisie.
+  'refus.cible.figure': 'Cette cible est hors d’atteinte.',
+
+  // Remarques de l'import, motifs de feuille illisible : voir `src/import/messages.ts`.
+}
+
+/**
+ * Remplit un gabarit. `{n#un|plusieurs}` choisit selon le nombre `n` : en français, 0 et 1 sont au singulier ; en anglais, seul 1 l'est.
+ * Une valeur absente laisse la marque telle quelle, pour que l'oubli se voie.
+ */
+export function formater(gabarit: string, valeurs: Valeurs = {}, langue: 'fr' | 'en' = 'fr'): string {
+  return gabarit
+    .replace(/\{(\w+)#([^|}]*)\|([^}]*)\}/g, (m, k: string, un: string, plusieurs: string) => {
+      const n = Number(valeurs[k])
+      return k in valeurs ? ((langue === 'fr' ? n <= 1 : n === 1) ? un : plusieurs) : m
+    })
+    .replace(/\{(\w+)\}/g, (m, k: string) => (k in valeurs ? String(valeurs[k]) : m))
+}
+
+/** Les marques `{nom}` et `{n#…|…}` d'un gabarit : deux langues doivent les employer toutes les deux. */
+export const marquesDe = (gabarit: string) => [...new Set([...gabarit.matchAll(/\{(\w+)(?:#[^|}]*\|[^}]*)?\}/g)].map((m) => m[1]))].sort()

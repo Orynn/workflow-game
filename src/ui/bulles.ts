@@ -1,18 +1,19 @@
 // Infobulles : ce que montre le survol à la souris, ou le focus au clavier, d'un élément marqué `data-bulle`.
 // La clé dit de quoi il s'agit ; le contenu n'est calculé qu'au moment de l'afficher.
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, profilDe, refus, refusCarte, typeDe } from '../moteur/combat'
+import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe } from '../moteur/combat'
 import { CARACS, INFOS } from '../moteur/fiches'
 import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
-import type { Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import type { Carte, Etat, EtatActif, Fiche, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
 import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
 import { texteCarteMarque } from './textes-cartes'
+import { texteMessage } from './textes-journal'
 import { carteTraduite, DEGATS_EN, nomCarac, nomCarte, nomCarteMarque, nomClasse, nomEtatDe, nomCombattant, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomTraduit, nomType } from './noms'
 import type { Reglages } from './stockage'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
@@ -63,8 +64,6 @@ interface Bulle {
   /** Le sous-titre est un nom de combattant (français) : il ne porte pas `lang="en"`. */
   sousFr?: boolean
   alerte?: string | null
-  /** L'alerte vient du moteur, en français (`refusCarte`) : en anglais, elle porte `lang="fr"`. */
-  alerteFr?: boolean
   lignes: (string | [string, string])[]
 }
 
@@ -72,11 +71,14 @@ interface Bulle {
 const [DEBUT_FR, FIN_FR] = ['', '']
 
 /** `langue` : posée sur chaque élément pour marquer un texte traduit (le combat garde `<html lang="fr">`) ; omise, rien n'est ajouté. */
-const html = ({ titre, titreFr, sous, sousFr, alerte, alerteFr, lignes }: Bulle, langue: Langue = 'fr') => {
+const html = ({ titre, titreFr, sous, sousFr, alerte, lignes }: Bulle, langue: Langue = 'fr') => {
   const a = attrLang(langue)
   const marques = (x: string) => (langue === 'en' ? x.replaceAll(DEBUT_FR, '<span lang="fr">').replaceAll(FIN_FR, '</span>') : x.replaceAll(DEBUT_FR, '').replaceAll(FIN_FR, ''))
-  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${sousFr ? '' : a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${alerteFr && langue === 'en' ? ' lang="fr"' : a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
+  return `<strong class="titre-bulle"${titreFr && langue === 'en' ? ' lang="fr"' : a}>${esc(titre)}</strong>${sous ? `<span class="sous"${sousFr ? '' : a}>${esc(sous)}</span>` : ''}${alerte ? `<span class="alerte-bulle"${a}>${esc(alerte)}</span>` : ''}${lignes.map((l) => `<span class="ligne"${a}>${typeof l === 'string' ? marques(esc(l)) : `<b>${esc(l[0])}</b> ${marques(esc(l[1]))}`}</span>`).join('')}`
 }
+
+/** Raison d'un refus du moteur, dans la langue de la bulle. */
+const alerteDe = (m: Message | null, p: Partie, l: Langue) => (m ? texteMessage(m, p, l) : null)
 
 const etatsDe = (p: Partie, c: Heros | Monstre, l: Langue = 'fr') => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [t(l, 'bulle.heros.etat', { nom: majuscule(nomEtatDe(c, e, l)) }), expliquerEtat(p, c, e, l)])
 
@@ -89,7 +91,7 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
   return {
     titre: nomCarte(c, l), titreFr: !carteTraduite(c, l),
     sous: `${typeCarte(typeDe(h, c), l)}${portee ? `, ${t(l, `bulle.carte.sous.${portee}` as Cle)}` : ''}${c.srd ? `, ${c.emplacement ? t(l, 'bulle.carte.sous.niveau', { n: c.emplacement }) : t(l, 'bulle.carte.sous.mineur')}` : ''}`,
-    alerte: c.type === 'reaction' ? null : refusCarte(p, h, c), alerteFr: true,
+    alerte: c.type === 'reaction' ? null : alerteDe(motifRefusCarte(p, h, c), p, l),
     lignes: [
       `${texteCarteMarque(c, l)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
       ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
@@ -166,11 +168,11 @@ function bulleAide(nom: string, v: VueCombat, l: Langue): Bulle | null {
   const pret = (oui: boolean) => (oui ? null : t(l, 'bulle.aide.utilise'))
   const action = t(l, 'bulle.aide.jeton.sous.action')
   switch (nom) {
-    case 'esquive': return { titre: t(l, 'combat.pupitre.esquiver'), sous: action, alerte: refus(p, { type: 'esquive', heros: h.id }), lignes: [t(l, 'bulle.aide.esquive.texte')] }
-    case 'rang': return { titre: t(l, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer'), sous: t(l, 'bulle.aide.jeton.sous.deplacement'), alerte: refus(p, { type: 'rang', heros: h.id }), lignes: [t(l, h.rang === 'avant' ? 'bulle.aide.rang.reculer.texte' : 'bulle.aide.rang.avancer.texte')] }
+    case 'esquive': return { titre: t(l, 'combat.pupitre.esquiver'), sous: action, alerte: alerteDe(motifRefus(p, { type: 'esquive', heros: h.id }), p, l), lignes: [t(l, 'bulle.aide.esquive.texte')] }
+    case 'rang': return { titre: t(l, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer'), sous: t(l, 'bulle.aide.jeton.sous.deplacement'), alerte: alerteDe(motifRefus(p, { type: 'rang', heros: h.id }), p, l), lignes: [t(l, h.rang === 'avant' ? 'bulle.aide.rang.reculer.texte' : 'bulle.aide.rang.avancer.texte')] }
     case 'fouiller-avant': case 'fouiller-arriere': {
       const rang = nom === 'fouiller-avant' ? 'avant' : 'arriere'
-      return { titre: t(l, rang === 'avant' ? 'bulle.aide.fouiller.avant' : 'bulle.aide.fouiller.arriere'), sous: action, alerte: refus(p, { type: 'fouiller', heros: h.id, rang }), lignes: [t(l, 'bulle.aide.fouiller.texte1'), t(l, 'bulle.aide.fouiller.texte2')] }
+      return { titre: t(l, rang === 'avant' ? 'bulle.aide.fouiller.avant' : 'bulle.aide.fouiller.arriere'), sous: action, alerte: alerteDe(motifRefus(p, { type: 'fouiller', heros: h.id, rang }), p, l), lignes: [t(l, 'bulle.aide.fouiller.texte1'), t(l, 'bulle.aide.fouiller.texte2')] }
     }
     case 'fin': {
       const libres = p.heros.filter((x) => debout(x) && x.action).map((x) => nomCombattant(x, l))

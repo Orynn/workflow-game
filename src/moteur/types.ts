@@ -435,9 +435,16 @@ export interface Monstre extends Combattant {
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
 
+/** Un message du moteur : une clé de `messages.ts` et ses paramètres. Le texte français s'en déduit ; l'interface le traduit. */
+export interface Message { cle: string; params?: Record<string, string | number> }
+
 export interface Evenement {
   genre: 'attaque' | 'sauvegarde' | 'soin' | 'degats' | 'etat' | 'info' | 'manche' | 'chute' | 'fin'
+  /** Texte français, la référence. Un combat enregistré avant les messages n'a que lui. */
   texte: string
+  /** Message structuré, pour traduire à l'affichage. Absent d'un combat enregistré avant les messages. */
+  cle?: string
+  params?: Record<string, string | number>
   auteur?: string
   cible?: string
   destin?: { tirees: number[]; gardee: number; bonus: number; total: number; contre: number; camp: 'heros' | 'monstres' }

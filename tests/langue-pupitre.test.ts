@@ -214,13 +214,14 @@ describe('pupitre du combat', () => {
       expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))
     }
   })
-  it('les messages du moteur restent en français ; le cadre, le nom et le texte des cartes sont traduits (tickets #50 et #68)', () => {
-    const { en } = deux(0, (v) => { v.message = 'Il manque une cible.' })
-    expect(en).toContain('<p class="detail">Il manque une cible.</p>')
+  it('un message du moteur est traduit ; un texte français déjà écrit reste sous lang="fr" ; le cadre, le nom et le texte des cartes sont traduits (tickets #50, #68 et #71)', () => {
+    const { en } = deux(0, (v) => { v.message = { cle: 'refus.action' } })
+    expect(en).toContain('<p class="detail" lang="en">Action already used this round.</p>')
+    expect(deux(0, (v) => { v.message = 'Il manque une cible.' }).en).toContain('<p class="detail" lang="en"><span lang="fr">Il manque une cible.</span></p>')
+    expect(deux(0, (v) => { v.message = { cle: 'refus.action' } }).fr).toContain('<p class="detail">Action déjà utilisée cette manche.</p>')
     expect(en).toContain('class="ruban"')
     expect(en).toContain('<span lang="en">Action</span>')
     expect(en).toContain('<strong lang="en">Longsword</strong>')
     expect(en).toContain('<span class="texte" lang="en">Melee attack.</span>')
-    expect(en).not.toContain('<span lang="fr">')
   })
 })

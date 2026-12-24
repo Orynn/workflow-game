@@ -6,12 +6,13 @@ import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } fr
 import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, lamePossible, LAMES } from '../moteur/armes'
 import { GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
-import type { Fiche } from '../moteur/types'
+import type { Fiche, Message } from '../moteur/types'
 import type { Controle, Lecture } from '../import/feuille'
 import { balisesFr, esc, signe } from './html'
 import { nb, t, type Cle, type Langue } from './textes'
 import { nomCarac, nomCarteMarque, nomClasse, nomEspece, nomSousClasse, nomSrd } from './noms'
 import { descriptionBase, descriptionLame, descriptionObjet, texteCarteMarque, texteDon, texteEspece } from './textes-cartes'
+import { intituleControle, texteImport } from './textes-import'
 
 export interface OptionsFiche {
   /** Fiche pas encore enregistrée. */
@@ -21,6 +22,9 @@ export interface OptionsFiche {
 }
 
 const liste = (titre: string, l: string[]) => (l.length ? `<h3>${titre}</h3><ul class="puces">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+
+/** Remarques de la lecture d'une feuille, dans la langue : celles du compte rendu, traduites d'après leur message. */
+const remarques = (titre: string, lecture: Lecture, genre: 'adaptations' | 'douteux' | 'ignores', l: Langue) => liste(titre, lecture.messages ? lecture.messages[genre].map((m) => texteImport(m, l)) : lecture[genre])
 
 /** Choix des sorts qui entrent dans le paquet, un pli par niveau. */
 function vueSorts(f: Fiche, l: Langue): string {
@@ -81,7 +85,7 @@ function vueControles(c: Controle[], l: Langue): string {
   const ligne = ({ nom, connus, absents }: Controle) => {
     const total = connus.length + absents.length
     const lus = total > 6 ? t(l, 'fiche.sur', { n: connus.length, total }) : connus.join(', ')
-    return `<li>${esc(nom)} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">${esc(t(l, 'fiche.absentSrd', { liste: absents.join(', ') }))}</span>` : ''}</li>`
+    return `<li>${esc(intituleControle(nom, l))} : ${esc(lus)}${absents.length ? `${lus ? '. ' : ''}<span class="absent">${esc(t(l, 'fiche.absentSrd', { liste: absents.join(', ') }))}</span>` : ''}</li>`
   }
   const absents = c.some((x) => x.absents.length)
   return `<h3>${t(l, 'fiche.controle')}</h3><ul class="puces">${c.map(ligne).join('')}</ul>${absents ? `<p>${t(l, 'fiche.absentNote')}</p>` : ''}`
@@ -98,7 +102,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
   const carac = (c: Parameters<typeof nomCarac>[0]) => nomCarac(c, l)
   return `<form id="form-fiche" novalidate data-id="${f.id}" lang="${l}">
     <h2 id="titre-dialogue">${o.lecture ? t(l, 'fiche.verifier') : o.nouvelle ? t(l, 'fiche.nouveau') : t(l, 'fiche.titre', { nom: esc(f.nom) })}</h2>
-    ${o.lecture ? `<p>${t(l, 'fiche.lu', { fichier: esc(o.lecture.fichier) })}</p>${liste(t(l, 'fiche.averifier'), o.lecture.douteux)}${liste(t(l, 'fiche.adapte'), o.lecture.adaptations)}` : `<p>${t(l, 'fiche.recopier')}</p>`}
+    ${o.lecture ? `<p>${t(l, 'fiche.lu', { fichier: esc(o.lecture.fichier) })}</p>${remarques(t(l, 'fiche.averifier'), o.lecture, 'douteux', l)}${remarques(t(l, 'fiche.adapte'), o.lecture, 'adaptations', l)}` : `<p>${t(l, 'fiche.recopier')}</p>`}
     <h3>${t(l, 'fiche.personnage')}</h3>
     <div class="champs">
       <label for="f-nom" class="large">${t(l, 'fiche.nom')}<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
@@ -117,10 +121,11 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
     <h3>${t(l, 'fiche.modifs')}</h3>
     <div class="champs">${CARACS.map((c) => champ(c, carac(c), f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
     <p>${t(l, 'fiche.resume', { bonus: signe(f.mods[f.attaque] + maitrise(f.niveau)), carac: carac(f.attaque), maitrise: signe(maitrise(f.niveau)) })}${i.magie ? t(l, lanceur(f.classe) ? 'fiche.sortsAvec' : 'fiche.ddAvec', { carac: carac(i.magie) }) : ''}.${f.niveau >= 3 ? t(l, 'fiche.sousClasse', { nom: nomSousClasse(f.classe, l) }) : ''}${t(l, 'fiche.paquet', { n: paquet.reduce((s, c) => s + c.copies, 0), classe: nomClasse(f.classe, l).toLowerCase(), niveau: f.niveau })}</p>
-    ${o.lecture ? vueControles(o.lecture.controles, l) + liste(t(l, 'fiche.ignore'), o.lecture.ignores) : ''}
+    ${o.lecture ? vueControles(o.lecture.controles, l) + remarques(t(l, 'fiche.ignore'), o.lecture, 'ignores', l) : ''}
     <div class="actions">${o.supprimable ? `<button type="button" class="secondaire" data-a="supprimer" data-id="${f.id}">${t(l, 'fiche.supprimer')}</button>` : ''}<button type="button" class="secondaire" data-a="fermer">${t(l, 'fiche.annuler')}</button><button class="principal">${t(l, o.nouvelle ? 'fiche.ajouter' : 'fiche.enregistrer')}</button></div>
   </form>`
 }
 
-export const vueErreurImport = (fichier: string, raison: string, l: Langue = 'fr') => `<h2 id="titre-dialogue">${t(l, 'fiche.illisible')}</h2><p>« ${esc(fichier)} » : ${esc(raison)}</p>
+/** `raison` : un message de la lecture (motif de `FeuilleIllisible`, traduit ici), ou un texte déjà écrit dans la langue. */
+export const vueErreurImport = (fichier: string, raison: Message | string, l: Langue = 'fr') => `<h2 id="titre-dialogue">${t(l, 'fiche.illisible')}</h2><p>« ${esc(fichier)} » : ${esc(typeof raison === 'string' ? raison : texteImport(raison, l))}</p>
   <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'fiche.fermer')}</button><button class="principal" data-a="creer">${t(l, 'fiche.main')}</button></div>`

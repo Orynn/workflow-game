@@ -1,11 +1,22 @@
-import type { Partie } from '../moteur/types'
-import { esc } from './html'
+import type { Evenement, Partie } from '../moteur/types'
+import { balisesFr, esc } from './html'
 import { attrLang, t, type Langue } from './textes'
+import { texteEvenement } from './textes-journal'
 
-/** Cadre du journal : le titre et le bouton suivent la langue, les lignes restent en français. */
+/** Détail du destin sous une ligne : « Fate 12 and 7, total 14 against 13. » */
+export const detailDestin = (d: NonNullable<Evenement['destin']>, langue: Langue) =>
+  t(langue, 'combat.journal.destin', { tirees: d.tirees.join(t(langue, 'combat.journal.et')), total: d.total, contre: d.contre })
+
+/**
+ * Cadre du journal, dans la langue : les lignes viennent de la clé de chaque événement.
+ * Un combat enregistré avant les clés garde ses lignes françaises, marquées `lang="fr"` en anglais.
+ */
 export function vueJournal(p: Partie, langue: Langue = 'fr'): string {
   const l = attrLang(langue)
-  return `<h2 id="titre-dialogue"${l}>${t(langue, 'combat.journal.titre')}</h2><ol class="journal">${p.journal.map((e) => (e.genre === 'manche' ? `<li class="manche">${esc(e.texte)}</li>` : `<li>${esc(e.texte)}${e.destin ? ` <small>Destin ${e.destin.tirees.join(' et ')}, total ${e.destin.total} contre ${e.destin.contre}.</small>` : ''}</li>`)).join('')}</ol><div class="actions"><button class="principal" data-a="fermer"${l}>${t(langue, 'fiche.fermer')}</button></div>`
+  const ligne = (e: Evenement) => balisesFr(esc(texteEvenement(e, p, langue)), langue)
+  // Une ligne sans clé est du français : elle ne porte pas `lang="en"`, seulement son `<span lang="fr">`.
+  const attr = (e: Evenement) => (e.cle ? l : '')
+  return `<h2 id="titre-dialogue"${l}>${t(langue, 'combat.journal.titre')}</h2><ol class="journal">${p.journal.map((e) => (e.genre === 'manche' ? `<li class="manche"${attr(e)}>${ligne(e)}</li>` : `<li${attr(e)}>${ligne(e)}${e.destin ? ` <small${l}>${detailDestin(e.destin, langue)}</small>` : ''}</li>`)).join('')}</ol><div class="actions"><button class="principal" data-a="fermer"${l}>${t(langue, 'fiche.fermer')}</button></div>`
 }
 
 export function confirmation(langue: Langue = 'fr'): string {

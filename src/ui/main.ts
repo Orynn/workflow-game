@@ -3,8 +3,9 @@ import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
-import { agir, carteDe, ciblesDeZone, debout, nouvellePartie, refus, reporter } from '../moteur/combat'
-import { DANS_PAQUET, FeuilleIllisible, interpreter } from '../import/feuille'
+import { agir, carteDe, ciblesDeZone, debout, motifRefus, motifRefusCarte, nouvellePartie, reporter } from '../moteur/combat'
+import { msg } from '../moteur/messages'
+import { FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import { terrainAuHasard, type Terrain } from '../moteur/terrain'
@@ -14,7 +15,7 @@ import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../m
 import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
-import { sortsConseilles } from '../moteur/cartes'
+import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
 import { vueRegles } from './regles'
@@ -88,7 +89,7 @@ function avancer() {
 
 function faire(a: Action) {
   if (!vue || suite) return
-  const raison = refus(vue.partie, a)
+  const raison = motifRefus(vue.partie, a)
   if (raison) {
     vue.message = raison
     afficher()
@@ -153,7 +154,7 @@ function toucherFigure(id: string) {
     return
   }
   if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], emplacement: undefined, examine: null, message: '' })
-  else if (carte) v.message = 'Cette cible est hors d’atteinte.'
+  else if (carte) v.message = msg('refus.cible.figure')
   else v.examine = v.examine === id ? null : id
   afficher()
   racine.querySelector('.examen')?.scrollIntoView({ block: 'nearest' })
@@ -280,7 +281,11 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   actif: ({ id }) => toucherActif(id!),
   carte: ({ uid, refus: raison }) => {
     const v = vue!
-    if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: raison })
+    // Le bouton porte le texte du refus dans la langue ; on reprend le message du moteur pour qu'il suive un changement de langue.
+    const h = v.partie.heros.find((x) => x.id === v.actif)!
+    const enJeu = uid === BASE ? undefined : h.main.find((c) => c.uid === uid)
+    const motif = raison ? motifRefusCarte(v.partie, h, uid === BASE ? baseDe(h) : CARTES[enJeu!.carte]) : null
+    if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: motif ?? raison })
     else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], emplacement: undefined, message: '', examine: null })
     afficher()
   },
@@ -419,7 +424,7 @@ async function importer(fichiers: File[]) {
       const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
       etapes.push({ fichier: f.name, montrer: montrerFiche })
     } catch (e) {
-      const raison = e instanceof FeuilleIllisible ? e.message : t(r.langue, 'dialogue.illisible')
+      const raison = e instanceof FeuilleIllisible ? e.motif : t(r.langue, 'dialogue.illisible')
       etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, raison, r.langue)) })
     }
   }
@@ -562,7 +567,7 @@ function changerClasseOuNiveau(form: HTMLFormElement) {
     // Sans retouche du joueur, les sorts suivent la feuille ; sinon le compte rendu ne parle plus de ceux de la feuille.
     const intacts = coches.length === (lue.sorts?.length ?? -1) && coches.every((id) => lue.sorts!.includes(id))
     if (intacts || !saisie.sorts) return ouvrirFiche({ ...saisie, sorts: fiche.sorts }, { ...options, lecture }, relire)
-    return ouvrirFiche(saisie, { ...options, lecture: { ...lecture, adaptations: lecture.adaptations.filter((l) => !l.startsWith(DANS_PAQUET)) } }, relire, voulus)
+    return ouvrirFiche(saisie, { ...options, lecture: { ...lecture, adaptations: lecture.adaptations.filter((_, i) => lecture.messages?.adaptations[i].cle !== 'import.paquet'), messages: lecture.messages && { ...lecture.messages, adaptations: lecture.messages.adaptations.filter((m) => m.cle !== 'import.paquet') } } }, relire, voulus)
   }
   const garder = <T extends object>(neuf: T, vieux: T, saisi: T, cles: (keyof T)[]) => {
     for (const k of cles) if (saisi[k] !== vieux[k]) neuf[k] = saisi[k]
