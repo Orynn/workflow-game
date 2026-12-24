@@ -553,5 +553,11 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 @keyframes eclat { 40% { box-shadow: 0 0 0 6px #66dcbc, 0 0 18px 8px #66dcbc99; transform: scale(1.08) } }
 @keyframes chute { to { transform: rotate(-14deg) translateY(6px); opacity: .55 } }
 @keyframes efface { to { opacity: .15; transform: scale(.92) } }
+/* Sans animation, l'auteur du coup reste agrandi, comme repère fixe. */
+.combat[data-animation=reduite] .figure[data-frappe=true] { transform: scale(1.08) }
+@media (prefers-reduced-motion: reduce) { .figure[data-frappe=true] { transform: scale(1.08) } }
 .combat[data-animation=reduite] *, .combat[data-animation=reduite] ::before, .combat[data-animation=reduite] ::after { animation: none !important; transition: none !important }
-.reglages-son { display: grid; gap: 10px; justify-items: start }
+.reglages-son { display: grid; gap: 10px; justify-items: start; margin-top: 10px }
+.reglages-son label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
+.reglages-son input { width: 24px; height: 24px; flex: none }
+.volume { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }

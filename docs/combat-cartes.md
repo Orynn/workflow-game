@@ -1045,6 +1045,7 @@ Cas limites : navigateur sans Web Audio (rien, sans erreur), contexte suspendu (
 - `src/ui/main.ts` : `avancer` joue `sonDe(e, suite.partie)` une fois par événement ; actions `sons`, `volume` (avec un son d'essai) et `animations`.
 - `src/ui/accueil.ts`, `textes-menu.ts` : section « Son et animations » d'Options (cases et boutons `aria-pressed`).
 - `src/ui/combat.ts`, `style.css` : attributs `data-soigne`, `data-chute`, `data-animation`, `data-rapide` ; `@keyframes` bond, tremblement, éclat, chute, disparition, durées en `calc(… * var(--vitesse))`.
+- Animations réduites : l'auteur d'un coup reste agrandi, sans mouvement, comme repère fixe. Le bouton de vitesse du combat dit « Vitesse normale » ou « Vitesse rapide », pour ne pas se confondre avec ce réglage.
 - Tests : `tests/habillage.test.ts` (sons de chaque événement, faux `AudioContext`, plafond de voix, réglages, Options FR et EN, attributs du combat, durées sous `DUREES`, câblage de `main.ts`).
 
 ## Critères d'acceptation
