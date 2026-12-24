@@ -1,3 +1,4 @@
+import { lireCampagne, type Campagne } from '../moteur/campagne'
 import { CARTES } from '../moteur/cartes'
 import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
@@ -23,6 +24,8 @@ export interface Reglages {
   partie: Partie | null
   /** Fiches et monstres au début du combat en cours, pour le rejouer. */
   depart: { fiches: Fiche[]; monstres: string[]; /** Absent avant le terrain : aucun couvert. */ terrain?: Terrain } | null
+  /** La campagne en cours, sur des copies des fiches. Absente d'une sauvegarde d'avant le mode campagne. */
+  campagne: Campagne | null
 }
 
 const DIFFICULTES: Difficulte[] = ['faible', 'modérée', 'élevée', 'extrême']
@@ -103,6 +106,8 @@ export function charger(): Reglages {
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
     depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? { ...lu.depart, fiches: lireFiches(lu.depart.fiches), ...(lu.depart.terrain && { terrain: lireTerrain(lu.depart.terrain) }) } : null,
+    // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
+    campagne: lireCampagne(lu.campagne),
   }
 }
 

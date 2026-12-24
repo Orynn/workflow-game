@@ -192,7 +192,7 @@ export function offrirButin(graine: number, etape: number, heros: Fiche[], diffi
 
 const defaite = (c: Campagne, manches: number): Campagne => {
   const bilan = { ...c.bilan, manches: c.bilan.manches + manches }
-  return c.secondeChance ? { ...c, moment: 'defaite', bilan } : { ...c, moment: 'fin', issue: 'defaite', bilan, butin: null }
+  return c.secondeChance ? { ...c, moment: 'defaite', bilan } : { ...c, moment: 'fin', issue: 'defaite', bilan, butin: null, avant: null }
 }
 
 /** Le combat de la campagne est fini : on reporte PV, emplacements et consommables, ou on constate la défaite. */
@@ -212,6 +212,9 @@ export function finirCombat(c: Campagne, partie: Partie): Campagne {
 
 /** « Abandonner » le combat en cours compte comme une défaite. */
 export const abandonnerCombat = (c: Campagne, manches = 0): Campagne => (c.moment === 'combat' ? defaite(c, manches) : c)
+
+/** Après une défaite, renoncer à la seconde chance : la campagne est finie et le bilan s'affiche. */
+export const renoncer = (c: Campagne): Campagne => (c.moment === 'defaite' ? { ...c, moment: 'fin', issue: 'defaite', butin: null, avant: null } : c)
 
 /** Seconde chance : on recommence l'étape avec l'état d'avant le combat. */
 export function rejouerEtape(c: Campagne): Campagne {
@@ -340,7 +343,7 @@ export function lireCampagne(lu: unknown): Campagne | null {
     if (moment === 'fin' && x.issue !== 'victoire' && x.issue !== 'defaite') return null
     const b = x.bilan
     return {
-      graine: x.graine | 0, etape, moment, heros, morts: liste(x.morts).filter((m): m is string => texte(m) && ids.has(m)), avant: moment === 'combat' ? avant : null,
+      graine: x.graine | 0, etape, moment, heros, morts: liste(x.morts).filter((m): m is string => texte(m) && ids.has(m)), avant: moment === 'combat' || moment === 'defaite' ? avant : null,
       chemins: chemins as Chemin[], choisi, butin: moment === 'butin' ? { objets, choisi: texte(x.butin?.choisi) && objets.includes(x.butin.choisi) ? x.butin.choisi : null } : null,
       montees: moment === 'niveau' ? liste(x.montees).flatMap((m) => {
         const y = m as Montee

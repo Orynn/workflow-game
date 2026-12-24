@@ -16,6 +16,8 @@ import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
+import { abandonnerCombat, choisirChemin, choisirObjet, combatDe, finirCombat, garderHeros, nouvelleCampagne, passer, prendreButin, rejouerEtape, renoncer, reposCourt, reposLongCampagne, type Campagne } from '../moteur/campagne'
+import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
 import { vueRegles } from './regles'
@@ -28,6 +30,8 @@ const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
 let vue: VueCombat | null = null
+/** L'écran de la campagne remplace l'accueil tant qu'elle est ouverte ; recharger la page y revient. */
+let ecranCampagne = !!r.campagne
 
 /** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
@@ -46,16 +50,17 @@ let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
 
 function ouvrir(partie: Partie): VueCombat {
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto, langue: r.langue }
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto, langue: r.langue, campagne: r.campagne?.moment === 'combat' }
 }
 
 function afficher() {
   const actif = document.activeElement
   const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
-  racine.innerHTML = vue ? vueCombat(vue) : vueAccueil(r)
+  const campagne = !vue && ecranCampagne && !!r.campagne
+  racine.innerHTML = vue ? vueCombat(vue) : campagne ? vueCampagne(r) : vueAccueil(r)
   document.title = t(r.langue, 'accueil.titre')
-  // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil.
+  // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil et l'écran de la campagne.
   document.documentElement.lang = vue ? 'fr' : r.langue
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
@@ -110,7 +115,8 @@ function poursuivre(resolue: Partie) {
   }
   Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   r.partie = partie
-  if (partie.phase === 'victoire' || partie.phase === 'defaite') r.fiches = reporter(partie, r.fiches)
+  // En campagne, les fiches de l'accueil ne bougent pas : la campagne reporte l'issue quand le joueur continue.
+  if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches)
   sauver(r)
   avancer()
 }
@@ -126,6 +132,42 @@ function demarrer(monstres: string[], terrain?: Terrain) {
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
+}
+
+// ---------- Campagne ----------
+
+/** Enregistre la campagne et montre son écran ; `titre` met le focus sur le titre du nouvel écran, pour un lecteur d'écran. */
+function majCampagne(c: Campagne | null, titre = true) {
+  r.campagne = c
+  ecranCampagne = !!c
+  sauver(r)
+  afficher()
+  if (titre) {
+    const h = racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2')
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+    window.scrollTo(0, 0)
+  }
+}
+
+/** Lance le combat de l'étape en cours (ou le reprend, si la page a été rechargée avant son début). */
+function lancerCombatCampagne() {
+  const { fiches, monstres, terrain, graine } = combatDe(r.campagne!)
+  const partie = nouvellePartie(fiches, monstres, graine, terrain)
+  r.partie = partie
+  ecranCampagne = true
+  sauver(r)
+  vue = ouvrir(partie)
+  afficher()
+  window.scrollTo(0, 0)
+}
+
+/** Sort du combat de la campagne : la campagne a reporté l'issue, son écran reprend la main. */
+function sortirDuCombat(c: Campagne) {
+  clearTimeout(minuteur)
+  suite = null
+  vue = null
+  r.partie = null
+  majCampagne(c)
 }
 
 function quitter() {
@@ -184,18 +226,87 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
 
 const directes: Record<string, (d: DOMStringMap) => void> = {
   lancer: () => demarrer(monstresChoisis(r), terrainChoisi(r) ?? undefined),
+  'campagne-partir': () => {
+    const pret = groupePret(r)
+    if (r.campagne || !pret.length) return
+    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0]))
+  },
+  'campagne-ouvrir': () => {
+    ecranCampagne = true
+    if (r.campagne!.moment === 'combat' && !r.partie) lancerCombatCampagne()
+    else majCampagne(r.campagne)
+  },
+  'campagne-accueil': () => {
+    ecranCampagne = false
+    afficher()
+    window.scrollTo(0, 0)
+  },
+  'campagne-chemin': ({ id }) => {
+    const c = choisirChemin(r.campagne!, Number(id))
+    if (c.moment !== 'combat') return
+    r.campagne = c
+    lancerCombatCampagne()
+  },
+  'campagne-reprendre': () => { if (!r.partie) lancerCombatCampagne() },
+  'campagne-repos-court': () => majCampagne(reposCourt(r.campagne!), false),
+  'campagne-repos-long': () => majCampagne(reposLongCampagne(r.campagne!), false),
+  'campagne-objet': ({ id }) => majCampagne(choisirObjet(r.campagne!, id!)),
+  'campagne-autre': () => majCampagne(choisirObjet(r.campagne!, null)),
+  'campagne-porteur': ({ id }) => {
+    const c = r.campagne!
+    if (c.butin?.choisi) majCampagne(prendreButin(c, c.butin.choisi, id!))
+  },
+  'campagne-rien': () => majCampagne(passer(r.campagne!)),
+  'campagne-continuer': () => majCampagne(passer(r.campagne!)),
+  'campagne-seconde': () => majCampagne(rejouerEtape(r.campagne!)),
+  'campagne-renoncer': () => majCampagne(renoncer(r.campagne!)),
+  'campagne-garder': () => {
+    const c = r.campagne!
+    const fiches = garderHeros(c, r.fiches, FICHES_MAX)
+    if (fiches.length === r.fiches.length) return void placeLibre()
+    r.fiches = fiches
+    ecranCampagne = false
+    majCampagne(null, false)
+    window.scrollTo(0, 0)
+  },
+  'campagne-terminer': () => {
+    ecranCampagne = false
+    majCampagne(null, false)
+    window.scrollTo(0, 0)
+  },
+  'campagne-abandonner': () => montrer(confirmationCampagne(r.langue)),
+  'campagne-abandon-confirme': () => {
+    dialogue.close()
+    majCampagne(null, false)
+    window.scrollTo(0, 0)
+  },
+  /** Le combat de la campagne est fini : la campagne reporte PV, emplacements et objets, ou constate la défaite. */
+  'campagne-suite': () => {
+    if (!vue?.campagne || !r.campagne) return
+    sortirDuCombat(finirCombat(r.campagne, suite?.partie ?? vue.partie))
+  },
+  'campagne-abandon-combat': () => {
+    dialogue.close()
+    if (!vue?.campagne || !r.campagne) return
+    sortirDuCombat(abandonnerCombat(r.campagne, (suite?.partie ?? vue.partie).manche))
+  },
   rejouer: () => {
+    if (vue?.campagne) return
     // La fin du combat a mis les fiches à jour : on repart de leur état de départ.
     if (!r.depart) return quitter()
     const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
     r.fiches = r.fiches.map((f) => avant.get(f.id) ?? f)
     demarrer(r.depart.monstres, r.depart.terrain ?? {})
   },
-  quitter: () => { dialogue.close(); quitter() },
+  quitter: () => { dialogue.close(); if (!vue?.campagne) quitter() },
   abandonner: () => {
     // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
     const phase = (suite?.partie ?? vue!.partie).phase
-    if (phase === 'victoire' || phase === 'defaite') quitter()
+    const fini = phase === 'victoire' || phase === 'defaite'
+    if (vue!.campagne) {
+      if (fini) directes['campagne-suite']({})
+      else montrer(confirmation(r.langue, true))
+    } else if (fini) quitter()
     else montrer(confirmation(r.langue))
   },
   fermer: () => dialogue.close(),
@@ -621,7 +732,9 @@ document.addEventListener('keydown', (e) => {
 
 try {
   if (r.partie) vue = ouvrir(r.partie)
-  afficher()
+  // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
+  if (!vue && r.campagne?.moment === 'combat') lancerCombatCampagne()
+  else afficher()
 } catch {
   // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.
   vue = null

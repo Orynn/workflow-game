@@ -727,6 +727,36 @@ Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD ava
 - `src/ui/main.ts` : le titre de l'onglet suit la langue à chaque affichage.
 - Tests : `tests/langue-noms.test.ts` couvre N1 à N5 : accueil, rencontre libre, nom saisi conservé, un nom anglais pour chaque classe, héros d'exemple et monstre, infobulles (chaque classe, six monstres, toutes les attaques de tous les monstres), formulaire (chaque classe à trois niveaux, feuille importée, feuille illisible), français inchangé.
 
+### Mode campagne
+
+Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. Les combats libres de l'accueil ne changent pas. La préparation du ticket (cadrage et conception) a été reprise avec trois corrections, notées plus bas.
+
+**Cadrage**
+- L'accueil a une section « Campagne » : « Partir en campagne » avec le groupe choisi (1 à 4 héros en état de combattre), ou « Continuer la campagne (étape N sur 8) » avec « Abandonner » derrière une confirmation. Une seule campagne à la fois.
+- La campagne travaille sur des **copies** des fiches, après un repos long. Les fiches de l'accueil ne bougent jamais pendant la campagne, et les combats libres restent possibles à côté tant qu'aucun combat de campagne n'est en cours.
+- Huit étapes. De 1 à 7 : deux combats au choix tirés de `RENCONTRES`, différents entre eux et de ceux proposés à l'étape d'avant ; le premier est « modérée », le second « élevée ». L'étape 8 est un seul combat, un boss, en « élevée » : un monstre à phases si le niveau du groupe en permet un (« modérée » ou « élevée » pour le groupe, le plus fort d'abord), sinon la rencontre « dragon » composée jusqu'à « élevée » (son noyau le plus fort qui tient dans le budget).
+- PV, emplacements et consommables utilisés passent d'un combat au suivant. Un héros à 0 PV à la fin d'un combat gagné se relève à 1 PV. Un héros mort reste hors combat jusqu'au prochain repos long.
+- Entre deux combats (à l'écran du chemin) : deux repos courts et un repos long pour toute la campagne, plus un repos long offert en quittant l'étape 4. Repos court : chaque héros vivant récupère la moitié de ses PV max (arrondie à l'inférieur), l'occultiste tous ses emplacements, sans dés de vie. Repos long : `reposLong`, et les morts reviennent.
+- Butin après chaque victoire, sauf la dernière : un objet à choisir parmi trois (« modérée ») ou parmi quatre dont un d'une rareté au-dessus (« élevée »), puis le héros qui le reçoit (seuls ceux qui peuvent le porter sont proposés). On peut ne rien prendre. Les objets servent en combat (`genre` autre que `sans`, pas de `laisse`), sont différents, jamais des artefacts, et au moins un héros peut les prendre ; sans objet possible, l'étape passe sans butin. Raretés par niveau moyen du groupe : 1 à 4, commun et peu commun ; 5 à 10, peu commun et rare ; 11 à 16, rare et très rare ; 17 et plus, très rare et légendaire. La rareté « au-dessus » est la rare (niveaux 1 à 4), la très rare (5 à 10) ou la légendaire (11 et plus : en 17 et plus c'est la plus haute rareté de la gamme).
+- Le groupe gagne un niveau après les étapes 2, 4 et 6 (20 au plus) : PV max, caractéristiques et sorts conseillés suivent comme sur la fiche (`suivreConseils`) ; les PV et emplacements gagnés s'ajoutent à ceux qui restent. L'écran le dit pour chaque héros ; si personne ne peut monter (tous au niveau 20), il est sauté.
+- Défaite : une **seconde chance** par campagne rejoue l'étape avec l'état d'avant le combat (autre graine de combat). Sans elle, la campagne est perdue. « Rejouer » n'existe pas en campagne ; « Abandonner » un combat de campagne compte comme une défaite, et la confirmation le dit.
+- Fin de campagne, gagnée ou perdue : un bilan (étape atteinte, combats gagnés, manches jouées, objets trouvés, niveaux gagnés). Gagnée, « Garder ces héros » ajoute les copies (après un repos long, sous de nouveaux identifiants) aux fiches de l'accueil dans la limite de `FICHES_MAX`, sans remplacer les anciennes.
+- Tout est enregistré après chaque choix ; une sauvegarde d'avant le mode campagne s'ouvre sans erreur ; une campagne abîmée est écartée sans perdre les fiches. Une graine de campagne décide de tout le hasard hors combat.
+- Tout existe en français et en anglais, lisible à 360 px, avec le chemin des huit étapes (faites, en cours, boss), des boutons au clavier et un nom pour un lecteur d'écran.
+- Hypothèses : le repos court est simplifié ; les valeurs se règlent dans `REGLES` ; les réactions automatiques suivent les héros (mêmes identifiants que les fiches). Hors périmètre, prévu plus tard : choix de nouvelles cartes, étapes sans combat, or et marchand, histoire et plusieurs campagnes, mode meneur.
+
+**Conception**
+- `src/moteur/campagne.ts` (fonctions pures) : `Campagne` (`graine`, `etape`, `moment` parmi `chemin`, `combat`, `butin`, `niveau`, `defaite`, `fin`, `heros`, `morts`, `avant`, `chemins`, `choisi`, `butin`, `montees`, `repos`, `secondeChance`, `bilan`, `issue`), la constante `REGLES`, et `nouvelleCampagne`, `choisirChemin`, `reposCourt`, `reposLongCampagne`, `combatDe` (ce qu'il faut pour lancer le combat), `finirCombat(c, partie)`, `abandonnerCombat`, `rejouerEtape`, `renoncer`, `choisirObjet`, `prendreButin(c, objet, heros)`, `passer`, `monterNiveau`, `garderHeros`, `lireCampagne` (sauvegarde). Le hasard : `src/moteur/hasard.ts`, une source dérivée par étape (`semer`), jamais `Math.random`.
+- Correction 1 : le ticket prévoyait cinq moments ; la défaite avec seconde chance en demande un sixième, `defaite`, où le joueur choisit entre la seconde chance et le bilan.
+- Correction 2 : `finirCombat` n'est appelé qu'au clic sur « Continuer », pas à la dernière action : recharger la page à l'écran de fin d'un combat redonne cet écran, avec son « Continuer ».
+- Correction 3 : la rareté est une table écrite dans `src/moteur/raretes.ts` (générée une fois à partir des articles anglais, puis relue par `tests/campagne.test.ts`, qui la compare à la ligne de rareté de chaque article quand il n'en donne qu'une) ; les parchemins prennent la rareté du niveau de leur sort. Les objets sans article magique (matériel, poisons) n'ont pas de rareté et ne sont jamais proposés.
+- `src/moteur/fiches.ts` : `compterObjet`, `peutPrendre` et `recevoirObjet` font ce que la fiche fait quand on lui ajoute un objet (CA et caractéristiques comptées une fois) ; `src/ui/main.ts` (`changerObjet`) s'en sert aussi.
+- `src/moteur/campagne-auto.ts` : `jouerCampagne` joue une campagne entière avec le joueur automatique (équilibrage et tests).
+- `src/ui/campagne.ts` : `vueCampagne(r)` (chemin des étapes, groupe, et l'écran du moment) ; `src/ui/campagne-carte.ts` : `carteCampagne` pour l'accueil. `src/ui/main.ts` : commandes `campagne-*`, la campagne ouverte remplace l'accueil jusqu'à « Retour à l'accueil » ; en combat de campagne, `poursuivre` ne reporte rien sur les fiches de l'accueil, `vueFin` montre « Continuer la campagne », « Abandonner » demande une confirmation propre à la campagne.
+- `src/ui/stockage.ts` : `Reglages.campagne`, lue par `lireCampagne` (fiches relues par `normaliser`). `src/ui/textes-campagne.ts` : les textes dans les deux langues.
+- Équilibre : `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières (repos dès qu'un héros passe sous la moitié de ses PV, chemin « modérée » seulement puis « élevée » seulement). Mesure faite avec 100 campagnes par ligne, groupe de départ guerrier, roublard, clerc, magicien : chemin « modérée », 62 % de campagnes gagnées au niveau 1, 65 % au niveau 3, 72 % au niveau 5, 90 % au niveau 10 ; chemin « élevée », 12 %, 7 %, 19 % et 54 %.
+- Tests : `tests/campagne.test.ts`, un ou plusieurs par critère et par cas limite.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -770,6 +800,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
+- `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
 
 ## Hors version 1

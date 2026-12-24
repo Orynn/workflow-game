@@ -19,7 +19,9 @@ export function vueJournal(p: Partie, langue: Langue = 'fr'): string {
   return `<h2 id="titre-dialogue"${l}>${t(langue, 'combat.journal.titre')}</h2><ol class="journal">${p.journal.map((e) => (e.genre === 'manche' ? `<li class="manche"${attr(e)}>${ligne(e)}</li>` : `<li${attr(e)}>${ligne(e)}${e.destin ? ` <small${l}>${detailDestin(e.destin, langue)}</small>` : ''}</li>`)).join('')}</ol><div class="actions"><button class="principal" data-a="fermer"${l}>${t(langue, 'fiche.fermer')}</button></div>`
 }
 
-export function confirmation(langue: Langue = 'fr'): string {
+/** Confirmation avant de quitter un combat. En campagne, « abandonner » compte comme une défaite, et la fenêtre le dit. */
+export function confirmation(langue: Langue = 'fr', campagne = false): string {
   const l = attrLang(langue)
+  if (campagne) return `<h2 id="titre-dialogue"${l}>${t(langue, 'campagne.combat.abandon.titre')}</h2><p${l}>${t(langue, 'campagne.combat.abandon.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer"${l}>${t(langue, 'combat.quitter.continuer')}</button><button class="principal" data-a="campagne-abandon-combat"${l}>${t(langue, 'campagne.combat.abandon.confirmer')}</button></div>`
   return `<h2 id="titre-dialogue"${l}>${t(langue, 'combat.quitter.titre')}</h2><p${l}>${t(langue, 'combat.quitter.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer"${l}>${t(langue, 'combat.quitter.continuer')}</button><button class="principal" data-a="quitter"${l}>${t(langue, 'combat.quitter')}</button></div>`
 }
