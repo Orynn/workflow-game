@@ -18,7 +18,7 @@ Demande du propriétaire, à faire juste après le terrain.
 Demande du propriétaire, à faire avant tous les autres points restants.
 - [ ] **Mode campagne** : des combats qui s'enchaînent, avec repos, butin et choix de nouvelles cartes. Découpage, un ticket par ligne, dans cet ordre :
   1. Une campagne jouable du début à la fin : huit étapes, deux chemins au choix, blessures et sorts gardés d'un combat à l'autre, repos courts et long, butin, montées de niveau, boss final, sauvegarde. Livré (ticket #93).
-  2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet).
+  2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet). Livré (ticket #95).
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin.
 
 ## Pour une table de jeu

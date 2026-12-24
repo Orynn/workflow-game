@@ -268,6 +268,8 @@ export interface Fiche {
   bouclier?: boolean
   /** Objets, par leur identifiant dans `objets.ts`. Un consommable y est autant de fois qu'il y a d'exemplaires. */
   objets?: string[]
+  /** Cartes gagnées pendant une campagne, par leur identifiant de carte. Elles disparaissent à la fin de la campagne. */
+  cartesPlus?: string[]
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */
@@ -320,6 +322,8 @@ export interface Heros extends Combattant {
   blesse?: boolean
   /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
   evasion?: number
+  /** Sorts gagnés en campagne, pas encore lancés dans ce combat : le premier lancer ne dépense pas d'emplacement. */
+  offertes?: string[]
   /** Dons d'une fois par manche déjà utilisés. */
   sauvage?: boolean
   prouesse?: boolean
