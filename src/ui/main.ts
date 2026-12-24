@@ -14,7 +14,7 @@ import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
 import { majPaquet, groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
-import { exporter, fusionner, lirePartage } from '../moteur/partage'
+import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
@@ -1117,7 +1117,8 @@ function exporterFichier() {
   document.body.append(lien)
   lien.click()
   lien.remove()
-  URL.revokeObjectURL(url)
+  // Certains navigateurs ont besoin d'un instant pour démarrer le téléchargement avant que l'adresse soit libérée.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
   annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length } })
 }
 
@@ -1131,6 +1132,8 @@ choixPartage.addEventListener('change', () => {
 })
 
 async function importerFichier(fichier: File) {
+  // Trop gros : refusé sans même le lire.
+  if (fichier.size > TAILLE_MAX) return annoncerFichier({ raison: 'taille' })
   let texte = ''
   try {
     texte = await fichier.text()
