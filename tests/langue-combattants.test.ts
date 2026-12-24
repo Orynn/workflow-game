@@ -146,7 +146,7 @@ describe('4. noms des attaques', () => {
     expect(noms.size).toBe(258)
     for (const { m, a } of toutes) {
       const en = nomAttaque(a, m, 'en')
-      expect(en, `${m.id} ${a.nom}`).not.toBe(a.nom.replace(/^(.*)$/, '$1'))
+      // Sans correspondance, `nomAttaque` rendrait le nom français entre les bornes de `marquerFr`.
       expect(en, `${m.id} ${a.nom}`).not.toMatch(//)
     }
   })
