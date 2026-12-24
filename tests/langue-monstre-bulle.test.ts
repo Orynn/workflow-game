@@ -38,9 +38,11 @@ describe('infobulle d’un monstre en combat : langue', () => {
   it('4. attaques et particularités comme à l’accueil', () => {
     const h = rendu('ogre', 'en')
     expect(h).toContain('<b>Next hit:</b> Melee attack: ')
-    const { p, id } = partieMonstre('seigneur-momie')
-    const m = p.monstres.find((x) => x.id === id)!
-    for (const l of particularitesEn(PROFILS[m.profil], m.volontes)) expect(rendu('seigneur-momie', 'en')).toContain(l.replace('’', '’'))
+    const momie = rendu('seigneur-momie', 'en')
+    expect(momie).toContain('Legendary strikes: 3 per round, on any hero in reach')
+    expect(momie).toContain('Advantage on saving throws against spells')
+    expect(rendu('liche-pleines', 'en')).toContain('Parry: +5 AC against one hit per round')
+    expect(rendu('troll', 'en')).toContain('Regeneration: ')
     expect(rendu('troll', 'en')).not.toMatch(FRANCAIS)
   })
 
