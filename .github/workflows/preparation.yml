@@ -87,10 +87,12 @@ jobs:
                docs/evolutions.md (ce que le propriétaire envisage, dans l'ordre),
                docs/combat-cartes.md, puis le code de src/ et tests/ concerné.
             2. Prends le premier point de docs/evolutions.md qui ne sera ni fait, ni
-               « à décider », une fois le ticket en cours livré. S'il est gros, ne
-               prends que la prochaine tranche : petite, utile seule, faisable en une
-               PR. S'il ne reste rien, choisis une amélioration logique de ce qui existe.
-               Préfère une tranche qui dépend peu des choix du ticket en cours.
+               « à décider », une fois le ticket en cours livré. Prends-le en entier s'il
+               tient dans une PR. S'il est trop gros, prends la plus grande tranche qui
+               tient dans une PR : chaque ticket coûte un tour d'équipe, une préparation
+               et une relecture. Si le point dit comment il est découpé, suis ce
+               découpage sans le couper davantage. S'il ne reste rien, choisis une
+               amélioration logique de ce qui existe.
             3. Écris le texte du ticket dans le fichier .contexte/prepare.md (outil
                d'écriture de fichier), en français simple, 120 lignes au plus :
                - le besoin, écrit par le client, avec un ou deux exemples ;

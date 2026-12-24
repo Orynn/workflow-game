@@ -150,9 +150,12 @@ jobs:
             2. Lis .contexte/tickets.md (tickets ouverts et derniers fermés) pour
                ne pas demander deux fois la même chose.
             3. Prends le premier point de docs/evolutions.md qui n'est ni fait ni
-               « à décider ». S'il est gros, n'en demande que la prochaine tranche :
-               petite, utile seule, faisable en une PR. S'il ne reste rien, demande
-               une amélioration logique de ce qui existe.
+               « à décider ». Demande-le en entier s'il tient dans une PR. S'il est
+               trop gros, demande la plus grande tranche qui tient dans une PR :
+               chaque ticket coûte un tour d'équipe, une préparation et une relecture.
+               Si le point dit comment il est découpé, suis ce découpage sans le
+               couper davantage. S'il ne reste rien, demande une amélioration
+               logique de ce qui existe.
             4. Ouvre un seul ticket avec une commande `gh issue create` simple.
                Titre court qui commence par un verbe. Corps en français simple,
                écrit par le client : le besoin, un ou deux exemples, et en dernière
