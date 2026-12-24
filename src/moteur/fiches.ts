@@ -1,4 +1,4 @@
-import { CARTES } from './cartes'
+import { CARTES, parcheminLisible } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
 import { ARMES, ARMURES, lamePossible, LAMES } from './armes'
 import { OBJETS, objetsValides } from './objets'
@@ -116,10 +116,10 @@ export function compterObjet(f: Fiche, id: string, sens: 1 | -1): Fiche {
   return { ...f, ca: f.ca + sens * (o.ca ?? 0), mods: Object.fromEntries(CARACS.map((c) => [c, f.mods[c] + sens * (o.gain?.[c] ?? 0)])) as Mods }
 }
 
-/** Le héros peut porter cet objet de plus : pas déjà là (sauf consommable), place libre pour l'armure, le bouclier et les munitions, moins de trois objets harmonisés, moins de `OBJETS_MAX` objets. */
+/** Le héros peut porter cet objet de plus : un parchemin que sa classe sait lire, pas déjà là (sauf consommable), place libre pour l'armure, le bouclier et les munitions, moins de trois objets harmonisés, moins de `OBJETS_MAX` objets. */
 export function peutPrendre(f: Fiche, id: string): boolean {
   const avant = f.objets ?? []
-  return objetsValides([...avant, id], f.lame).length > avant.length
+  return parcheminLisible(f.classe, id) && objetsValides([...avant, id], f.lame).length > avant.length
 }
 
 /** La fiche avec un objet de plus et ses bonus comptés, comme quand on l'ajoute sur la fiche ; `null` si elle ne peut pas le porter. */

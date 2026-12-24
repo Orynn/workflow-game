@@ -119,7 +119,7 @@ function ecranFin(c: Campagne, r: Reglages, l: Langue): string {
   return `<section aria-labelledby="t-fin"><h2 id="t-fin">${t(l, gagne ? 'campagne.fin.victoire' : 'campagne.fin.defaite')}</h2>
     <h3>${t(l, 'campagne.bilan.titre')}</h3>
     <ul class="puces bilan"><li>${t(l, 'campagne.bilan.etape', { n: c.etape, total: REGLES.etapes })}</li><li>${t(l, 'campagne.bilan.combats', { n: b.combats })}</li><li>${t(l, 'campagne.bilan.manches', { n: b.manches })}</li>
-    <li>${objets}${b.objets.length ? ` : ${b.objets.map((id) => nomObjet(id, l)).join(', ')}` : ''}</li><li>${t(l, 'campagne.bilan.niveaux', { n: b.niveaux })}</li></ul>
+    <li>${objets}${b.objets.length ? ` (${b.objets.map((id) => nomObjet(id, l)).join(', ')})` : ''}</li><li>${t(l, 'campagne.bilan.niveaux', { n: b.niveaux })}</li></ul>
     ${gagne ? `<p>${t(l, 'campagne.fin.garder.texte')}${place < c.heros.length ? ` ${t(l, 'campagne.fin.garder.place', { n: place })}` : ''}</p>` : ''}
     <div class="actions">${gagne ? `<button class="principal" data-a="campagne-garder" data-cle="campagne-garder">${t(l, 'campagne.fin.garder')}</button>` : ''}<button class="${gagne ? 'secondaire' : 'principal'}" data-a="campagne-terminer" data-cle="campagne-terminer">${t(l, 'campagne.fin.terminer')}</button></div></section>`
 }

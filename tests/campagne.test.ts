@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { parcheminLisible } from '../src/moteur/cartes'
 import {
   abandonnerCombat, type Campagne, choisirChemin, choisirObjet, cheminsDe, combatDe, finirCombat, garderHeros, graineCombat, lireCampagne, monterNiveau, nouvelleCampagne, offrirButin, passer, porteursDe,
   prendreButin, raretesDuButin, rejouerEtape, renoncer, REGLES, reposCourt, reposLongCampagne,
@@ -228,6 +229,20 @@ describe('butin (critères 6 et 7)', () => {
         }
       }
     }
+  })
+  it('un parchemin au plus par butin, et seulement pour une classe qui sait le lire', () => {
+    const estParchemin = (id: string) => OBJETS[id].genre === 'parchemin'
+    let vus = 0
+    for (const [niveau] of NIVEAUX) {
+      for (let graine = 1; graine <= 40; graine++) {
+        const parchemins = offrirButin(graine, 3, groupe(niveau), 'élevée').filter(estParchemin)
+        expect(parchemins.length).toBeLessThanOrEqual(1)
+        vus += parchemins.length
+        for (const id of parchemins) for (const f of groupe(niveau)) if (peutPrendre(f, id)) expect(parcheminLisible(f.classe, id), `${f.classe} ${id}`).toBe(true)
+        expect(offrirButin(graine, 3, [nouvelleFiche('guerrier', niveau)], 'élevée').filter(estParchemin)).toEqual([])
+      }
+    }
+    expect(vus).toBeGreaterThan(0)
   })
   it('même graine, mêmes objets ; une autre graine, d’autres objets', () => {
     const h = groupe(5)

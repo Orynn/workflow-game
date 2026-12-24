@@ -27,6 +27,8 @@ export const REGLES = {
   /** Objets proposés après un combat « modérée » et « élevée ». */
   butinModeree: 3,
   butinElevee: 4,
+  /** Parchemins au plus dans un butin : ils sont si nombreux dans le SRD qu'ils prendraient presque toute la place. */
+  parcheminsMax: 1,
   /** Les deux chemins d'une étape, dans l'ordre. */
   difficultes: ['modérée', 'élevée'] as const,
 }
@@ -178,7 +180,11 @@ export function offrirButin(graine: number, etape: number, heros: Fiche[], diffi
   const [bas, haut] = tranche(niveau)
   const portables = Object.keys(OBJETS).filter((id) => OBJETS[id].genre !== 'sans' && !OBJETS[id].laisse && heros.some((f) => peutPrendre(f, id)))
   const de = (raretes: Rarete[]) => melanger(semer(graine, etape, 1, raretes.length), portables.filter((id) => raretes.includes(rareteDe(id)!)))
-  const de2 = (r: Rarete[], sauf: string[]) => de(r).filter((id) => !sauf.includes(id))
+  const parchemin = (id: string) => OBJETS[id].genre === 'parchemin'
+  const de2 = (r: Rarete[], sauf: string[]) => {
+    let place = REGLES.parcheminsMax - sauf.filter(parchemin).length
+    return de(r).filter((id) => !sauf.includes(id) && (!parchemin(id) || place-- > 0))
+  }
   const elevee = difficulteChemin === 'élevée'
   const total = elevee ? REGLES.butinElevee : REGLES.butinModeree
   const choisis: string[] = []
