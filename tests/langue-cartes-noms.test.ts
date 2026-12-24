@@ -204,6 +204,21 @@ describe('noms, textes et listes de la fiche des cartes et objets : langue', () 
     expect(longueurCarte(unique, 'fr')).toBe(unique.nom.length + unique.texte.length + 22)
   })
 
+  it('repli français sous lang="fr" : ligne de statut et fiche, sans fuite des bornes', () => {
+    const textes = CARTES_EN.textes as Record<string, string>
+    const [nom, texteGuide] = [NOMS_CARTES_EN.sape, textes['eclair-guidant']]
+    delete NOMS_CARTES_EN.sape
+    delete textes['eclair-guidant']
+    try {
+      const v = vue('en', 'clerc', 5, 'depart')
+      v.partie.heros[0].concentration = 'sape'
+      expect(vuePupitre(v)).toContain('Concentrating on <span lang="fr">Sape</span>')
+      const f = vueFiche(fiche('clerc'), {}, 'en')
+      expect(f).toContain(`<small><span lang="fr">${CARTES['eclair-guidant'].texte}</span></small>`)
+      for (const html of [vuePupitre(v), f]) expect(html).not.toMatch(/[]/)
+    } finally { NOMS_CARTES_EN.sape = nom; textes['eclair-guidant'] = texteGuide }
+  })
+
   it('les noms d’armes sont uniques : l’attaque de base armée retrouve son arme par son nom', () => {
     const noms = Object.values(ARMES).map((a) => a.nom)
     expect(new Set(noms).size).toBe(noms.length)
