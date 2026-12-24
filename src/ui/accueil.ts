@@ -3,7 +3,8 @@ import { composer, difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PRO
 import { decrireTerrain, type Terrain } from '../moteur/terrain'
 import { lanceur } from '../moteur/classes'
 import type { Fiche, ProfilMonstre } from '../moteur/types'
-import { ATTRIBUTION, ATTRIBUTION_EN, esc, icone } from './html'
+import { ATTRIBUTION, ATTRIBUTION_EN, esc, visage } from './html'
+import { boutonImage } from './zone-image'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
 import { ariaRaccourci as aks } from './clavier'
 import { carteCampagne } from './campagne-carte'
@@ -66,7 +67,7 @@ const compteur = (r: Reglages, m: ProfilMonstre) => {
   const n = r.libre.filter((x) => x === m.id).length
   const l = r.langue
   const nom = nomMonstre(m, l)
-  return `<li data-bulle="profil|${m.id}">${icone(m.icone)}<span><strong>${esc(nom)}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small></span>
+  return `<li data-bulle="profil|${m.id}">${visage('monstre', m.id, m.icone)}<span><strong>${esc(nom)}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small>${boutonImage('monstre', m.id, nom, l)}</span>
     <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom }))}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="${esc(t(l, 'rencontre.ajouterNom', { nom }))}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
 }
 
@@ -103,7 +104,7 @@ function heros(r: Reglages, f: Fiche) {
   const total = f.emplacements.reduce((s, n) => s + n, 0)
   return `<li class="tarot ${f.classe}" data-pris="${pris}" data-bulle="fiche|${f.id}">
     <button class="face" data-a="groupe" data-id="${f.id}" data-cle="groupe-${f.id}" aria-pressed="${pris}" ${complet ? 'disabled' : ''}>
-      <span class="vignette">${icone(i.icone)}</span>
+      <span class="vignette">${visage('heros', f.id, i.icone)}</span>
       <strong>${esc(nomHeros(f, l))}</strong>
       <span>${t(l, 'groupe.classeNiveau', { classe: nomClasse(f.classe, l), niveau: f.niveau })}</span>
       <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${lanceur(f.classe) ? `, ${nb(l, total, 'groupe.sorts')}` : ''}</span>
@@ -116,7 +117,7 @@ function heros(r: Reglages, f: Fiche) {
 function apercuMonstres(liste: string[], retirable: boolean, l: Langue) {
   const compte = new Map<string, number>()
   for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
-  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${icone(PROFILS[id].icone)}<span>${n} × ${nomMonstre(PROFILS[id], l)}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: nomMonstre(PROFILS[id], l) }))}">${t(l, 'rencontre.retirer')}</button>` : ''}</li>`).join('')
+  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${visage('monstre', id, PROFILS[id].icone)}<span>${n} × ${nomMonstre(PROFILS[id], l)}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: nomMonstre(PROFILS[id], l) }))}">${t(l, 'rencontre.retirer')}</button>` : ''}</li>`).join('')
 }
 
 /** Choix « Français / English » : le même que dans le SRD, il vaut pour tout le jeu. */

@@ -857,6 +857,38 @@ Hors périmètre : sons et animations, tutoriel de la campagne, vidéo.
 - `src/ui/main.ts` : la bulle est un élément fixe en haut de la page, hors de `#jeu`, donc lu par le lecteur d'écran sans être refait à chaque affichage ; sa hauteur est dans `--tuto`, que la page et `scroll-margin-top` respectent. `executer` passe par `permisDansTutoriel`, qui refuse (avec un rappel) toute commande hors leçon ; `poursuivre` enregistre le combat dans `tutoriel.partie` (jamais dans `partie`, jamais de report sur les fiches) et passe à la leçon suivante quand `reussie` le dit. Pas de réactions automatiques dans le tutoriel.
 - Tests : `tests/tutoriel.test.ts` (le parcours leçon par leçon, « Passer cette étape » partout, les deux cibles possibles, une action hors leçon refusée, un coup en attente, les textes dans les deux langues et leur longueur, la touche nommée, la proposition, l'écran de fin, la reprise, la sauvegarde abîmée ou ancienne, le joueur existant).
 
+## Images du joueur
+Ticket #109. Demande du propriétaire : mettre ses propres images à la place des icônes, le portrait d'un héros ou le dessin d'un monstre.
+
+**Cadrage.** Douze critères :
+1. Héros : « Choisir une image », « Changer » et « Enlever l'image » dans la fiche (création, import et modification). L'image suit le héros : copie de campagne, héros gardés à la fin, combat rejoué.
+2. Monstres : une image par type de monstre (identifiant du profil), depuis la liste de la rencontre libre et depuis l'examen du monstre (bouton « Image », qui ouvre un dialogue). Elle vaut partout.
+3. Affichage : cartes de l'accueil, liste et aperçu des monstres, figures du combat, campagne (groupe, chemins, boss), bandeau du meneur et examen. Même place et même taille que l'icône, coins et contours actuels ; la CA et les états restent lisibles dessus. Sans image, rien ne change (les copies de référence de l'accueil et du combat n'ont pas bougé).
+4. Fichiers : PNG, JPEG, WebP, GIF (première image). Le type est vérifié sur les premiers octets puis par le décodage du navigateur, jamais sur le nom. SVG, HEIC non lisible, fichier abîmé ou de plus de 20 Mo : message clair, l'ancienne image reste.
+5. Cadrage : aperçu carré avec un zoom (de 1 à 4) et un déplacement, au doigt, à la souris et au clavier (flèches, `+`, `-`). Par défaut, le centre haut de l'image.
+6. Réduction : l'image gardée est redessinée en 256 × 256 (WebP, sinon JPEG), 40 Ko au plus, la qualité baissant jusqu'à y tenir. Redessiner enlève les données cachées. L'original n'est jamais gardé.
+7. Rangement à part : IndexedDB (base `lames-et-destin-images`, magasin `images`), jamais la sauvegarde `localStorage`. Les fiches et les parties ne contiennent aucune image. Sans IndexedDB ou sans place : l'image sert jusqu'à la fermeture de la page et le jeu le dit.
+8. Rien ne sort de l'appareil : aucun envoi ; le texte à côté du bouton le dit.
+9. Ménage : supprimer un héros enlève son image, sauf si une campagne ou un combat en cours s'en sert.
+10. Accessibilité : `alt=""` à côté d'un nom ; tout au clavier et au doigt, à 360 px ; le focus revient sur le bouton après le choix du fichier, l'annulation ou la validation ; pas de raccourci à une touche en plus (les flèches, `+` et `-` ne marchent que dans l'aperçu, qui garde ses touches).
+11. Textes en français et en anglais.
+12. Page dans un cadre isolé : seules des adresses `data:image/` ou `blob:` servent d'image, aucun réseau, tout accès au stockage dans un `try`.
+
+Hors périmètre : images fournies avec le jeu, image lue dans le PDF importé, partage entre appareils, image pour une carte ou un objet, image propre à un seul monstre d'un combat, éditeur de monstres (ticket #102).
+
+**Préparation du ticket, reprise avec trois précisions.** (1) Le tutoriel garde les icônes de ses héros d'exemple : leurs identifiants (`guerrier`, `magicien`) sont ceux des fiches de départ, donc `visage` reçoit `sans` quand `VueCombat.tutoriel` est vrai. Ses monstres, eux, portent l'image du joueur. (2) Une figure à 0 PV garde la tête de mort : l'état prime sur l'image. (3) Le bandeau du meneur et l'examen n'avaient pas d'icône : ils ne montrent une image que s'il y en a une.
+
+**Conception.**
+- `src/ui/images.ts` : base IndexedDB lue une fois au départ (`charger`) dans une table en mémoire, pour que les vues restent synchrones ; `poser` (rend `false` si l'image ne sert que jusqu'à la fermeture), `enlever`, `copier`, `menage`, `suivre` (les vues se refont quand les images sont lues). Fonctions pures : `cadre`, `deplacer`, `zoomer`, `bornerCadrage` (le cadre à partir de la taille, du zoom et de la position, toujours dans l'image), `adresseSure`, `typeReel` et `erreurFichier` (contrôle du fichier), `reduire` (la meilleure qualité qui tient en 40 Ko, WebP puis JPEG), `heroisUtilises` et `copiesDeHeros`. Clé : `heros:<id de la fiche>` ou `monstre:<profil>`.
+- `src/ui/html.ts` : `visage(genre, id, icone, sans?)` rend l'`<img class="visage" alt="">` ou l'icône ; `imageDe` ne rend que l'image. Employés partout où une icône de héros ou de monstre s'affiche.
+- `src/ui/zone-image.ts` : le bloc d'image (aperçu, boutons, texte « rien n'est envoyé », zone `role="status"`), le bouton « Image » et le dialogue d'un monstre, le cadrage. `src/ui/cadrage.ts` : décodage (`createImageBitmap`), aperçu et commandes, rendu au `canvas`, parcours complet `traiter` et `retirer`. Textes : `src/ui/textes-images.ts`.
+- `src/ui/main.ts` : un seul `<input type="file">` caché, les actions `image-ouvrir`, `image-choisir`, `image-enlever`, et un ménage programmé après chaque affichage (images de héros qui ne servent plus : fiches, campagne et son état d'avant, combat en cours, combat rejoué, fiche ouverte). « Garder ces héros » copie l'image sur la nouvelle fiche.
+- L'image est posée dès la validation du cadrage, sans attendre « Enregistrer » de la fiche ; une fiche nouvelle abandonnée perd son image au prochain ménage.
+
+**Tests.** `tests/images.test.ts` : calcul du cadre et de ses bornes ; adresses refusées ; type du fichier (SVG, HEIC, PDF, trop gros) ; réduction à 40 Ko et repli JPEG ; `visage` avec et sans image, pour le tutoriel, avec des identifiants à échapper ; stockage absent ou refusé ; sauvegarde du jeu sans octet d'image ; ménage ; héros gardés après une campagne ; textes dans les deux langues. Les copies de référence `langue-cartes-noms` et `langue-combattants` ont changé seulement pour la fiche (nouveau bloc) et l'examen (bouton « Image »).
+
+**À essayer à la main** (pas de navigateur dans la course) : décodage de vrais fichiers (JPEG de téléphone, PNG transparent, GIF animé, HEIC, SVG), cadrage au doigt, à la souris et au clavier, enregistrement et relecture IndexedDB après rechargement, navigation privée, rendu à 360 px.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -900,6 +932,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
 - `src/ui/clavier.ts` : les raccourcis clavier (voir « Jouer au clavier »).
+- `src/ui/images.ts`, `cadrage.ts`, `zone-image.ts` : les images du joueur, rangées dans IndexedDB (voir « Images du joueur »).
 - `src/moteur/tutoriel.ts` et `src/ui/tutoriel.ts` : le tutoriel (voir « Tutoriel »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.

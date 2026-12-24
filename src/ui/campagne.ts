@@ -9,7 +9,7 @@ import { rareteDe } from '../moteur/raretes'
 import type { Fiche } from '../moteur/types'
 import { choixLangue, rencontreTraduite } from './accueil'
 import { ariaRaccourci as aks } from './clavier'
-import { esc, icone, signe } from './html'
+import { esc, icone, signe, visage } from './html'
 import { nomCarac, nomCarte, nomClasse, nomHeros, nomMonstre, nomSrd } from './noms'
 import { FICHES_MAX, type Reglages } from './stockage'
 import { descriptionObjet, texteCarte } from './textes-cartes'
@@ -48,7 +48,7 @@ function groupe(c: Campagne, l: Langue): string {
     const sorts = f.emplacements.reduce((s, n) => s + n, 0)
     const objets = f.objets?.length ?? 0
     return `<li class="heros-campagne" data-mort="${mort}">
-      <span class="vignette">${icone(INFOS[f.classe].icone)}</span>
+      <span class="vignette">${visage('heros', f.id, INFOS[f.classe].icone)}</span>
       <span><strong>${esc(nomHeros(f, l))}</strong>
       <span>${t(l, 'groupe.classeNiveau', { classe: nomClasse(f.classe, l), niveau: f.niveau })}</span>
       <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${INFOS[f.classe].magie || sorts ? `, ${nb(l, sorts, 'groupe.sorts')}` : ''}${objets ? `, ${nb(l, objets, 'campagne.heros.objets')}` : ''}${f.cartesPlus?.length ? `, ${nb(l, f.cartesPlus.length, 'campagne.heros.cartes')}` : ''}</span>
@@ -76,7 +76,7 @@ function carteChemin(c: Campagne, x: Chemin, i: number, l: Langue): string {
   const { nom, texte } = rencontreTraduite(x.rencontre, niveaux, l)
   const compte = new Map<string, number>()
   for (const m of x.monstres) compte.set(m, (compte.get(m) ?? 0) + 1)
-  const troupe = [...compte].map(([id, n]) => `<li>${icone(PROFILS[id].icone)}<span>${n} × ${esc(nomMonstre(PROFILS[id], l))}</span></li>`).join('')
+  const troupe = [...compte].map(([id, n]) => `<li>${visage('monstre', id, PROFILS[id].icone)}<span>${n} ×${esc(nomMonstre(PROFILS[id], l))}</span></li>`).join('')
   const butin = x.boss ? t(l, 'campagne.chemin.butin.boss') : t(l, `campagne.chemin.butin.${x.difficulte}` as Cle)
   return `<li class="chemin">
     <h3>${esc(nom)}</h3>

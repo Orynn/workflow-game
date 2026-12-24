@@ -22,6 +22,11 @@ import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
 import { commandeClavier, vueRaccourcis, type Commande, type Contexte } from './clavier'
 import { esc } from './html'
+import { retirer, traiter } from './cadrage'
+import { charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
+import { nomMonstre } from './noms'
+import { vueDialogueImage } from './zone-image'
+import { PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
@@ -143,6 +148,7 @@ function afficher() {
   }
   majTuto()
   suivreBulle()
+  programmerMenage()
 }
 
 /** Met la bulle du tutoriel à jour : sa consigne, l'élément entouré, et (au clavier) le focus sur l'élément utile. */
@@ -481,6 +487,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (c.moment !== 'fin' || c.issue !== 'victoire') return
     const fiches = garderHeros(c, r.fiches, FICHES_MAX)
     if (fiches.length === r.fiches.length) return void placeLibre()
+    // Les nouvelles fiches ont un autre identifiant : elles reprennent l'image de leur héros.
+    for (const [de, vers] of copiesDeHeros(c.heros, fiches.slice(r.fiches.length))) void copier(de, vers)
     r.fiches = fiches
     majCampagne(null, false)
     window.scrollTo(0, 0)
@@ -529,6 +537,21 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     else montrer(confirmation(r.langue))
   },
   fermer: () => dialogue.close(),
+  // Les images du joueur : choisir, enlever, ou ouvrir le dialogue d'un type de monstre.
+  'image-ouvrir': ({ genre, id }) => {
+    if (genre !== 'monstre' || !id || !Object.hasOwn(PROFILS, id)) return
+    retourImage = `image-monstre-${id}`
+    ouverte = null
+    montrer(vueDialogueImage('monstre', id, nomMonstre(PROFILS[id], r.langue), PROFILS[id].icone, r.langue))
+  },
+  'image-choisir': () => {
+    zoneVisee = dialogue.querySelector<HTMLElement>('#zone-image')
+    if (zoneVisee) choixImage.click()
+  },
+  'image-enlever': () => {
+    const zone = dialogue.querySelector<HTMLElement>('#zone-image')
+    if (zone) void retirer(zone, r.langue, poserFocus)
+  },
   regles: () => montrer(vueRegles(r.langue, !vue)),
   // Le tutoriel : son combat est à part, et le joueur peut le quitter à tout moment.
   'tuto-lancer': () => lancerTuto(),
@@ -886,8 +909,42 @@ function feuilleSuivante() {
 dialogue.addEventListener('close', () => {
   ouverte = null
   lectureEnCours = null
+  // Le dialogue d'image d'un monstre rend le focus à son bouton, que l'affichage a pu refaire.
+  if (retourImage) poserFocus(racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(retourImage)}"]`))
+  retourImage = null
+  programmerMenage()
   feuilleSuivante()
 })
+
+// ---------- Images du joueur ----------
+
+/** Le bouton qui a ouvert le dialogue d'image d'un monstre. */
+let retourImage: string | null = null
+/** Le bloc d'image dont le joueur est en train de choisir le fichier. */
+let zoneVisee: HTMLElement | null = null
+
+const choixImage = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true })
+choixImage.id = 'choix-image'
+document.body.append(choixImage)
+choixImage.addEventListener('change', () => {
+  const fichier = choixImage.files?.[0]
+  choixImage.value = ''
+  const zone = zoneVisee
+  zoneVisee = null
+  if (fichier && zone?.isConnected) void traiter(zone, fichier, r.langue, poserFocus)
+})
+// Fichier non choisi : le focus revient sur le bouton.
+choixImage.addEventListener('cancel', () => {
+  poserFocus(zoneVisee?.querySelector<HTMLElement>('[data-a="image-choisir"]'))
+  zoneVisee = null
+})
+
+/** Enlève les images des héros dont plus rien ne se sert (fiche supprimée, campagne finie…). Une fois par tour de page, après l'affichage. */
+let menagePrevu = 0
+function programmerMenage() {
+  clearTimeout(menagePrevu)
+  menagePrevu = window.setTimeout(() => void menageImages(heroisUtilises(r, ouverte ? [ouverte.fiche.id] : [])), 0)
+}
 
 /** Fiche telle que saisie dans le formulaire, ramenée dans les bornes. */
 function ficheSaisie(form: HTMLFormElement): Fiche {
@@ -1206,3 +1263,7 @@ try {
   sauver(r)
   afficher()
 }
+
+// Les images du joueur sont lues à part, après le premier affichage : il ne les attend pas et se refait quand elles sont là (le focus est gardé).
+suivreImages(() => afficher())
+void chargerImages()
