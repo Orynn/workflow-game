@@ -302,6 +302,19 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
   racine.addEventListener('pointerleave', () => { muette = ''; fermer() })
   racine.addEventListener('focusin', (e) => { if ((e.target as Element).matches(':focus-visible')) viser(e, DELAI) })
   racine.addEventListener('focusout', fermer)
+  // Touche I : l'infobulle de l'élément désigné (et de ses parents) se montre ou se cache tout de suite.
+  document.addEventListener('bulle-basculer', () => {
+    const el = document.activeElement instanceof HTMLElement && racine.contains(document.activeElement) ? document.activeElement.closest<HTMLElement>('[data-bulle]') : null
+    if (!el) return
+    const voulue = el.dataset.bulle!
+    const visible = !boite.hidden && ancre === el
+    fermer()
+    muette = visible ? voulue : ''
+    if (visible) return
+    ancre = el
+    cle = voulue
+    montrer()
+  })
   document.addEventListener('pointerdown', taire, true)
   document.addEventListener('keydown', (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) taire() }, true)
   addEventListener('resize', fermer)

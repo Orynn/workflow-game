@@ -37,7 +37,7 @@ describe('scène du combat : langue', () => {
     expect(deux).toContain('data-perdue="true">17')
   })
   it('5. bouton « Skip »', () => {
-    expect(scene('en', { scene: evenement('touche') })).toContain('<button class="secondaire" data-a="passer" data-cle="passer" lang="en">Skip</button>')
+    expect(scene('en', { scene: evenement('touche') })).toContain('<button class="secondaire" data-a="passer" data-cle="passer" aria-keyshortcuts="Space" lang="en">Skip</button>')
   })
   it('6. en français, rendu identique à la copie de référence', () => {
     const r = rendu('fr')

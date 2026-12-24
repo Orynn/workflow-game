@@ -51,12 +51,12 @@ function reference(v: VueCombat): string {
   const a = profilDe(m).attaques[x.coup.attaque]
   const annonce = x.sort ? `${esc(m.nom)} lance <strong>${a.nom}</strong>${a.type === 'soutien' ? '' : ` sur ${a.type === 'souffle' && !a.seul ? `l’${h.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h.nom)}${a.des + a.plus > 0 ? ` : ${texteAttaque(a)} dégâts` : ''}`}.` : ''
   return `<div class="scene reagir"><h2>Réagir ?</h2><p>${annonce || `${esc(m.nom)} ${x.resultat === 'effleure' ? 'effleure' : x.resultat === 'critique' ? 'porte un coup critique à' : 'touche'} ${esc(h.nom)} : <strong>${x.degats} dégâts</strong> (il reste ${h.pv} PV).`}</p>
-      ${options.map((o) => {
+      ${options.map((o, i) => {
         const qui = p.heros.find((y) => y.id === o.heros)!
         const c = CARTES[qui.main.find((y) => y.uid === o.uid)!.carte]
-        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}"><span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${emplacementUtilise(qui, c)! + 1}.` : ''}</small></span></button>`
+        return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}" aria-keyshortcuts="${i + 1}"><span class="num" aria-hidden="true">${i + 1}</span><span><strong>${c.nom}</strong> (${esc(qui.nom)})<small>${c.texte}${c.emplacement ? ` Coûte un sort de niveau ${emplacementUtilise(qui, c)! + 1}.` : ''}</small></span></button>`
       }).join('')}
-      <button class="secondaire" data-a="laisser" data-cle="laisser">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
+      <button class="secondaire" data-a="laisser" data-cle="laisser" aria-keyshortcuts="L">${x.sort ? 'Laisser partir le sort' : 'Encaisser le coup'}</button>
       ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}">Activer les réactions automatiques de ${esc(p.heros.find((y) => y.id === id)!.nom)}</button>`).join('')}</div>`
 }
 /** Le rendu actuel sans les icônes, pour le comparer à la copie. */
@@ -140,7 +140,7 @@ describe('fenêtre « Réagir ? » traduite', () => {
     expect(fr).not.toContain('lang=')
     for (const b of en.match(/<button class="option[^>]*>/g)!) expect(b).not.toContain('lang=')
     expect(en).toMatch(/<h2 lang="en">/)
-    expect(en).toMatch(/data-a="laisser" data-cle="laisser" lang="en"/)
+    expect(en).toMatch(/data-a="laisser" data-cle="laisser" aria-keyshortcuts="L" lang="en"/)
     expect(en).toMatch(/data-a="auto" data-id="[\w-]+" data-cle="auto-[\w-]+" lang="en"/)
   })
   it('8. mêmes data-a, data-id, data-uid, data-cle, data-bulle dans les deux langues', () => {

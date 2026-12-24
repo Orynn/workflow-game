@@ -20,6 +20,7 @@ import { groupeAdmis, RECITS } from '../moteur/recits'
 import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
+import { commandeClavier, vueRaccourcis, type Commande, type Contexte } from './clavier'
 import { esc } from './html'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
@@ -57,6 +58,27 @@ function ouvrir(partie: Partie): VueCombat {
   return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto, langue: r.langue, campagne: r.campagne?.moment === 'combat' }
 }
 
+/** La dernière action vient du clavier : le focus fait alors défiler l'élément dans la partie visible. Un clic ne fait pas défiler. */
+let dernierClavier = false
+
+/** Le seul endroit où le jeu pose le focus. Au clavier, l'élément est amené dans la partie visible (`scroll-margin` laisse la place du pupitre). */
+function poserFocus(el: HTMLElement | null | undefined) {
+  if (!el) return
+  if (!el.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) el.tabIndex = -1
+  el.focus({ preventScroll: true })
+  if (dernierClavier) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+/** Où mettre le focus quand celui d'avant a disparu : le premier élément utile de l'écran. */
+const DEPART = ['.reagir .option', '.scene [data-a="passer"]', '.scene.fin button', '.meneur-attaques button', '.main .face', '[data-cle="fin"]', 'main h1']
+function focusDeDepart(): HTMLElement | null {
+  for (const sel of DEPART) {
+    const el = racine.querySelector<HTMLElement>(sel)
+    if (el && !el.closest('[inert]')) return el
+  }
+  return null
+}
+
 function afficher() {
   const actif = document.activeElement
   const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
@@ -66,12 +88,16 @@ function afficher() {
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil et l'écran de la campagne.
   document.documentElement.lang = vue ? 'fr' : r.langue
+  document.documentElement.dataset.raccourcis = r.raccourcis ? 'oui' : 'non'
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
-  if (cle) {
-    const cible = racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`) ?? racine.querySelector<HTMLElement>('.scene button, [data-cle="fin"]')
-    cible?.focus({ preventScroll: true })
-  }
+  // Le pupitre fixe du bas (ou le panneau d'une scène, sur petit écran) ne doit pas cacher l'élément désigné.
+  const bas = racine.querySelector<HTMLElement>('.pupitre')
+  const panneau = racine.querySelector<HTMLElement>('.scene')
+  let haut = bas?.offsetHeight ?? 0
+  if (panneau && getComputedStyle(panneau).position === 'fixed') haut = Math.max(haut, panneau.offsetHeight)
+  racine.style.setProperty('--pupitre', `${haut}px`)
+  if (cle) poserFocus(racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`) ?? focusDeDepart())
   suivreBulle()
 }
 
@@ -89,6 +115,8 @@ function avancer() {
     const memeHeros = partie.heros.find((h) => h.id === vue!.actif && debout(h))
     vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (partie.heros.find(debout) ?? partie.heros[0]).id }
     afficher()
+    // La scène est finie : au clavier, le focus revient sur la première chose à faire.
+    if (dernierClavier && !dialogue.open) poserFocus(focusDeDepart())
     return
   }
   vue.scene = e
@@ -136,8 +164,8 @@ function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
-  // Le bouton « Lancer » a disparu avec l'accueil : le focus va au bandeau du meneur, s'il y en a un.
-  focaliser('#titre-meneur')
+  // Le bouton « Lancer » a disparu avec l'accueil : le focus va au bandeau du meneur, s'il y en a un, sinon à la première carte.
+  poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
 }
 
 // ---------- Campagne ----------
@@ -149,13 +177,10 @@ function majCampagne(c: Campagne | null, titre = true) {
   sauver(r)
   afficher()
   const h = titre ? racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2') : null
-  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  if (h) poserFocus(h)
   if (titre) window.scrollTo(0, 0)
   // Le bouton qui avait le focus a disparu ou s'est éteint (dernier repos, retour à l'accueil) : le focus passe au titre de la page.
-  if (!racine.contains(document.activeElement) || (document.activeElement as HTMLButtonElement).disabled) {
-    const t1 = racine.querySelector<HTMLElement>('h1')
-    if (t1) { t1.tabIndex = -1; t1.focus({ preventScroll: true }) }
-  }
+  if (!racine.contains(document.activeElement) || (document.activeElement as HTMLButtonElement).disabled) poserFocus(racine.querySelector<HTMLElement>('h1'))
 }
 
 /** Lance le combat de l'étape en cours (ou le reprend, si la page a été rechargée avant son début). */
@@ -168,6 +193,7 @@ function lancerCombatCampagne() {
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
+  poserFocus(focusDeDepart())
 }
 
 /** Sort du combat de la campagne : la campagne a reporté l'issue, son écran reprend la main. */
@@ -187,6 +213,7 @@ function quitter() {
   sauver(r)
   afficher()
   window.scrollTo(0, 0)
+  poserFocus(racine.querySelector<HTMLElement>('main h1'))
 }
 
 // ---------- Dialogues ----------
@@ -225,6 +252,7 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
   meneur: () => { r.meneur = !r.meneur },
+  'raccourcis-actifs': () => { r.raccourcis = dialogue.querySelector<HTMLInputElement>('[data-a="raccourcis-actifs"]')?.checked ?? true },
   difficulte: ({ id }) => { r.difficulte = id as Difficulte },
   plus: ({ id }) => { r.libre = [...r.libre, id!] },
   'tous-monstres': () => { filtre.tout = true },
@@ -342,6 +370,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   fermer: () => dialogue.close(),
   regles: () => montrer(vueRegles(r.langue)),
+  raccourcis: () => montrer(vueRaccourcis(r.langue, r.raccourcis)),
   srd: () => ouvrirSrd(),
   'srd-lire': ({ id, rang, langue }) => {
     // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
@@ -359,7 +388,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     montrer(vueSrd())
     dialogue.scrollTop = haut
-    dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`)?.focus({ preventScroll: true })
+    poserFocus(dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`))
   },
   'srd-nom': ({ nom }) => {
     const id = articleDe(nom!)
@@ -374,7 +403,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     montrer(vueSrd())
     const { haut, rang } = positions.pop() ?? { haut: 0 }
     dialogue.scrollTop = haut
-    dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`)?.focus({ preventScroll: true })
+    poserFocus(dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`))
   },
   'srd-tout': () => {
     const { length } = dialogue.querySelectorAll('.articles li')
@@ -494,7 +523,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
 const monstreDuMeneur = () => vue?.partie.monstres.find((m) => m.id === vue!.partie.attenteMeneur?.[0])
 
 /** Met le focus sur le premier bouton qui correspond : le bouton cliqué a disparu avec le choix. */
-const focaliser = (sel: string) => racine.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true })
+const focaliser = (sel: string) => poserFocus(racine.querySelector<HTMLElement>(sel))
 
 /** Un choix du meneur ; le focus passe au monstre suivant, ou au bouton de fin de manche quand tout est choisi. */
 function meneurFaire(a: Action) {
@@ -525,7 +554,7 @@ function lireSrd(id: string, rang?: string) {
   positions.push({ haut: dialogue.open ? dialogue.scrollTop : 0, rang })
   recherche.pile.push(id)
   montrer(vueSrd())
-  dialogue.querySelector<HTMLElement>('#titre-dialogue')!.focus({ preventScroll: true })
+  poserFocus(dialogue.querySelector<HTMLElement>('#titre-dialogue'))
 }
 
 /** Seule la liste change, pour ne pas gêner la saisie. */
@@ -549,15 +578,20 @@ racine.addEventListener('input', (e) => {
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
 })
 
-document.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-a]')
-  if (!b) return
-  const nom = b.dataset.a!
+/** La commande d'un bouton : un clic et un raccourci passent par ici, donc avec les mêmes refus et les mêmes confirmations. */
+function executer(nom: string, d: DOMStringMap = {}) {
   if (commandes[nom]) {
-    commandes[nom](b.dataset)
+    commandes[nom](d)
     sauver(r)
     afficher()
-  } else directes[nom]?.(b.dataset)
+    // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue.
+    if (nom === 'carte' && dernierClavier && vue?.choisie) poserFocus(racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
+  } else directes[nom]?.(d)
+}
+
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-a]')
+  if (b) executer(b.dataset.a!, b.dataset)
 })
 
 // ---------- Fiches et import ----------
@@ -687,7 +721,7 @@ dialogue.addEventListener('change', (e) => {
     const focus = document.activeElement?.id || id
     changerClasseOuNiveau(form!)
     dialogue.scrollTop = position
-    document.getElementById(focus)?.focus({ preventScroll: true })
+    poserFocus(document.getElementById(focus))
   }
   // Le clic ou la touche Entrée qui quitte le champ doit d'abord aboutir : refaire le formulaire tout de suite le perdrait.
   if (appui && champ.type === 'number') addEventListener('pointerup', () => setTimeout(reconstruire), { once: true })
@@ -704,7 +738,7 @@ function refaire(visee: NonNullable<typeof ouverte>, fiche: Fiche, focus: string
   enAttente = garde
   dialogue.querySelectorAll('details').forEach((x, i) => { x.open = !!plis[i] })
   dialogue.scrollTop = position
-  document.getElementById(focus)?.focus({ preventScroll: true })
+  poserFocus(document.getElementById(focus))
 }
 
 const formulaire = () => dialogue.querySelector<HTMLFormElement>('#form-fiche')!
@@ -793,12 +827,125 @@ function survol(e: Event) {
 racine.addEventListener('pointerover', survol)
 racine.addEventListener('focusin', survol)
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && vue && !dialogue.open && vue.choisie) {
-    Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '' })
-    afficher()
+// ---------- Clavier ----------
+
+/** Groupes de choix où les flèches vont d'un choix à l'autre, en plus de Tab. */
+const GROUPES_ACCUEIL = '.tarots, .rencontres, .segments, .langues, .chemins, .butin, .porteurs, .repos, .actions, .lectures'
+/** En combat : les attaques et les cibles du meneur, et les jetons (un seul arrêt de Tab). */
+const GROUPES_COMBAT = '.meneur-attaques, .meneur-cibles, .jetons'
+const CHAMPS = 'textarea, select, [contenteditable=""], [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'
+
+function contexte(): Contexte {
+  const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const animation = !!vue && (!!vue.scene || !!suite)
+  const p = vue?.partie
+  const carte = !!vue && !animation && !!carteChoisie(vue)
+  const groupes = vue ? GROUPES_COMBAT : GROUPES_ACCUEIL
+  return {
+    actives: r.raccourcis,
+    ecran: vue ? 'combat' : !!r.campagne && ecran.campagne ? 'campagne' : 'accueil',
+    dialogue: dialogue.open,
+    champ: !!actif?.matches(CHAMPS),
+    animation,
+    focus: actif?.matches('[data-a="passer"]') ? 'passer' : actif?.matches('button, a[href], summary, [role=button], input') ? 'bouton' : 'aucun',
+    groupe: !!actif && !!racine.contains(actif) && !!actif.closest(groupes),
+    phase: p?.phase === 'reaction' ? 'reaction' : p?.phase === 'victoire' || p?.phase === 'defaite' ? 'fin' : 'heros',
+    meneur: !p?.attenteMeneur?.length || animation ? 'aucun' : vue!.meneur != null ? 'cible' : 'attaque',
+    carte,
+    cibles: carte && !!racine.querySelector('.figure[data-cible="true"]'),
+    niveaux: carte && !!racine.querySelector('.niveaux button'),
   }
+}
+
+/** Fait passer le focus au voisin de l'élément désigné ; faux s'il n'y en a pas (début ou fin de liste). */
+function deplacer(liste: HTMLElement[], sens: 1 | -1): boolean {
+  const i = liste.indexOf(document.activeElement as HTMLElement)
+  const voisin = liste[i < 0 ? (sens > 0 ? 0 : liste.length - 1) : i + sens]
+  if (!voisin) return false
+  poserFocus(voisin)
+  return true
+}
+
+const tous = (sel: string, dans: ParentNode = racine) => [...dans.querySelectorAll<HTMLElement>(sel)]
+
+/** Lance la commande d'un raccourci ; vrai si la touche a servi (le navigateur n'en fait alors rien). */
+function lancerRaccourci(cmd: Commande): boolean {
+  const clic = (sel: string, n: number) => {
+    const el = tous(sel)[n]
+    el?.click()
+    return !!el
+  }
+  const bouton = (nom: string) => {
+    executer(nom)
+    return true
+  }
+  switch (cmd.c) {
+    case 'carte': return clic('.main .face', cmd.n - 1)
+    case 'option': return clic('.reagir .option', cmd.n - 1)
+    case 'meneur-attaque': return clic('.meneur-attaques button', cmd.n - 1)
+    case 'meneur-cible': return clic('.meneur-cibles button', cmd.n - 1)
+    case 'carte-fleche': return deplacer(tous('.main .face'), cmd.sens)
+    case 'cible-fleche': return deplacer(tous('.figure[data-cible="true"]'), cmd.sens)
+    case 'groupe': {
+      const actif = document.activeElement as HTMLElement
+      const groupe = actif.closest(vue ? GROUPES_COMBAT : GROUPES_ACCUEIL)
+      return !!groupe && deplacer(tous('button:not(:disabled), [data-bulle][tabindex]', groupe), cmd.sens)
+    }
+    case 'niveau': {
+      const niveaux = tous('.niveaux button')
+      const i = niveaux.findIndex((b) => b.getAttribute('aria-pressed') === 'true')
+      const suivant = niveaux[i + cmd.sens]
+      suivant?.click()
+      return !!suivant
+    }
+    case 'rendre': {
+      if (!vue) return false
+      if (vue.meneur != null && vue.partie.attenteMeneur?.length) {
+        vue.meneur = null
+        afficher()
+        focaliser('.meneur-attaques button')
+        return true
+      }
+      const uid = vue.choisie
+      Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '' })
+      afficher()
+      poserFocus(racine.querySelector<HTMLElement>(`[data-cle="carte-${CSS.escape(uid ?? '')}"]`))
+      return true
+    }
+    case 'heros': {
+      if (!vue) return false
+      const ids = vue.partie.heros.map((h) => h.id)
+      const id = ids[(ids.indexOf(vue.actif) + cmd.sens + ids.length) % ids.length]
+      executer('actif', { id })
+      focaliser(`[data-cle="onglet-${CSS.escape(id)}"]`)
+      return true
+    }
+    case 'fouiller': {
+      const avant = racine.querySelector<HTMLElement>('[data-cle="fouiller-avant"]')
+      poserFocus(document.activeElement === avant ? racine.querySelector<HTMLElement>('[data-cle="fouiller-arriere"]') : avant)
+      return true
+    }
+    case 'bulle': document.dispatchEvent(new Event('bulle-basculer')); return true
+    case 'esquiver': return bouton('esquive')
+    case 'mouvement': return bouton('rang')
+    case 'laisser': return bouton('laisser')
+    case 'auto': return bouton('meneur-auto')
+    case 'fin': return bouton('fin')
+    case 'passer': return bouton('passer')
+    case 'vitesse': return bouton('vitesse')
+    case 'journal': return bouton('journal')
+    case 'regles': return bouton('regles')
+    case 'srd': return bouton('srd')
+    case 'aide': return bouton('raccourcis')
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  dernierClavier = true
+  const cmd = commandeClavier({ key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, repeat: e.repeat }, contexte())
+  if (cmd && lancerRaccourci(cmd)) e.preventDefault()
 })
+document.addEventListener('pointerdown', () => { dernierClavier = false }, true)
 
 try {
   if (r.partie) vue = ouvrir(r.partie)
@@ -807,7 +954,7 @@ try {
   else {
     afficher()
     // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
-    if (vue) focaliser('#titre-meneur')
+    if (vue) poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
   }
 } catch {
   // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.

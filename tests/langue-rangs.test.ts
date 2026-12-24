@@ -23,7 +23,7 @@ const TOUT: Terrain = { heros: { avant: 'muret' }, monstres: { arriere: 'tonneau
 describe('rangs du combat en anglais', () => {
   it('1. le nom du rang est Front ou Back', () => {
     const h = vueCombat(vue({}, 'en'))
-    expect(h.match(/class="nom-rang" data-bulle="aide\|avant\|heros" lang="en">Front</)).toBeTruthy()
+    expect(h.match(/class="nom-rang" tabindex="0" data-bulle="aide\|avant\|heros" lang="en">Front</)).toBeTruthy()
     expect(h).toContain('data-bulle="aide|arriere|monstres" lang="en">Back<')
     expect(h).not.toContain('>Avant<')
     expect(h).not.toContain('>Arrière<')
@@ -77,8 +77,8 @@ describe('rangs du combat en anglais', () => {
 describe('rangs du combat en français', () => {
   const fr = vueCombat(vue(TOUT, 'fr'))
   it('7. rendu identique mot pour mot', () => {
-    expect(fr).toContain('<span class="nom-rang" data-bulle="aide|avant|heros">Avant</span>')
-    expect(fr).toContain('<span class="nom-rang" data-bulle="aide|arriere|monstres">Arrière</span>')
+    expect(fr).toContain('<span class="nom-rang" tabindex="0" data-bulle="aide|avant|heros">Avant</span>')
+    expect(fr).toContain('<span class="nom-rang" tabindex="0" data-bulle="aide|arriere|monstres">Arrière</span>')
     expect(fr).toContain('<span class="couvert" tabindex="0" data-bulle="couvert|heros|avant"><svg')
     expect(fr).toContain('Muret : CA +2 à distance</span>')
     expect(fr).toContain('Tonneaux : CA +2 à distance</span>')

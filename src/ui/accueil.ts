@@ -5,6 +5,7 @@ import { lanceur } from '../moteur/classes'
 import type { Fiche, ProfilMonstre } from '../moteur/types'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc, icone } from './html'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
+import { ariaRaccourci as aks } from './clavier'
 import { carteCampagne } from './campagne-carte'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
 import type { Reglages } from './stockage'
@@ -137,7 +138,7 @@ export function vueAccueil(r: Reglages): string {
     ${choixLangue(l)}
     <h1>${t(l, 'accueil.titre')}</h1>
     <p>${t(l, 'accueil.consigne')}</p>
-    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles">${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd">${t(l, 'accueil.srd')}</button></div>
+    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles"${aks('regles')}>${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd"${aks('srd')}>${t(l, 'accueil.srd')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div>
   </header>
   <section aria-labelledby="t-groupe">
     <div class="entete"><h2 id="t-groupe">${t(l, 'groupe.titre')}</h2>${r.fiches.some(fatigue) ? `<button class="secondaire" data-a="repos" data-cle="repos">${t(l, 'groupe.repos')}</button>` : ''}</div>
@@ -157,7 +158,7 @@ export function vueAccueil(r: Reglages): string {
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
-      <p class="terrain-accueil" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
+      <p class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
       <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
     </div>
