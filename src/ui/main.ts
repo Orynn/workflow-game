@@ -30,8 +30,11 @@ const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
 
 let vue: VueCombat | null = null
-/** L'écran de la campagne remplace l'accueil tant qu'elle est ouverte ; recharger la page y revient. */
-let ecranCampagne = !!r.campagne
+/** L'écran de la campagne remplace l'accueil tant qu'il est ouvert ; il est enregistré, donc recharger la page redonne le même écran. */
+const ecran = {
+  get campagne() { return r.ecranCampagne },
+  set campagne(v: boolean) { r.ecranCampagne = v && !!r.campagne },
+}
 
 /** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
@@ -57,7 +60,7 @@ function afficher() {
   const actif = document.activeElement
   const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
-  const campagne = !vue && ecranCampagne && !!r.campagne
+  const campagne = !vue && ecran.campagne && !!r.campagne
   racine.innerHTML = vue ? vueCombat(vue) : campagne ? vueCampagne(r) : vueAccueil(r)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil et l'écran de la campagne.
@@ -139,13 +142,16 @@ function demarrer(monstres: string[], terrain?: Terrain) {
 /** Enregistre la campagne et montre son écran ; `titre` met le focus sur le titre du nouvel écran, pour un lecteur d'écran. */
 function majCampagne(c: Campagne | null, titre = true) {
   r.campagne = c
-  ecranCampagne = !!c
+  ecran.campagne = !!c
   sauver(r)
   afficher()
-  if (titre) {
-    const h = racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2')
-    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
-    window.scrollTo(0, 0)
+  const h = titre ? racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2') : null
+  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  if (titre) window.scrollTo(0, 0)
+  // Le bouton qui avait le focus a disparu ou s'est éteint (dernier repos, retour à l'accueil) : le focus passe au titre de la page.
+  if (!racine.contains(document.activeElement) || (document.activeElement as HTMLButtonElement).disabled) {
+    const t1 = racine.querySelector<HTMLElement>('h1')
+    if (t1) { t1.tabIndex = -1; t1.focus({ preventScroll: true }) }
   }
 }
 
@@ -154,7 +160,7 @@ function lancerCombatCampagne() {
   const { fiches, monstres, terrain, graine } = combatDe(r.campagne!)
   const partie = nouvellePartie(fiches, monstres, graine, terrain)
   r.partie = partie
-  ecranCampagne = true
+  ecran.campagne = true
   sauver(r)
   vue = ouvrir(partie)
   afficher()
@@ -232,12 +238,13 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0]))
   },
   'campagne-ouvrir': () => {
-    ecranCampagne = true
+    ecran.campagne = true
     if (r.campagne!.moment === 'combat' && !r.partie) lancerCombatCampagne()
     else majCampagne(r.campagne)
   },
   'campagne-accueil': () => {
-    ecranCampagne = false
+    ecran.campagne = false
+    sauver(r)
     afficher()
     window.scrollTo(0, 0)
   },
@@ -262,15 +269,14 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'campagne-renoncer': () => majCampagne(renoncer(r.campagne!)),
   'campagne-garder': () => {
     const c = r.campagne!
+    if (c.moment !== 'fin' || c.issue !== 'victoire') return
     const fiches = garderHeros(c, r.fiches, FICHES_MAX)
     if (fiches.length === r.fiches.length) return void placeLibre()
     r.fiches = fiches
-    ecranCampagne = false
     majCampagne(null, false)
     window.scrollTo(0, 0)
   },
   'campagne-terminer': () => {
-    ecranCampagne = false
     majCampagne(null, false)
     window.scrollTo(0, 0)
   },
@@ -288,7 +294,10 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'campagne-abandon-combat': () => {
     dialogue.close()
     if (!vue?.campagne || !r.campagne) return
-    sortirDuCombat(abandonnerCombat(r.campagne, (suite?.partie ?? vue.partie).manche))
+    const partie = suite?.partie ?? vue.partie
+    // Le combat a pu finir derrière la fenêtre : une victoire reste une victoire.
+    if (partie.phase === 'victoire' || partie.phase === 'defaite') return directes['campagne-suite']({})
+    sortirDuCombat(abandonnerCombat(r.campagne, partie.manche))
   },
   rejouer: () => {
     if (vue?.campagne) return

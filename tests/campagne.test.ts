@@ -510,6 +510,7 @@ describe('fin de campagne (critère 10)', () => {
 })
 
 describe('sauvegarde (critère 11)', () => {
+  const gagnee = () => gagner(jusqua(depart(), 8))
   /** Une campagne à chacun de ses moments. */
   function moments(): Campagne[] {
     const chemin = depart()
@@ -541,6 +542,16 @@ describe('sauvegarde (critère 11)', () => {
       expect(vueCampagne(charger())).toBe(vueCampagne(r))
     }
   })
+  it('l’écran ouvert (accueil ou campagne) est enregistré avec la campagne', () => {
+    const c = depart()
+    sauver({ ...charger(), campagne: c, ecranCampagne: true })
+    expect(charger().ecranCampagne).toBe(true)
+    sauver({ ...charger(), ecranCampagne: false })
+    expect(charger().ecranCampagne).toBe(false)
+    // Sans campagne, l'écran de la campagne n'existe pas.
+    sauver({ ...charger(), campagne: null, ecranCampagne: true })
+    expect(charger().ecranCampagne).toBe(false)
+  })
   it('une sauvegarde d’avant la campagne s’ouvre sans erreur', () => {
     contenu = JSON.stringify({ fiches: groupe(), groupe: ['guerrier'], rencontre: 'crypte', difficulte: 'élevée', libre: ['loup'], rapide: true, langue: 'en', auto: [], partie: null, depart: null })
     const r = charger()
@@ -557,6 +568,10 @@ describe('sauvegarde (critère 11)', () => {
       JSON.stringify({ ...depart(), chemins: depart().chemins.map((x) => ({ ...x, monstres: ['dragon-fantome'] })) }), JSON.stringify({ ...depart(), graine: 'x' }),
       JSON.stringify({ ...choisirChemin(depart(), 0), avant: null }), JSON.stringify({ ...choisirChemin(depart(), 0), choisi: null }), JSON.stringify({ ...depart(), moment: 'butin', butin: null }),
       JSON.stringify({ ...depart(), moment: 'fin' }), JSON.stringify({ ...depart(), heros: [{ classe: 'dragon' }] }),
+      // Des états que le jeu ne produit jamais.
+      JSON.stringify({ ...abandonnerCombat(choisirChemin(depart(), 0)), secondeChance: false }),
+      JSON.stringify({ ...gagner(depart()), etape: 8 }), JSON.stringify({ ...gagnee(), etape: 5 }),
+      JSON.stringify({ ...depart(), morts: ['guerrier', 'roublard', 'clerc', 'magicien'], repos: { courts: 2, long: 0 } }),
     ]
     expect(bonnes).toBeTruthy()
     for (const mauvais of abimees) {

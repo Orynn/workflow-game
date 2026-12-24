@@ -87,7 +87,7 @@ function ecranButin(c: Campagne, l: Langue): string {
     const nom = nomObjet(b.choisi, l)
     return `<section aria-labelledby="t-butin"><h2 id="t-butin">${t(l, 'campagne.butin.porteur', { objet: nom })}</h2>
       <p>${esc(descriptionObjet(b.choisi, l))}</p>
-      <ul class="porteurs">${porteurs.map((f) => `<li><button class="principal" data-a="campagne-porteur" data-id="${f.id}" data-cle="porteur-${f.id}" aria-label="${esc(t(l, 'campagne.butin.donner.nom', { objet: nomSrd(OBJETS[b.choisi!], l), nom: nomHeros(f, l) }))}">${esc(nomHeros(f, l))}</button></li>`).join('')}</ul>
+      <ul class="porteurs">${porteurs.map((f) => `<li><button class="principal" data-a="campagne-porteur" data-id="${esc(f.id)}" data-cle="porteur-${esc(f.id)}" aria-label="${esc(t(l, 'campagne.butin.donner.nom', { objet: nomSrd(OBJETS[b.choisi!], l), nom: nomHeros(f, l) }))}">${esc(nomHeros(f, l))}</button></li>`).join('')}</ul>
       <div class="actions"><button class="secondaire" data-a="campagne-autre" data-cle="campagne-autre">${t(l, 'campagne.butin.autre')}</button></div></section>`
   }
   return `<section aria-labelledby="t-butin"><h2 id="t-butin">${t(l, 'campagne.butin.titre')}</h2><p>${t(l, 'campagne.butin.consigne')}</p>

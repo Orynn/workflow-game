@@ -341,15 +341,23 @@ export function lireCampagne(lu: unknown): Campagne | null {
     const avant = x.avant ? lireFiches(x.avant) : null
     if (moment === 'combat' && (!avant?.length || avant.some((f) => !ids.has(f.id)))) return null
     if (moment === 'fin' && x.issue !== 'victoire' && x.issue !== 'defaite') return null
+    // Des états que le jeu ne produit jamais : une sauvegarde modifiée à la main, ou abîmée.
+    if (moment === 'fin' && x.issue === 'victoire' && etape < REGLES.etapes) return null
+    if (moment === 'butin' && etape >= REGLES.etapes) return null
+    if (moment === 'defaite' && x.secondeChance !== true) return null
     const b = x.bilan
+    const repos = { courts: entier(x.repos?.courts, 0, REGLES.courts, 0), long: entier(x.repos?.long, 0, REGLES.longs + 1, 0) }
+    // Au moment du chemin, sans héros vivant ni repos long pour les relever, la campagne serait bloquée.
+    const morts = liste(x.morts).filter((m): m is string => texte(m) && ids.has(m))
+    if (moment === 'chemin' && !repos.long && heros.every((f) => morts.includes(f.id) || f.pv <= 0)) return null
     return {
-      graine: x.graine | 0, etape, moment, heros, morts: liste(x.morts).filter((m): m is string => texte(m) && ids.has(m)), avant: moment === 'combat' || moment === 'defaite' ? avant : null,
+      graine: x.graine | 0, etape, moment, heros, morts, avant: moment === 'combat' || moment === 'defaite' ? avant : null,
       chemins: chemins as Chemin[], choisi, butin: moment === 'butin' ? { objets, choisi: texte(x.butin?.choisi) && objets.includes(x.butin.choisi) ? x.butin.choisi : null } : null,
       montees: moment === 'niveau' ? liste(x.montees).flatMap((m) => {
         const y = m as Montee
         return y && texte(y.id) && ids.has(y.id) ? [{ id: y.id, de: entier(y.de, 1, NIVEAU_MAX, 1), a: entier(y.a, 1, NIVEAU_MAX, 1), pv: entier(y.pv, 0, 999, 0), emplacements: entier(y.emplacements, 0, 99, 0) }] : []
       }) : [],
-      repos: { courts: entier(x.repos?.courts, 0, REGLES.courts, 0), long: entier(x.repos?.long, 0, REGLES.longs + 1, 0) },
+      repos,
       secondeChance: x.secondeChance === true,
       bilan: { combats: entier(b?.combats, 0, 99, 0), manches: entier(b?.manches, 0, 9999, 0), niveaux: entier(b?.niveaux, 0, 99, 0), objets: liste(b?.objets).filter((o): o is string => texte(o) && Object.hasOwn(OBJETS, o)).slice(0, 99) },
       ...(moment === 'fin' && { issue: x.issue }),

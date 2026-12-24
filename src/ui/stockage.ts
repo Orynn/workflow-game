@@ -26,6 +26,8 @@ export interface Reglages {
   depart: { fiches: Fiche[]; monstres: string[]; /** Absent avant le terrain : aucun couvert. */ terrain?: Terrain } | null
   /** La campagne en cours, sur des copies des fiches. Absente d'une sauvegarde d'avant le mode campagne. */
   campagne: Campagne | null
+  /** L'écran de la campagne est ouvert à la place de l'accueil. */
+  ecranCampagne: boolean
 }
 
 const DIFFICULTES: Difficulte[] = ['faible', 'modérée', 'élevée', 'extrême']
@@ -94,6 +96,8 @@ export function charger(): Reglages {
     if (Array.isArray(lu.partie.monstres)) for (const m of lu.partie.monstres) if (m.profil === 'liche' && (m.phase ?? 0) >= 1) m.phase = m.phase! + 1
     lu.partie.invocations = true
   }
+  // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
+  const campagne = lireCampagne(lu.campagne)
   const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
   return {
     fiches,
@@ -106,8 +110,8 @@ export function charger(): Reglages {
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
     depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? { ...lu.depart, fiches: lireFiches(lu.depart.fiches), ...(lu.depart.terrain && { terrain: lireTerrain(lu.depart.terrain) }) } : null,
-    // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
-    campagne: lireCampagne(lu.campagne),
+    campagne,
+    ecranCampagne: !!campagne && lu.ecranCampagne === true,
   }
 }
 
