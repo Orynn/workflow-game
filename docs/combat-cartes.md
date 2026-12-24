@@ -354,7 +354,7 @@ Le budget d'une rencontre est celui du SRD jusqu'au niveau 4, puis 80 % (5 à 16
 ### Boss en plusieurs phases
 Ticket #74 : un boss change de comportement quand il est blessé.
 
-**Besoin reformulé.** Aujourd'hui un monstre se bat de la même façon du premier au dernier coup, seuls ses PV baissent. Un boss peut maintenant avoir des phases : sous un certain niveau de PV, une phase commence, le journal le dit, le joueur le voit sur le monstre, et le boss se bat autrement. Chaque boss a ses règles. Cette tranche livre la mécanique et trois boss ; les autres boss, et les phases qui font apparaître d'autres monstres, viendront ensuite.
+**Besoin reformulé.** Aujourd'hui un monstre se bat de la même façon du premier au dernier coup, seuls ses PV baissent. Un boss peut maintenant avoir des phases : sous un certain niveau de PV, une phase commence, le journal le dit, le joueur le voit sur le monstre, et le boss se bat autrement. Chaque boss a ses règles. Cette tranche livre la mécanique et trois boss ; les autres boss et les phases qui font apparaître d'autres monstres sont venus ensuite (voir « Phases qui invoquent des monstres » et « Phases des six autres boss »).
 
 **Critères d'acceptation** (numérotés de 1 à 10 dans cette section ; dans la liste générale, ils sont les critères 37 à 46).
 1. Un profil de monstre peut avoir une liste `phases`, dans l'ordre des seuils décroissants. Une phase a un seuil (part des PV max), un nom, une phrase de journal, et au choix : une CA en plus, des attaques en plus, des PV rendus (part des PV max), des PV de régénération par manche.
