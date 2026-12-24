@@ -10,7 +10,7 @@ import { ariaRaccourci as aks } from './clavier'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
 import type { Reglages } from './stockage'
 
-export { vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
+export { majPaquet, vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
 export const groupePret = (r: Reglages) => r.fiches.filter((f) => r.groupe.includes(f.id) && f.pv > 0)
 

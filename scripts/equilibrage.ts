@@ -12,12 +12,14 @@ const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')
 // `npm run equilibrage cartes` compte les cartes qu'un héros peut gagner, par classe et par niveau : voir `compte-cartes.ts`.
 if (process.argv[2] === 'cartes') await import('./compte-cartes')
+// `npm run equilibrage echange [parties]` compare le groupe de départ avec et sans échange de cartes : voir `equilibrage-echange.ts`.
+if (process.argv[2] === 'echange') await import('./equilibrage-echange')
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
 const CHOISIES = process.argv[6]?.split(',')
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
-for (const voulue of CAMPAGNE || process.argv[2] === 'cartes' ? [] : DIFFICULTES) {
+for (const voulue of CAMPAGNE || process.argv[2] === 'cartes' || process.argv[2] === 'echange' ? [] : DIFFICULTES) {
   for (const niveau of NIVEAUX) {
     for (const r of RENCONTRES.filter((x) => !CHOISIES || CHOISIES.includes(x.id))) {
       const monstres = composer(r, groupe.map(() => niveau), voulue)

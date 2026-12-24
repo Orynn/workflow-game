@@ -991,6 +991,36 @@ Ticket #117. Le joueur invente ses cartes, les garde dans son navigateur et les 
 `tests/cartes-maison.test.ts` : `carteDe` des trois modèles, bornes, nom pris (casse, accents), valeurs vides, `lireCartesMaison`, `paquetDe` avec et sans carte maison (identique sans), limite de 4, combats entiers (attaque qui touche ou rate, immunité, mêlée depuis l'arrière, soin plafonné, sauvegarde moitié ou rien, carte unique), même graine sans carte, sauvegarde aller-retour, `partie` et `depart` écartés, refus en cours de combat, campagne, lecteur de SRD, écran, fiche, éditeur en français et en anglais, `aria-invalid`, clés des deux langues. `tests/menu.test.ts` compte la nouvelle entrée.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer les trois modèles, corriger un formulaire faux, modifier, cocher quatre cartes sur une fiche, jouer un soin et une attaque, recharger en combat, partir en campagne sans elles, supprimer ; saisie avec `<` et `&` montrée telle quelle partout. Le menu, devenu long, tient de nouveau sans défiler sur un écran de 1280 × 800 : titre et explication sont sur une ligne.
 
+## Personnalisation du paquet
+
+Ticket #120. Sur la fiche d'un héros, le joueur met de côté quelques cartes de sa classe et en prend d'autres, de la même classe, à la place : le paquet reste équilibré, il n'a pas plus de cartes. Préparation (cadrage et conception) reprise du ticket #117, vérifiée contre le code. `paquetDe` avait bien `cartesMaison` ; `cartesDe`, `conseillees`, `AVANCE_MAX`, `cartesCandidates`, `ficheSaisie` et `changerClasseOuNiveau` étaient comme décrits. Corrections : (1) `liste` ne marque pas les sorts (`srd` est posé dans `CARTES`) : « sans sort » se lit donc sur `CARTES[id].srd` ; (2) la fiche fait partie de `tests/langue-cartes-noms.reference.json` : la référence a été refaite, seule la section « Paquet du héros » y bouge ; (3) `nouvelleCampagne` garde déjà tout le choix (elle ne retire que les cartes maison), `garderHeros` aussi : rien à changer dans `campagne.ts` ; (4) `normaliser` est appelé aussi à la montée de niveau en campagne : c'est lui qui nettoie.
+
+### Cadrage
+- **Critères d'acceptation.**
+  1. Section « Paquet du héros » avec deux listes. « Cartes de classe » : cartes de classe du héros qui ne sont pas des sorts, toutes cochées au départ ; décocher met de côté. « Autres cartes de la classe » : cartes de sa classe qui arrivent dans 1 à 10 niveaux (`AVANCE_MAX`), à cocher pour les prendre.
+  2. Trois cartes mises de côté au plus (`PERSO_MAX`). Au plus autant de cartes prises que de cartes mises de côté. Les cases interdites sont grisées, une phrase dit pourquoi, un compteur (`aria-live="polite"`) suit chaque clic.
+  3. Une carte mise de côté sort avec toutes ses copies. Une carte prise entre en une copie, après les cartes de classe, de sorts, d'espèce, de dons et d'objets, et avant les cartes gagnées en campagne et les cartes maison.
+  4. Ne se retirent pas : l'attaque de base, les sorts, les cartes combinées, les cartes d'espèce, de dons et d'objets. Ne se prennent pas : les sorts, les cartes combinées, les cartes d'une autre classe.
+  5. Un paquet ne tombe jamais sous 10 cartes (`PAQUET_PLANCHER`, copies comprises) : le retrait qui y mènerait est grisé.
+  6. Les choix sont gardés avec la fiche et relus avec prudence (id inconnu, autre classe, doublon, bornes, carte qui n'est plus dans la liste) : écartés sans erreur. Une carte prise qui devient une carte normale du paquet à un niveau suivant n'est pas en double.
+  7. Changer la classe efface le choix ; changer le niveau garde ce qui reste valable.
+  8. Combat, aperçu, journal, rejouer, mode meneur : comme d'habitude. Une carte combinée suit `paquetsDuGroupe`.
+  9. Campagne : les héros reprennent le choix et le gardent jusqu'à la fin ; un butin ne propose pas une carte déjà prise ; « Garder ces héros » garde le choix.
+  10. « Paquet de N cartes » suit le choix. Fiches importées d'un PDF et fiches du tutoriel : aucun choix.
+  11. Clavier, doigt, 360 px ; français et anglais ; sans choix, rien ne change (mêmes paquets, mêmes combats pour la même graine).
+- **Cas limites.** Rage a deux copies ; un lanceur de sorts a peu de cartes de classe sans sort (la liste peut être vide : « Aucune carte à changer ») ; héros sans carte à prendre, ou au niveau 20 : « Aucune carte à prendre » ; retrait puis nouvelle coche ; classe changée ; niveau baissé ; sauvegarde abîmée ; montée de niveau en campagne ; carte à `renfort` ; fiche importée.
+- **Hypothèses.** Le prix d'une carte prise est une carte mise de côté, sans autre règle d'équilibre. Les cartes prises sont dans la pioche (pas offertes en main comme les cartes gagnées en campagne). Le choix suit la fiche, pas le combat. Le plancher de 10 se mesure sur le paquet de la fiche (`paquetDe`), avant que `paquetsDuGroupe` écarte une carte combinée sans partenaire.
+- **Hors périmètre.** Échanger avec une carte d'une autre classe, changer le nombre de copies, choisir ses sorts autrement, retirer des cartes d'espèce, de dons ou d'objets, partager un paquet, paquets nommés.
+
+### Conception
+- `src/moteur/types.ts` : `Fiche.cartesRetirees?` et `Fiche.cartesPrises?`.
+- `src/moteur/cartes.ts` : `PERSO_MAX`, `PAQUET_PLANCHER`, `tailleDuPaquet`, `cartesRetirables(f)` (cartes de `cartesDe` sans sort ni carte combinée), `cartesPrenables(f)` (cartes de `liste` de la classe, de `niveau + 1` à `niveau + AVANCE_MAX`, sans sort ni combo, pas déjà au paquet). `paquetDe` retire d'abord les cartes mises de côté de la partie classe (donc après le doublement des petits choix de sorts, qui ne change pas), puis ajoute les cartes prises avant les cartes gagnées et maison.
+- `src/moteur/fiches.ts` : `normaliser` relit les deux listes (`choixPaquet`) : ids de `cartesRetirables` et `cartesPrenables`, sans doublon, 3 au plus, prises ≤ mises de côté, paquet ≥ 10 (le dernier retrait est écarté tant que le plancher n'est pas tenu).
+- `src/ui/fiche.ts` : `vuePaquet` (deux `<details class="sorts">`, cases `retiree` cochées = gardées et `prise`), `etatPaquet` (fonction pure : quelles cases sont grisées et pourquoi) et `majPaquet` (met à jour cases et compteur au clic, comme `#compte-sorts`). Si on reprend une carte mise de côté alors qu'il y a trop de cartes prises, la dernière prise est rendue : le joueur ne reste jamais bloqué. `src/ui/main.ts` : `ficheSaisie` lit les cases (pas `FormData` : une case grisée n'y est pas) et efface le choix si la classe change.
+- Textes : `fiche.paquet.*`, noms et textes de cartes par `nomCarteMarque` et `texteCarteMarque`. Classes CSS : `sorts` et `sort` réutilisées.
+- Tests : `tests/paquet-perso.test.ts`.
+- **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : mettre de côté, prendre, atteindre les trois limites, reprendre une carte, changer de niveau et de classe, enregistrer, recharger, puis vérifier le paquet en combat.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
