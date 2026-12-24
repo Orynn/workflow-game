@@ -8,6 +8,7 @@ import { OBJETS } from '../moteur/objets'
 import { rareteDe } from '../moteur/raretes'
 import type { Fiche } from '../moteur/types'
 import { choixLangue, rencontreTraduite } from './accueil'
+import { ariaRaccourci as aks } from './clavier'
 import { esc, icone, signe } from './html'
 import { nomCarac, nomCarte, nomClasse, nomHeros, nomMonstre, nomSrd } from './noms'
 import { FICHES_MAX, type Reglages } from './stockage'
@@ -250,7 +251,7 @@ export function vueCampagne(r: Reglages): string {
   const corps = moment[c.moment](c, l)
   return `<main class="accueil campagne" lang="${l}">
   <header class="titre">${choixLangue(l)}<h1>${t(l, c.id === 'libre' ? 'campagne.titre' : `recit.${c.id}.nom`)}</h1>
-    <div class="lectures"><button class="secondaire" data-a="campagne-accueil" data-cle="campagne-accueil" aria-label="${esc(t(l, 'campagne.accueil.nom'))}">${t(l, 'campagne.accueil')}</button><button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button></div>
+    <div class="lectures"><button class="secondaire" data-a="campagne-accueil" data-cle="campagne-accueil" aria-label="${esc(t(l, 'campagne.accueil.nom'))}">${t(l, 'campagne.accueil')}</button><button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div>
   </header>
   ${cheminDesEtapes(c, l)}
   ${c.id === 'libre' || c.moment === 'fin' ? '' : `<p class="lieu">${t(l, 'recit.lieu', { n: c.etape, total: REGLES.etapes, lieu: lieuDe(c, c.etape, l) })}</p>`}

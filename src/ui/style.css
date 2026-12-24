@@ -393,3 +393,21 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .etapes li { width: calc(25% - 6px) }
   .campagne .titre .langues { justify-self: start }
 }
+
+/* Jouer au clavier : petits numéros, liste des raccourcis, place du pupitre pour le focus */
+.num { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 4px; border-radius: 6px; background: var(--encre); color: var(--clair); font: 700 13px/1 var(--texte); box-shadow: 0 0 0 1px var(--clair) }
+.carte .num { position: absolute; top: 4px; left: 4px; z-index: 1; pointer-events: none }
+@media (hover: hover) { :root:not([data-raccourcis=non]) .carte .num + .face .ruban { padding-inline-start: 22px } }
+.option .num, .meneur-cibles .num { margin-inline-end: 8px; flex: none; vertical-align: middle }
+:root[data-raccourcis=non] .num { display: none }
+@media (hover: none) { .num { display: none } }
+.combat :is(button, [tabindex]) { scroll-margin-bottom: calc(var(--pupitre, 0px) + 12px) }
+.combat > div:last-child :is(button, [tabindex]) { scroll-margin-bottom: 0 }
+/* Sur petit écran, la scène est elle-même le panneau fixe du bas. */
+@media (max-width: 1240px) { .combat:not([data-phase=heros]) .scene :is(button, [tabindex]) { scroll-margin-bottom: 0 } }
+.raccourcis { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 12px 0 }
+.raccourcis dd { margin: 0 }
+kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px currentColor; white-space: nowrap }
+.case-raccourcis { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
+.case-raccourcis input { width: 24px; height: 24px; flex: none }
+@media (max-width: 700px) { .raccourcis { grid-template-columns: minmax(0, 1fr) } .raccourcis dt { margin-top: 6px } }

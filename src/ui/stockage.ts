@@ -19,6 +19,8 @@ export interface Reglages {
   rapide: boolean
   /** Prochain combat libre : un meneur joue les monstres. */
   meneur: boolean
+  /** Raccourcis à une touche (WCAG 2.1.4) : cochés au départ. Tab, Entrée, Échap et les flèches marchent toujours. */
+  raccourcis: boolean
   /** Langue du texte du SRD. */
   langue: 'fr' | 'en'
   /** Héros dont les réactions se jouent toutes seules. */
@@ -128,6 +130,7 @@ export function charger(): Reglages {
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,
+    raccourcis: lu.raccourcis !== false,
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,

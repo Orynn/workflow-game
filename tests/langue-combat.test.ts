@@ -29,7 +29,7 @@ describe('barre du haut du combat', () => {
   })
   it('4. en français, rendu identique à l’ancien', () => {
     const h = entete(vueCombat(vue('fr')))
-    for (const x of ['<span>Destin du groupe : 20 cartes, dont 10 au-dessus de 10</span>', '<span>Destin des monstres : 20 cartes, dont 10 au-dessus de 10</span>', 'aria-pressed="false">Animations normales</button>', 'data-cle="journal">Journal</button>', 'data-cle="regles">Règles</button>', 'data-cle="srd">SRD</button>', 'data-cle="abandonner">Quitter</button>']) expect(h).toContain(x)
+    for (const x of ['<span>Destin du groupe : 20 cartes, dont 10 au-dessus de 10</span>', '<span>Destin des monstres : 20 cartes, dont 10 au-dessus de 10</span>', 'aria-pressed="false" aria-keyshortcuts="V">Animations normales</button>', 'data-cle="journal" aria-keyshortcuts="J">Journal</button>', 'data-cle="regles" aria-keyshortcuts="R">Règles</button>', 'data-cle="srd" aria-keyshortcuts="S">SRD</button>', 'data-cle="raccourcis" aria-keyshortcuts="?">Raccourcis</button>', 'data-cle="abandonner">Quitter</button>']) expect(h).toContain(x)
     expect(h).not.toContain('lang=')
     expect(entete(vueCombat(vue('fr', true)))).toContain('>Animations rapides</button>')
   })
@@ -39,7 +39,7 @@ describe('barre du haut du combat', () => {
   })
   it('6. lang="en" seulement en anglais', () => {
     const h = entete(vueCombat(vue('en')))
-    expect(h.match(/lang="en"/g)).toHaveLength(7)
+    expect(h.match(/lang="en"/g)).toHaveLength(8)
     expect(vueCombat(vue('fr'))).not.toContain('lang="en"')
   })
   it('7. les data-a, data-cle et data-bulle ne changent pas', () => {

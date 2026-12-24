@@ -803,6 +803,34 @@ Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les 
 - Seule nuance avec l'ordinateur : en mode meneur, toutes les recharges se tirent avant les choix, et non monstre par monstre. Pour des monstres sans attaque à recharge, « Choisir pour tous » donne exactement la même partie (testé, journal compris).
 - Tests : `tests/meneur.test.ts`.
 
+## Jouer au clavier
+Ticket #104. Demande du propriétaire : jouer sans jamais toucher la souris, du premier écran à la fin d'une campagne. La souris et le doigt marchent comme avant.
+
+**Cadrage.** Dix critères :
+1. Tout est faisable sans souris : accueil, groupe, fiche et import, rencontre, combat, réactions, mode meneur, campagne entière, SRD, règles, journal.
+2. Le focus n'est jamais perdu : après chaque changement d'écran ou action, il est sur un élément utile, visible, avec son contour, jamais caché par le pupitre. Un clic ne fait pas défiler la page plus qu'avant.
+3. Raccourcis du combat, les mêmes en français et en anglais : `1`…`9`, `0` (carte n ; option n pendant une réaction ; attaque n puis cible n pour le meneur), `←` `→` (carte ou cible précédente ou suivante), `↑` `↓` (niveau du sort), `Entrée`, `Échap` (rendre la carte ; revenir au choix de l'attaque), `H` / `Maj+H` (héros), `E`, `M`, `F` (premier rang, puis l'autre), `L`, `O`, `T`, `Espace`, `V`, `J`, `R`, `S`, `I` (infobulle), `?` (la liste). Un raccourci passe par la même commande que le bouton : mêmes refus, mêmes confirmations. Prendre une carte met le focus sur la première cible, ou sur le bouton qui la joue.
+4. AZERTY et QWERTY : les chiffres se lisent avec `event.code` (`Digit1`, `Numpad1`), sans `Maj` sur un clavier français ; les lettres et `?` avec `event.key`.
+5. Aucun raccourci ne gêne : rien avec `Ctrl`, `Alt` ou `Cmd`, rien dans un champ de saisie ou une liste, un dialogue ouvert garde ses touches, une touche tenue ne joue pas deux fois (sauf les flèches).
+6. Désactivables : case « Raccourcis à une touche », cochée au départ, dans la liste des raccourcis, sauvegardée (WCAG 2.1.4). Tab, Entrée, Échap et les flèches marchent toujours.
+7. On les voit : petit numéro sur les cartes et les options, bouton « Raccourcis » (accueil, campagne, combat), section dans les règles en bref, `aria-keyshortcuts`. Numéros cachés sur un écran tactile seul (`@media (hover: none)`), sans changer la mise en page à 360 px.
+8. Hors combat : `?`, `R` et `S` marchent ; les flèches passent d'un choix à l'autre dans les groupes (héros, rencontres, chemins, butin, cartes gagnées).
+9. Toutes les infobulles se lisent au clavier, sans ajouter plus de quelques arrêts de `Tab`.
+10. Mode meneur : un monstre qui attend son choix affiche « attend le meneur » (« awaiting the game master »), plus « n'attaquera pas ».
+
+Hors périmètre : changer les touches soi-même, manette.
+
+**Hypothèses.** Le numéro d'une carte compte la carte de base (l'attaque de base est la 1). `I` montre ou cache l'infobulle de l'élément qui a le focus, ou de son parent. `Espace` sur le bouton « Passer » agit par le bouton lui-même (pas de double action). `Maj+chiffre` n'est pas un raccourci.
+
+**Préparation du ticket.** Le mode meneur est livré (ticket #100) ; `docs/evolutions.md` n'avait pas la section ; rien à corriger dans les fichiers cités.
+
+**Conception.**
+- `src/ui/clavier.ts` (nouveau) : `commandeClavier(touche, contexte)`, fonction pure qui rend la commande ou `null` ; `RACCOURCIS`, la table qui sert à la liste affichée (`vueRaccourcis`) et aux `aria-keyshortcuts` (`ariaRaccourci`) ; `reperes(n)` pour le numéro posé sur une carte ou une option.
+- `src/ui/main.ts` : un seul écouteur `keydown`, qui bâtit le contexte, appelle la fonction pure, puis lance les commandes existantes (`executer`, la même que le clic). `poserFocus` est le seul endroit qui pose le focus ; au clavier (`dernierClavier`), il fait défiler l'élément dans la partie visible, avec `--pupitre` (hauteur du panneau du bas) et `scroll-margin-bottom` dans `style.css`. `focusDeDepart` donne le premier élément utile quand le focus a disparu.
+- `src/ui/bulles.ts` : événement `bulle-basculer` (touche `I`). `src/ui/stockage.ts` : `raccourcis`, vrai sauf s'il vaut `false`.
+- Infobulles : `tabindex="0"` sur le nom d'un rang et sur la pioche, un seul arrêt de `Tab` pour les quatre jetons (les flèches passent de l'un à l'autre), et sur le terrain de l'accueil. Les pastilles d'état sont dans le bouton de leur figure, dont l'infobulle les décrit.
+- Tests : `tests/clavier.test.ts` (chaque ligne du tableau, AZERTY, champ, dialogue, `Ctrl`, répétition, raccourcis coupés, réaction, meneur, animation, sauvegarde sans le réglage, table et liste affichée).
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -845,6 +873,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
+- `src/ui/clavier.ts` : les raccourcis clavier (voir « Jouer au clavier »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.

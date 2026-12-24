@@ -21,6 +21,10 @@ Demande du propriétaire, à faire avant tous les autres points restants.
   2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet). Livré (ticket #95).
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin. Livré (ticket #98).
 
+## Jouer au clavier
+Demande du propriétaire.
+- [x] **Jeu entier au clavier** : raccourcis à une touche, focus toujours visible, infobulles lisibles au clavier (ticket #104).
+
 ## Pour une table de jeu
 - [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.

@@ -53,7 +53,7 @@ describe('pupitre du combat', () => {
   })
   it('3. jetons libres et utilisés, avec le mot pour lecteur d’écran', () => {
     const f: Modif = (v) => { const h = actif(v); h.action = false; h.reaction = false }
-    const jetons = (h: string) => [...h.matchAll(/<li data-bulle="aide\|(\w+)" data-reste="(\w+)"[^>]*>([^<]*)<span class="sr"> ([^<]*)<\/span>/g)].map((m) => m.slice(1))
+    const jetons = (h: string) => [...h.matchAll(/<li tabindex="-?\d" data-bulle="aide\|(\w+)" data-reste="(\w+)"[^>]*>([^<]*)<span class="sr"> ([^<]*)<\/span>/g)].map((m) => m.slice(1))
     expect(jetons(deux(0, f).en)).toEqual([['action', 'false', 'Action', 'used'], ['bonus', 'true', 'Bonus', 'available'], ['mouvement', 'true', 'Move', 'available'], ['reaction', 'false', 'Reaction', 'used']])
     expect(jetons(deux(0, f).fr)).toEqual([['action', 'false', 'Action', 'utilisé'], ['bonus', 'true', 'Bonus', 'disponible'], ['mouvement', 'true', 'Déplacement', 'disponible'], ['reaction', 'false', 'Réaction', 'utilisé']])
   })
@@ -145,7 +145,7 @@ describe('pupitre du combat', () => {
     expect(en).toContain('lang="en"')
     expect(vuePupitre(vue('fr', 2, f))).not.toContain('lang=')
     for (const b of en.match(/<button class="face"[^>]*>/g)!) expect(b).not.toContain('lang=')
-    for (const s of ['data-cle="esquive" data-bulle="aide|esquive" aria-disabled="false" lang="en">', 'data-cle="fin" data-bulle="aide|fin" lang="en">End the round</button>', 'lang="en">Auto reactions: on</button>']) expect(en.includes(s), s).toBe(true)
+    for (const s of ['data-cle="esquive" data-bulle="aide|esquive" aria-disabled="false" aria-keyshortcuts="E" lang="en">', 'data-cle="fin" data-bulle="aide|fin" aria-keyshortcuts="T" lang="en">End the round</button>', 'lang="en">Auto reactions: on</button>']) expect(en.includes(s), s).toBe(true)
   })
   it('10. attributs, classes et ordre des boutons identiques dans les deux langues', () => {
     for (const [i, f, n] of [[0, () => {}, 1], [1, soins, 5], [2, (v: VueCombat) => { v.auto = [actif(v).id] }, 1], [0, (v: VueCombat) => { actif(v).rang = 'avant' }, 1]] as [number, Modif, number][]) {
