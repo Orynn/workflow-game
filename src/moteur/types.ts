@@ -452,6 +452,8 @@ export interface ProfilMonstre {
   /** Sauvegarde des héros au contact quand il tombe. */
   explosion?: AttaqueMonstre
   description: string
+  /** Créé par le joueur (monstre maison) : gardé dans le navigateur, absent du SRD, de la campagne et des rencontres prêtes. */
+  maison?: true
   attaques: AttaqueMonstre[]
   /** Phases du combat, dans l'ordre des seuils décroissants. */
   phases?: PhaseMonstre[]
