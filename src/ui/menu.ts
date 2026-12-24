@@ -2,7 +2,7 @@
 // La liste est calculée par `entrees`, une fonction pure ; le branchement sur la page est dans `main.ts`.
 import { GROUPE_MAX } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
-import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions } from './accueil'
+import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions, type EtatFichier } from './accueil'
 import { vueCampagnes } from './campagne-carte'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
@@ -92,7 +92,7 @@ export function vueMenu(r: Reglages): string {
 }
 
 /** L'écran hors combat à montrer. */
-export function vueEcran(ecran: Ecran, r: Reglages): string {
+export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): string {
   switch (ecran) {
     case 'menu': return vueMenu(r)
     case 'campagnes': return vueCampagnes(r)
@@ -101,6 +101,6 @@ export function vueEcran(ecran: Ecran, r: Reglages): string {
     case 'monstres': return vueMonstres(r)
     case 'cartes': return vueCartes(r)
     case 'lectures': return vueLectures(r)
-    case 'options': return vueOptions(r)
+    case 'options': return vueOptions(r, fichier)
   }
 }

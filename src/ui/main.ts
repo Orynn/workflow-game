@@ -13,7 +13,8 @@ import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { majPaquet, groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { exporter, fusionner, lirePartage } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
@@ -125,6 +126,7 @@ function allerA(cible: Ecran, cle?: string) {
   const venu = r.tutoriel.etape === LECONS.length ? 'tutoriel' : ecran.campagne ? entreeDe('campagne') : entreeDe(ecranHors)
   // L'écran de fin du tutoriel passe avant tout autre : on le ferme en le quittant.
   if (r.tutoriel.etape === LECONS.length) r.tutoriel = { ...r.tutoriel, etape: null, partie: null }
+  if (cible !== ecranHors) etatFichier = undefined
   ecranHors = cible
   ecran.campagne = false
   sauver(r)
@@ -161,7 +163,7 @@ function afficher() {
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
-  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r)
+  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix partout ailleurs (menu, écrans, campagne).
   document.documentElement.lang = vue ? 'fr' : r.langue
@@ -752,6 +754,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
   },
   importer: () => { if (placeLibre()) choixFichier.click() },
+  'exporter-fichier': () => exporterFichier(),
+  'importer-fichier': () => choixPartage.click(),
   supprimer: ({ id }) => {
     const f = r.fiches.find((x) => x.id === id)!
     ouverte = null
@@ -1087,6 +1091,64 @@ choixFichier.addEventListener('change', () => {
   choixFichier.value = ''
   void importer(fichiers)
 })
+
+// ---------- Sauvegarde dans un fichier ----------
+
+/** Le dernier résultat, montré dans « Options » ; perdu au rechargement, jamais enregistré. */
+let etatFichier: EtatFichier | undefined
+
+/** Montre le résultat dans la zone `role="status"` : elle est remplie après l'affichage, pour que les lecteurs d'écran l'annoncent. */
+function annoncerFichier(e: EtatFichier) {
+  etatFichier = undefined
+  afficher()
+  const zone = racine.querySelector<HTMLElement>('[data-cle="etat-fichier"]')
+  if (zone) zone.innerHTML = phrasesFichier(r.langue, e).map((p) => `<p>${esc(p)}</p>`).join('')
+  etatFichier = e
+}
+
+const deuxChiffres = (n: number) => String(n).padStart(2, '0')
+
+function exporterFichier() {
+  const contenu = exporter(r)
+  const jour = new Date()
+  const nom = `lames-et-destin-${jour.getFullYear()}-${deuxChiffres(jour.getMonth() + 1)}-${deuxChiffres(jour.getDate())}.json`
+  const url = URL.createObjectURL(new Blob([JSON.stringify(contenu, null, 2)], { type: 'application/json' }))
+  const lien = Object.assign(document.createElement('a'), { href: url, download: nom, hidden: true })
+  document.body.append(lien)
+  lien.click()
+  lien.remove()
+  URL.revokeObjectURL(url)
+  annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length } })
+}
+
+const choixPartage = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true })
+choixPartage.id = 'choix-partage'
+document.body.append(choixPartage)
+choixPartage.addEventListener('change', () => {
+  const fichier = choixPartage.files?.[0]
+  choixPartage.value = ''
+  if (fichier) void importerFichier(fichier)
+})
+
+async function importerFichier(fichier: File) {
+  let texte = ''
+  try {
+    texte = await fichier.text()
+  } catch {
+    return annoncerFichier({ raison: 'json' })
+  }
+  const lu = lirePartage(texte)
+  if (!lu.ok) return annoncerFichier({ raison: lu.raison })
+  const { reglages, bilan } = fusionner(r, lu.partage, nouvelId, FICHES_MAX)
+  r.fiches = reglages.fiches
+  r.cartesMaison = reglages.cartesMaison
+  r.monstresMaison = reglages.monstresMaison
+  enregistrerCartesMaison(r.cartesMaison)
+  enregistrerMonstresMaison(r.monstresMaison)
+  if (bilan.heros) r.tutoriel.propose = false
+  sauver(r)
+  annoncerFichier({ bilan })
+}
 
 async function importer(fichiers: File[]) {
   if (!fichiers.length) return

@@ -1010,6 +1010,36 @@ Ticket #117. Le joueur invente ses cartes, les garde dans son navigateur et les 
 `tests/cartes-maison.test.ts` : `carteDe` des trois modèles, bornes, nom pris (casse, accents), valeurs vides, `lireCartesMaison`, `paquetDe` avec et sans carte maison (identique sans), limite de 4, combats entiers (attaque qui touche ou rate, immunité, mêlée depuis l'arrière, soin plafonné, sauvegarde moitié ou rien, carte unique), même graine sans carte, sauvegarde aller-retour, `partie` et `depart` écartés, refus en cours de combat, campagne, lecteur de SRD, écran, fiche, éditeur en français et en anglais, `aria-invalid`, clés des deux langues. `tests/menu.test.ts` compte la nouvelle entrée.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer les trois modèles, corriger un formulaire faux, modifier, cocher quatre cartes sur une fiche, jouer un soin et une attaque, recharger en combat, partir en campagne sans elles, supprimer ; saisie avec `<` et `&` montrée telle quelle partout. Le menu, devenu long, tient de nouveau sans défiler sur un écran de 1280 × 800 : titre et explication sont sur une ligne.
 
+## Sauvegarde dans un fichier
+
+Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
+
+### Cadrage
+Le joueur veut garder ses héros, ses cartes maison et ses monstres maison dans un fichier, et les relire ailleurs ou les donner à un ami.
+1. « Options » a une section « Sauvegarde dans un fichier » : « Exporter mes héros et mes créations », « Importer un fichier », et une phrase qui dit ce que le fichier contient (héros, cartes, monstres) et ne contient pas (combat, campagne, réglages, images).
+2. Exporter télécharge `lames-et-destin-AAAA-MM-JJ.json` (date locale) : `jeu: "lames-et-destin"`, `version: 1`, `fiches`, `cartesMaison`, `monstresMaison`. L'écran dit combien de héros, de cartes et de monstres sont partis.
+3. Importer ajoute, sans rien supprimer ni remplacer. Chaque héros, carte et monstre reçoit un nouvel identifiant libre ; les cartes maison des héros importés suivent.
+4. Les limites restent vraies (24 héros, 30 cartes, 30 monstres) : le reste est laissé de côté et compté.
+5. Une carte ou un monstre dont le nom est déjà pris (sans accents ni majuscules) n'est pas repris ; la carte quitte la liste du héros qui la portait ; l'écran le compte.
+6. Tout est relu avec `normaliser`, `lireCartesMaison` et `lireMonstresMaison` : une valeur abîmée est écartée.
+7. Un fichier refusé ne change rien et dit pourquoi : pas du JSON, pas du jeu, version plus récente, plus de 2 Mo, rien à reprendre.
+8. Après l'import, tout est enregistré et visible dans « Mes héros », « Mes cartes », « Mes monstres » et « Combat libre ».
+9. Exporter puis importer dans une sauvegarde vide redonne les mêmes éléments, aux identifiants près.
+10. Français et anglais complets ; les références `tests/langue-*.reference.json` ne changent pas.
+11. Clavier, doigt, 360 px ; résultat annoncé (`role="status"`) ; le fichier se choisit avec le sélecteur du navigateur.
+
+Hypothèses : « ajouter » est plus sûr que « remplacer » ; le fichier est un texte, jamais exécuté ; pas de confirmation avant l'import ; un héros importé n'a pas d'image ; au milieu d'une campagne, le héros exporté est la fiche de l'accueil. Hors périmètre : remplacer toute la sauvegarde, choisir fiche par fiche, images, réglages, touches, combat et campagne en cours, glisser-déposer, lien à partager, réseau.
+
+Cas limites : sauvegarde de départ ; camp plein ; fichier sans carte ni monstre ; héros citant une carte absente du fichier ; deux cartes du fichier de même nom ; nom pris ; identifiants en double ; fichier édité à la main ; fichier vide ou qui n'est pas du texte ; même fichier importé deux fois ; import pendant un combat (rien n'y change) ; sélecteur annulé (rien ne se passe).
+
+### Conception
+- `src/moteur/partage.ts` (pur, sans navigateur) : `exporter`, `lirePartage` et `fusionner`. `lirePartage` passe chaque fiche de classe connue par `normaliser`, en mettant de côté ses cartes maison (le fichier n'est pas encore enregistré) ; `fusionner(actuel, partage, nouvelId, fichesMax)` traite les monstres, puis les cartes (table ancien identifiant → nouveau), enregistre les cartes fusionnées, puis relit les fiches avec `normaliser` (nouvel identifiant, cartes suivies, inconnues retirées). `FICHES_MAX` est passé en paramètre : le moteur ne dépend pas de l'interface. Une carte ou un monstre en double de nom dans le fichier est écarté à la lecture, comme dans la sauvegarde du navigateur.
+- `src/ui/main.ts` : commandes `exporter-fichier` (`Blob`, lien `a[download]` temporaire, `URL.revokeObjectURL`) et `importer-fichier` (un `input type="file"` caché ; `file.text()`, `lirePartage`, `fusionner`, enregistrement, `sauver`). Le dernier résultat est une variable d'écran (`etatFichier`), jamais enregistrée ; la zone `role="status"` est remplie après l'affichage pour être annoncée.
+- `src/ui/accueil.ts` : section de `vueOptions` et `phrasesFichier` ; `src/ui/textes-partage.ts` : les textes dans les deux langues. Pas de nouvelle dépendance ; aucune règle de combat ne change.
+
+### Tests
+`tests/partage.test.ts` : le fichier exporté (rien d'autre que les trois listes), les cinq refus, un fichier édité à la main, l'aller-retour, l'ajout sans suppression, les nouveaux identifiants, la carte absente du fichier, les noms pris, les limites 24 / 30 / 30, le même fichier importé deux fois, l'écran « Options » en français et en anglais, et les commandes de `main.ts`.
+
 ## Personnalisation du paquet
 
 Ticket #120. Sur la fiche d'un héros, le joueur met de côté quelques cartes de sa classe et en prend d'autres, de la même classe, à la place : le paquet reste équilibré, il n'a pas plus de cartes. Préparation (cadrage et conception) reprise du ticket #117, vérifiée contre le code. `paquetDe` avait bien `cartesMaison` ; `cartesDe`, `conseillees`, `AVANCE_MAX`, `cartesCandidates`, `ficheSaisie` et `changerClasseOuNiveau` étaient comme décrits. Corrections : (1) `liste` ne marque pas les sorts (`srd` est posé dans `CARTES`) : « sans sort » se lit donc sur `CARTES[id].srd` ; (2) la fiche fait partie de `tests/langue-cartes-noms.reference.json` : la référence a été refaite, seule la section « Paquet du héros » y bouge ; (3) `nouvelleCampagne` garde déjà tout le choix (elle ne retire que les cartes maison), `garderHeros` aussi : rien à changer dans `campagne.ts` ; (4) `normaliser` est appelé aussi à la montée de niveau en campagne : c'est lui qui nettoie.
@@ -1108,6 +1138,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/terrain.ts` : couverts, zones dangereuses, piège caché et terrain d'un combat (voir « Couvert », « Zone dangereuse » et « Piège caché »).
 - `src/moteur/monstres-maison.ts` : les monstres inventés par le joueur (voir « Monstres maison »).
 - `src/moteur/cartes-maison.ts` : les cartes inventées par le joueur (voir « Cartes maison »).
+- `src/moteur/partage.ts` : la sauvegarde dans un fichier, exporter et importer (voir « Sauvegarde dans un fichier »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.

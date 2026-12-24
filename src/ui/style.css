@@ -470,6 +470,8 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .aide-groupe { margin-bottom: 18px }
 .ecran section > h2 { margin-bottom: 12px }
 .ecran section > p + .lectures { margin-top: 12px }
+.etat-fichier:not(:empty) { margin-top: 12px }
+.etat-fichier p { max-width: 62ch; overflow-wrap: anywhere }
 @media (max-width: 700px) {
   .menu .titre, .ecran .titre { padding-block: 14px; gap: 8px }
   .menu .titre h1, .ecran .titre h1 { font-size: 40px }

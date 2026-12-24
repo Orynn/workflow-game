@@ -1,0 +1,129 @@
+// La sauvegarde dans un fichier : exporter ses héros, ses cartes maison et ses monstres maison, et les relire ailleurs.
+// Pur et sans navigateur : le fichier est un simple texte JSON, jamais exécuté. Tout est relu avec les fonctions de la sauvegarde du navigateur.
+import { CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, lireCartesMaison, nouvelIdentifiant as nouvelIdCarte, BORNES as BORNES_CARTES, type DefCarte } from './cartes-maison'
+import { INFOS, normaliser } from './fiches'
+import { BORNES as BORNES_MONSTRES, lireMonstresMaison, nouvelIdentifiant as nouvelIdMonstre, sansAccents, type DefMonstre } from './monstres-maison'
+import type { Fiche } from './types'
+
+export const JEU = 'lames-et-destin'
+export const VERSION = 1
+/** Taille du texte lu, au plus (en caractères). */
+export const TAILLE_MAX = 2 * 1024 * 1024
+
+export interface Partage {
+  jeu: typeof JEU
+  version: typeof VERSION
+  fiches: Fiche[]
+  cartesMaison: DefCarte[]
+  monstresMaison: DefMonstre[]
+}
+
+export interface Creations { fiches: Fiche[]; cartesMaison: DefCarte[]; monstresMaison: DefMonstre[] }
+
+export type Raison = 'taille' | 'json' | 'jeu' | 'version' | 'vide'
+
+/** Ce qui a été ajouté, et ce qui a été laissé de côté. */
+export interface Bilan {
+  heros: number
+  cartes: number
+  monstres: number
+  /** Camp plein : `FICHES_MAX` héros. */
+  herosLaisses: number
+  /** Plus de place : 30 cartes maison. */
+  cartesLaissees: number
+  /** Plus de place : 30 monstres maison. */
+  monstresLaisses: number
+  /** Cartes et monstres dont le nom était déjà pris. */
+  nomsPris: number
+}
+
+/** Le fichier à écrire : seulement les fiches, les cartes maison et les monstres maison. */
+export function exporter(r: Creations): Partage {
+  return { jeu: JEU, version: VERSION, fiches: structuredClone(r.fiches), cartesMaison: structuredClone(r.cartesMaison), monstresMaison: structuredClone(r.monstresMaison) }
+}
+
+const objet = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+
+/**
+ * Relit un fichier : refuse ce qui est trop gros, n'est pas du JSON, n'est pas du jeu, est plus récent, ou ne contient rien à reprendre.
+ * Les cartes maison citées par une fiche restent des identifiants du fichier : `fusionner` les remplace.
+ */
+export function lirePartage(texte: string): { ok: true; partage: Partage } | { ok: false; raison: Raison } {
+  if (typeof texte !== 'string' || texte.length > TAILLE_MAX) return { ok: false, raison: 'taille' }
+  let lu: unknown
+  try {
+    lu = JSON.parse(texte)
+  } catch {
+    return { ok: false, raison: 'json' }
+  }
+  if (!objet(lu) || lu.jeu !== JEU) return { ok: false, raison: 'jeu' }
+  if (lu.version !== VERSION) return { ok: false, raison: 'version' }
+  const cartesMaison = lireCartesMaison(lu.cartesMaison)
+  const monstresMaison = lireMonstresMaison(lu.monstresMaison)
+  const fiches: Fiche[] = []
+  for (const f of Array.isArray(lu.fiches) ? lu.fiches : []) {
+    if (!objet(f) || typeof f.classe !== 'string' || !Object.hasOwn(INFOS, f.classe)) continue
+    try {
+      const ids = (Array.isArray(f.cartesMaison) ? f.cartesMaison : []).filter((id): id is string => typeof id === 'string')
+      // `normaliser` ne connaît pas encore les cartes du fichier : elles sont remises à part, puis relues par `fusionner`.
+      const fiche = normaliser({ ...f, cartesMaison: undefined } as unknown as Fiche)
+      fiches.push(ids.length ? { ...fiche, cartesMaison: [...new Set(ids)] } : fiche)
+    } catch { /* une fiche trop abîmée est écartée */ }
+  }
+  if (!fiches.length && !cartesMaison.length && !monstresMaison.length) return { ok: false, raison: 'vide' }
+  return { ok: true, partage: { jeu: JEU, version: VERSION, fiches, cartesMaison, monstresMaison } }
+}
+
+/**
+ * Ajoute le contenu du fichier à la sauvegarde, sans rien supprimer ni remplacer. Chaque héros, carte et monstre reçoit un nouvel identifiant ;
+ * les cartes maison des héros suivent. Les limites du jeu restent vraies, et un nom déjà pris (sans accents ni majuscules) n'est pas repris.
+ * `fichesMax` : la taille du camp (`FICHES_MAX`, qui vit dans l'interface). Seul effet de bord : les cartes maison fusionnées sont enregistrées, pour que `normaliser` les connaisse.
+ */
+export function fusionner(actuel: Creations, partage: Partage, nouvelId: () => string, fichesMax: number): { reglages: Creations; bilan: Bilan } {
+  const bilan: Bilan = { heros: 0, cartes: 0, monstres: 0, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 0 }
+
+  const monstres = [...actuel.monstresMaison]
+  const nomsMonstres = new Set(monstres.map((m) => sansAccents(m.nom)))
+  for (const m of partage.monstresMaison) {
+    if (nomsMonstres.has(sansAccents(m.nom))) bilan.nomsPris++
+    else if (monstres.length >= BORNES_MONSTRES.total) bilan.monstresLaisses++
+    else {
+      nomsMonstres.add(sansAccents(m.nom))
+      monstres.push({ ...m, id: nouvelIdMonstre(monstres) })
+      bilan.monstres++
+    }
+  }
+
+  const cartes = [...actuel.cartesMaison]
+  const nomsCartes = new Set(cartes.map((c) => sansAccents(c.nom)))
+  const table = new Map<string, string>()
+  for (const c of partage.cartesMaison) {
+    if (nomsCartes.has(sansAccents(c.nom))) bilan.nomsPris++
+    else if (cartes.length >= BORNES_CARTES.total) bilan.cartesLaissees++
+    else {
+      nomsCartes.add(sansAccents(c.nom))
+      const id = nouvelIdCarte(cartes)
+      cartes.push({ ...c, id })
+      table.set(c.id, id)
+      bilan.cartes++
+    }
+  }
+  // `normaliser` ne garde que les cartes maison connues : la liste fusionnée est enregistrée d'abord.
+  enregistrerCartesMaison(cartes)
+
+  const fiches = [...actuel.fiches]
+  const ids = new Set(fiches.map((f) => f.id))
+  for (const f of partage.fiches) {
+    if (fiches.length >= fichesMax) {
+      bilan.herosLaisses++
+      continue
+    }
+    let id = nouvelId()
+    while (ids.has(id)) id = nouvelId()
+    ids.add(id)
+    const maison = [...new Set((f.cartesMaison ?? []).map((x) => table.get(x)).filter((x): x is string => !!x))].slice(0, CARTES_MAISON_PAR_HEROS)
+    fiches.push(normaliser({ ...f, id, cartesMaison: maison }))
+    bilan.heros++
+  }
+  return { reglages: { fiches, cartesMaison: cartes, monstresMaison: monstres }, bilan }
+}
