@@ -53,8 +53,12 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const cible = cibles.includes(c.id)
   const s = v.scene
   const effet = s?.cible === c.id && s.montant ? `<span class="chiffre ${s.genre}">${s.genre === 'soin' ? '+' : '−'}${s.montant}</span>` : ''
+  const l = v.langue ?? 'fr'
+  const lg = attrLang(l)
+  /** Un nom du jeu (attaque, héros) reste en français : on le marque quand la figure est en anglais. */
+  const nomFr = (s: string) => (l === 'en' ? `<span lang="fr">${s}</span>` : s)
   let bas = ''
-  if (heros) bas = c.mort ? '<span class="annonce">mort</span>' : pv === 0 ? `<span class="annonce">${c.succes >= 3 ? 'stable' : `inconscient, ${c.succes} succès, ${c.echecs} échec${c.echecs > 1 ? 's' : ''}`}</span>` : ''
+  if (heros) bas = c.mort ? `<span class="annonce"${lg}>${t(l, 'combat.figure.mort')}</span>` : pv === 0 ? `<span class="annonce"${lg}>${c.succes >= 3 ? t(l, 'combat.figure.stable') : t(l, 'combat.figure.inconscient', { succes: nb(l, c.succes, 'bulle.heros.succes'), echecs: nb(l, c.echecs, 'bulle.heros.echec') })}</span>` : ''
   else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
     const motifs = [...a.pour.map((x) => `avantage : ${x}`), ...a.contre.map((x) => `désavantage : ${x}`)].join(', ')
@@ -65,12 +69,17 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
     const fuit = agitPas(c) || (c.etats.souleve && auContact(a)) || (a.magie && c.etats.silence)
-    bas = fuit ? '<span class="annonce">n’agira pas</span>' : c.etats.domine ? '<span class="annonce">frappera les siens</span>' : `<span class="annonce">${icone(a.icone)}<span>${a.type === 'soutien' ? `${a.nom} pour les siens` : `${a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : a.nom} sur ${a.type === 'souffle' && !a.seul ? `l’${h?.rang === 'avant' ? 'avant' : 'arrière'}` : esc(h?.nom ?? '')}`}${mode ? `, ${mode > 0 ? 'avantage' : 'désavantage'}` : ''}${c.etats.confus ? ', une fois sur deux perdu' : ''}${coups ? `, puis ${coups} coup${coups > 1 ? 's' : ''} légendaire${coups > 1 ? 's' : ''}` : ''}</span></span>`
-  } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = '<span class="annonce">n’attaquera pas</span>'
+    const nomA = nomFr(a.nom)
+    const attaque = a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : nomA
+    const cibleTexte = a.type === 'souffle' && !a.seul ? t(l, h?.rang === 'avant' ? 'combat.figure.surRang.avant' : 'combat.figure.surRang.arriere') : nomFr(esc(h?.nom ?? ''))
+    const phrase = a.type === 'soutien' ? t(l, 'combat.figure.intentionSoutien', { attaque: nomA }) : t(l, 'combat.figure.intention', { attaque, cible: cibleTexte })
+    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
+    bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
+  } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
-  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${c.nom}, ${pv} PV sur ${c.pvMax}, classe d’armure ${caActuelle(c)}${cible ? ', cible possible' : ''}`)}">
+  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: c.nom, pv, max: c.pvMax, ca: caActuelle(c) })}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, v.langue ?? 'fr')}</span></span>
+    <span class="infos"><strong>${esc(c.nom)}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
