@@ -16,6 +16,7 @@ const SECTIONS: readonly [string, number][] = [
   ['phases', 2],
   ['combos', 1],
   ['zero', 1],
+  ['campagne', 1],
 ]
 
 /** Les règles en bref, dans la langue choisie. Le contenu est le même dans les deux langues. */

@@ -37,6 +37,8 @@ export interface VueCombat {
   auto: string[]
   /** Langue des éléments fixes du combat (barre du haut, fenêtres) ; absente : français. */
   langue?: Langue
+  /** Combat d'une campagne : pas de « Rejouer », « Continuer » rend la main à la campagne, et « Abandonner » compte comme une défaite. */
+  campagne?: boolean
 }
 
 /** Ruban des cartes en français : le moteur et les anciens tests s'en servent. Pour l'affichage, voir `typeCarte`. */
@@ -233,8 +235,10 @@ export function vueFin(v: VueCombat): string {
   const gagne = p.phase === 'victoire'
   const morts = p.heros.filter((h) => h.mort).map((h) => nomCombattant(h, langue))
   const resume = gagne ? nb(langue, p.manche, 'combat.fin.duree') : t(langue, 'combat.fin.perdu')
-  return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume} ${t(langue, 'combat.fin.reportes')}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
-      <button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`
+  return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume} ${t(langue, v.campagne ? 'campagne.combat.reportes' : 'combat.fin.reportes')}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
+      ${v.campagne
+    ? `<button class="principal" data-a="campagne-suite" data-cle="quitter-fin">${t(langue, 'campagne.combat.suite')}</button></div>`
+    : `<button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`}`
 }
 
 /** Fenêtre « Réagir ? », dans la langue de la vue ; les noms de cartes, de monstres et d'attaques restent en français. */
@@ -383,7 +387,7 @@ export function vueCombat(v: VueCombat): string {
   const l = attrLang(langue)
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
     <header class="barre-haut">${destin(t(langue, 'combat.destin.groupe'), p.destin.heros, 'heros', langue)}${destin(t(langue, 'combat.destin.monstres'), p.destin.monstres, 'monstres', langue)}
-      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, 'combat.quitter')}</button></div></header>
+      <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, v.campagne ? 'campagne.combat.abandonner' : 'combat.quitter')}</button></div></header>
     <div class="plateau">
       ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
       ${scene(v)}

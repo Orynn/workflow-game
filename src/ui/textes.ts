@@ -11,6 +11,8 @@
  * destin = fate, couvert = cover, zone dangereuse = hazard zone, piège = trap, journal = log ; ceux du SRD sinon. Pas d'espace avant « : », « ? » ou « ! ».
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
+import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
+
 export type Langue = 'fr' | 'en'
 
 export const LANGUES: readonly Langue[] = ['fr', 'en']
@@ -681,6 +683,7 @@ const FR = {
   'bulle.etat.reste': 'Encore {n} manches.',
   'bulle.etat.sauvegarde': 'Sauvegarde de {carac} (DD {dd}) à la fin de chaque tour pour s’en libérer.',
   'bulle.etat.concentration': 'Tient par la concentration de {nom}.',
+  ...FR_CAMPAGNE,
 } as const
 
 export type Cle = keyof typeof FR
@@ -1348,6 +1351,7 @@ const EN: Record<Cle, string> = {
   'bulle.etat.reste': 'For {n} more rounds.',
   'bulle.etat.sauvegarde': '{carac} save (DC {dd}) at the end of each turn to break free.',
   'bulle.etat.concentration': 'Held by {nom}’s concentration.',
+  ...EN_CAMPAGNE,
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */

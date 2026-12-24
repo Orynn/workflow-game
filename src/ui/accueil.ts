@@ -5,6 +5,7 @@ import { lanceur } from '../moteur/classes'
 import type { Fiche, ProfilMonstre } from '../moteur/types'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc, icone } from './html'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
+import { carteCampagne } from './campagne-carte'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
 import type { Reglages } from './stockage'
 
@@ -117,7 +118,7 @@ function apercuMonstres(liste: string[], retirable: boolean, l: Langue) {
 }
 
 /** Choix « Français / English » : le même que dans le SRD, il vaut pour tout le jeu. */
-const choixLangue = (l: Langue) => `<div class="langues" role="group" aria-label="${t(l, 'langue.groupe')}">${LANGUES.map((x) => `<button type="button" class="secondaire" data-a="langue" data-id="${x}" data-cle="langue-${x}" lang="${x}" aria-pressed="${x === l}">${NOM_LANGUE[x]}</button>`).join('')}</div>`
+export const choixLangue = (l: Langue) => `<div class="langues" role="group" aria-label="${t(l, 'langue.groupe')}">${LANGUES.map((x) => `<button type="button" class="secondaire" data-a="langue" data-id="${x}" data-cle="langue-${x}" lang="${x}" aria-pressed="${x === l}">${NOM_LANGUE[x]}</button>`).join('')}</div>`
 
 /** Nom et texte d'une rencontre prête, dans la langue choisie. */
 export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { nom: string; texte: string } {
@@ -144,6 +145,7 @@ export function vueAccueil(r: Reglages): string {
       <p>${t(l, 'groupe.aide')}</p></div>
     <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
   </section>
+  ${carteCampagne(r, pret.length)}
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
