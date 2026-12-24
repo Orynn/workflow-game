@@ -138,14 +138,16 @@ export const parcheminLisible = (classe: Classe, id: string): boolean => {
   return !srd || accessible(classe, 20, CARTES[carteDuSort(srd)!])
 }
 
-type PourPaquet = Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets' | 'cartesPlus'>
+type PourPaquet = Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets' | 'cartesPlus' | 'cartesMaison'>
 
 /** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets, puis les cartes gagnées en campagne qui n'y sont pas déjà (une copie de chacune). */
 export const paquetDe = (f: PourPaquet): Carte[] => {
   const base = [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
   const pris = new Set(base.map((c) => c.id))
   const gagnees = (f.cartesPlus ?? []).filter((id) => Object.hasOwn(CARTES, id) && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: 1 }))
-  return [...base, ...gagnees]
+  // Les cartes maison cochées viennent en dernier : une copie de chacune, sans doublon, un identifiant inconnu est ignoré.
+  const maison = (f.cartesMaison ?? []).filter((id) => CARTES[id]?.maison && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: 1 }))
+  return [...base, ...gagnees, ...maison]
 }
 
 /** Avance maximale, en niveaux, des cartes de classe proposées à un héros qui ne lance pas de sorts. */

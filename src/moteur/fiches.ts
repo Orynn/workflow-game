@@ -2,6 +2,7 @@ import { CARTES, parcheminLisible } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
 import { ARMES, ARMURES, lamePossible, LAMES } from './armes'
 import { OBJETS, objetsValides } from './objets'
+import { CARTES_MAISON_PAR_HEROS } from './cartes-maison'
 import { DONS, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from './origines'
 import type { Carac, Classe, Fiche, Mods } from './types'
 
@@ -69,7 +70,8 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const lame = connu(f.lame, LAMES)
   const magie = lame && lamePossible(lame, arme) ? lame : undefined
   const objets = objetsValides(f.objets, magie)
-  const cartesPlus = [...new Set(Array.isArray(f.cartesPlus) ? f.cartesPlus : [])].filter((id) => !!connu(id, CARTES) && !CARTES[id].id.startsWith('base-') && CARTES[id].copies > 0).slice(0, CARTES_PLUS_MAX)
+  const cartesPlus = [...new Set(Array.isArray(f.cartesPlus) ? f.cartesPlus : [])].filter((id) => !!connu(id, CARTES) && !CARTES[id].id.startsWith('base-') && !CARTES[id].maison && CARTES[id].copies > 0).slice(0, CARTES_PLUS_MAX)
+  const cartesMaison = [...new Set(Array.isArray(f.cartesMaison) ? f.cartesMaison : [])].filter((id) => typeof id === 'string' && Object.hasOwn(CARTES, id) && CARTES[id].maison).slice(0, CARTES_MAISON_PAR_HEROS)
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -91,6 +93,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     ...(f.bouclier === true && { bouclier: true }),
     ...(objets.length && { objets }),
     ...(cartesPlus.length && { cartesPlus }),
+    ...(cartesMaison.length && { cartesMaison }),
   }
 }
 

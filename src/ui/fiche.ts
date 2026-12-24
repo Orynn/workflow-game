@@ -14,6 +14,7 @@ import { nomCarac, nomCarteMarque, nomClasse, nomEspece, nomSousClasse, nomSrd }
 import { descriptionBase, descriptionLame, descriptionObjet, texteCarteMarque, texteDon, texteEspece } from './textes-cartes'
 import { intituleControle, texteImport } from './textes-import'
 import { zoneImage } from './zone-image'
+import { vueCartesFiche } from './cartes-maison'
 
 export interface OptionsFiche {
   /** Fiche pas encore enregistrée. */
@@ -119,7 +120,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
     ${vueEquipement(f, l)}
     ${lanceur(f.classe) ? `<h3>${t(l, 'fiche.emplacements')}</h3>
     <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, t(l, 'fiche.emplacement', { n: k + 1, max: m }), f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
-    ${lanceur(f.classe) ? vueSorts(f, l) : ''}
+    ${lanceur(f.classe) ? vueSorts(f, l) : ''}${vueCartesFiche(f, l)}
     <h3>${t(l, 'fiche.modifs')}</h3>
     <div class="champs">${CARACS.map((c) => champ(c, carac(c), f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
     <p>${t(l, 'fiche.resume', { bonus: signe(f.mods[f.attaque] + maitrise(f.niveau)), carac: carac(f.attaque), maitrise: signe(maitrise(f.niveau)) })}${i.magie ? t(l, lanceur(f.classe) ? 'fiche.sortsAvec' : 'fiche.ddAvec', { carac: carac(i.magie) }) : ''}.${f.niveau >= 3 ? t(l, 'fiche.sousClasse', { nom: nomSousClasse(f.classe, l) }) : ''}${t(l, 'fiche.paquet', { n: paquet.reduce((s, c) => s + c.copies, 0), classe: nomClasse(f.classe, l).toLowerCase(), niveau: f.niveau })}</p>

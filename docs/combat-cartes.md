@@ -958,6 +958,39 @@ Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et le
 `tests/monstres-maison.test.ts` (moteur : profils, XP, bornes, nom pris, attaques, souffle, listes de dégâts, relecture, enregistrement, combats entiers et rejouables, mêlée contre tireur à l'arrière) et `tests/monstres-maison-ui.test.ts` (sauvegarde, accueil, recherche et filtres, menu, éditeur en français et en anglais, erreurs, noms, infobulle, combat, lecteur de SRD, rencontres prêtes). `tests/menu.test.ts` compte la nouvelle entrée.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer, corriger un formulaire faux, modifier, donner une image, recharger, jouer un combat, supprimer ; saisie avec `<`, `&` et guillemets montrée telle quelle partout. Corrigés : le message d'erreur et l'aide étaient clairs sur fond clair, donc illisibles ; les cases vides des fenêtres étaient noires (`color-scheme: light` sur `dialog`) ; la mention « maison » s'étirait sur toute la ligne.
 
+## Cartes maison
+
+Ticket #117. Le joueur invente ses cartes, les garde dans son navigateur et les met dans le paquet d'un héros ; elles se jouent comme celles du SRD. Préparation (cadrage et conception) reprise du ticket #102, vérifiée contre le code : `Fiche`, `paquetDe`, `normaliser`, `cartesPlus` et `CARTES` (objet exporté, jamais copié à l'import) étaient comme décrits ; seul le nom du modèle (`monstres-maison.ts`, `Reglages.monstresMaison`, boîte de dialogue) a servi de patron tel quel. Corrections : les 13 types de dégâts et le nettoyage du nom (`sansAccents`) sont repris de `monstres-maison.ts` ; la liste « Cartes maison » de la fiche n'existe pas tant qu'aucune carte n'est créée (critère « sans carte maison, rien ne change », jusqu'à l'octet près de la fiche).
+
+### Cadrage
+- **Critères d'acceptation.**
+  1. Entrée « Mes cartes » dans le menu, après « Mes monstres » : liste, créer, modifier, supprimer (avec confirmation), phrase claire quand il n'y en a pas. Même boîte de dialogue et mêmes gestes que « Mes monstres ».
+  2. Champs communs : nom (1 à 40 caractères, unique parmi les cartes maison, sans tenir compte de la casse ni des accents), icône (15 icônes déjà utilisées par des cartes), description facultative (200 caractères), « une seule fois par combat », moment : action ou action bonus.
+  3. Trois modèles. **Attaque** : mêlée ou distance, 1 à 3 coups, dégâts moyens par coup 1 à 40, type (13), « ajoute le modificateur ». **Soin** : un allié ou soi, PV rendus 1 à 40. **Sauvegarde** : un ennemi, caractéristique, dégâts moyens 1 à 60, type, « moitié si réussie » ; le DD est celui du héros.
+  4. Ni niveau requis, ni emplacement de sort, ni état infligé, ni zone, ni concentration, ni réaction.
+  5. Fiche d'un héros : liste « Cartes maison » à cocher, 4 au plus. Une copie de chaque carte cochée entre dans le paquet, après les cartes de classe, de sorts, d'espèce, de dons, d'objets et de campagne.
+  6. Un formulaire invalide n'enregistre rien et dit quel champ est faux (`aria-invalid`, message lié par `aria-describedby`). Clavier, doigt, 360 px.
+  7. Une carte maison est une `Carte` complète du moteur : aperçu, effort, journal, info-bulle, rejouer, mode meneur.
+  8. `Reglages.cartesMaison` (30 au plus) est relu avec prudence (entrée abîmée écartée, valeur hors bornes ramenée aux bornes, doublons retirés), avant les fiches et les combats.
+  9. Supprimer une carte la retire de toutes les fiches ; une carte du combat en cours ne peut être ni modifiée ni supprimée ; un combat enregistré ou un départ qui citent une carte inconnue sont écartés sans erreur.
+  10. Jamais en campagne (choix de cartes, marchand, butin ; les héros d'une campagne ne les emportent pas) ni dans le lecteur de SRD.
+  11. Français et anglais complets ; nom et description saisis restent tels quels, sans `lang="fr"`. Les références `tests/langue-*.reference.json` ne changent pas.
+  12. Sans carte maison, rien ne change : mêmes écrans, mêmes paquets, mêmes combats pour la même graine.
+- **Hypothèses.** Dégâts et soins moyens (pas de dés). Cartes gardées dans ce navigateur, sans export. N'importe quel héros peut en avoir. Le niveau du héros ne les fait pas grandir. Modifier une carte change aussi « Rejouer ce combat ». Un soin sur un héros au maximum est refusé (« Personne n'est blessé »), comme pour les cartes de soin du SRD. Supprimer une carte efface le départ de « Rejouer ce combat » s'il la cite.
+- **Hors périmètre.** Retirer ou remplacer des cartes de classe, états, zones, réactions, concentration, sorts avec emplacements, cartes combinées, partage, traductions saisies, éditeur dans la campagne.
+
+### Conception
+- `src/moteur/cartes-maison.ts` (moteur pur) : `DefCarte` (modèle `attaque | soin | sauvegarde`, champs à plat ; ceux d'un autre modèle sont ignorés), `BORNES`, `ICONES_CARTES`, `CARTES_MAISON_PAR_HEROS` (4), `validerCarte(def, autres)` (toutes les erreurs dans l'ordre des champs, mêmes `{ champ, cle }` que les monstres), `carteDe(def)` (id `maison-carte-<n>`, `maison: true`, `emplacement: 0`, `niveau: 1`, `copies: 1`, `unique` selon la case ; texte du joueur, sinon `decrire(carte)`), `lireCartesMaison`, `enregistrerCartesMaison(defs)` (retire les cartes `maison` de `CARTES`, puis ajoute les nouvelles : une seule source), `utiliseParPartie`, `partieConnue` et `fichesConnues` (écartent un combat ou un départ qui citent une carte `maison-carte-…` disparue).
+- `src/moteur/types.ts` : `Carte.maison`, `Fiche.cartesMaison`. `src/moteur/cartes.ts` : `paquetDe` ajoute les cartes maison en dernier (une copie, sans doublon, id inconnu ignoré). `src/moteur/fiches.ts` : `normaliser` relit `cartesMaison` (4 au plus, ids de cartes maison) et refuse une carte maison dans `cartesPlus`. `src/moteur/campagne.ts` : `nouvelleCampagne` retire `cartesMaison` des copies ; `cartesCandidates` ne parcourt que `liste` : rien à changer.
+- `src/ui/stockage.ts` : `cartesMaison` lu et enregistré avant `lireFiches` ; `partie` et `depart` écartés si une carte manque.
+- `src/ui/cartes-maison.ts` : `vueCartes` (écran « Mes cartes »), `vueEditeurCarte` (le choix du modèle recharge le formulaire, comme le genre d'attaque des monstres), `defDeSaisie`, `vueCartesFiche` (liste à cocher de la fiche, vide s'il n'y a aucune carte). `src/ui/main.ts` : commandes `carte-creer`, `carte-modifier`, `carte-supprimer`, `carte-effacer`, soumission de `#form-carte`, limite de 4 cases cochées. `src/ui/menu.ts` : écran et entrée `cartes`.
+- `src/ui/noms.ts` et `src/ui/textes-cartes.ts` : pour une carte `maison`, le nom et la description du joueur sont rendus tels quels (jamais `marquerFr`) ; sans description, la phrase du moteur est recomposée en anglais. Les cartes maison n'ont pas de `srd` : le lecteur de SRD ne les voit pas.
+- Textes : `src/ui/textes-carte-maison.ts` (clés `carteMaison.*`, `menu.cartes*`) ; les gestes communs reprennent `maison.*`. Classes CSS : celles de « Mes monstres » ; une seule nouvelle, sans règle (`cartes-maison-fiche`).
+
+### Tests
+`tests/cartes-maison.test.ts` : `carteDe` des trois modèles, bornes, nom pris (casse, accents), valeurs vides, `lireCartesMaison`, `paquetDe` avec et sans carte maison (identique sans), limite de 4, combats entiers (attaque qui touche ou rate, immunité, mêlée depuis l'arrière, soin plafonné, sauvegarde moitié ou rien, carte unique), même graine sans carte, sauvegarde aller-retour, `partie` et `depart` écartés, refus en cours de combat, campagne, lecteur de SRD, écran, fiche, éditeur en français et en anglais, `aria-invalid`, clés des deux langues. `tests/menu.test.ts` compte la nouvelle entrée.
+- **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer les trois modèles, corriger un formulaire faux, modifier, cocher quatre cartes sur une fiche, jouer un soin et une attaque, recharger en combat, partir en campagne sans elles, supprimer ; saisie avec `<` et `&` montrée telle quelle partout. Le menu, devenu long, tient de nouveau sans défiler sur un écran de 1280 × 800 : titre et explication sont sur une ligne.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -998,6 +1031,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
 - `src/moteur/terrain.ts` : couverts, zones dangereuses, piège caché et terrain d'un combat (voir « Couvert », « Zone dangereuse » et « Piège caché »).
 - `src/moteur/monstres-maison.ts` : les monstres inventés par le joueur (voir « Monstres maison »).
+- `src/moteur/cartes-maison.ts` : les cartes inventées par le joueur (voir « Cartes maison »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.

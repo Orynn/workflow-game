@@ -3,6 +3,7 @@ import { CARTES } from '../moteur/cartes'
 import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { enregistrerCartesMaison, fichesConnues, lireCartesMaison, partieConnue, type DefCarte } from '../moteur/cartes-maison'
 import { enregistrerMonstresMaison, lireMonstresMaison, type DefMonstre } from '../moteur/monstres-maison'
 import { equipementDe } from '../moteur/objets'
 import { lireTouches, type TouchesChoisies } from './clavier'
@@ -21,6 +22,8 @@ export interface Reglages {
   libre: string[]
   /** Les monstres inventés par le joueur (30 au plus) : le jeu les met dans `PROFILS` à la lecture et à chaque changement. */
   monstresMaison: DefMonstre[]
+  /** Les cartes inventées par le joueur (30 au plus) : le jeu les met dans `CARTES` à la lecture et à chaque changement. */
+  cartesMaison: DefCarte[]
   rapide: boolean
   /** Prochain combat libre : un meneur joue les monstres. */
   meneur: boolean
@@ -92,6 +95,9 @@ export function charger(): Reglages {
   try {
     lu = JSON.parse(localStorage.getItem(CLE) ?? '{}') ?? {}
   } catch { /* stockage indisponible ou illisible : on repart de zéro */ }
+  // Les cartes maison avant toute fiche et tout combat : ils les nomment.
+  const cartesMaison = lireCartesMaison(lu.cartesMaison)
+  enregistrerCartesMaison(cartesMaison)
   const fiches = lireFiches(lu.fiches)
   const ids = (x: unknown) => (Array.isArray(x) ? fiches.map((f) => f.id).filter((id) => x.includes(id)) : [])
   const groupe = ids(lu.groupe).slice(0, GROUPE_MAX)
@@ -109,6 +115,7 @@ export function charger(): Reglages {
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     monstresMaison,
+    cartesMaison,
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,
     raccourcis: lu.raccourcis !== false,
@@ -116,8 +123,8 @@ export function charger(): Reglages {
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     // Un combat qui nomme un monstre devenu inconnu (un monstre maison supprimé) est écarté.
-    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 && lu.partie.monstres.every((m) => Object.hasOwn(PROFILS, m?.profil)) ? lu.partie : null,
-    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) && lu.depart.monstres.every((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)) ? lireDepart(lu.depart) : null,
+    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 && lu.partie.monstres.every((m) => Object.hasOwn(PROFILS, m?.profil)) && partieConnue(lu.partie) ? lu.partie : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) && lu.depart.monstres.every((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)) && fichesConnues(lu.depart.fiches) ? lireDepart(lu.depart) : null,
     campagne,
     ecranCampagne: !!campagne && lu.ecranCampagne === true,
     tutoriel: lireTutoriel(lu, fiches),

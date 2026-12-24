@@ -191,7 +191,8 @@ export function genresDe(graine: number): Genre[] {
 
 /** Une campagne qui commence : des copies des fiches, après un repos long. Les fiches d'origine ne bougent pas. Une histoire commence par son ouverture et refuse un groupe hors de sa plage de niveaux. */
 export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne = 'libre'): Campagne {
-  const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => reposLong(copie(f)))
+  // Les cartes maison restent à l'accueil : les héros d'une campagne ne les emportent pas.
+  const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => { const { cartesMaison: _maison, ...sans } = copie(f); return reposLong(sans) })
   if (!heros.length) throw new Error('Aucun héros en état de combattre.')
   const recit = recitDe(id)
   if (recit && !groupeAdmis(recit, heros)) throw new Error('Niveaux du groupe hors de la campagne.')
@@ -629,7 +630,7 @@ export function lireCampagne(lu: unknown): Campagne | null {
     if ((moment === 'marchand' || moment === 'sanctuaire' || moment === 'evenement') && genreChoisi !== moment) return null
     const cartes = liste(x.cartes).flatMap((y): ChoixCarte[] => {
       const z = y as ChoixCarte | null
-      const propositions = [...new Set(liste(z?.propositions).filter((id): id is string => texte(id) && Object.hasOwn(CARTES, id)))].slice(0, REGLES.cartesProposees)
+      const propositions = [...new Set(liste(z?.propositions).filter((id): id is string => texte(id) && Object.hasOwn(CARTES, id) && !CARTES[id].maison))].slice(0, REGLES.cartesProposees)
       return z && texte(z.heros) && ids.has(z.heros) && propositions.length ? [{ heros: z.heros, propositions }] : []
     }).filter((y, i, tout) => tout.findIndex((z) => z.heros === y.heros) === i)
     if (moment === 'cartes' && !cartes.length) return null
@@ -662,7 +663,7 @@ export function lireCampagne(lu: unknown): Campagne | null {
       bilan: {
         combats: entier(b?.combats, 0, 99, 0), manches: entier(b?.manches, 0, 9999, 0), niveaux: entier(b?.niveaux, 0, 99, 0), objets: liste(b?.objets).filter((o): o is string => texte(o) && Object.hasOwn(OBJETS, o)).slice(0, 99),
         orGagne: entier(b?.orGagne, 0, 999999, 0), orDepense: entier(b?.orDepense, 0, 999999, 0), sansCombat: entier(b?.sansCombat, 0, REGLES.sansCombat.length, 0),
-        cartes: liste(b?.cartes).filter((o): o is string => texte(o) && Object.hasOwn(CARTES, o)).slice(0, 99),
+        cartes: liste(b?.cartes).filter((o): o is string => texte(o) && Object.hasOwn(CARTES, o) && !CARTES[o].maison).slice(0, 99),
         chutes,
       },
       ...(moment === 'fin' && { issue: x.issue }),

@@ -459,6 +459,11 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .entree.principal { background: var(--accent); color: #06281f; box-shadow: none }
 .entree.principal:hover:enabled { background: #8debd1 }
 .menu nav { padding-block: 8px 28px }
+/* Assez large : le titre et son explication sur une ligne, pour voir toutes les entrées sans défiler. */
+@media (min-width: 701px) {
+  .entrees { gap: 8px; max-width: 900px }
+  .entree { grid-template-columns: 200px 1fr; gap: 16px; align-items: center; min-height: 52px; padding: 6px 18px }
+}
 .lectures-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px }
 .lectures-liste p { max-width: 62ch; margin-top: 6px }
 .ecran .alerte { margin-top: 12px }

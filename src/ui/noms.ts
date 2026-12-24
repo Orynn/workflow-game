@@ -118,7 +118,9 @@ export const NOMS_CARTES_EN = CARTES_EN.noms as Record<string, string>
  * Un sort a son nom du SRD (`srd`), un sort inné ou d'objet aussi (`inne`, avec son niveau s'il est lancé plus haut) ;
  * l'attaque de base armée porte le nom de l'arme ; les autres cartes viennent de la table.
  */
-export function nomCarteEn(c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne'>): string | undefined {
+export function nomCarteEn(c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne' | 'maison'>): string | undefined {
+  // Une carte maison garde le nom du joueur dans les deux langues : il ne compte pas comme du français.
+  if (c.maison) return c.nom
   if (c.srd) return c.srd
   if (c.inne) return `${c.inne}${/ \(niveau (\d+)\)$/.exec(c.nom)?.[0].replace('niveau', 'level') ?? ''}`
   if (c.id.startsWith('base-')) {
@@ -128,8 +130,8 @@ export function nomCarteEn(c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne'>): strin
   return NOMS_CARTES_EN[c.id]
 }
 /** La carte a un nom anglais : en anglais, son nom ne porte pas `lang="fr"`. */
-export const carteTraduite = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne'>, l: Langue) => l === 'en' && nomCarteEn(c) !== undefined
+export const carteTraduite = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne' | 'maison'>, l: Langue) => l === 'en' && nomCarteEn(c) !== undefined
 /** Nom d'une carte dans la langue ; sans traduction, le nom français. */
-export const nomCarte = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne'>, l: Langue) => (l === 'fr' ? c.nom : (nomCarteEn(c) ?? c.nom))
+export const nomCarte = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne' | 'maison'>, l: Langue) => (l === 'fr' ? c.nom : (nomCarteEn(c) ?? c.nom))
 /** Comme `nomCarte`, mais un nom français au milieu d'une phrase anglaise est borné par `marquerFr`. */
-export const nomCarteMarque = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne'>, l: Langue) => (carteTraduite(c, l) ? nomCarte(c, l) : l === 'fr' ? c.nom : marquerFr(c.nom))
+export const nomCarteMarque = (c: Pick<Carte, 'id' | 'nom' | 'srd' | 'inne' | 'maison'>, l: Langue) => (carteTraduite(c, l) ? nomCarte(c, l) : l === 'fr' ? c.nom : marquerFr(c.nom))
