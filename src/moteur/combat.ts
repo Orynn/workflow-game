@@ -1,5 +1,5 @@
 import { ARMES, LAMES, tientBouclier } from './armes'
-import { baseDe, CARTES, paquetDe } from './cartes'
+import { baseDe, CARTES, paquetsDuGroupe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
@@ -1682,10 +1682,12 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
   const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
-  p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
+  const presents = fiches.filter((f) => f.pv > 0)
+  const paquets = paquetsDuGroupe(presents)
+  p.heros = presents.map((f, i) => {
     let n = 0
     const equipement = equipementDe(f)
-    const paquet = paquetDe(f).flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
+    const paquet = paquets[i].flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
     return {
       camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],

@@ -238,7 +238,7 @@ describe('lanceurs', () => {
     expect(degats(p)).toBeLessThan(fort)
   })
   it('Druide : Aide de la terre blesse et soigne', () => {
-    const p = partie('druide', 10, ['aide-terre'], ['ogre', 'ogre'], 2)
+    const p = partie('druide', 10, ['aide-terre'])
     p.heros[1].pv = 100
     const q = jouer(p, 't0', 'm0')
     expect(perdu(q)).toBe(10)

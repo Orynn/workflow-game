@@ -14,7 +14,7 @@ const FINI = ['victoire', 'defaite']
 
 /** Mains et pioches vides ; destin choisi, la première valeur sort en premier. */
 function partie(classes: Classe[], monstres: string[], destin: { heros?: number[]; monstres?: number[] } = {}, niveau = 9): Partie {
-  const p = nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), monstres, 2)
+  const p = nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), monstres, 1)
   for (const h of p.heros) Object.assign(h, { main: [], pioche: [], defausse: [], traits: [], resistances: [] })
   p.destin = { heros: [...(destin.heros ?? [])].reverse(), monstres: [...(destin.monstres ?? [])].reverse() }
   return p

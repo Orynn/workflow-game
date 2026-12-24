@@ -1,6 +1,6 @@
 // Cartes combinées : une amorce d'un héros, une conclusion d'un autre.
 import { describe, expect, it } from 'vitest'
-import { CARTES, paquetDe } from '../src/moteur/cartes'
+import { CARTES, comboDe, paquetDe } from '../src/moteur/cartes'
 import { CARTES_CLASSES } from '../src/moteur/cartes-classes'
 import { agir, apercu, bonusCombo, carteDe, MAIN_MAX, nomEtat, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
@@ -204,6 +204,13 @@ describe('cas particuliers', () => {
     for (const c of ['barde', 'druide', 'ensorceleur', 'moine', 'occultiste', 'roublard'] as Classe[]) {
       expect(paquetDe(nouvelleFiche(c, 20)).map((x) => x.id).filter((id) => nouvelles.includes(id))).toEqual([])
     }
+  })
+  it('une carte combinée n’est dans la pioche que si un autre héros a l’autre moitié du combo', () => {
+    const combinees = (classes: Classe[], niveau = 3) => nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), ['ogre'], 1).heros
+      .map((h) => [...new Set([...h.main, ...h.pioche].map((c) => c.carte).filter((id) => comboDe(CARTES[id])))])
+    expect(combinees(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([[], [], [], []])
+    expect(combinees(['barbare', 'paladin', 'rodeur'], 20)).toEqual([[], [], []])
+    expect(combinees(['guerrier', 'barbare', 'clerc'])).toEqual([['breche'], ['coup-breche'], []])
   })
   it('les cartes à ouverture existantes restent telles quelles', () => {
     expect(CARTES['ouverture'].attaque?.surTouche?.some((e) => e.etat === 'amorce') ?? false).toBe(false)

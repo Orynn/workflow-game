@@ -59,7 +59,7 @@ describe('origines du SRD', () => {
 
 describe('espèces en combat', () => {
   it('résistance : seule la part élémentaire est divisée', () => {
-    const subi = (espece: string | undefined, monstre: string, i: number) => 400 - attaque(forcer(partie({ classe: 'guerrier', espece }, 5, [], [monstre]), Array(9).fill(1), [18, 18]), i, 'guerrier').heros[0].pv
+    const subi = (espece: string | undefined, monstre: string, i: number) => 400 - attaque(forcer(partie({ classe: 'guerrier', espece }, 5, [], [monstre]), Array(9).fill(1), [18]), i, 'guerrier').heros[0].pv
     // Hache de givre : 22 de dés dont 9 de froid, et 6.
     expect(subi(undefined, 'geant-givre', 0)).toBe(2 * 28)
     expect(subi('drakeide-blanc', 'geant-givre', 0)).toBe(2 * 23)

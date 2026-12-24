@@ -1,4 +1,4 @@
-import { baseDe, CARTES } from '../moteur/cartes'
+import { baseDe, CARTES, comboDe } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
@@ -322,8 +322,7 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue
   const suffixe = (cle: Cle) => (langue === 'fr' ? ` ${t(langue, cle)}` : ` <span${l}>${t(langue, cle)}</span>`)
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
-      <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span></span>
-      ${c.conclusion || c.attaque?.surTouche?.some((x) => x.etat === 'amorce') ? `<span class="repere-combo"${l}>${t(langue, 'carte.combo')}</span>` : ''}
+      <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span>${comboDe(c) ? `<span class="repere-combo"${l}>${t(langue, 'carte.combo')}</span>` : ''}</span>
       <span class="vignette"${longueurCarte(c, langue) > SEUIL_COURT[langue] ? ' data-court' : ''}>${icone(c.icone)}</span>
       <strong${l}>${nomCoupable}</strong>
       <span class="texte"${l}>${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>
