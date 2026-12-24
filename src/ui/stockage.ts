@@ -31,6 +31,12 @@ export interface Reglages {
   raccourcis: boolean
   /** Touches changées par le joueur ; vide : celles d'origine. */
   touches: TouchesChoisies
+  /** Sons du combat, fabriqués par le navigateur : cochés au départ. */
+  sons: boolean
+  /** Volume des sons : 1 bas, 2 moyen (au départ), 3 haut. */
+  volume: 1 | 2 | 3
+  /** Animations du combat : cochées au départ ; décochées, elles sont réduites comme avec `prefers-reduced-motion`. */
+  animations: boolean
   /** Langue du texte du SRD. */
   langue: 'fr' | 'en'
   /** Héros dont les réactions se jouent toutes seules. */
@@ -120,6 +126,9 @@ export function charger(): Reglages {
     meneur: lu.meneur === true,
     raccourcis: lu.raccourcis !== false,
     touches: lireTouches(lu.touches),
+    sons: lu.sons !== false,
+    volume: lu.volume === 1 || lu.volume === 3 ? lu.volume : 2,
+    animations: lu.animations !== false,
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     // Un combat qui nomme un monstre devenu inconnu (un monstre maison supprimé) est écarté.

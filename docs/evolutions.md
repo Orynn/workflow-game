@@ -46,7 +46,7 @@ Demande du propriétaire.
 
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
-- [ ] **Habillage** : animations et sons.
+- [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».
 
 ## À décider par le propriétaire avant tout ticket
 - **Multijoueur en ligne** : demande un serveur, donc peut-être un coût.

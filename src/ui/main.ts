@@ -5,6 +5,7 @@ import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
 import { agir, carteDe, choixDuMeneur, ciblesDeZone, debout, motifRefus, motifRefusCarte, nouvellePartie, reporter } from '../moteur/combat'
 import { msg } from '../moteur/messages'
+import { autoriser, couper, jouer, sonDe } from './sons'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
@@ -71,7 +72,7 @@ let minuteur = 0
 
 function ouvrir(partie: Partie, tutoriel = false): VueCombat {
   // Le tutoriel ne touche ni aux réactions automatiques du joueur ni à sa campagne.
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: tutoriel ? [] : r.auto, langue: r.langue, campagne: !tutoriel && r.campagne?.moment === 'combat', ...(tutoriel && { tutoriel: true }) }
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, animations: r.animations, auto: tutoriel ? [] : r.auto, langue: r.langue, campagne: !tutoriel && r.campagne?.moment === 'combat', ...(tutoriel && { tutoriel: true }) }
 }
 
 // ---------- Tutoriel ----------
@@ -250,6 +251,8 @@ function avancer() {
     return
   }
   vue.scene = e
+  // Un son par événement, jamais pour un événement déjà passé ni au rechargement : seule la file d'une action passe ici.
+  if (r.sons) jouer(sonDe(e, suite.partie), r.volume, vue.rapide)
   afficher()
   minuteur = window.setTimeout(avancer, (DUREES[e.genre] ?? 700) / (vue.rapide ? 2.5 : 1))
 }
@@ -350,6 +353,7 @@ function lancerCombatCampagne() {
 /** Sort du combat de la campagne : la campagne a reporté l'issue, son écran reprend la main. */
 function sortirDuCombat(c: Campagne) {
   clearTimeout(minuteur)
+  couper()
   suite = null
   vue = null
   r.partie = null
@@ -389,6 +393,7 @@ function passerTuto() {
 /** Ferme le tutoriel, sans rien perdre d'autre : il ne revient pas proposé de lui-même. On arrive sur `vers` (le menu, où le focus revient sur « Tutoriel »). */
 function quitterTuto(vers: Ecran = RETOURS.tutoriel, cle?: string) {
   clearTimeout(minuteur)
+  couper()
   suite = null
   vue = null
   r.tutoriel = { propose: false, etape: null, partie: null }
@@ -399,6 +404,7 @@ function quitterTuto(vers: Ecran = RETOURS.tutoriel, cle?: string) {
 function quitter() {
   if (vue?.tutoriel) return quitterTuto()
   clearTimeout(minuteur)
+  couper()
   suite = null
   vue = null
   r.partie = null
@@ -445,6 +451,16 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
   meneur: () => { r.meneur = !r.meneur },
+  sons: () => {
+    r.sons = !r.sons
+    if (!r.sons) couper()
+  },
+  animations: () => { r.animations = !r.animations },
+  volume: ({ id }) => {
+    r.volume = id === '1' ? 1 : id === '3' ? 3 : 2
+    // Un son d'essai : le joueur entend le nouveau niveau (le geste du clic autorise le son).
+    if (r.sons) jouer('touche', r.volume, false)
+  },
   'raccourcis-actifs': () => { r.raccourcis = dialogue.querySelector<HTMLInputElement>('[data-a="raccourcis-actifs"]')?.checked ?? true },
   difficulte: ({ id }) => { r.difficulte = id as Difficulte },
   plus: ({ id }) => { r.libre = [...r.libre, id!] },
@@ -664,6 +680,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   /** La victoire est vue : l'écran de fin présente ce qu'il reste à découvrir. */
   'tuto-fin': () => {
     clearTimeout(minuteur)
+    couper()
     suite = null
     vue = null
     r.tutoriel = { propose: false, etape: LECONS.length, partie: null }
@@ -754,6 +771,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (ouverte) changerObjet(ouverte, id!, -1)
   },
   passer: () => {
+    couper()
     if (suite) suite.file = []
     avancer()
   },
@@ -923,6 +941,9 @@ function executer(nom: string, d: DOMStringMap = {}) {
     afficher()
   } else directes[nom]?.(d)
 }
+
+// Les navigateurs ne laissent créer le contexte audio qu'après un geste du joueur.
+for (const geste of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(geste, autoriser, { capture: true, passive: true })
 
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-a]')
