@@ -18,6 +18,9 @@ const nomObjet = (id: string, l: Langue) => esc(nomSrd(OBJETS[id], l))
 const ICONES_GENRE: Record<Genre, string> = { combat: 'crossed-swords', marchand: 'two-coins', sanctuaire: 'campfire', evenement: 'perspective-dice-six-faces-random' }
 const piece = (l: Langue, n: number) => nb(l, n, 'campagne.piece')
 
+/** Le lieu d'une étape, dans une histoire. */
+const lieuDe = (c: Campagne, n: number, l: Langue) => (c.id === 'libre' ? '' : t(l, `recit.${c.id}.lieu.${n}` as Cle))
+
 /** Les huit étapes : faites, en cours, à venir, et le boss. */
 function cheminDesEtapes(c: Campagne, l: Langue): string {
   const etat = (n: number) => (c.moment === 'fin' && c.issue === 'victoire') || n < c.etape ? 'faite' : n === c.etape && c.moment !== 'fin' ? 'encours' : 'avenir'
@@ -30,9 +33,10 @@ function cheminDesEtapes(c: Campagne, l: Langue): string {
     const sans = !boss && genre !== 'combat'
     const nomGenre = t(l, `campagne.genre.${genre}` as Cle)
     const etatTexte = t(l, `campagne.etape.${e}` as Cle)
-    const aria = boss ? t(l, 'campagne.etape.aria.boss', { n, etat: etatTexte }) : sans ? t(l, 'campagne.etape.aria.genre', { n, genre: nomGenre, etat: etatTexte }) : t(l, 'campagne.etape.aria', { n, etat: etatTexte })
+    const lieu = lieuDe(c, n, l)
+    const aria = lieu ? t(l, boss ? 'recit.etape.aria.boss' : sans ? 'recit.etape.aria.genre' : 'recit.etape.aria', { n, lieu, genre: nomGenre, etat: etatTexte }) : boss ? t(l, 'campagne.etape.aria.boss', { n, etat: etatTexte }) : sans ? t(l, 'campagne.etape.aria.genre', { n, genre: nomGenre, etat: etatTexte }) : t(l, 'campagne.etape.aria', { n, etat: etatTexte })
     const legende = boss ? t(l, 'campagne.etape.boss') : `${t(l, 'campagne.etape.nom', { n })}${sans ? `<br>${icone(ICONES_GENRE[genre])}${nomGenre}` : ''}`
-    return `<li data-etat="${e}"${boss ? ' data-boss' : ''}${sans ? ` data-genre="${genre}"` : ''}${e === 'encours' ? ' aria-current="step"' : ''} aria-label="${esc(aria)}"><span class="numero" aria-hidden="true">${boss ? icone('crowned-skull') : n}</span><span class="legende" aria-hidden="true">${legende}</span></li>`
+    return `<li data-etat="${e}"${lieu ? ` title="${esc(lieu)}"` : ''}${boss ? ' data-boss' : ''}${sans ? ` data-genre="${genre}"` : ''}${e === 'encours' ? ' aria-current="step"' : ''} aria-label="${esc(aria)}"><span class="numero" aria-hidden="true">${boss ? icone('crowned-skull') : n}</span><span class="legende" aria-hidden="true">${legende}</span></li>`
   })
   return `<ol class="etapes" aria-label="${esc(t(l, 'campagne.etapes'))}">${items.join('')}</ol>`
 }
@@ -47,7 +51,8 @@ function groupe(c: Campagne, l: Langue): string {
       <span><strong>${esc(nomHeros(f, l))}</strong>
       <span>${t(l, 'groupe.classeNiveau', { classe: nomClasse(f.classe, l), niveau: f.niveau })}</span>
       <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${INFOS[f.classe].magie || sorts ? `, ${nb(l, sorts, 'groupe.sorts')}` : ''}${objets ? `, ${nb(l, objets, 'campagne.heros.objets')}` : ''}${f.cartesPlus?.length ? `, ${nb(l, f.cartesPlus.length, 'campagne.heros.cartes')}` : ''}</span>
-      ${mort ? `<span class="mort">${t(l, 'campagne.heros.mort')}</span>` : ''}</span>
+      ${c.moment === 'fin' ? `<span>${c.bilan.chutes[f.id] ? nb(l, c.bilan.chutes[f.id], 'recit.heros.chutes') : t(l, 'recit.heros.debout')}</span>` : ''}
+      ${mort && c.moment !== 'fin' ? `<span class="mort">${t(l, 'campagne.heros.mort')}</span>` : ''}</span>
     </li>`
   }
   return `<section aria-labelledby="t-groupe-campagne"><h2 id="t-groupe-campagne">${t(l, 'campagne.groupe')}</h2><ul class="equipe">${c.heros.map(fiche).join('')}</ul></section>`
@@ -85,6 +90,12 @@ function carteChemin(c: Campagne, x: Chemin, i: number, l: Langue): string {
 function repos(c: Campagne, l: Langue): string {
   const bouton = (a: string, titre: Cle, aide: Cle, reste: number) => `<li><button class="secondaire" data-a="${a}" data-cle="${a}" ${reste > 0 ? '' : 'disabled'}><strong>${t(l, titre)}</strong> <small>${nb(l, reste, 'campagne.repos.reste')}</small></button><small>${t(l, aide)}</small></li>`
   return `<section aria-labelledby="t-repos"><h2 id="t-repos">${t(l, 'campagne.repos.titre')}</h2><ul class="repos">${bouton('campagne-repos-court', 'campagne.repos.court', 'campagne.repos.court.aide', c.repos.courts)}${bouton('campagne-repos-long', 'campagne.repos.long', 'campagne.repos.long.aide', c.repos.long)}</ul></section>`
+}
+
+function ecranOuverture(c: Campagne, l: Langue): string {
+  if (c.id === 'libre') return ''
+  return `<section aria-labelledby="t-ouverture"><h2 id="t-ouverture">${lieuDe(c, 1, l)}</h2><p class="recit">${t(l, `recit.${c.id}.ouverture`)}</p>
+    <div class="actions"><button class="principal" data-a="campagne-commencer" data-cle="campagne-commencer">${t(l, 'recit.commencer')}</button></div></section>`
 }
 
 function ecranChemin(c: Campagne, l: Langue): string {
@@ -217,6 +228,7 @@ function ecranFin(c: Campagne, r: Reglages, l: Langue): string {
   const place = Math.max(0, FICHES_MAX - r.fiches.length)
   const objets = b.objets.length ? t(l, 'campagne.bilan.objets', { n: b.objets.length }) : t(l, 'campagne.bilan.objets.aucun')
   return `<section aria-labelledby="t-fin"><h2 id="t-fin">${t(l, gagne ? 'campagne.fin.victoire' : 'campagne.fin.defaite')}</h2>
+    ${c.id === 'libre' ? '' : `<p class="recit">${t(l, `recit.${c.id}.fin.${gagne ? 'victoire' : 'defaite'}`)}</p>${gagne ? '' : `<p>${t(l, 'recit.fin.lieu', { lieu: lieuDe(c, c.etape, l) })}</p>`}`}
     <h3>${t(l, 'campagne.bilan.titre')}</h3>
     <ul class="puces bilan"><li>${t(l, 'campagne.bilan.etape', { n: c.etape, total: REGLES.etapes })}</li><li>${t(l, 'campagne.bilan.combats', { n: b.combats })}</li><li>${t(l, 'campagne.bilan.manches', { n: b.manches })}</li>
     <li>${objets}${b.objets.length ? ` (${b.objets.map((id) => nomObjet(id, l)).join(', ')})` : ''}</li><li>${t(l, 'campagne.bilan.niveaux', { n: b.niveaux })}</li>
@@ -232,15 +244,16 @@ export function vueCampagne(r: Reglages): string {
   const c = r.campagne!
   const l = r.langue
   const moment = {
-    chemin: ecranChemin, combat: ecranCombat, butin: ecranButin, niveau: ecranNiveau, cartes: ecranCartes, marchand: ecranMarchand, sanctuaire: ecranSanctuaire, evenement: ecranEvenement,
+    ouverture: ecranOuverture, chemin: ecranChemin, combat: ecranCombat, butin: ecranButin, niveau: ecranNiveau, cartes: ecranCartes, marchand: ecranMarchand, sanctuaire: ecranSanctuaire, evenement: ecranEvenement,
     defaite: ecranDefaite, fin: (x: Campagne, lg: Langue) => ecranFin(x, r, lg),
   }
   const corps = moment[c.moment](c, l)
   return `<main class="accueil campagne" lang="${l}">
-  <header class="titre">${choixLangue(l)}<h1>${t(l, 'campagne.titre')}</h1>
+  <header class="titre">${choixLangue(l)}<h1>${t(l, c.id === 'libre' ? 'campagne.titre' : `recit.${c.id}.nom`)}</h1>
     <div class="lectures"><button class="secondaire" data-a="campagne-accueil" data-cle="campagne-accueil" aria-label="${esc(t(l, 'campagne.accueil.nom'))}">${t(l, 'campagne.accueil')}</button><button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button></div>
   </header>
   ${cheminDesEtapes(c, l)}
+  ${c.id === 'libre' || c.moment === 'fin' ? '' : `<p class="lieu">${t(l, 'recit.lieu', { n: c.etape, total: REGLES.etapes, lieu: lieuDe(c, c.etape, l) })}</p>`}
   <p class="or">${icone('two-coins')}<span>${t(l, 'campagne.or', { n: c.or })}</span></p>
   ${groupe(c, l)}
   ${corps}

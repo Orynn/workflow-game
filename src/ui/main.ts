@@ -16,7 +16,8 @@ import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
+import { groupeAdmis, RECITS } from '../moteur/recits'
+import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
@@ -232,11 +233,13 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
 
 const directes: Record<string, (d: DOMStringMap) => void> = {
   lancer: () => demarrer(monstresChoisis(r), terrainChoisi(r) ?? undefined),
-  'campagne-partir': () => {
+  'campagne-partir': ({ id }) => {
     const pret = groupePret(r)
-    if (r.campagne || !pret.length) return
-    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0]))
+    const recit = RECITS.find((x) => x.id === id)
+    if (r.campagne || !pret.length || (recit && !groupeAdmis(recit, pret.slice(0, GROUPE_MAX)))) return
+    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0], recit?.id))
   },
+  'campagne-commencer': () => majCampagne(commencer(r.campagne!)),
   'campagne-ouvrir': () => {
     ecran.campagne = true
     if (r.campagne!.moment === 'combat' && !r.partie) lancerCombatCampagne()

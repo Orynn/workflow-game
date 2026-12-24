@@ -68,7 +68,9 @@ jobs:
             Lance l'équipe d'agents sur le ticket #${{ github.event.issue.number }}.
             Suis à la lettre le processus de .claude/skills/equipe-agents/SKILL.md
             (lis ce fichier en premier). Le besoin du client est le titre et le
-            texte du ticket. Tiens ton commentaire de suivi à jour, rôle par rôle,
+            texte du ticket. Les dépendances sont déjà installées : ne lance pas
+            npm ci, lance directement npm test, npm run build, npx tsc --noEmit et
+            npm run equilibrage, qui sont autorisés. Tiens ton commentaire de suivi à jour, rôle par rôle,
             en français, et termine-le par le lien de la pull request.
           claude_args: |
             --max-turns 400

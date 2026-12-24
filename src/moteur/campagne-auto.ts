@@ -3,7 +3,7 @@ import { CARTES } from './cartes'
 import { agir, nouvellePartie } from './combat'
 import { choisir } from './ia'
 import { EVENEMENTS } from './evenements'
-import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, continuerEvenement, finirCombat, jouerEvenement, passer, porteursDe, prendreButin, prixDe, quitterBoutique, REGLES, rejouerEtape, reposCourt, reposLongCampagne, sanctuaire, vivants, type Campagne } from './campagne'
+import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, jouerEvenement, passer, porteursDe, prendreButin, prixDe, quitterBoutique, REGLES, rejouerEtape, reposCourt, reposLongCampagne, sanctuaire, vivants, type Campagne } from './campagne'
 
 export interface OptionsAuto {
   /** Chemin pris aux étapes de 1 à 7 : 0 pour « modérée », 1 pour « élevée ». */
@@ -68,7 +68,8 @@ export function jouerCampagne(depart: Campagne, options: OptionsAuto): Campagne 
   let c = depart
   for (let tour = 0; c.moment !== 'fin'; tour++) {
     if (tour > 200) throw new Error('campagne sans fin')
-    if (c.moment === 'chemin') {
+    if (c.moment === 'ouverture') c = commencer(c)
+    else if (c.moment === 'chemin') {
       if (options.reposer !== false) c = reposer(c)
       const sans = c.chemins.findIndex((x) => x.genre !== 'combat')
       c = choisirChemin(c, c.chemins.length === 1 ? 0 : sans >= 0 && (options.sansCombat !== false || options.chemin === 1) ? sans : options.chemin)

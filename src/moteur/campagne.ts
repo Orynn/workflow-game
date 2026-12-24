@@ -6,9 +6,10 @@ import { cartesProposees, CARTES } from './cartes'
 import { CARTES_PLUS_MAX, NIVEAU_MAX, normaliser, peutPrendre, recevoirObjet, reposLong, suivreConseils } from './fiches'
 import { EVENEMENTS, type GainEvenement } from './evenements'
 import { alea, melanger } from './hasard'
-import { composer, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from './monstres'
+import { composer, type Difficulte, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from './monstres'
 import { OBJETS } from './objets'
 import { rareteDe, type Rarete } from './raretes'
+import { groupeAdmis, recitDe, type IdCampagne, type Recit } from './recits'
 import type { Terrain } from './terrain'
 import type { Fiche, Partie } from './types'
 
@@ -33,6 +34,8 @@ export const REGLES = {
   parcheminsMax: 1,
   /** Les deux chemins d'une étape, dans l'ordre. */
   difficultes: ['modérée', 'élevée'] as const,
+  /** Boss d'une histoire : le groupe y arrive après sept étapes de repos, d'objets et de cartes gagnées. */
+  difficulteBoss: 'extrême' as Difficulte,
   /** Or gagné après un combat : cette valeur × le niveau moyen du groupe (pas après le combat final). */
   or: { modérée: 15, élevée: 25 } as Record<'modérée' | 'élevée', number>,
   /** Prix d'un objet : cette valeur × le niveau moyen du groupe. */
@@ -60,14 +63,15 @@ export type Genre = 'combat' | 'marchand' | 'sanctuaire' | 'evenement'
 export const GENRES: Genre[] = ['combat', 'marchand', 'sanctuaire', 'evenement']
 const SANS_COMBAT: Genre[] = ['marchand', 'sanctuaire', 'evenement']
 
-export type Moment = 'chemin' | 'combat' | 'butin' | 'niveau' | 'cartes' | 'marchand' | 'sanctuaire' | 'evenement' | 'defaite' | 'fin'
-const MOMENTS: Moment[] = ['chemin', 'combat', 'butin', 'niveau', 'cartes', 'marchand', 'sanctuaire', 'evenement', 'defaite', 'fin']
+export type Moment = 'ouverture' | 'chemin' | 'combat' | 'butin' | 'niveau' | 'cartes' | 'marchand' | 'sanctuaire' | 'evenement' | 'defaite' | 'fin'
+const MOMENTS: Moment[] = ['ouverture', 'chemin', 'combat', 'butin', 'niveau', 'cartes', 'marchand', 'sanctuaire', 'evenement', 'defaite', 'fin']
 
 export interface Chemin {
   /** Une étape sans combat n'a ni rencontre (vide) ni monstres. */
   genre: Genre
   rencontre: string
-  difficulte: 'modérée' | 'élevée'
+  /** « extrême » : seulement le boss d'une histoire. */
+  difficulte: 'modérée' | 'élevée' | 'extrême'
   monstres: string[]
   boss?: true
 }
@@ -89,9 +93,13 @@ export interface Bilan {
   /** Cartes gagnées, par identifiant de carte. */
   cartes: string[]
   sansCombat: number
+  /** Nombre de fois où chaque héros est tombé à 0 PV en combat, par identifiant. */
+  chutes: Record<string, number>
 }
 
 export interface Campagne {
+  /** L'histoire choisie, ou `libre`. */
+  id: IdCampagne
   graine: number
   /** De 1 à `REGLES.etapes`. */
   etape: number
@@ -143,8 +151,17 @@ function bossAPhases(niveaux: number[]): string | undefined {
   return MONSTRES.filter((m) => m.phases?.length && ['modérée', 'élevée'].includes(difficulte(niveaux, [m.id]))).sort((a, b) => b.xp - a.xp || a.id.localeCompare(b.id))[0]?.id
 }
 
-/** Combat final : un monstre à phases si le niveau du groupe en permet un, sinon la rencontre « dragon » (son noyau le plus fort, complété jusqu'à « élevée »). */
-export function cheminBoss(niveaux: number[]): Chemin {
+/** Combat final d'une histoire : son boss, complété par les renforts de sa rencontre. */
+function bossDuRecit({ boss }: Recit, niveaux: number[]): Chemin {
+  const rencontre = RENCONTRES.find((r) => r.id === boss.rencontre)!
+  const palier = rencontre.paliers.find((p) => p.noyaux.some((n) => n.includes(boss.monstre)))!
+  const monstres = composer({ ...rencontre, paliers: [{ ...palier, noyaux: [[boss.monstre]], renforts: boss.renforts ?? palier.renforts }] }, niveaux, REGLES.difficulteBoss)
+  return { genre: 'combat', rencontre: boss.rencontre, difficulte: difficulte(niveaux, monstres) === 'extrême' ? 'extrême' : 'élevée', monstres, boss: true }
+}
+
+/** Combat final : le boss de l'histoire, ou dans une campagne libre un monstre à phases si le niveau du groupe en permet un, sinon la rencontre « dragon » (son noyau le plus fort, complété jusqu'à « élevée »). */
+export function cheminBoss(niveaux: number[], recit?: Recit): Chemin {
+  if (recit) return bossDuRecit(recit, niveaux)
   const phases = bossAPhases(niveaux)
   if (phases) return { genre: 'combat', rencontre: RENCONTRES.find((r) => r.paliers.some((p) => p.noyaux.some((n) => n.includes(phases))))?.id ?? 'dragon', difficulte: 'élevée', monstres: [phases], boss: true }
   const dragon = RENCONTRES.find((r) => r.id === 'dragon')!
@@ -152,8 +169,8 @@ export function cheminBoss(niveaux: number[]): Chemin {
 }
 
 /** Les deux combats au choix d'une étape de 1 à 7, ou le boss de l'étape 8. Jamais deux fois la même rencontre, ni une de celles proposées à l'étape d'avant. `prepares` : l'étape d'avant était sans combat, les ennemis ont eu le temps de s'organiser et les deux combats sont « élevée ». */
-export function cheminsDe(graine: number, etape: number, niveaux: number[], precedents: string[] = [], genre: Genre = 'combat', prepares = false): Chemin[] {
-  if (etape >= REGLES.etapes) return [cheminBoss(niveaux)]
+export function cheminsDe(graine: number, etape: number, niveaux: number[], precedents: string[] = [], genre: Genre = 'combat', prepares = false, recit?: Recit): Chemin[] {
+  if (etape >= REGLES.etapes) return [cheminBoss(niveaux, recit)]
   const libres = RENCONTRES.map((r) => r.id).filter((id) => !precedents.includes(id))
   const deux = melanger(semer(graine, etape, 0), libres.length >= 2 ? libres : RENCONTRES.map((r) => r.id)).slice(0, 2)
   const combats = deux.map((id, i): Chemin => {
@@ -172,17 +189,22 @@ export function genresDe(graine: number): Genre[] {
 
 // ---------- Départ ----------
 
-/** Une campagne qui commence : des copies des fiches, après un repos long. Les fiches d'origine ne bougent pas. */
-export function nouvelleCampagne(fiches: Fiche[], graine: number): Campagne {
+/** Une campagne qui commence : des copies des fiches, après un repos long. Les fiches d'origine ne bougent pas. Une histoire commence par son ouverture et refuse un groupe hors de sa plage de niveaux. */
+export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne = 'libre'): Campagne {
   const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => reposLong(copie(f)))
   if (!heros.length) throw new Error('Aucun héros en état de combattre.')
+  const recit = recitDe(id)
+  if (recit && !groupeAdmis(recit, heros)) throw new Error('Niveaux du groupe hors de la campagne.')
   const genres = genresDe(graine)
   return {
-    graine: graine | 0, etape: 1, moment: 'chemin', heros, morts: [], avant: null, chemins: cheminsDe(graine, 1, niveauxDe(heros), [], genres[0]), choisi: null, butin: null, montees: [],
+    id, graine: graine | 0, etape: 1, moment: recit ? 'ouverture' : 'chemin', heros, morts: [], avant: null, chemins: cheminsDe(graine, 1, niveauxDe(heros), [], genres[0]), choisi: null, butin: null, montees: [],
     or: 0, genres, cartes: [], boutique: null, evenement: null, evenements: [],
-    repos: { courts: REGLES.courts, long: REGLES.longs }, secondeChance: true, bilan: { combats: 0, manches: 0, objets: [], niveaux: 0, orGagne: 0, orDepense: 0, cartes: [], sansCombat: 0 },
+    repos: { courts: REGLES.courts, long: REGLES.longs }, secondeChance: true, bilan: { combats: 0, manches: 0, objets: [], niveaux: 0, orGagne: 0, orDepense: 0, cartes: [], sansCombat: 0, chutes: {} },
   }
 }
+
+/** L'ouverture est lue : le premier chemin s'affiche. */
+export const commencer = (c: Campagne): Campagne => (c.moment === 'ouverture' ? { ...c, moment: 'chemin' } : c)
 
 export const vivants = (c: Campagne) => c.heros.filter((f) => !c.morts.includes(f.id) && f.pv > 0)
 
@@ -284,18 +306,25 @@ const defaite = (c: Campagne, manches: number): Campagne => {
   return c.secondeChance ? { ...c, moment: 'defaite', bilan } : { ...c, moment: 'fin', issue: 'defaite', bilan, butin: null, avant: null }
 }
 
+/** Le bilan compte chaque chute à 0 PV d'un héros pendant le combat. */
+function compterChutes(c: Campagne, partie: Partie): Campagne {
+  const chutes = { ...c.bilan.chutes }
+  for (const e of partie.journal) if (e.genre === 'chute' && e.cible && c.heros.some((f) => f.id === e.cible)) chutes[e.cible] = (chutes[e.cible] ?? 0) + 1
+  return { ...c, bilan: { ...c.bilan, chutes } }
+}
+
 /** Le combat de la campagne est fini : on reporte PV, emplacements et consommables, ou on constate la défaite. */
-export function finirCombat(c: Campagne, partie: Partie): Campagne {
-  if (c.moment !== 'combat') return c
+export function finirCombat(avant: Campagne, partie: Partie): Campagne {
+  if (avant.moment !== 'combat' || (partie.phase !== 'defaite' && partie.phase !== 'victoire')) return avant
+  const c = compterChutes(avant, partie)
   if (partie.phase === 'defaite') return defaite(c, partie.manche)
-  if (partie.phase !== 'victoire') return c
   const morts = [...new Set([...c.morts, ...partie.heros.filter((h) => h.mort).map((h) => h.id)])]
   // Un héros à 0 PV à la fin d'un combat gagné se relève à 1 PV ; un mort reste à 0.
   const heros = reporter(partie, c.heros).map((f) => (morts.includes(f.id) ? { ...f, pv: 0 } : f.pv <= 0 ? { ...f, pv: 1 } : f))
   const bilan = { ...c.bilan, combats: c.bilan.combats + 1, manches: c.bilan.manches + partie.manche }
   const fait = { ...c, heros, morts, bilan, avant: null }
   if (c.etape >= REGLES.etapes) return { ...fait, moment: 'fin', issue: 'victoire', butin: null }
-  const difficulteChemin = c.chemins[c.choisi ?? 0].difficulte
+  const difficulteChemin = c.chemins[c.choisi ?? 0].difficulte === 'modérée' ? 'modérée' : 'élevée'
   // L'or du combat, au niveau du groupe avant la montée de niveau.
   const gagne = gagnerOr(fait, Math.round(REGLES.or[difficulteChemin] * moyen(niveauxDe(heros))))
   const objets = offrirButin(c.graine, c.etape, heros, difficulteChemin)
@@ -475,13 +504,15 @@ export function continuerEvenement(c: Campagne): Campagne {
   return avancer(fait)
 }
 
-/** Le groupe gagne un niveau (20 au plus). PV max, caractéristiques et sorts conseillés suivent comme sur la fiche ; les PV et les emplacements gagnés s'ajoutent à ceux qui restent. */
+/** Le groupe gagne un niveau (20 au plus), ou monte au niveau prévu par l'histoire : un héros déjà à ce niveau ou plus haut ne bouge pas. PV max, caractéristiques et sorts conseillés suivent comme sur la fiche ; les PV et les emplacements gagnés s'ajoutent à ceux qui restent. */
 export function monterNiveau(c: Campagne): Campagne {
   const montees: Montee[] = []
+  const prevu = recitDe(c.id)?.niveaux[REGLES.niveauApres.indexOf(c.etape) + 1]
   const heros = c.heros.map((f) => {
-    if (f.niveau >= NIVEAU_MAX) return f
-    const suivie = suivreConseils(f, { ...f, niveau: f.niveau + 1 })
-    const max = emplacementsMax(f.classe, f.niveau + 1)
+    const vise = Math.min(NIVEAU_MAX, prevu ?? f.niveau + 1)
+    if (f.niveau >= vise) return f
+    const suivie = suivreConseils(f, { ...f, niveau: vise })
+    const max = emplacementsMax(f.classe, vise)
     const avant = emplacementsMax(f.classe, f.niveau)
     const gagnes = max.map((m, i) => Math.max(0, m - (avant[i] ?? 0)))
     const gainPv = suivie.pvMax - f.pvMax
@@ -489,7 +520,7 @@ export function monterNiveau(c: Campagne): Campagne {
     montees.push({ id: f.id, de: f.niveau, a: neuf.niveau, pv: neuf.pvMax - f.pvMax, emplacements: gagnes.reduce((s, n) => s + n, 0) })
     return neuf
   })
-  return montees.length ? { ...c, heros, montees, bilan: { ...c.bilan, niveaux: c.bilan.niveaux + 1 } } : c
+  return montees.length ? { ...c, heros, montees, bilan: { ...c.bilan, niveaux: c.bilan.niveaux + Math.max(...montees.map((m) => m.a - m.de)) } } : c
 }
 
 /** Étape suivante : de nouveaux chemins, et un repos long de plus quand on quitte l'étape 4. */
@@ -498,7 +529,7 @@ function avancer(c: Campagne): Campagne {
   const long = c.repos.long + Number(c.etape === REGLES.longOffertApres)
   return {
     ...c, etape, moment: 'chemin', choisi: null, butin: null, montees: [], cartes: [], boutique: null, evenement: null, avant: null, repos: { ...c.repos, long },
-    chemins: cheminsDe(c.graine, etape, niveauxDe(c.heros), c.chemins.map((x) => x.rencontre), c.genres[etape - 1], c.chemins[c.choisi ?? 0].genre !== 'combat'),
+    chemins: cheminsDe(c.graine, etape, niveauxDe(c.heros), c.chemins.map((x) => x.rencontre), c.genres[etape - 1], c.chemins[c.choisi ?? 0].genre !== 'combat', recitDe(c.id)),
   }
 }
 
@@ -545,7 +576,7 @@ function lireChemin(lu: unknown): Chemin | null {
   const genre = x.genre === undefined ? 'combat' : x.genre
   if (!GENRES.includes(genre)) return null
   if (genre !== 'combat') return { genre, rencontre: '', difficulte: REGLES.difficultes[0], monstres: [] }
-  if (!texte(x.rencontre) || !RENCONTRES.some((r) => r.id === x.rencontre) || !REGLES.difficultes.includes(x.difficulte)) return null
+  if (!texte(x.rencontre) || !RENCONTRES.some((r) => r.id === x.rencontre) || !(REGLES.difficultes.includes(x.difficulte as 'élevée') || (x.boss === true && x.difficulte === 'extrême'))) return null
   const monstres = liste(x.monstres)
   if (!monstres.length || monstres.length > MONSTRES_MAX || !monstres.every((m) => texte(m) && Object.hasOwn(PROFILS, m))) return null
   return { genre: 'combat', rencontre: x.rencontre, difficulte: x.difficulte, monstres: monstres as string[], ...(x.boss === true && { boss: true as const }) }
@@ -606,13 +637,17 @@ export function lireCampagne(lu: unknown): Campagne | null {
     const evenement = lireEvenement(x.evenement, ids)
     if (moment === 'evenement' && !evenement) return null
     const genres = lireGenres(x.genres)
+    // Une campagne d'avant les histoires n'a pas d'identifiant : elle continue sans histoire.
+    const id: IdCampagne = recitDe(x.id!)?.id ?? 'libre'
+    if (moment === 'ouverture' && (id === 'libre' || etape !== 1)) return null
     const b = x.bilan
+    const chutes = Object.fromEntries(Object.entries(b?.chutes ?? {}).filter(([k, n]) => ids.has(k) && entier(n, 0, 99, 0) > 0).map(([k, n]) => [k, entier(n, 0, 99, 0)]))
     const repos = { courts: entier(x.repos?.courts, 0, REGLES.courts, 0), long: entier(x.repos?.long, 0, REGLES.longs + 1, 0) }
     // Au moment du chemin, sans héros vivant ni repos long pour les relever, la campagne serait bloquée.
     const morts = liste(x.morts).filter((m): m is string => texte(m) && ids.has(m))
     if (moment === 'chemin' && !repos.long && heros.every((f) => morts.includes(f.id) || f.pv <= 0)) return null
     return {
-      graine: x.graine | 0, etape, moment, heros, morts, avant: moment === 'combat' || moment === 'defaite' ? avant : null,
+      id, graine: x.graine | 0, etape, moment, heros, morts, avant: moment === 'combat' || moment === 'defaite' ? avant : null,
       chemins: chemins as Chemin[], choisi, butin: moment === 'butin' ? { objets, choisi: texte(x.butin?.choisi) && objets.includes(x.butin.choisi) ? x.butin.choisi : null } : null,
       montees: moment === 'niveau' ? liste(x.montees).flatMap((m) => {
         const y = m as Montee
@@ -628,6 +663,7 @@ export function lireCampagne(lu: unknown): Campagne | null {
         combats: entier(b?.combats, 0, 99, 0), manches: entier(b?.manches, 0, 9999, 0), niveaux: entier(b?.niveaux, 0, 99, 0), objets: liste(b?.objets).filter((o): o is string => texte(o) && Object.hasOwn(OBJETS, o)).slice(0, 99),
         orGagne: entier(b?.orGagne, 0, 999999, 0), orDepense: entier(b?.orDepense, 0, 999999, 0), sansCombat: entier(b?.sansCombat, 0, REGLES.sansCombat.length, 0),
         cartes: liste(b?.cartes).filter((o): o is string => texte(o) && Object.hasOwn(CARTES, o)).slice(0, 99),
+        chutes,
       },
       ...(moment === 'fin' && { issue: x.issue }),
     }

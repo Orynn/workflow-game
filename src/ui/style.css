@@ -330,6 +330,12 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne-carte { display: grid; gap: 10px; justify-items: start }
 .campagne-carte p { max-width: 62ch }
 .campagne-carte .actions { justify-content: flex-start; margin-top: 4px }
+.campagne-carte .chemins { width: 100% }
+.campagne-carte h3, .campagne-carte h4 { margin: 0 }
+.campagne-carte h4 { font: 600 24px/1.1 var(--titre) }
+.chemin .refus { color: #ffc76b }
+.campagne .lieu { font: 600 26px/1.2 var(--titre) }
+.recit { max-width: 62ch; font-size: 20px; line-height: 1.5 }
 .campagne .titre { grid-template-columns: minmax(0, 1fr); }
 .campagne .lectures { margin-top: 4px }
 .etapes { display: flex; flex-wrap: wrap; gap: 10px 14px; background: var(--fond) }
