@@ -50,7 +50,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.relais.sacre': 'The holy mark on {c} is relayed by {c2}.',
   'journal.combo.soutien': 'Support combo! {c} plays {k}: {n} extra dice, and {c2} draws a card.',
   'journal.combo.soutien.plein': 'Support combo! {c} plays {k}: {n} extra dice ({c2} already has a full hand).',
-  'journal.combo.triple':'Three-hero combo! {c} finishes with {k}: {n} extra damage dice, and {c2} and {c3} each draw a card.',
+  'journal.combo.triple': 'Three-hero combo! {c} finishes with {k}: {n} extra damage dice, and {c2} and {c3} each draw a card.',
   'journal.combo.triple.plein': 'Three-hero combo! {c} finishes with {k}: {n} extra damage dice (full hand, no draw: {p}).',
   'journal.concentration': '{c} loses concentration on {k}.',
   'journal.revient': '{c} comes back into the fight.',
