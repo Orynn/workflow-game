@@ -989,6 +989,7 @@ Ticket #117. Le joueur invente ses cartes, les garde dans son navigateur et les 
 
 ### Tests
 `tests/cartes-maison.test.ts` : `carteDe` des trois modèles, bornes, nom pris (casse, accents), valeurs vides, `lireCartesMaison`, `paquetDe` avec et sans carte maison (identique sans), limite de 4, combats entiers (attaque qui touche ou rate, immunité, mêlée depuis l'arrière, soin plafonné, sauvegarde moitié ou rien, carte unique), même graine sans carte, sauvegarde aller-retour, `partie` et `depart` écartés, refus en cours de combat, campagne, lecteur de SRD, écran, fiche, éditeur en français et en anglais, `aria-invalid`, clés des deux langues. `tests/menu.test.ts` compte la nouvelle entrée.
+- **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer les trois modèles, corriger un formulaire faux, modifier, cocher quatre cartes sur une fiche, jouer un soin et une attaque, recharger en combat, partir en campagne sans elles, supprimer ; saisie avec `<` et `&` montrée telle quelle partout. Le menu, devenu long, tient de nouveau sans défiler sur un écran de 1280 × 800 : titre et explication sont sur une ligne.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
