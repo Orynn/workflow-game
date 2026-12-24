@@ -4,6 +4,7 @@ import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { equipementDe } from '../moteur/objets'
+import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
 import { COUVERTS, ZONES, type Terrain } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
@@ -22,6 +23,8 @@ export interface Reglages {
   meneur: boolean
   /** Raccourcis à une touche (WCAG 2.1.4) : cochés au départ. Tab, Entrée, Échap et les flèches marchent toujours. */
   raccourcis: boolean
+  /** Touches changées par le joueur ; vide : celles d'origine. */
+  touches: TouchesChoisies
   /** Langue du texte du SRD. */
   langue: 'fr' | 'en'
   /** Héros dont les réactions se jouent toutes seules. */
@@ -102,6 +105,7 @@ export function charger(): Reglages {
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,
     raccourcis: lu.raccourcis !== false,
+    touches: lireTouches(lu.touches),
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,

@@ -5,7 +5,7 @@ import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Partie } from '../src/moteur/types'
 import { vueAccueil } from '../src/ui/accueil'
-import { ariaRaccourci, chiffreDe, commandeClavier, numeroDe, RACCOURCIS, vueRaccourcis, type Contexte, type IdCommande, type Touche, nomTouches } from '../src/ui/clavier'
+import { ACTIONS_TOUCHES, ariaRaccourci, changerTouche, convient, lireTouches, reglerTouches, toucheAffichee, TOUCHES_ORIGINE, chiffreDe, commandeClavier, numeroDe, RACCOURCIS, vueRaccourcis, type ActionTouche, type Contexte, type IdCommande, type Touche, nomTouches } from '../src/ui/clavier'
 import { vueCombat, vueMeneur, type VueCombat } from '../src/ui/combat'
 import { vueRegles } from '../src/ui/regles'
 import { charger, sauver } from '../src/ui/stockage'
@@ -14,6 +14,7 @@ import { CLES, dictionnaire } from '../src/ui/textes'
 let contenu: string | null = null
 beforeEach(() => {
   contenu = null
+  reglerTouches({})
   vi.stubGlobal('localStorage', { getItem: () => contenu, setItem: (_: string, v: string) => { contenu = v } })
 })
 
@@ -192,7 +193,7 @@ describe('5. la table est la seule source', () => {
       const html = vueRaccourcis(l, true)
       expect(html.match(/<dt>/g)).toHaveLength(RACCOURCIS.length)
       for (const x of RACCOURCIS) {
-        expect(html).toContain(`<kbd>${nomTouches(x.touches, l)}</kbd>`)
+        expect(html).toContain(`<kbd>${x.touches ? nomTouches(x.touches, l) : toucheAffichee(x.cmds[0] as ActionTouche, l)}</kbd>`)
         expect(dictionnaire(l)[x.texte], x.texte).toBeTruthy()
       }
     }
@@ -204,7 +205,7 @@ describe('5. la table est la seule source', () => {
     expect(vueRaccourcis('en', true)).not.toMatch(/Entrée|Échap|Espace|Maj/)
   })
   it('chaque bouton cité par la table porte son aria-keyshortcuts', () => {
-    for (const x of RACCOURCIS) for (const b of x.boutons ?? []) expect(ariaRaccourci(b), b).toBe(` aria-keyshortcuts="${x.aria}"`)
+    for (const x of RACCOURCIS) for (const b of x.boutons ?? []) expect(ariaRaccourci(b), b).toBe(` aria-keyshortcuts="${toucheAffichee(x.cmds[0] as ActionTouche, 'en')}"`)
     expect(ariaRaccourci('inconnu')).toBe('')
   })
   it('chiffreDe : 1 à 9, puis 0 ; rien au-delà', () => {
@@ -327,5 +328,67 @@ describe('9. les infobulles se lisent au clavier', () => {
   })
   it('à l’accueil, le terrain a un arrêt de Tab', () => {
     expect(vueAccueil(charger())).toContain('class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil"')
+  })
+})
+
+describe('10. changer les touches', () => {
+  const change = (action: ActionTouche, key: string, avant = {}, plus: Partial<Touche> = {}) => changerTouche(avant, action, touche(key, plus))
+  it('une touche libre : l’action la prend, l’ancienne ne fait plus rien', () => {
+    const x = change('fin', 'G')
+    expect(x).toEqual({ ok: true, choisies: { fin: 'g' } })
+    reglerTouches({ fin: 'g' })
+    expect(cmd(touche('g'))).toEqual({ c: 'fin' })
+    expect(cmd(touche('G'))).toEqual({ c: 'fin' })
+    expect(cmd(touche('t'))).toBeNull()
+  })
+  it('une touche déjà prise : les deux actions échangent, et l’échange inverse revient à l’origine', () => {
+    const x = change('fin', 'e')
+    expect(x).toEqual({ ok: true, choisies: { fin: 'e', esquiver: 't' }, echange: 'esquiver' })
+    expect(change('fin', 't', x.ok ? x.choisies : {})).toEqual({ ok: true, choisies: {}, echange: 'esquiver' })
+  })
+  it('la même touche : rien ne change', () => {
+    expect(change('fin', 't')).toEqual({ ok: true, choisies: {} })
+  })
+  it('refuse les chiffres (AZERTY compris), les touches nommées, et Ctrl, Alt ou Cmd', () => {
+    for (const x of [change('fin', 'é', {}, { code: 'Digit2' }), change('fin', '1', {}, { code: 'Numpad1' }), change('fin', 'F1'), change('fin', 'Enter'), change('fin', 'ArrowUp'), change('fin', 'g', {}, { ctrl: true }), change('fin', 'g', {}, { alt: true }), change('fin', 'g', {}, { meta: true })]) expect(x).toEqual({ ok: false, raison: 'touche' })
+  })
+  it('Espace ne sert qu’à « Passer » ; un échange qui la donnerait à une autre action est refusé', () => {
+    expect(convient('fin', ' ')).toBe(false)
+    expect(change('fin', ' ')).toEqual({ ok: false, raison: 'touche' })
+    expect(change('passer', 't')).toEqual({ ok: false, raison: 'prise', par: 'fin' })
+    expect(change('passer', 'p')).toEqual({ ok: true, choisies: { passer: 'p' } })
+  })
+  it('« Passer » sur une lettre marche même si le focus est sur un bouton', () => {
+    reglerTouches({ passer: 'p' })
+    expect(cmd(touche('p'), ctx({ animation: true, focus: 'bouton' }))).toEqual({ c: 'passer' })
+    expect(cmd(touche(' '), ctx({ animation: true }))).toBeNull()
+  })
+  it('le héros suivant veut une lettre, car Maj donne le précédent', () => {
+    expect(change('heros', ';')).toEqual({ ok: false, raison: 'lettre' })
+    reglerTouches({ heros: 'g' })
+    expect(cmd(touche('G', { shift: true }))).toEqual({ c: 'heros', sens: -1 })
+    expect(change('aide', 'h')).toEqual({ ok: false, raison: 'prise', par: 'heros' })
+  })
+  it('la relecture écarte ce qui est abîmé, et remet l’origine si deux actions ont la même touche', () => {
+    expect(lireTouches({ fin: 'g', esquiver: 3, journal: 'F1', inconnue: 'x', vitesse: 'W' })).toEqual({ fin: 'g' })
+    expect(lireTouches({ fin: 'e' })).toEqual({})
+    for (const x of [null, undefined, 'x', 4, []]) expect(lireTouches(x)).toEqual({})
+  })
+  it('le choix est sauvegardé ; une sauvegarde sans lui a les touches d’origine', () => {
+    expect(charger().touches).toEqual({})
+    sauver({ ...charger(), touches: { fin: 'g' } })
+    expect(charger().touches).toEqual({ fin: 'g' })
+  })
+  it('la liste, les boutons et les règles montrent la touche choisie, échappée', () => {
+    reglerTouches({ fin: '<', aide: '&' })
+    expect(vueRaccourcis('fr', true)).toContain('<kbd>&#60;</kbd>')
+    expect(ariaRaccourci('fin')).toBe(' aria-keyshortcuts="&#60;"')
+    expect(vueRegles('fr')).toContain('&#60; finit la manche')
+    expect(vueRegles('en')).toContain('the &#38; key')
+  })
+  it('chaque action a un bouton pour changer sa touche, dans les deux langues, et les touches d’origine sont toutes différentes', () => {
+    for (const l of ['fr', 'en'] as const) for (const a of ACTIONS_TOUCHES) expect(vueRaccourcis(l, true)).toContain(`data-a="touche-changer" data-id="${a}"`)
+    expect(new Set(Object.values(TOUCHES_ORIGINE)).size).toBe(ACTIONS_TOUCHES.length)
+    for (const a of ACTIONS_TOUCHES) expect(convient(a, TOUCHES_ORIGINE[a]), a).toBe(true)
   })
 })

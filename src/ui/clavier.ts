@@ -1,5 +1,6 @@
 // Raccourcis clavier : une fonction pure qui dit quelle commande lancer, et la table qui sert de seule source
 // à la liste affichée, aux `aria-keyshortcuts` et aux tests. Le branchement sur la page est dans `main.ts`.
+import { esc } from './html'
 import { t, type Cle, type Langue } from './textes'
 
 /** Ce qu'on sait d'une touche pressée ; `event.code` pour les chiffres, `event.key` pour le reste. */
@@ -46,12 +47,59 @@ export type Commande =
 
 export type IdCommande = Commande['c']
 
+/** Les actions dont le joueur peut changer la touche, avec leur touche d'origine. Chiffres, flèches, Entrée, Échap et Tab ne changent pas. */
+export const TOUCHES_ORIGINE = {
+  heros: 'h', esquiver: 'e', mouvement: 'm', fouiller: 'f', laisser: 'l', auto: 'o', fin: 't', passer: ' ',
+  vitesse: 'v', journal: 'j', regles: 'r', srd: 's', bulle: 'i', aide: '?',
+} satisfies Partial<Record<IdCommande, string>>
+export type ActionTouche = keyof typeof TOUCHES_ORIGINE
+export const ACTIONS_TOUCHES = Object.keys(TOUCHES_ORIGINE) as ActionTouche[]
+/** Les touches changées par le joueur ; une action absente garde sa touche d'origine. */
+export type TouchesChoisies = Partial<Record<ActionTouche, string>>
+
+/** Les touches en vigueur. Elles valent pour toute la page : les vues, la liste et le tutoriel les lisent d'ici. */
+let touches: Record<ActionTouche, string> = { ...TOUCHES_ORIGINE }
+export const reglerTouches = (choisies: TouchesChoisies) => { touches = { ...TOUCHES_ORIGINE, ...choisies } }
+
+const estLettre = (k: string) => k.toLowerCase() !== k.toUpperCase()
+
+/** Cette touche (déjà en minuscule) convient-elle à cette action ? Espace appuie sur les boutons : elle ne sert qu'à « Passer ». Le héros précédent est sur Maj + la touche : il faut une lettre. */
+export function convient(action: ActionTouche, k: string): boolean {
+  if ([...k].length !== 1 || /[\d\p{C}]/u.test(k)) return false
+  if (/\s/.test(k)) return k === ' ' && action === 'passer'
+  return action !== 'heros' || estLettre(k)
+}
+
+/** Les touches relues d'une sauvegarde : une touche qui ne convient pas est écartée ; si deux actions ont alors la même, tout revient à l'origine. */
+export function lireTouches(lu: unknown): TouchesChoisies {
+  const x = lu && typeof lu === 'object' ? (lu as Record<string, unknown>) : {}
+  const choisies: TouchesChoisies = {}
+  for (const a of ACTIONS_TOUCHES) {
+    const k = Object.hasOwn(x, a) ? x[a] : undefined
+    if (typeof k === 'string' && k === k.toLowerCase() && k !== TOUCHES_ORIGINE[a] && convient(a, k)) choisies[a] = k
+  }
+  return new Set(Object.values({ ...TOUCHES_ORIGINE, ...choisies })).size === ACTIONS_TOUCHES.length ? choisies : {}
+}
+
+export type Changement =
+  /** `echange` : l'action qui avait cette touche, et qui prend l'ancienne. */
+  | { ok: true; choisies: TouchesChoisies; echange?: ActionTouche }
+  | { ok: false; raison: 'touche' | 'lettre' | 'prise'; par?: ActionTouche }
+
+/** Donne une touche à une action. Si une autre action l'avait, les deux échangent leurs touches : aucune n'en est privée. */
+export function changerTouche(choisies: TouchesChoisies, action: ActionTouche, touche: Touche): Changement {
+  const k = touche.key.toLowerCase()
+  if (touche.ctrl || touche.alt || touche.meta || numeroDe(touche.code) !== null || !convient(action, k)) return { ok: false, raison: action === 'heros' && convient('fin', k) ? 'lettre' : 'touche' }
+  const avant = { ...TOUCHES_ORIGINE, ...choisies }
+  const autre = ACTIONS_TOUCHES.find((a) => a !== action && avant[a] === k)
+  if (autre && !convient(autre, avant[action])) return { ok: false, raison: 'prise', par: autre }
+  return { ok: true, choisies: lireTouches({ ...avant, [action]: k, ...(autre && { [autre]: avant[action] }) }), ...(autre && { echange: autre }) }
+}
+
 /** Une ligne de la liste des raccourcis. `cmds` vide : la touche marche d'elle-même (Entrée). */
 export interface Raccourci {
-  /** Touches telles qu'on les montre en français ; voir `nomTouches` pour l'anglais. */
-  touches: string
-  /** Valeur de `aria-keyshortcuts` des boutons concernés. */
-  aria?: string
+  /** Touches fixes, telles qu'on les montre en français ; voir `nomTouches` pour l'anglais. Absent : la touche de `cmds[0]`, que le joueur peut changer. */
+  touches?: string
   /** Valeurs de `data-a` des boutons qui portent ce raccourci. */
   boutons?: string[]
   cmds: IdCommande[]
@@ -64,31 +112,34 @@ export const RACCOURCIS: Raccourci[] = [
   { touches: '↑ ↓', cmds: ['niveau'], texte: 'clavier.niveau' },
   { touches: 'Entrée', cmds: [], texte: 'clavier.entree' },
   { touches: 'Échap', cmds: ['rendre'], texte: 'clavier.echap' },
-  { touches: 'H, Maj+H', cmds: ['heros'], texte: 'clavier.heros' },
-  { touches: 'E', aria: 'E', boutons: ['esquive'], cmds: ['esquiver'], texte: 'clavier.esquiver' },
-  { touches: 'M', aria: 'M', boutons: ['rang'], cmds: ['mouvement'], texte: 'clavier.mouvement' },
-  { touches: 'F', aria: 'F', boutons: ['fouiller'], cmds: ['fouiller'], texte: 'clavier.fouiller' },
-  { touches: 'L', aria: 'L', boutons: ['laisser'], cmds: ['laisser'], texte: 'clavier.laisser' },
-  { touches: 'O', aria: 'O', boutons: ['meneur-auto'], cmds: ['auto'], texte: 'clavier.auto' },
-  { touches: 'T', aria: 'T', boutons: ['fin'], cmds: ['fin'], texte: 'clavier.fin' },
-  { touches: 'Espace', aria: 'Space', boutons: ['passer'], cmds: ['passer'], texte: 'clavier.passer' },
-  { touches: 'V', aria: 'V', boutons: ['vitesse'], cmds: ['vitesse'], texte: 'clavier.vitesse' },
-  { touches: 'J', aria: 'J', boutons: ['journal'], cmds: ['journal'], texte: 'clavier.journal' },
-  { touches: 'R', aria: 'R', boutons: ['regles'], cmds: ['regles'], texte: 'clavier.regles' },
-  { touches: 'S', aria: 'S', boutons: ['srd'], cmds: ['srd'], texte: 'clavier.srd' },
-  { touches: 'I', aria: 'I', cmds: ['bulle'], texte: 'clavier.bulle' },
-  { touches: '?', aria: '?', boutons: ['raccourcis'], cmds: ['aide'], texte: 'clavier.aide' },
+  { cmds: ['heros'], texte: 'clavier.heros' },
+  { boutons: ['esquive'], cmds: ['esquiver'], texte: 'clavier.esquiver' },
+  { boutons: ['rang'], cmds: ['mouvement'], texte: 'clavier.mouvement' },
+  { boutons: ['fouiller'], cmds: ['fouiller'], texte: 'clavier.fouiller' },
+  { boutons: ['laisser'], cmds: ['laisser'], texte: 'clavier.laisser' },
+  { boutons: ['meneur-auto'], cmds: ['auto'], texte: 'clavier.auto' },
+  { boutons: ['fin'], cmds: ['fin'], texte: 'clavier.fin' },
+  { boutons: ['passer'], cmds: ['passer'], texte: 'clavier.passer' },
+  { boutons: ['vitesse'], cmds: ['vitesse'], texte: 'clavier.vitesse' },
+  { boutons: ['journal'], cmds: ['journal'], texte: 'clavier.journal' },
+  { boutons: ['regles'], cmds: ['regles'], texte: 'clavier.regles' },
+  { boutons: ['srd'], cmds: ['srd'], texte: 'clavier.srd' },
+  { cmds: ['bulle'], texte: 'clavier.bulle' },
+  { boutons: ['raccourcis'], cmds: ['aide'], texte: 'clavier.aide' },
 ]
 
 const TOUCHES_EN: Record<string, string> = { Entrée: 'Enter', Échap: 'Esc', Espace: 'Space', Maj: 'Shift' }
 
 /** Le nom des touches, comme il est écrit sur un clavier de cette langue. */
-export const nomTouches = (touches: string, langue: Langue): string => (langue === 'en' ? touches.replace(/Entrée|Échap|Espace|Maj/g, (x) => TOUCHES_EN[x]) : touches)
+export const nomTouches = (noms: string, langue: Langue): string => (langue === 'en' ? noms.replace(/Entrée|Échap|Espace|Maj/g, (x) => TOUCHES_EN[x]) : noms)
+
+/** La touche en vigueur d'une action, telle qu'on la montre. Échappée : elle se place dans du HTML. */
+export const toucheAffichee = (action: ActionTouche, langue: Langue): string => (touches[action] === ' ' ? nomTouches('Espace', langue) : esc(touches[action].toUpperCase()))
 
 /** ` aria-keyshortcuts="…"` du bouton `data-a`, ou rien. */
 export function ariaRaccourci(bouton: string): string {
   const x = RACCOURCIS.find((r) => r.boutons?.includes(bouton))
-  return x?.aria ? ` aria-keyshortcuts="${x.aria}"` : ''
+  return x ? ` aria-keyshortcuts="${toucheAffichee(x.cmds[0] as ActionTouche, 'en')}"` : ''
 }
 
 /** Chiffre à taper pour le n-ième choix (1 à 9, puis 0 pour le dixième) ; vide au-delà. */
@@ -139,32 +190,41 @@ export function commandeClavier(touche: Touche, x: Contexte): Commande | null {
     if (x.meneur === 'attaque') return { c: 'meneur-attaque', n }
     return { c: 'carte', n }
   }
-  if (key === ' ') return combat && x.animation && x.focus === 'aucun' ? { c: 'passer' } : null
-  if (key === '?') return { c: 'aide' }
-  if (key.length !== 1) return null
-  const l = key.toLowerCase()
-  if (l === 'i') return { c: 'bulle' }
-  if (l === 'r') return { c: 'regles' }
-  if (l === 's') return { c: 'srd' }
-  if (!combat) return null
-  if (l === 'v') return { c: 'vitesse' }
-  if (l === 'j') return { c: 'journal' }
-  if (x.animation) return null
-  const jeu = x.phase === 'heros' && x.meneur === 'aucun'
-  if (l === 'l') return x.phase === 'reaction' ? { c: 'laisser' } : null
-  if (l === 'o') return x.phase === 'heros' && x.meneur !== 'aucun' ? { c: 'auto' } : null
-  if (!jeu) return null
-  if (l === 'h') return { c: 'heros', sens: touche.shift ? -1 : 1 }
-  const simples: Record<string, IdCommande> = { e: 'esquiver', m: 'mouvement', f: 'fouiller', t: 'fin' }
-  const c = simples[l]
-  return c ? ({ c } as Commande) : null
+  const k = key.toLowerCase()
+  const action = ACTIONS_TOUCHES.find((a) => touches[a] === k)
+  if (!action) return null
+  switch (action) {
+    case 'aide': case 'bulle': case 'regles': case 'srd': return { c: action }
+    case 'vitesse': case 'journal': return combat ? { c: action } : null
+    // Espace appuie déjà sur le bouton qui a le focus.
+    case 'passer': return combat && x.animation && (k !== ' ' || x.focus === 'aucun') ? { c: action } : null
+  }
+  if (!combat || x.animation) return null
+  if (action === 'laisser') return x.phase === 'reaction' ? { c: action } : null
+  if (action === 'auto') return x.phase === 'heros' && x.meneur !== 'aucun' ? { c: action } : null
+  if (x.phase !== 'heros' || x.meneur !== 'aucun') return null
+  return action === 'heros' ? { c: action, sens: touche.shift ? -1 : 1 } : { c: action }
 }
 
-/** La fenêtre des raccourcis : la liste, et la case qui les coupe (WCAG 2.1.4). */
+/** Le nom d'une action dans la liste et dans les messages. */
+export const nomAction = (action: ActionTouche, langue: Langue): string => t(langue, `clavier.nom.${action}`)
+
+/** Les lignes de la liste : une touche que l'on peut changer est un bouton. */
+export function listeRaccourcis(langue: Langue): string {
+  return RACCOURCIS.map((x) => {
+    const action = x.cmds[0] as ActionTouche
+    const touche = x.touches ? nomTouches(x.touches, langue) : toucheAffichee(action, langue)
+    const dt = x.touches ? `<kbd>${touche}</kbd>` : `<button class="touche" data-a="touche-changer" data-id="${action}" aria-label="${esc(t(langue, 'clavier.changer', { action: nomAction(action, langue) }))} ${touche}"><kbd>${touche}</kbd></button>`
+    return `<dt>${dt}</dt><dd>${t(langue, x.texte, { touche })}</dd>`
+  }).join('')
+}
+
+/** La fenêtre des raccourcis : la case qui les coupe (WCAG 2.1.4), la liste, et de quoi changer les touches. */
 export function vueRaccourcis(langue: Langue, actives: boolean): string {
   return `<h2 id="titre-dialogue">${t(langue, 'clavier.titre')}</h2><div lang="${langue}">
 <label class="case-raccourcis"><input type="checkbox" data-a="raccourcis-actifs" data-cle="raccourcis-actifs" ${actives ? 'checked' : ''}> ${t(langue, 'clavier.case')}</label>
 <p>${t(langue, 'clavier.consigne')}</p>
-<dl class="raccourcis">${RACCOURCIS.map((x) => `<dt><kbd>${nomTouches(x.touches, langue)}</kbd></dt><dd>${t(langue, x.texte)}</dd>`).join('')}</dl></div>
-<div class="actions"><button class="principal" data-a="fermer">${t(langue, 'regles.fermer')}</button></div>`
+<p class="etat-touches" role="status"></p>
+<dl class="raccourcis">${listeRaccourcis(langue)}</dl></div>
+<div class="actions"><button class="secondaire" data-a="touches-origine">${t(langue, 'clavier.origine')}</button><button class="principal" data-a="fermer">${t(langue, 'regles.fermer')}</button></div>`
 }

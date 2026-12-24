@@ -20,7 +20,7 @@ import { groupeAdmis, RECITS } from '../moteur/recits'
 import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
-import { commandeClavier, vueRaccourcis, type Commande, type Contexte } from './clavier'
+import { changerTouche, commandeClavier, listeRaccourcis, nomAction, reglerTouches, toucheAffichee, vueRaccourcis, type ActionTouche, type Commande, type Contexte, type Touche } from './clavier'
 import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -29,7 +29,7 @@ import { vueDialogueImage } from './zone-image'
 import { PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
-import { charger, FICHES_MAX, sauver } from './stockage'
+import { charger, FICHES_MAX, sauver, type Reglages } from './stockage'
 import { t } from './textes'
 import { actionPourPasser, admise, LECONS, partieTutoriel, type EtatTuto } from '../moteur/tutoriel'
 import { boutonsBulle, consigne, teteBulle, vueFinTutoriel } from './tutoriel'
@@ -37,6 +37,7 @@ import { boutonsBulle, consigne, teteBulle, vueFinTutoriel } from './tutoriel'
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
 const r = charger()
+reglerTouches(r.touches)
 
 let vue: VueCombat | null = null
 /** L'écran de la campagne remplace l'accueil tant qu'il est ouvert ; il est enregistré, donc recharger la page redonne le même écran. */
@@ -597,6 +598,11 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     else poserFocus(racine.querySelector<HTMLElement>('main h1'))
   },
   raccourcis: () => montrer(vueRaccourcis(r.langue, r.raccourcis)),
+  'touche-changer': ({ id }) => attendreTouche(id as ActionTouche),
+  'touches-origine': () => {
+    attendue = null
+    poserTouches({}, t(r.langue, 'clavier.origine.fait'))
+  },
   srd: () => ouvrirSrd(),
   'srd-lire': ({ id, rang, langue }) => {
     // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
@@ -1147,6 +1153,96 @@ function deplacer(liste: HTMLElement[], sens: 1 | -1): boolean {
 }
 
 const tous = (sel: string, dans: ParentNode = racine) => [...dans.querySelectorAll<HTMLElement>(sel)]
+
+// Changer une touche : le joueur choisit l'action dans la liste, puis appuie sur la nouvelle touche.
+
+/** L'action dont on attend la nouvelle touche. */
+let attendue: ActionTouche | null = null
+/** La page a été refaite sous la fenêtre : le bouton qui l'avait ouverte n'existe plus, et la fermeture ne peut plus lui rendre le focus. */
+let pageRefaite = false
+
+/** Refait la liste dans la fenêtre ouverte, dit ce qui s'est passé, et garde le focus sur la ligne. */
+function majTouches(message: string, focus?: ActionTouche) {
+  const liste = dialogue.querySelector('.raccourcis')
+  if (!liste) return
+  liste.innerHTML = listeRaccourcis(r.langue)
+  dialogue.querySelector('.etat-touches')!.textContent = message
+  if (focus) poserFocus(liste.querySelector<HTMLElement>(`[data-id="${focus}"]`))
+}
+
+function poserTouches(choisies: Reglages['touches'], message: string, focus?: ActionTouche) {
+  r.touches = choisies
+  reglerTouches(choisies)
+  sauver(r)
+  // Les boutons et la bulle du tutoriel, derrière la fenêtre, montrent aussi les nouvelles touches.
+  afficher()
+  pageRefaite = true
+  majTouches(message, focus)
+}
+
+function attendreTouche(action: ActionTouche) {
+  attendue = null
+  majTouches(t(r.langue, 'clavier.attente', { action: nomAction(action, r.langue) }), action)
+  attendue = action
+  const bouton = dialogue.querySelector<HTMLElement>(`.touche[data-id="${action}"]`)
+  if (!bouton) return
+  bouton.dataset.attente = ''
+  bouton.querySelector('kbd')!.textContent = t(r.langue, 'clavier.attente.court')
+}
+
+function recevoirTouche(action: ActionTouche, touche: Touche) {
+  const l = r.langue
+  // `textContent` affiche le message : la touche, échappée pour le HTML, y serait montrée avec ses codes.
+  const brute = (a: ActionTouche) => { const x = document.createElement('i'); x.innerHTML = toucheAffichee(a, l); return x.textContent! }
+  const x = changerTouche(r.touches, action, touche)
+  if (!x.ok) {
+    attendreTouche(action)
+    dialogue.querySelector('.etat-touches')!.textContent = t(l, `clavier.refus.${x.raison}`, { autre: x.par ? nomAction(x.par, l) : '' })
+    return
+  }
+  attendue = null
+  const ancienne = brute(action)
+  reglerTouches(x.choisies)
+  const noms = { action: nomAction(action, l), touche: brute(action) }
+  poserTouches(x.choisies, x.echange ? t(l, 'clavier.echange', { ...noms, autre: nomAction(x.echange, l), ancienne }) : t(l, 'clavier.change', noms), action)
+}
+
+/** La touche reçue ne doit rien faire d'autre : ni fermer la fenêtre, ni appuyer sur le bouton quand on la relâche. */
+let avalee = ''
+dialogue.addEventListener('keydown', (e) => {
+  if (!attendue || e.key === 'Tab') return
+  e.preventDefault()
+  avalee = e.code
+  // Une touche encore tenue (Entrée, qui vient d'ouvrir l'attente) ou un modificateur seul n'est pas un choix.
+  if (e.repeat || ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Dead', 'Process'].includes(e.key)) return
+  if (e.key === 'Escape') {
+    const action = attendue
+    attendue = null
+    majTouches(t(r.langue, 'clavier.annule'), action)
+    return
+  }
+  recevoirTouche(attendue, { key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey })
+})
+dialogue.addEventListener('keyup', (e) => {
+  if (avalee && e.code === avalee) e.preventDefault()
+  avalee = ''
+})
+dialogue.addEventListener('cancel', (e) => { if (attendue || avalee === 'Escape') e.preventDefault() })
+// Partir ailleurs (Tab, clic) annule l'attente.
+dialogue.addEventListener('focusout', (e) => {
+  if (!attendue || !(e.target as Element).isConnected || !(e.target as Element).matches('[data-attente]')) return
+  // La liste n'est pas refaite : un clic sur une autre ligne perdrait son bouton entre l'appui et le relâchement.
+  const bouton = e.target as HTMLElement
+  delete bouton.dataset.attente
+  bouton.querySelector('kbd')!.innerHTML = toucheAffichee(attendue, r.langue)
+  dialogue.querySelector('.etat-touches')!.textContent = t(r.langue, 'clavier.annule')
+  attendue = null
+})
+dialogue.addEventListener('close', () => {
+  attendue = null
+  if (pageRefaite) focaliser('[data-cle="raccourcis"]')
+  pageRefaite = false
+})
 
 /** Lance la commande d'un raccourci ; vrai si la touche a servi (le navigateur n'en fait alors rien). */
 function lancerRaccourci(cmd: Commande): boolean {

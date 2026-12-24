@@ -2,7 +2,7 @@
 // La partie, les leçons et leurs conditions sont dans `src/moteur/tutoriel.ts` ; le branchement sur la page est dans `main.ts`.
 import { baseDe, CARTES } from '../moteur/cartes'
 import { BASE_TUTORIEL as BASE, LECONS, montre, sortDuTutoriel, type EtatTuto } from '../moteur/tutoriel'
-import { chiffreDe } from './clavier'
+import { chiffreDe, toucheAffichee } from './clavier'
 import { esc } from './html'
 
 import { nomCarte, nomCombattant } from './noms'
@@ -29,14 +29,14 @@ export interface Consigne {
 export function toucheDe(cle: string, e: EtatTuto, l: Langue): string {
   const tab = t(l, 'tutoriel.touche.tab')
   if (cle.startsWith('fig-')) return t(l, 'tutoriel.touche.cible')
-  if (cle.startsWith('onglet-')) return 'H'
+  if (cle.startsWith('onglet-')) return toucheAffichee('heros', l)
   if (cle.startsWith('carte-')) {
     const h = e.partie.heros.find((x) => x.id === e.actif)!
     const n = [BASE, ...h.main.map((c) => c.uid)].indexOf(cle.slice('carte-'.length)) + 1
     return chiffreDe(n) || tab
   }
   if (cle.startsWith('reagir-')) return chiffreDe((e.partie.attente?.options.findIndex((o) => `reagir-${o.uid}` === cle) ?? -1) + 1) || tab
-  return ({ rang: 'M', fin: 'T', esquive: 'E', laisser: 'L', jouer: t(l, 'tutoriel.touche.tab') } as Record<string, string>)[cle] ?? tab
+  return ({ rang: toucheAffichee('mouvement', l), fin: toucheAffichee('fin', l), esquive: toucheAffichee('esquiver', l), laisser: toucheAffichee('laisser', l), jouer: t(l, 'tutoriel.touche.tab') } as Record<string, string>)[cle] ?? tab
 }
 
 /** La consigne de la leçon `etape` (numérotée depuis 0) pour l'état affiché. `clavier` : la dernière action vient du clavier. */

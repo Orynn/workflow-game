@@ -410,6 +410,12 @@ dialog :focus-visible { outline-color: #0b6b55 }
 @media (max-width: 1240px) { .combat:not([data-phase=heros]) .scene :is(button, [tabindex]) { scroll-margin-bottom: 0 } }
 .raccourcis { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 12px 0 }
 .raccourcis dd { margin: 0 }
+.touche { min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center start; background: none; color: inherit }
+.touche kbd { background: #0b6b55; color: #fff; padding: 6px 12px; min-width: 40px; text-align: center }
+.touche:hover kbd { background: #0d8267 }
+.touche[data-attente] kbd { background: var(--encre) }
+.raccourcis { align-items: center }
+.etat-touches { min-height: 2.6em; font-weight: 700; color: #0b6b55; position: sticky; top: -22px; background: var(--os); padding: 6px 0; z-index: 1 }
 kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px currentColor; white-space: nowrap }
 .case-raccourcis { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
 .case-raccourcis input { width: 24px; height: 24px; flex: none }

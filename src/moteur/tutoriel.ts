@@ -50,7 +50,7 @@ const heros = (p: Partie, id: string) => p.heros.find((h) => h.id === id)!
 export const devant = (p: Partie): Monstre => p.monstres.find((m) => debout(m) && m.rang === 'avant') ?? p.monstres.find(debout)!
 
 /** Commandes qui ne changent rien au combat : toujours permises. */
-const LIBRES = new Set(['fermer', 'regles', 'srd', 'srd-lire', 'srd-nom', 'srd-retour', 'srd-langue', 'srd-tout', 'journal', 'raccourcis', 'raccourcis-actifs', 'vitesse', 'passer', 'quitter', 'abandonner', 'langue'])
+const LIBRES = new Set(['fermer', 'regles', 'srd', 'srd-lire', 'srd-nom', 'srd-retour', 'srd-langue', 'srd-tout', 'journal', 'raccourcis', 'raccourcis-actifs', 'touche-changer', 'touches-origine', 'vitesse', 'passer', 'quitter', 'abandonner', 'langue'])
 export const estLibre = (c: Commande) => LIBRES.has(c.nom) || c.nom.startsWith('tuto-')
 
 /** Le sort que la leçon 6 fait lancer : une carte d'attaque du magicien qui dépense un emplacement. */

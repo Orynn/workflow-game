@@ -818,7 +818,7 @@ Ticket #104. Demande du propriétaire : jouer sans jamais toucher la souris, du 
 9. Toutes les infobulles se lisent au clavier, sans ajouter plus de quelques arrêts de `Tab`.
 10. Mode meneur : un monstre qui attend son choix affiche « attend le meneur » (« awaiting the game master »), plus « n'attaquera pas ».
 
-Hors périmètre : changer les touches soi-même, manette.
+Hors périmètre : manette.
 
 **Hypothèses.** Le numéro d'une carte compte la carte de base (l'attaque de base est la 1). `I` montre ou cache l'infobulle de l'élément qui a le focus, ou de son parent. `Espace` sur le bouton « Passer » agit par le bouton lui-même (pas de double action). `Maj+chiffre` n'est pas un raccourci.
 
@@ -830,6 +830,13 @@ Hors périmètre : changer les touches soi-même, manette.
 - `src/ui/bulles.ts` : événement `bulle-basculer` (touche `I`). `src/ui/stockage.ts` : `raccourcis`, vrai sauf s'il vaut `false`.
 - Infobulles : `tabindex="0"` sur le nom d'un rang et sur la pioche, un seul arrêt de `Tab` pour les quatre jetons (les flèches passent de l'un à l'autre), et sur le terrain de l'accueil. Les pastilles d'état sont dans le bouton de leur figure, dont l'infobulle les décrit.
 - Tests : `tests/clavier.test.ts` (chaque ligne du tableau, AZERTY, champ, dialogue, `Ctrl`, répétition, raccourcis coupés, réaction, meneur, animation, sauvegarde sans le réglage, table et liste affichée).
+
+**Changer les touches.** Demande du propriétaire. Les quatorze actions à une touche peuvent en changer ; chiffres, flèches, `Tab`, `Entrée` et `Échap` sont fixes.
+- Dans la liste des raccourcis, la touche d'une action est un bouton : on le choisit, puis on appuie sur la nouvelle touche. `Échap`, `Tab` ou un clic ailleurs annulent.
+- Une touche déjà prise s'échange : l'autre action reçoit l'ancienne touche, et un message le dit. Aucune action n'est jamais sans touche.
+- Refusés : chiffres, touches nommées (`F1`…), `Ctrl`, `Alt`, `Cmd`. `Espace` ne sert qu'à « Passer », car elle appuie sur les boutons. Le héros suivant veut une lettre, car `Maj` donne le précédent. Un échange qui casserait ces règles est refusé.
+- « Touches d'origine » remet tout. Le choix est sauvegardé (`Reglages.touches`, seulement ce qui change) ; une sauvegarde abîmée revient aux touches d'origine.
+- La liste, les règles en bref, `aria-keyshortcuts` et le tutoriel montrent la touche en vigueur (`toucheAffichee`). `changerTouche` et `lireTouches` sont pures ; `reglerTouches` pose les touches pour toute la page.
 
 ## Tutoriel
 Ticket #106. Demande du propriétaire : quelqu'un qui n'a jamais ouvert le jeu, et qui ne connaît pas les règles compatibles 5E, doit comprendre comment jouer en faisant un petit combat guidé, en cinq minutes environ.
