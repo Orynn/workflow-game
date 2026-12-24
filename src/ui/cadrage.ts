@@ -77,6 +77,8 @@ export function cadrer(zone: HTMLElement, bitmap: ImageBitmap, l: Langue, focus:
   for (const fin of ['pointerup', 'pointercancel']) apercu.addEventListener(fin, () => { depart = null })
   // Clavier : flèches pour déplacer, + et − pour le zoom. Les touches avec Ctrl, Alt ou Méta restent au navigateur.
   apercu.addEventListener('keydown', (e) => {
+    // Échap monte jusqu'à `zone`, qui n'annule que le cadrage.
+    if (e.key === 'Escape') return
     e.stopPropagation()
     if (e.ctrlKey || e.altKey || e.metaKey) return
     const pas = e.shiftKey ? PAS_CLAVIER * 4 : PAS_CLAVIER

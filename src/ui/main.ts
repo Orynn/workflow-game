@@ -384,7 +384,11 @@ function quitter() {
 
 // ---------- Dialogues ----------
 
+/** Le `data-cle` du bouton qui a ouvert la fenêtre : la page a pu être refaite dessous, et le navigateur ne sait alors plus lui rendre le focus. */
+let ouvreur: string | undefined
+
 function montrer(html: string) {
+  if (!dialogue.open) ouvreur = racine.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.cle : undefined
   dialogue.innerHTML = html
   if (!dialogue.open) dialogue.showModal()
   dialogue.scrollTop = 0
@@ -541,7 +545,6 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   // Les images du joueur : choisir, enlever, ou ouvrir le dialogue d'un type de monstre.
   'image-ouvrir': ({ genre, id }) => {
     if (genre !== 'monstre' || !id || !Object.hasOwn(PROFILS, id)) return
-    retourImage = `image-monstre-${id}`
     ouverte = null
     montrer(vueDialogueImage('monstre', id, nomMonstre(PROFILS[id], r.langue), PROFILS[id].icone, r.langue))
   },
@@ -915,17 +918,15 @@ function feuilleSuivante() {
 dialogue.addEventListener('close', () => {
   ouverte = null
   lectureEnCours = null
-  // Le dialogue d'image d'un monstre rend le focus à son bouton, que l'affichage a pu refaire.
-  if (retourImage) poserFocus(racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(retourImage)}"]`))
-  retourImage = null
+  const actif = document.activeElement
+  if (ouvreur && (actif === document.body || dialogue.contains(actif))) focaliser(`[data-cle="${CSS.escape(ouvreur)}"]`)
+  ouvreur = undefined
   programmerMenage()
   feuilleSuivante()
 })
 
 // ---------- Images du joueur ----------
 
-/** Le bouton qui a ouvert le dialogue d'image d'un monstre. */
-let retourImage: string | null = null
 /** Le bloc d'image dont le joueur est en train de choisir le fichier. */
 let zoneVisee: HTMLElement | null = null
 
@@ -1158,8 +1159,6 @@ const tous = (sel: string, dans: ParentNode = racine) => [...dans.querySelectorA
 
 /** L'action dont on attend la nouvelle touche. */
 let attendue: ActionTouche | null = null
-/** La page a été refaite sous la fenêtre : le bouton qui l'avait ouverte n'existe plus, et la fermeture ne peut plus lui rendre le focus. */
-let pageRefaite = false
 
 /** Refait la liste dans la fenêtre ouverte, dit ce qui s'est passé, et garde le focus sur la ligne. */
 function majTouches(message: string, focus?: ActionTouche) {
@@ -1176,7 +1175,6 @@ function poserTouches(choisies: Reglages['touches'], message: string, focus?: Ac
   sauver(r)
   // Les boutons et la bulle du tutoriel, derrière la fenêtre, montrent aussi les nouvelles touches.
   afficher()
-  pageRefaite = true
   majTouches(message, focus)
 }
 
@@ -1240,8 +1238,6 @@ dialogue.addEventListener('focusout', (e) => {
 })
 dialogue.addEventListener('close', () => {
   attendue = null
-  if (pageRefaite) focaliser('[data-cle="raccourcis"]')
-  pageRefaite = false
 })
 
 /** Lance la commande d'un raccourci ; vrai si la touche a servi (le navigateur n'en fait alors rien). */

@@ -456,7 +456,7 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 /* Images du joueur : à la place d'une icône, même place et même taille ; sans image, rien ne change. */
 .visage { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; user-select: none }
 .vignette:has(> .visage), .figure .dessin:has(> .visage) { padding: 0 }
-.tarot .visage { object-position: 50% 15% }
+.tarot .visage { object-fit: contain; border-radius: 0 }
 .compteurs .visage { width: 40px; height: 40px; border-radius: 8px }
 .compteurs .lien { height: auto; min-height: 32px; padding: 0 2px; font-size: 15px; background: none }
 .troupe .visage { flex: none; width: 34px; height: 34px; border-radius: 6px }
