@@ -103,6 +103,11 @@ function poursuivre(resolue: Partie) {
   if (!vue) return
   const partie = appliquerReflexes(resolue, r.auto)
   suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
+  // Des renforts invoqués : leurs figures et les noms numérotés sont prêts pour la scène, qui les montre à l'événement de leur arrivée.
+  if (partie.monstres.length > vue.partie.monstres.length) {
+    const avant = vue.partie.monstres
+    vue.partie = { ...vue.partie, monstres: partie.monstres.map((m) => { const x = avant.find((y) => y.id === m.id); return x ? { ...x, nom: m.nom } : m }) }
+  }
   Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   r.partie = partie
   if (partie.phase === 'victoire' || partie.phase === 'defaite') r.fiches = reporter(partie, r.fiches)

@@ -29,7 +29,10 @@ PROFILS['test-deux-phases'] = {
   phases: [{ sous: 0.5, id: 'furie', nom: 'Furie', ca: 1 }, { sous: 0.25, id: 'brume', nom: 'Forme de brume', ca: 2 }],
 }
 PROFILS['test-soin'] = { ...PROFILS.ogre, id: 'test-soin', nom: 'Revenant', pv: 100, phases: [{ sous: 0.5, id: 'phylactere', nom: 'Phylactère', soin: 0.9 }] }
+// La liche du ticket #74 : sa seule phase d'alors (le phylactère), sans l'invocation du ticket #76.
+PROFILS['test-liche'] = { ...PROFILS.liche, id: 'test-liche', phases: PROFILS.liche.phases!.filter((f) => f.id === 'phylactere') }
 afterAll(() => {
+  delete PROFILS['test-liche']
   delete PROFILS['test-deux-phases']
   delete PROFILS['test-soin']
 })
@@ -142,8 +145,8 @@ describe('3. une blessure, d’où qu’elle vienne', () => {
     }
   })
   it('l’état « rongé »', () => {
-    const p = partie(['liche'])
-    p.monstres[0].pv = seuil('liche') + 1
+    const p = partie(['test-liche'])
+    p.monstres[0].pv = seuil('test-liche') + 1
     ronger(p, 0, 1)
     expect(finDeManche(p).monstres[0].phase).toBe(1)
   })
@@ -170,15 +173,15 @@ describe('3. une blessure, d’où qu’elle vienne', () => {
 
 describe('4. PV rendus, CA et attaques de la phase', () => {
   it('la liche puise dans son phylactère : PV rendus, +2 CA, un sort de plus', () => {
-    const p = partie(['liche'])
+    const p = partie(['test-liche'])
     const m = p.monstres[0]
-    m.pv = seuil('liche') + 1
+    m.pv = seuil('test-liche') + 1
     ronger(p, 0, 1)
     expect(caActuelle(m)).toBe(20)
     const q = finDeManche(p)
     const l = q.monstres[0]
     expect(l.phase).toBe(1)
-    expect(l.pv).toBe(seuil('liche') + Math.floor(0.1 * l.pvMax))
+    expect(l.pv).toBe(seuil('test-liche') + Math.floor(0.1 * l.pvMax))
     expect(textes(q)).toContain(`Liche récupère ${Math.floor(0.1 * l.pvMax)} PV.`)
     expect(caActuelle(l)).toBe(22)
     expect(attaquesDe(l)).toHaveLength(PROFILS.liche.attaques.length + 1)
@@ -195,8 +198,8 @@ describe('4. PV rendus, CA et attaques de la phase', () => {
     expect(q.monstres[0].phase).toBe(1)
   })
   it('boss soigné au-dessus du seuil : la phase reste, sans nouvelle phase', () => {
-    let p = partie(['liche'])
-    p.monstres[0].pv = seuil('liche') + 1
+    let p = partie(['test-liche'])
+    p.monstres[0].pv = seuil('test-liche') + 1
     ronger(p, 0, 1)
     p = finDeManche(p)
     delete p.monstres[0].etats.ronge
@@ -207,7 +210,7 @@ describe('4. PV rendus, CA et attaques de la phase', () => {
     expect(lignesPhase(p)).toHaveLength(1)
   })
   it('la CA en plus compte dans caContre et dans l’aperçu des chances', () => {
-    const p = partie(['liche'])
+    const p = partie(['test-liche'])
     const h = p.heros[0]
     const attaque = Object.values(CARTES).find((c) => c.id === 'base-magicien' || c.attaque)!
     const avant = apercu(p, h, attaque, p.monstres[0]).touche
@@ -272,8 +275,8 @@ describe('4. PV rendus, CA et attaques de la phase', () => {
 
 describe('5. exemplaires, rejeu, vieilles sauvegardes', () => {
   it('deux exemplaires du même boss : chacun a sa phase', () => {
-    const p = partie(['liche', 'liche'])
-    p.monstres[1].pv = seuil('liche') + 1
+    const p = partie(['test-liche', 'test-liche'])
+    p.monstres[1].pv = seuil('test-liche') + 1
     ronger(p, 1, 1)
     const q = finDeManche(p)
     expect(q.monstres[0].phase).toBeUndefined()
@@ -310,13 +313,14 @@ describe('5. exemplaires, rejeu, vieilles sauvegardes', () => {
 describe('6. les trois boss, et eux seuls', () => {
   it('seuils, noms et effets', () => {
     expect(PROFILS['dragon-rouge-ancien'].phases).toMatchObject([{ sous: 0.5, id: 'furie', nom: 'Furie' }])
-    expect(PROFILS.liche.phases).toMatchObject([{ sous: 0.35, id: 'phylactere', nom: 'Phylactère', ca: 2 }])
-    expect(PROFILS.liche.phases![0].soin).toBeGreaterThan(0)
+    // Depuis le ticket #76, la liche a d'abord une phase d'invocation (sous 65 %), puis le phylactère du ticket #74.
+    expect(PROFILS.liche.phases).toMatchObject([{ sous: 0.65, id: 'releve' }, { sous: 0.35, id: 'phylactere', nom: 'Phylactère', ca: 2 }])
+    expect(PROFILS.liche.phases![1].soin).toBeGreaterThan(0)
     expect(PROFILS.vampire.phases).toMatchObject([{ sous: 0.5, id: 'brume', nom: 'Forme de brume' }])
     expect(PROFILS.vampire.phases![0].regeneration).toBeGreaterThan(PROFILS.vampire.regeneration ?? 0)
   })
   it('aucun autre profil n’a de phases', () => {
-    expect(MONSTRES.filter((m) => m.phases).map((m) => m.id).sort()).toEqual(['dragon-rouge-ancien', 'liche', 'vampire'])
+    expect(MONSTRES.filter((m) => m.phases).map((m) => m.id).sort()).toEqual(['dragon-rouge-ancien', 'liche', 'seigneur-momie', 'vampire'])
   })
   it('les phases sont dans l’ordre des seuils décroissants', () => {
     for (const m of MONSTRES) {
@@ -331,7 +335,7 @@ describe('6. les trois boss, et eux seuls', () => {
 })
 
 describe('7. texte et affichage en français et en anglais', () => {
-  const NOMS = { furie: ['Furie', 'Fury'], phylactere: ['Phylactère', 'Phylactery'], brume: ['Forme de brume', 'Mist Form'] }
+  const NOMS = { furie: ['Furie', 'Fury'], phylactere: ['Phylactère', 'Phylactery'], brume: ['Forme de brume', 'Mist Form'], releve: ['Les morts se relèvent', 'The Dead Rise'], sarcophages: ['Sarcophages ouverts', 'Open Sarcophagi'] }
   it('chaque phase a un nom français et un nom anglais sans mot français', () => {
     for (const m of MONSTRES) for (const f of m.phases ?? []) {
       expect(nomPhase(f, 'fr')).toBe(NOMS[f.id as keyof typeof NOMS][0])
@@ -347,10 +351,11 @@ describe('7. texte et affichage en français et en anglais', () => {
     }
     for (const [boss, id] of [['dragon-rouge-ancien', 'furie'], ['liche', 'phylactere'], ['vampire', 'brume']]) {
       const p = partie([boss])
-      p.monstres[0].pv = seuil(boss) + 1
+      // La liche a deux phases : on vise le seuil de la phase testée.
+      p.monstres[0].pv = seuil(boss, PROFILS[boss].phases!.findIndex((f) => f.id === id)) + 1
       ronger(p, 0, 1)
       const q = finDeManche(p)
-      const e = lignesPhase(q)[0] as Evenement
+      const e = lignesPhase(q).find((x) => x.cle === `journal.phase.${id}`) as Evenement
       expect(e.cle).toBe(`journal.phase.${id}`)
       expect(texteEvenement(e, q, 'fr')).toBe(attendu[id][0])
       expect(texteEvenement(e, q, 'en')).toBe(attendu[id][1])
@@ -372,7 +377,7 @@ describe('7. texte et affichage en français et en anglais', () => {
   it('infobulle : la liste des phases avec seuil et nom, sans le détail des effets', () => {
     const cas: [string, string, string][] = [
       ['dragon-rouge-ancien', 'Phase 2 : Furie, sous 50 % des PV', 'Phase 2: Fury, below 50% of HP'],
-      ['liche', 'Phase 2 : Phylactère, sous 35 % des PV', 'Phase 2: Phylactery, below 35% of HP'],
+      ['liche', 'Phase 3 : Phylactère, sous 35 % des PV', 'Phase 3: Phylactery, below 35% of HP'],
       ['vampire', 'Phase 2 : Forme de brume, sous 50 % des PV', 'Phase 2: Mist Form, below 50% of HP'],
     ]
     for (const [boss, fr, en] of cas) {
@@ -381,8 +386,8 @@ describe('7. texte et affichage en français et en anglais', () => {
       const b = bulle('figure|m0', vue(p), reglages('en'))!
       expect(b).toContain(en)
       // Pas le détail des effets : la ligne de phase ne dit ni PV rendus ni CA.
-      expect(/Phase 2:[^<]*/.exec(b)![0]).toBe(en)
-      expect(/Phase 2 :[^<]*/.exec(bulle('figure|m0', vue(p), reglages('fr'))!)![0]).toBe(fr)
+      expect(new RegExp(`${en.slice(0, 8)}[^<]*`).exec(b)![0]).toBe(en)
+      expect(new RegExp(`${fr.slice(0, 8)}[^<]*`).exec(bulle('figure|m0', vue(p), reglages('fr'))!)![0]).toBe(fr)
     }
   })
   it('l’infobulle et l’examen listent l’attaque de phase à la suite, une fois la phase commencée', () => {
@@ -390,7 +395,7 @@ describe('7. texte et affichage en français et en anglais', () => {
     const avant = bulle('figure|m0', vue(p), reglages('fr'))!
     expect(avant).not.toContain('Terreur')
     expect(vueCombat({ ...vue(p), examine: 'm0' } as never)).not.toContain('Terreur')
-    p.monstres[0].phase = 1
+    p.monstres[0].phase = 2
     p.monstres[0].intention = { attaque: PROFILS.liche.attaques.length, cible: p.heros[0].id }
     const apres = bulle('figure|m0', vue(p), reglages('fr'))!
     expect(apres).toContain('Prochain coup :</b> Terreur (sort)')

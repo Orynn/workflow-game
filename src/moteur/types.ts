@@ -388,6 +388,8 @@ export interface PhaseMonstre {
   soin?: number
   /** PV regagnés à chaque manche : la plus forte valeur des phases commencées remplace celle du profil si elle est plus haute. */
   regeneration?: number
+  /** Monstres qui rejoignent le combat quand la phase commence, chacun sur le rang de son profil. */
+  invoque?: { profil: string; nombre: number }
 }
 
 export interface ProfilMonstre {
@@ -452,6 +454,8 @@ export interface Monstre extends Combattant {
   brule: boolean
   /** Nombre de phases déjà commencées. Absent d'un combat enregistré avant les phases : 0. */
   phase?: number
+  /** Manche où il a été invoqué : il n'agit pas cette manche-là. Absent d'un monstre présent dès le départ. */
+  arrivee?: number
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
@@ -493,6 +497,8 @@ export interface Attente {
 }
 
 export interface Partie {
+  /** Présent dès les phases qui invoquent (ticket #76) : les phases de la liche comptent celle de l'invocation. Absent d'un combat enregistré avant. */
+  invocations?: true
   graine: number
   /** Couvert de chaque rang. Absent dans les combats enregistrés avant le terrain : tout y est à découvert. */
   terrain?: Terrain

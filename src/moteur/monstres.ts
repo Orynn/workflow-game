@@ -130,6 +130,7 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Contamination', icone: 'death-zone', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 49, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Fléau d’insectes', icone: 'bee', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 33, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, fois: 1, poids: 1 },
     ],
+    phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
   {
     id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell', 'Legendary Actions'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
@@ -143,6 +144,8 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Mot de pouvoir mortel', icone: 'death-skull', type: 'souffle', magie: true, niveau: 9, nombre: 1, bonus: 0, des: 78, plus: 0, element: { degats: 'psychique' }, fois: 1, seul: true, poids: 1 },
     ],
     phases: [{
+      sous: 0.65, id: 'releve', nom: 'Les morts se relèvent', invoque: { profil: 'ame-en-peine', nombre: 2 },
+    }, {
       sous: 0.35, id: 'phylactere', nom: 'Phylactère', ca: 2, soin: 0.1,
       attaques: [{ nom: 'Terreur', icone: 'evil-eyes', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 20 }, surTouche: { etat: 'effraye', duree: 2 }, poids: 2 }],
     }],

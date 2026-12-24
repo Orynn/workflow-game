@@ -98,6 +98,10 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.phase.furie': '{c} flies into a fury.',
   'journal.phase.phylactere': '{c} draws on its phylactery.',
   'journal.phase.brume': '{c} takes its mist form.',
+  'journal.phase.releve': '{c} raises the dead.',
+  'journal.phase.sarcophages': 'Sarcophagi open around {c}.',
+  'journal.invoque': '{n} {n#reinforcement arrives|reinforcements arrive}: {liste}.',
+  'journal.invoque.aucun': 'There is no room left: no reinforcement arrives.',
   'journal.mourant.releve': '{c} gets up with 1 HP.',
   'journal.mourant.meurt': '{c} dies.',
   'journal.mourant.stable': '{c} is stable.',
@@ -154,8 +158,11 @@ function valeurEn(p: Noms, v: string | number): string | number {
   if (!genre) return v
   const [, g, reste] = genre
   if (g === 'c') {
-    const c = [...p.heros, ...p.monstres].find((x) => x.id === reste)
-    return c ? nomCombattant(c, 'en') : reste
+    // Plusieurs combattants à la suite : `c:m8,m9`.
+    return reste.split(',').map((id) => {
+      const c = [...p.heros, ...p.monstres].find((x) => x.id === id)
+      return c ? nomCombattant(c, 'en') : id
+    }).join(', ')
   }
   if (g === 'k') {
     const i = reste.indexOf('|')

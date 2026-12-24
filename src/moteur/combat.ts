@@ -4,7 +4,7 @@ import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
-import { PROFILS } from './monstres'
+import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
@@ -32,7 +32,8 @@ function valeurFrancaise(p: Pick<Partie, 'heros' | 'monstres'>, v: string | numb
   const genre = /^([ckeazrw]):(.*)$/s.exec(v)
   if (!genre) return v
   const [, g, reste] = genre
-  if (g === 'c') return [...p.heros, ...p.monstres].find((x) => x.id === reste)?.nom ?? reste
+  // Plusieurs combattants à la suite : `c:m8,m9`.
+  if (g === 'c') return reste.split(',').map((id) => [...p.heros, ...p.monstres].find((x) => x.id === id)?.nom ?? id).join(', ')
   if (g === 'k') return reste.slice(reste.indexOf('|') + 1)
   if (g === 'a') return reste.slice(reste.indexOf('|') + 1)
   if (g === 'e') { const [etat, camp] = reste.split('@'); return nomEtat({ camp } as Heros, etat as Etat) }
@@ -767,7 +768,38 @@ function entrerEnPhase(p: Partie, m: Monstre) {
       m.pv += gain
       noter(p, { genre: 'soin', cible: m.id, montant: gain, ...msg('journal.soin', { c: C(m), n: gain }) })
     }
+    if (f.invoque) invoquer(p, f.invoque)
   }
+}
+
+/** Un monstre neuf, avec les états de départ de son profil. Sert à la création du combat et aux invocations. */
+function creerMonstre(id: string, profil: string, nom: string): Monstre {
+  const pr = PROFILS[profil]
+  return { camp: 'monstres', id, profil, nom, pv: pr.pv, pvMax: pr.pv, ca: pr.ca, rang: pr.rang, etats: pr.invisible ? { invisible: { jusqua: null, ...(pr.invisible === 'debut' && { fragile: true }) } } : {}, intention: null, epuisees: [], usages: {}, opportunite: true, volontes: pr.legendaire?.volontes ?? 0, brule: false }
+}
+
+/** Les monstres d'un même profil portent un numéro dès qu'il y en a deux, vaincus compris. */
+function numeroter(p: Partie, profil: string) {
+  const memes = p.monstres.filter((x) => x.profil === profil)
+  memes.forEach((x, i) => { x.nom = memes.length > 1 ? `${PROFILS[profil].nom} ${i + 1}` : PROFILS[profil].nom })
+}
+
+/**
+ * Des monstres rejoignent le combat, dans la limite de `MONSTRES_MAX` monstres debout. Ils arrivent sur le rang de leur profil,
+ * n'agissent pas cette manche-ci (`arrivee`) et ne tirent aucune carte du destin. Les lignes de journal déjà écrites reprennent le nom actuel.
+ */
+function invoquer(p: Partie, { profil, nombre }: { profil: string; nombre: number }) {
+  const place = Math.max(0, MONSTRES_MAX - p.monstres.filter(debout).length)
+  const arrives = Math.min(nombre, place)
+  if (!arrives) {
+    noter(p, { genre: 'info', ...msg('journal.invoque.aucun') })
+    return
+  }
+  const neufs = Array.from({ length: arrives }, (_, i) => ({ ...creerMonstre(`m${p.monstres.length + i}`, profil, PROFILS[profil].nom), arrivee: p.manche }))
+  p.monstres.push(...neufs)
+  numeroter(p, profil)
+  for (const e of p.journal) if (e.cle) e.texte = texteFrancais(p, { cle: e.cle, params: e.params })
+  noter(p, { genre: 'info', ...msg('journal.invoque', { n: arrives, liste: `c:${neufs.map((x) => x.id).join(',')}` }) })
 }
 
 function blesserHeros(p: Partie, h: Heros, montant: number) {
@@ -1082,6 +1114,7 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
 }
 
 function annoncer(p: Partie, m: Monstre) {
+  if (m.arrivee === p.manche) return
   const attaques = attaquesDe(m)
   m.epuisees = m.epuisees.filter((i) => alea(p) >= (attaques[i].recharge ?? 1))
   delete m.touche
@@ -1505,7 +1538,8 @@ function finManche(p: Partie) {
     blesserHeros(p, h, n)
     if (verifierFin(p)) return
   }
-  for (const m of p.monstres) {
+  // Une copie de la liste : un renfort invoqué par ce coup n'a pas subi la zone de cette manche.
+  for (const m of [...p.monstres]) {
     const z = zoneDe(p, m)
     if (!z || !present(m)) continue
     const n = jet(z)
@@ -1565,6 +1599,8 @@ function debutManche(p: Partie) {
     }
   }
   for (const m of p.monstres) {
+    // Invoqué pendant ce début de manche : il annoncera son intention à la manche suivante.
+    if (m.arrivee === p.manche) continue
     if (present(m) && m.etats.ronge) {
       blesserMonstre(p, m, Math.floor(m.etats.ronge.valeur!), m.etats.ronge.degats!)
       if (verifierFin(p)) return
@@ -1610,7 +1646,7 @@ const gardes = (f: Pick<Fiche, 'classe' | 'niveau'>): Heros['etats'] => ((f.clas
 export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number, terrain: Terrain = {}): Partie {
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
-  const p: Partie = { graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
+  const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
   p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
     let n = 0
     const equipement = equipementDe(f)
@@ -1631,7 +1667,7 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
   p.monstres = monstres.map((id, i) => {
     const pr = PROFILS[id]
     vus[id] = (vus[id] ?? 0) + 1
-    return { camp: 'monstres', id: `m${i}`, profil: id, nom: total[id] > 1 ? `${pr.nom} ${vus[id]}` : pr.nom, pv: pr.pv, pvMax: pr.pv, ca: pr.ca, rang: pr.rang, etats: pr.invisible ? { invisible: { jusqua: null, ...(pr.invisible === 'debut' && { fragile: true }) } } : {}, intention: null, epuisees: [], usages: {}, opportunite: true, volontes: pr.legendaire?.volontes ?? 0, brule: false }
+    return creerMonstre(`m${i}`, id, total[id] > 1 ? `${pr.nom} ${vus[id]}` : pr.nom)
   })
   p.destin = { heros: melanger(p, VINGT), monstres: melanger(p, VINGT) }
   debutManche(p)
@@ -1698,7 +1734,7 @@ export function agir(avant: Partie, a: Action): Partie {
 }
 
 /** Monstre qui frapperait un héros quittant l'avant. */
-export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
+export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.arrivee !== p.manche && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
 
 /** Reporte PV et emplacements restants sur les fiches. */
 export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {
