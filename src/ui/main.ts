@@ -26,6 +26,8 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, enregistrerMonstresMaison, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
+import { BORNES as BORNES_CARTES, carteVide, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
+import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
 import { nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
@@ -470,7 +472,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   /** Le bouton « Menu » : la campagne est gardée. */
   menu: () => allerA('menu'),
   aller: ({ id }) => {
-    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
+    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
   },
   // Les monstres maison : créer, modifier, supprimer, et les attaques du formulaire.
   'monstre-creer': () => {
@@ -503,6 +505,38 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     // Le bouton d'où l'on venait n'existe plus : le focus va sur « Créer un monstre ».
     poserFocus(racine.querySelector<HTMLElement>('[data-cle="monstre-creer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('main h1'))
+  },
+  // Les cartes maison : créer, modifier, supprimer.
+  'carte-creer': () => {
+    if (r.cartesMaison.length >= BORNES_CARTES.total) return montrerMessageCarte('carteMaison.complet', { max: BORNES_CARTES.total })
+    ouvrirCarte(carteVide(nouvelIdCarte(r.cartesMaison)), [], true)
+  },
+  'carte-modifier': ({ id }) => {
+    const def = r.cartesMaison.find((c) => c.id === id)
+    if (!def) return
+    if (carteUtilisee(r.partie, def.id)) return montrerMessageCarte('carteMaison.utilise')
+    ouvrirCarte(structuredClone(def), [], false)
+  },
+  'carte-supprimer': ({ id }) => {
+    const def = r.cartesMaison.find((c) => c.id === id)
+    if (!def) return
+    if (carteUtilisee(r.partie, def.id)) return montrerMessageCarte('carteMaison.utilise')
+    const nom = esc(def.nom)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'carteMaison.supprimer.titre', { nom })}</h2><p>${t(r.langue, 'carteMaison.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="carte-effacer" data-id="${esc(def.id)}">${t(r.langue, 'maison.supprimer')}</button></div>`)
+  },
+  'carte-effacer': ({ id }) => {
+    if (!id) return
+    if (carteUtilisee(r.partie, id)) return montrerMessageCarte('carteMaison.utilise')
+    r.cartesMaison = r.cartesMaison.filter((c) => c.id !== id)
+    enregistrerCartesMaison(r.cartesMaison)
+    // La carte sort de toutes les fiches. « Rejouer ce combat » ne peut plus la nommer.
+    const sans = (f: Fiche): Fiche => { const { cartesMaison: coches, ...reste } = f; const gardees = (coches ?? []).filter((x) => x !== id); return gardees.length ? { ...reste, cartesMaison: gardees } : reste }
+    r.fiches = r.fiches.map(sans)
+    if (r.depart?.fiches.some((f) => f.cartesMaison?.includes(id))) r.depart = null
+    sauver(r)
+    dialogue.close()
+    afficher()
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="carte-creer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('main h1'))
   },
   'monstre-attaque-plus': () => changerAttaques(1),
   'monstre-attaque-moins': ({ id }) => changerAttaques(-1, Number(id)),
@@ -981,6 +1015,48 @@ function enregistrerMonstre() {
   afficher()
 }
 
+// ---------- Cartes maison ----------
+
+/** Le formulaire de carte ouvert : l'identifiant et l'état « pas encore enregistrée ». */
+let editeurCarte: { id: string; nouveau: boolean } | null = null
+
+function montrerMessageCarte(cleTexte: 'carteMaison.complet' | 'carteMaison.utilise', valeurs: Record<string, number> = {}) {
+  editeurCarte = null
+  montrer(`<h2 id="titre-dialogue">${t(r.langue, 'carteMaison.creer')}</h2><p role="status">${t(r.langue, cleTexte, valeurs)}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
+}
+
+function ouvrirCarte(def: DefCarte, erreurs: Erreur[], nouveau: boolean) {
+  editeurCarte = { id: def.id, nouveau }
+  ouverte = null
+  montrer(vueEditeurCarte(def, erreurs, r.langue, nouveau))
+}
+
+/** Ce que le formulaire de carte ouvert contient. */
+const carteSaisie = () => carteDeSaisie(new FormData(dialogue.querySelector<HTMLFormElement>('#form-carte')!), editeurCarte!.id)
+
+/** Enregistre la carte du formulaire, ou le montre avec ses erreurs : rien n'est gardé tant qu'un champ est faux. */
+function enregistrerCarte() {
+  if (!editeurCarte) return
+  const { id, nouveau } = editeurCarte
+  const def = carteSaisie()
+  const erreurs = validerCarte(def, r.cartesMaison.filter((c) => c.id !== id))
+  if (nouveau && r.cartesMaison.length >= BORNES_CARTES.total) return montrerMessageCarte('carteMaison.complet', { max: BORNES_CARTES.total })
+  if (carteUtilisee(r.partie, id)) return montrerMessageCarte('carteMaison.utilise')
+  if (erreurs.length) {
+    const position = dialogue.scrollTop
+    ouvrirCarte(def, erreurs, nouveau)
+    dialogue.scrollTop = position
+    poserFocus(dialogue.querySelector<HTMLElement>('[aria-invalid="true"]') ?? document.getElementById(`c-${erreurs[0].champ}`) ?? dialogue.querySelector<HTMLElement>('#erreurs-carte'))
+    return
+  }
+  const propre: DefCarte = { ...def, nom: def.nom.trim(), description: def.description.trim() }
+  r.cartesMaison = nouveau ? [...r.cartesMaison, propre] : r.cartesMaison.map((c) => (c.id === id ? propre : c))
+  enregistrerCartesMaison(r.cartesMaison)
+  sauver(r)
+  dialogue.close()
+  afficher()
+}
+
 const choixFichier = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true, hidden: true })
 choixFichier.id = 'choix-feuille'
 document.body.append(choixFichier)
@@ -1024,6 +1100,7 @@ function feuilleSuivante() {
 dialogue.addEventListener('close', () => {
   ouverte = null
   editeurMonstre = null
+  editeurCarte = null
   lectureEnCours = null
   const actif = document.activeElement
   if (ouvreur && (actif === document.body || dialogue.contains(actif))) focaliser(`[data-cle="${CSS.escape(ouvreur)}"]`)
@@ -1077,7 +1154,7 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
     attaque: classe === avant.classe ? (attaque as Carac) : undefined,
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
     arme: reste.arme, lame: reste.lame, armure: reste.armure, bouclier: reste.bouclier === 'oui', objets: donnees.getAll('objet') as string[],
-    espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[],
+    espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[], cartesMaison: donnees.getAll('carteMaison') as string[],
     sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
@@ -1093,6 +1170,23 @@ dialogue.addEventListener('change', (e) => {
     ouvrirMonstre(def, [], editeurMonstre.nouveau)
     dialogue.scrollTop = position
     poserFocus(document.getElementById(champ.id))
+    return
+  }
+  // Le modèle d'une carte change les champs montrés.
+  if (editeurCarte && champ.matches('[data-modele]')) {
+    const def = carteSaisie()
+    const position = dialogue.scrollTop
+    ouvrirCarte(def, [], editeurCarte.nouveau)
+    dialogue.scrollTop = position
+    poserFocus(document.getElementById(champ.id))
+    return
+  }
+  // Une fiche : 4 cartes maison au plus.
+  if (champ.name === 'carteMaison') {
+    const cases = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=carteMaison]')]
+    const pris = cases.filter((c) => c.checked).length
+    document.getElementById('compte-cartes-maison')!.textContent = t(r.langue, 'carteMaison.fiche.compte', { n: pris, max: CARTES_MAISON_PAR_HEROS })
+    for (const c of cases) c.disabled = !c.checked && pris >= CARTES_MAISON_PAR_HEROS
     return
   }
   if (champ.name === 'don') {
@@ -1197,6 +1291,7 @@ function changerClasseOuNiveau(form: HTMLFormElement) {
 document.addEventListener('submit', (e) => {
   e.preventDefault()
   if ((e.target as HTMLElement).id === 'form-monstre') return enregistrerMonstre()
+  if ((e.target as HTMLElement).id === 'form-carte') return enregistrerCarte()
   if (!ouverte) return
   const fiche = ficheSaisie(e.target as HTMLFormElement)
   if (ouverte.options.nouvelle) {

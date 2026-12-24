@@ -191,7 +191,8 @@ export function genresDe(graine: number): Genre[] {
 
 /** Une campagne qui commence : des copies des fiches, après un repos long. Les fiches d'origine ne bougent pas. Une histoire commence par son ouverture et refuse un groupe hors de sa plage de niveaux. */
 export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne = 'libre'): Campagne {
-  const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => reposLong(copie(f)))
+  // Les cartes maison restent à l'accueil : les héros d'une campagne ne les emportent pas.
+  const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => { const { cartesMaison: _maison, ...sans } = copie(f); return reposLong(sans) })
   if (!heros.length) throw new Error('Aucun héros en état de combattre.')
   const recit = recitDe(id)
   if (recit && !groupeAdmis(recit, heros)) throw new Error('Niveaux du groupe hors de la campagne.')

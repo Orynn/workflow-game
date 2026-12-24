@@ -124,6 +124,8 @@ function texteBaseArmee(c: Carte): string | undefined {
 
 /** Texte anglais d'une carte, ou `undefined` si aucun ne lui correspond. */
 export function texteCarteEn(c: Carte): string | undefined {
+  // Une carte maison garde la description du joueur ; sans description, la phrase du moteur est recomposée en anglais comme celle d'un sort.
+  if (c.maison && c.texte !== decrire(c)) return c.texte
   const armee = texteBaseArmee(c)
   if (armee) return armee
   if (TEXTES[c.id] !== undefined) return TEXTES[c.id]

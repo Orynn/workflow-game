@@ -148,6 +148,8 @@ export interface Attaque {
 
 export interface Carte {
   id: string
+  /** Créée par le joueur (carte maison) : gardée dans le navigateur, absente du SRD, de la campagne et du lecteur. */
+  maison?: true
   nom: string
   /** Classe des cartes qui ne sont pas des sorts. */
   classe?: Classe
@@ -270,6 +272,8 @@ export interface Fiche {
   objets?: string[]
   /** Cartes gagnées pendant une campagne, par leur identifiant de carte. Elles disparaissent à la fin de la campagne. */
   cartesPlus?: string[]
+  /** Cartes maison cochées sur la fiche (4 au plus), par identifiant de carte. Une copie de chacune entre dans le paquet. */
+  cartesMaison?: string[]
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */
