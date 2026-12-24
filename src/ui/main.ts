@@ -79,9 +79,29 @@ function focusDeDepart(): HTMLElement | null {
   return null
 }
 
+/** Hauteur du panneau fixe du bas (le pupitre, ou la scène sur petit écran) : le focus ne doit pas passer dessous. */
+function majPupitre() {
+  const bas = racine.querySelector<HTMLElement>('.pupitre')
+  const panneau = racine.querySelector<HTMLElement>('.scene')
+  let haut = bas?.offsetHeight ?? 0
+  if (panneau && getComputedStyle(panneau).position === 'fixed') haut = Math.max(haut, panneau.offsetHeight)
+  racine.style.setProperty('--pupitre', `${haut}px`)
+}
+addEventListener('resize', majPupitre)
+
+/** Comment retrouver, après un nouveau rendu, l'élément qui avait le focus : son `data-cle`, sinon son infobulle (rang, pioche, jeton, terrain), sinon son titre. */
+function retrouver(el: HTMLElement | null): (() => HTMLElement | null) | null {
+  if (!el) return null
+  const { cle, bulle } = el.dataset
+  if (cle) return () => racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`)
+  if (bulle && el.hasAttribute('tabindex')) return () => racine.querySelector<HTMLElement>(`[data-bulle="${CSS.escape(bulle)}"][tabindex]`)
+  if (/^H[12]$/.test(el.tagName)) return () => (el.id ? racine.querySelector<HTMLElement>(`#${CSS.escape(el.id)}`) : null) ?? racine.querySelector<HTMLElement>('main h1')
+  return null
+}
+
 function afficher() {
   const actif = document.activeElement
-  const cle = racine.contains(actif) ? (actif as HTMLElement).dataset.cle : undefined
+  const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   racine.innerHTML = vue ? vueCombat(vue) : campagne ? vueCampagne(r) : vueAccueil(r)
@@ -91,13 +111,8 @@ function afficher() {
   document.documentElement.dataset.raccourcis = r.raccourcis ? 'oui' : 'non'
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
-  // Le pupitre fixe du bas (ou le panneau d'une scène, sur petit écran) ne doit pas cacher l'élément désigné.
-  const bas = racine.querySelector<HTMLElement>('.pupitre')
-  const panneau = racine.querySelector<HTMLElement>('.scene')
-  let haut = bas?.offsetHeight ?? 0
-  if (panneau && getComputedStyle(panneau).position === 'fixed') haut = Math.max(haut, panneau.offsetHeight)
-  racine.style.setProperty('--pupitre', `${haut}px`)
-  if (cle) poserFocus(racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle)}"]:not(:disabled)`) ?? focusDeDepart())
+  majPupitre()
+  if (retrouve) poserFocus(retrouve() ?? focusDeDepart())
   suivreBulle()
 }
 

@@ -270,6 +270,9 @@ describe('7. on les voit', () => {
   it('le pupitre fixe ne cache pas l’élément désigné : marge de défilement', () => {
     const css = readFileSync('src/ui/style.css', 'utf8')
     expect(css).toContain('scroll-margin-bottom: calc(var(--pupitre, 0px) + 12px)')
+    // Seul le panneau fixe des petits écrans (la scène) n'a pas besoin de marge ; au-dessus de 1240 px la scène reste sous le pupitre.
+    expect(css).toContain('@media (max-width: 1240px) { .combat:not([data-phase=heros]) .scene :is(button, [tabindex]) { scroll-margin-bottom: 0 } }')
+    expect(css).not.toMatch(/\.combat \.scene :is\(button, \[tabindex\]\)/)
   })
 })
 
