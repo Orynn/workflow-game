@@ -13,7 +13,7 @@ beforeEach(() => {
 })
 
 function partie(classes: Classe[], monstres: string[], terrain: Terrain = {}): Partie {
-  const p = nouvellePartie(classes.map((c) => nouvelleFiche(c, 3)), monstres, 1, terrain)
+  const p = nouvellePartie(classes.map((c) => nouvelleFiche(c, 3)), monstres, 2, terrain)
   for (const h of p.heros) Object.assign(h, { main: [], pioche: [], defausse: [] })
   for (const m of p.monstres) m.intention = null
   return p

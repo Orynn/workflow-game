@@ -457,6 +457,43 @@ Ces valeurs sont choisies par estimation, d'après les phases du dragon rouge an
 
 **Tests** : `tests/phases-boss.test.ts` (profils et identifiants uniques, seuil, une seule fois, ligne de journal en français et en anglais, effet de chaque phase, deux exemplaires, banni, soin sans nouvelle phase, renfort, vieille sauvegarde, rejeu et destin, étiquette et infobulle, parties complètes de l'IA contre chacun des six boss). `tests/phases.test.ts` : la liste des boss avec phases passe à dix. Copies de référence refaites : `langue-combattants.reference.json` (examen des six boss), `langue-monstre-bulle.reference.json` (infobulle du balor) et `langue-journal.reference.json` (un combat contre le golem de fer).
 
+### Cartes combinées
+Récompenser le jeu d'équipe : un héros joue une carte d'**amorce**, un autre une carte de **conclusion** qui en profite. Première tranche (ticket #80) : trois combos, six cartes, toutes de niveau 3.
+
+| Combo | Amorce | Conclusion | Portée de la conclusion |
+|---|---|---|---|
+| `faille` | guerrier, **Brèche** (`breche`) | barbare, **Coup dans la brèche** (`coup-breche`) | mêlée |
+| `brasier` | magicien, **Embrasement** (`embrasement`) | rôdeur, **Flèche enflammée** (`fleche-enflammee`) | tir |
+| `sacre` | clerc, **Marque sacrée** (`marque-sacree`) | paladin, **Châtiment conjoint** (`chatiment-conjoint`) | mêlée |
+
+**Critères d'acceptation.**
+1. Trois combos, chacun avec une amorce et une conclusion de deux classes différentes, au niveau 3.
+2. Une amorce est une attaque normale : si elle touche (touche ou critique, pas « effleure »), la cible reçoit l'état `amorce` du bon combo, avec l'identifiant de son auteur. Elle dure jusqu'à la fin de la manche en cours (état de durée 0).
+3. Une conclusion est une attaque normale. Si elle touche une cible qui porte l'amorce du bon combo, posée par un **autre** héros encore debout, elle ajoute à ses dés une part de dés : 2d6 au niveau 3, qui croît aux niveaux 5, 11 et 17 comme `croissance` (4d6, 6d6, 8d6). La part est doublée sur un critique. L'amorce disparaît.
+4. Quand la conclusion fonctionne, l'auteur de l'amorce pioche une carte (main de 7 au plus) et le journal le dit : « Combo ! … ». Si sa main est pleine, le journal le dit aussi (« main pleine »).
+5. Sans amorce, avec l'amorce d'un autre combo, avec sa propre amorce, ou si la conclusion rate ou effleure : attaque simple, sans bonus, et l'amorce reste (rate ou effleure).
+6. Une cible a une seule amorce : une nouvelle amorce remplace l'ancienne, même du même combo. Une conclusion à plusieurs attaques n'en profite qu'une fois.
+7. L'aperçu des chances de toucher compte la part en plus (« combo : +2d6 ») quand la conclusion en profiterait. La pastille de l'état et son infobulle suivent le combo (« faille ouverte », « embrasé », « marque sacrée »). Un repère « Combo » est dans le cadre des cartes concernées.
+8. L'IA joue une amorce un peu plus volontiers (prime de 4 × la chance de toucher) si un autre héros debout a la conclusion de ce combo en main ; la conclusion sur une cible amorcée vaut ses dégâts en plus (l'aperçu les compte déjà).
+9. Textes en français et en anglais (cartes, état, journal, règles en bref).
+10. Rejeu, graine et sauvegarde donnent la même suite. Un combat enregistré avant n'a pas l'état et ne casse pas.
+
+**Cas limites.** Amorceur à terre ou mort avant la conclusion : pas de bonus. Cible vaincue par la conclusion : le bonus compte, l'auteur pioche. Deux amorces de combos différents : la plus récente remplace l'autre. Cartes à cible unique seulement (aucune zone). Groupe sans aucune de ces classes : aucune carte nouvelle, rien ne change. L'amorce d'une manche n'existe plus à la suivante.
+
+**Hypothèses.** Le bonus est un dé en plus du même type que l'attaque. Un héros n'a que les cartes de sa classe : un groupe qui n'a pas la paire n'a pas le combo, c'est voulu. Les cartes qui posent déjà « exposé » (Ouverture, Lancer de hachette) restent telles quelles.
+
+**Hors périmètre.** Combos à plus de deux héros, conclusion qui soigne ou protège, combos avec les sorts à sauvegarde ou de zone, amorce sur un allié, cartes pour les six autres classes, bouton « jouer le combo ».
+
+**Conception.**
+- `types.ts` : état `amorce`, type `Combo`, champ `combo` sur `Effet` et `EtatActif`, champ `conclusion: { combo, des }` sur `Carte`.
+- `combat.ts` : `poserEtat` recopie `combo` et écrit une ligne de journal propre au combo ; `bonusCombo(p, h, carte, cible)` (fonction pure, près de `sournoise`) donne les dés en plus ; `attaquer` les ajoute comme `extra` (le critique double tout), retire l'amorce, fait piocher l'auteur, une seule fois par carte ; `apercu` ajoute le même bonus et expose `combo` ; `carteDe` fait croître `conclusion.des` avec `croissance` ; `dureDeja` laisse une nouvelle amorce remplacer l'ancienne.
+- `cartes-classes.ts` : les six cartes. `ia.ts` : prime d'amorce. `messages.ts`, `textes-journal.ts` : `journal.amorce.*`, `journal.combo`, `journal.combo.plein`.
+- Interface : `nomEtat` / `nomEtatDe` selon le combo, `bulle.etat.amorce.*`, repère `.repere-combo`, ligne `combat.chances.combo`, section « Cartes combinées » des règles en bref.
+
+**Équilibre.** `npm run equilibrage` avant et après (groupe guerrier, clerc, magicien, qui reçoit trois amorces sans la conclusion) : taux de victoire du même ordre, un peu plus bas en difficulté « extrême » (environ 5 points en moyenne, selon les rencontres : les amorces sont des attaques simples qui prennent la place d'autres cartes). Rien ne change sous le niveau 3 ni pour les classes sans ces cartes. À revoir quand un groupe aura les deux moitiés d'un combo.
+
+**Tests** : `tests/combos.test.ts`. Plusieurs tests existants dépendaient du hasard de la pioche des héros de niveau 3 ou plus, que les nouvelles cartes décalent : `piege.test.ts`, `monstres.test.ts` et `classes.test.ts` (Druide) changent de graine, `origines.test.ts` (résistance) impose deux cartes du destin. Copies de référence refaites : `langue-cartes.reference.json`, `langue-cartes-noms.reference.json`, `langue-combattants.reference.json`, `langue-etats.reference.json` (l'état `amorce`) et `langue-journal.reference.json` (les combats de niveau 3 ou plus et la liste des refus, dont les noms viennent du hasard).
+
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.
 

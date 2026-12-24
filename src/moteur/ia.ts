@@ -3,6 +3,14 @@ import { accepteEffort, apercu, attaquesDe, carteDe, ciblesDeZone, ciblesPossibl
 import { INFOS } from './classes'
 import type { Action, Carte, Heros, Partie } from './types'
 
+/** Une amorce vaut un peu plus quand un autre héros debout a la conclusion de son combo en main. */
+const PRIME_AMORCE = 4
+function primeAmorce(p: Partie, h: Heros, carte: Carte): number {
+  const combo = carte.attaque?.surTouche?.find((e) => e.etat === 'amorce')?.combo
+  if (!combo) return 0
+  return p.heros.some((x) => x.id !== h.id && debout(x) && x.main.some((c) => CARTES[c.carte].conclusion?.combo === combo)) ? PRIME_AMORCE : 0
+}
+
 /** Valeur approchée d'une carte contre une cible : dégâts attendus, avec une prime si elle achève. */
 function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?: number): number {
   const m = p.monstres.find((x) => x.id === cible)
@@ -12,7 +20,7 @@ function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?:
     const a = apercu(p, h, carte, x, 0, emplacement)
     const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
     const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, ...attaquesDe(x).slice(0, 1).map((y) => y.nombre * (y.des + y.plus) * 0.8)) * a.touche : 0
-    return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0)
+    return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0) + primeAmorce(p, h, carte) * a.touche
   }, 0) - (emplacement || carte.emplacement) * 1.5
 }
 

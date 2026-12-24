@@ -48,6 +48,7 @@ export type Etat =
   | 'affaibli' // dégâts réduits de « valeur »
   | 'illumine' // attaques contre lui avec avantage
   | 'marque' // « valeur » de plus à chaque touche de l'auteur
+  | 'amorce' // une conclusion d'un autre héros, du même `combo`, profite de la cible
   | 'ronge' // « valeur » de dégâts à chaque manche
   // États donnés par les sorts aux héros
   | 'arme' // « valeur » de plus à chaque touche d'arme
@@ -79,6 +80,9 @@ export type Etat =
   | 'antimagie' // aucun sort ne l'atteint, et il n'en lance pas
   | 'esprit' // ni charme ni dégâts psychiques
 
+/** Une paire de cartes : un héros amorce, un autre conclut. */
+export type Combo = 'faille' | 'brasier' | 'sacre'
+
 export interface EtatActif {
   /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
   jusqua: number | null
@@ -95,6 +99,8 @@ export interface EtatActif {
   /** Effets posés quand l'état se déclenche. */
   suite?: Effet[]
   epreuve?: Effet['epreuve']
+  /** Combo d'une amorce. */
+  combo?: Combo
 }
 
 export interface Effet {
@@ -118,6 +124,8 @@ export interface Effet {
   epreuve?: { carac: Carac; dd: number; moitie: boolean }
   /** L'immunité à cet autre état protège aussi. */
   comme?: Etat
+  /** Combo d'une amorce. */
+  combo?: Combo
 }
 
 export interface Attaque {
@@ -173,6 +181,8 @@ export interface Carte {
   emplacement: number
   /** Gain par niveau d'emplacement au-dessus de celui du sort. */
   surclasse?: { des?: number; nombre?: number; cibles?: number }
+  /** Carte de conclusion : dés en plus si la cible porte l'amorce de ce combo, posée par un autre héros. */
+  conclusion?: { combo: Combo; des: number }
   /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
   croissance?: boolean
   /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */

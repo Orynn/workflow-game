@@ -116,7 +116,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
     const motifs = [...a.pour.map((x) => t(l, 'combat.chances.avantage', { motif: motifDe(x, l) })), ...a.contre.map((x) => t(l, 'combat.chances.desavantage', { motif: motifDe(x, l) }))].join(', ')
     const pct = (x: number) => pourcentDe(l, x)
-    bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}</span>`
+    bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}${a.combo ? `<small${lg}>${t(l, 'combat.chances.combo', { n: Math.round(a.combo / 3.5) })}</small>` : ''}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = attaquesDe(c)[c.intention.attaque]
     const h = cibleReelle(p, c)
@@ -323,6 +323,7 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
       <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span></span>
+      ${c.conclusion || c.attaque?.surTouche?.some((x) => x.etat === 'amorce') ? `<span class="repere-combo"${l}>${t(langue, 'carte.combo')}</span>` : ''}
       <span class="vignette"${longueurCarte(c, langue) > SEUIL_COURT[langue] ? ' data-court' : ''}>${icone(c.icone)}</span>
       <strong${l}>${nomCoupable}</strong>
       <span class="texte"${l}>${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>

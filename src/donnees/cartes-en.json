@@ -319,7 +319,13 @@
   "x-claquement": "Thunder Clap",
   "x-seigneur-drain": "Life Drain",
   "x-seigneur-paralysie": "Paralyzing Strike",
-  "x-seigneur-terreur": "Rod’s Terror"
+  "x-seigneur-terreur": "Rod’s Terror",
+  "breche": "Breach",
+  "coup-breche": "Strike the Breach",
+  "embrasement": "Kindle",
+  "fleche-enflammee": "Flaming Arrow",
+  "marque-sacree": "Sacred Mark",
+  "chatiment-conjoint": "Joint Smite"
  },
  "textes": {
   "frappe-lourde": "Two-handed melee attack, stronger than the basic attack.",
@@ -552,6 +558,12 @@
   "x-rod-of-resurrection-2": "Brings back a hero who died during this combat, with 1 HP.",
   "x-armor-of-invulnerability": "You: no damage from melee and ranged attacks until the end of the next round, except their elemental part.",
   "x-shield-of-the-cavalier-2": "A protective field cancels all damage from one attack received by a hero.",
-  "x-deviation": "+5 to AC against the attack received."
+  "x-deviation": "+5 to AC against the attack received.",
+  "breche": "Melee attack. If it hits, it opens a breach in the target’s defense until the end of the round: another hero can take advantage of it.",
+  "coup-breche": "Melee attack. If it hits a breach opened by another hero, 2d6 extra damage, and that hero draws a card.",
+  "embrasement": "Spell attack. If it hits, the target is set ablaze until the end of the round: another hero can take advantage of it.",
+  "fleche-enflammee": "Ranged attack. If it hits a target set ablaze by another hero, 2d6 extra fire damage, and that hero draws a card.",
+  "marque-sacree": "Spell attack. If it hits, the target bears a holy mark until the end of the round: another hero can take advantage of it.",
+  "chatiment-conjoint": "Melee attack. If it hits a target bearing another hero’s holy mark, 2d6 extra radiant damage, and that hero draws a card."
  }
 }

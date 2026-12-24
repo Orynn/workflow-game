@@ -14,6 +14,7 @@ const fabrique = (classe: Classe) => (id: string, nom: string, niveau: number, c
 const barbare = fabrique('barbare')
 const barde = fabrique('barde')
 const clerc = fabrique('clerc')
+const guerrier = fabrique('guerrier')
 const druide = fabrique('druide')
 const ensorceleur = fabrique('ensorceleur')
 const magicien = fabrique('magicien')
@@ -100,6 +101,13 @@ export const CARTES_CLASSES: Carte[] = [
   rodeur('infatigable', 'Infatigable', 10, 2, { type: 'bonus', cible: 'soi', unique: true, simplifie: true, icone: 'mountain-climbing', texte: 'Le rôdeur gagne des PV temporaires.', soin: { des: d(1, 8), plus: 'mod', temporaire: true } }),
   rodeur('voile-nature', 'Voile de la nature', 14, 2, { ...SOI, type: 'bonus', icone: 'high-grass', texte: 'Invisible jusqu’à la fin de la manche suivante : avantage à ses attaques, désavantage contre lui.', effets: [e('invisible', 1)] }),
   rodeur('defense-chasseur', 'Défense du chasseur', 15, 2, { type: 'reaction', icone: 'back-forth', texte: 'Réduit de moitié les dégâts du coup reçu.', reaction: { pour: 'soi', moitie: true } }),
+  // Cartes combinées : l'amorce d'un héros, la conclusion d'un autre (voir `bonusCombo`).
+  guerrier('breche', 'Brèche', 3, 1, { ...MELEE, icone: 'sword-break', texte: 'Attaque de mêlée. Si elle touche, ouvre une faille dans la défense de la cible, jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: arme(d(1, 8), { surTouche: [e('amorce', 0, { combo: 'faille' })] }) }),
+  barbare('coup-breche', 'Coup dans la brèche', 3, 1, { ...MELEE, croissance: true, icone: 'battle-axe', texte: 'Attaque de mêlée. Si elle touche une faille ouverte par un autre héros, 2d6 de dégâts en plus, et ce héros pioche une carte.', attaque: arme(d(1, 8)), conclusion: { combo: 'faille', des: d(2, 6) } }),
+  magicien('embrasement', 'Embrasement', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', icone: 'flame', texte: 'Attaque de sort. Si elle touche, la cible prend feu jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: { nombre: 1, des: d(1, 6), mod: false, genre: 'sort', degats: 'feu', surTouche: [e('amorce', 0, { combo: 'brasier' })] } }),
+  rodeur('fleche-enflammee', 'Flèche enflammée', 3, 1, { ...TIR, croissance: true, icone: 'barbed-arrow', texte: 'Attaque de tir. Si elle touche une cible embrasée par un autre héros, 2d6 de dégâts de feu en plus, et ce héros pioche une carte.', attaque: arme(d(1, 8), { degats: 'feu' }), conclusion: { combo: 'brasier', des: d(2, 6) } }),
+  clerc('marque-sacree', 'Marque sacrée', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', icone: 'sun-radiations', texte: 'Attaque de sort. Si elle touche, la cible porte une marque sacrée jusqu’à la fin de la manche : un autre héros peut en profiter.', attaque: { nombre: 1, des: d(1, 6), mod: false, genre: 'sort', degats: 'radiant', surTouche: [e('amorce', 0, { combo: 'sacre' })] } }),
+  paladin('chatiment-conjoint', 'Châtiment conjoint', 3, 1, { ...MELEE, croissance: true, icone: 'winged-sword', texte: 'Attaque de mêlée. Si elle touche une cible portant la marque sacrée d’un autre héros, 2d6 de dégâts radiants en plus, et ce héros pioche une carte.', attaque: arme(d(1, 8)), conclusion: { combo: 'sacre', des: d(2, 6) } }),
 ]
 
 /** Attaques de base des classes dont l'arme n'est pas un sort mineur. */
