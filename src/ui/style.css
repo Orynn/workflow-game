@@ -214,7 +214,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .pose { position: absolute; left: 10px; right: 10px; top: 32px; min-height: 48px; font-weight: 700; background: var(--encre); color: var(--clair); box-shadow: 0 2px 8px #0008 }
 .pose.principal { background: var(--accent); color: #06281f }
 
-dialog { border: 0; border-radius: 16px; padding: 22px; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--os); color: var(--encre) }
+dialog { border: 0; border-radius: 16px; padding: 22px; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--os); color: var(--encre); color-scheme: light; accent-color: #0b6b55 }
 dialog::backdrop { background: #16040bcc }
 dialog h2 { margin-bottom: 10px }
 dialog h3 { margin: 16px 0 4px }
@@ -506,7 +506,7 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .cadrage-zoom button { min-width: 44px; min-height: 44px }
 
 /* Monstres maison : la liste « Mes monstres » et le formulaire de l'éditeur */
-.mention-maison { display: inline-block; background: var(--os); color: var(--encre); border-radius: 6px; padding: 0 7px; font-weight: 700; vertical-align: middle }
+:is(.compteurs, .liste-maison) .mention-maison { display: block; width: fit-content; background: var(--os); color: var(--encre); border-radius: 6px; padding: 0 7px; font-weight: 700; vertical-align: middle }
 .liste-maison li { grid-template-columns: 40px 1fr }
 .liste-maison .boutons-maison { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px }
 .editeur-monstre :is(fieldset) { border: 1px solid #8b6f6c; border-radius: 8px; padding: 8px 12px; margin-block: 10px; min-width: 0 }
@@ -515,7 +515,9 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .editeur-monstre [aria-invalid=true] { border-color: #a3202c; outline: 2px solid #a3202c }
 .editeur-monstre .case { display: flex; gap: 10px; align-items: center; min-height: 44px }
 .editeur-monstre .case input { width: 24px; height: 24px; flex: none }
-.editeur-monstre .aide-champ { color: var(--doux); font-size: 16px; margin: 0 }
+/* Le formulaire est sur fond clair : les couleurs claires de la page y seraient illisibles. */
+.editeur-monstre .alerte { color: #a3202c }
+.editeur-monstre .aide-champ { color: #6d4a55; font-size: 16px; margin: 0 }
 .erreur-champ { color: #a3202c; font-weight: 700 }
 .listes-degats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 10px }
 .icones-maison { display: flex; flex-wrap: wrap; gap: 6px }

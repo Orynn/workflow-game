@@ -956,6 +956,7 @@ Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et le
 
 ### Tests
 `tests/monstres-maison.test.ts` (moteur : profils, XP, bornes, nom pris, attaques, souffle, listes de dégâts, relecture, enregistrement, combats entiers et rejouables, mêlée contre tireur à l'arrière) et `tests/monstres-maison-ui.test.ts` (sauvegarde, accueil, recherche et filtres, menu, éditeur en français et en anglais, erreurs, noms, infobulle, combat, lecteur de SRD, rencontres prêtes). `tests/menu.test.ts` compte la nouvelle entrée.
+- **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer, corriger un formulaire faux, modifier, donner une image, recharger, jouer un combat, supprimer ; saisie avec `<`, `&` et guillemets montrée telle quelle partout. Corrigés : le message d'erreur et l'aide étaient clairs sur fond clair, donc illisibles ; les cases vides des fenêtres étaient noires (`color-scheme: light` sur `dialog`) ; la mention « maison » s'étirait sur toute la ligne.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
