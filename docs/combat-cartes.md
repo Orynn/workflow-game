@@ -926,6 +926,37 @@ Hors périmètre : musique, sons, sauvegardes multiples, comptes, éditeur de mo
 - Tests : `tests/menu.test.ts` (entrées selon l'état, actions retrouvées dans chaque écran, groupe partagé, retours, focus de départ et de retour, textes dans les deux langues, ancienne sauvegarde) ; `tests/tous-ecrans.ts` rend le menu et tous les écrans ensemble pour les anciens tests de l'accueil.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : chaque écran et son retour, `Échap`, flèches, focus, rechargement en combat libre, en campagne et en tutoriel, fin et abandon, groupe vide. Corrigés : le bouton « Menu » et le choix de langue étaient écrasés, car la classe `.barre` était déjà celle des points de vie (elle s'appelle maintenant `.barre-menu`) ; l'écran « Règles » touchait le bord ; l'aide du groupe passait sous les cartes ; « Options » s'ouvrait toujours sur « Français ». Sur téléphone, les héros à choisir tiennent à deux par ligne (`.compact`). Pas essayé : un lecteur d'écran.
 
+## Monstres maison
+
+Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et les met dans ses combats libres comme les autres.
+
+### Cadrage
+- **Critères d'acceptation.**
+  1. « Créer un monstre » dans « Rencontre libre » et dans l'écran « Mes monstres » (menu, après « Mes héros ») ; un monstre maison a « Modifier » dans la liste et la mention « maison » ; il se cherche, se filtre et se compte comme les autres.
+  2. Champs : nom (1 à 40 caractères, unique parmi les monstres maison sans tenir compte de la casse ni des accents), type (14), icône (14 icônes déjà dans le jeu), CA 1 à 30, PV 1 à 1000, rang, puissance (FP de 0 à 30 avec son XP du SRD), description facultative (200 caractères), un bonus de sauvegarde de 0 à +10 pour les six (facultatif).
+  3. De 1 à 3 attaques : nom (1 à 30), genre `melee`, `distance` ou `souffle`, coups 1 à 4, bonus de touche −5 à +20 (mêlée et distance), dégâts moyens 0 à 200, type de dégâts (13), poids 1. Souffle : sauvegarde (caractéristique, DD 1 à 30), « vise un seul héros », `toutOuRien`. Ni `soutien`, ni état infligé, ni recharge, ni usage limité.
+  4. Résistances, vulnérabilités, immunités : cases à cocher ; un type n'est que dans une liste.
+  5. Un formulaire invalide n'enregistre rien et dit quel champ est faux (`aria-invalid`, message lié par `aria-describedby`). Clavier, doigt, 360 px.
+  6. Un monstre maison est un `ProfilMonstre` complet (`maison: true`, `maison-<n>`, `srd` égal au nom, XP selon le FP) et joue comme un monstre du SRD.
+  7. `Reglages.monstresMaison` (30 au plus) est relu avec prudence, avant `libre`, `partie` et `depart`.
+  8. Supprimer demande confirmation ; un monstre du combat en cours ne peut être ni modifié ni supprimé ; un combat enregistré ou un départ qui nomment un monstre inconnu sont écartés sans erreur.
+  9. Jamais dans la campagne, les rencontres prêtes ni le lecteur de SRD.
+  10. Français et anglais complets ; le nom, les noms d'attaque et la description saisis restent tels quels dans les deux langues, sans `lang="fr"`. Les références `tests/langue-*.reference.json` ne changent pas.
+  11. Sans monstre maison, rien ne change.
+- **Hypothèses.** Dégâts moyens par coup (le jeu ne lance pas de dés de dégâts). Pas d'export ni d'import, pas de copie d'un monstre du SRD. Modifier un monstre change aussi « Rejouer ce combat » ; le supprimer efface ce départ. Le FP sert au calcul de difficulté, sans règle d'équilibre.
+- **Hors périmètre.** Éditeur de cartes, partage, traductions saisies, états infligés, phases, boss, campagne.
+
+### Conception
+- `src/moteur/monstres-maison.ts` (moteur pur) : `DefMonstre` (ce que le joueur saisit), `BORNES`, `FP_XP`, `validerMonstre(def, autres)` (toutes les erreurs d'un coup, dans l'ordre des champs : `{ champ, cle }`), `lireMonstresMaison` (écarte, ramène aux bornes, retire les doublons d'identifiant et de nom, 30 au plus), `profilDe` (un souffle a sa `sauvegarde`, pas de `proche` ; `element` absent pour les dégâts `arme`), `enregistrerMonstresMaison(defs)` (retire les profils `maison` de `PROFILS` et de `MONSTRES`, puis ajoute les nouveaux : une seule source), `utiliseParPartie`.
+- `src/ui/stockage.ts` : `monstresMaison` est lu et enregistré avant `libre`, `partie` et `depart` ; ces deux derniers sont écartés si un profil n'existe plus.
+- `src/ui/monstres-maison.ts` : l'écran « Mes monstres » (`vueMonstres`), le formulaire (`vueEditeurMonstre`) et sa lecture (`defDeSaisie`, sans accès au DOM). `src/ui/main.ts` : commandes `monstre-creer`, `monstre-modifier`, `monstre-supprimer`, `monstre-effacer`, `monstre-attaque-plus`, `monstre-attaque-moins` ; le formulaire est une boîte de dialogue comme la fiche (Échap ferme sans enregistrer). Supprimer enlève aussi l'image du monstre (`monstre:<id>`).
+- `src/ui/accueil.ts` : la liste triée par force est calculée à chaque affichage (`parForce()`), car les monstres maison changent en cours de partie.
+- `src/ui/noms.ts` : `nomMonstre`, `nomAttaque`, `nomTraduit` et `descriptionDe` rendent le texte du joueur tel quel ; sans description écrite, la phrase de repli est recomposée en anglais comme celle d'un monstre converti. `src/ui/srd.ts` écarte les monstres maison ; l'infobulle ajoute « (maison) » ou « (custom) ».
+- Textes : `src/ui/textes-maison.ts` (clés `maison.*` et `menu.monstres*`). Classes CSS nouvelles : `mention-maison`, `liste-maison`, `boutons-maison`, `editeur-monstre`, `attaque-maison`, `cases-degats`, `listes-degats`, `icones-maison`, `choix-icone`, `erreur-champ`.
+
+### Tests
+`tests/monstres-maison.test.ts` (moteur : profils, XP, bornes, nom pris, attaques, souffle, listes de dégâts, relecture, enregistrement, combats entiers et rejouables, mêlée contre tireur à l'arrière) et `tests/monstres-maison-ui.test.ts` (sauvegarde, accueil, recherche et filtres, menu, éditeur en français et en anglais, erreurs, noms, infobulle, combat, lecteur de SRD, rencontres prêtes). `tests/menu.test.ts` compte la nouvelle entrée.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -965,6 +996,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/` : règles pures en TypeScript, sans affichage. `agir(etat, action)` renvoie un nouvel état ; le hasard vient d'une graine stockée dans l'état. Les cartes et les monstres sont des données (`cartes.ts`, `monstres.ts`).
 - `src/moteur/classes.ts` décrit les classes (vie, sauvegardes, emplacements) et `cartes-classes.ts` les cartes propres à chacune ; `origines.ts`, les espèces, historiques et dons ; `armes.ts` et `objets.ts`, l'équipement.
 - `src/moteur/terrain.ts` : couverts, zones dangereuses, piège caché et terrain d'un combat (voir « Couvert », « Zone dangereuse » et « Piège caché »).
+- `src/moteur/monstres-maison.ts` : les monstres inventés par le joueur (voir « Monstres maison »).
 - `src/moteur/reflexes.ts` : choix des réactions automatiques, appliqué par-dessus le moteur.
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.

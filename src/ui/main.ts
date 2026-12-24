@@ -24,7 +24,7 @@ import { brancher, bulle } from './bulles'
 import { changerTouche, commandeClavier, listeRaccourcis, nomAction, reglerTouches, toucheAffichee, vueRaccourcis, type ActionTouche, type Commande, type Contexte, type Touche } from './clavier'
 import { esc } from './html'
 import { retirer, traiter } from './cadrage'
-import { BORNES, attaqueVide, enregistrerMonstresMaison, monstreVide, nouvelIdentifiant, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
+import { BORNES, attaqueVide, enregistrerMonstresMaison, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
 import { nomMonstre } from './noms'
@@ -927,7 +927,7 @@ function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts
 let editeurMonstre: { id: string; nouveau: boolean } | null = null
 
 /** Un monstre du combat en cours ne peut être ni modifié ni supprimé. */
-const monstreUtilise = (id: string) => !!r.partie?.monstres.some((m) => m.profil === id)
+const monstreUtilise = (id: string) => utiliseParPartie(r.partie, id)
 
 function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise', valeurs: Record<string, number> = {}) {
   editeurMonstre = null

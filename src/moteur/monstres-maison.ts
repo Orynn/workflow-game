@@ -163,6 +163,9 @@ export function enregistrerMonstresMaison(defs: DefMonstre[]): void {
   }
 }
 
+/** Le monstre est dans le combat en cours : il ne peut alors être ni modifié ni supprimé. */
+export const utiliseParPartie = (partie: { monstres: { profil: string }[] } | null | undefined, id: string) => !!partie?.monstres.some((m) => m.profil === id)
+
 const bornee = (x: unknown, min: number, max: number, defaut: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : defaut)
 const liste = <T extends string>(x: unknown, permis: readonly T[]): T[] => [...new Set(Array.isArray(x) ? x.filter((v): v is T => permis.includes(v as T)) : [])]
 const parmi = <T extends string>(x: unknown, permis: readonly T[]): T | null => (permis.includes(x as T) ? (x as T) : null)
