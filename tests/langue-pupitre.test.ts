@@ -66,7 +66,7 @@ describe('pupitre du combat', () => {
     expect(un([0, 0, 0])).toContain('. No spell slots left. Draw pile')
     expect(un([0, 2, 1])).toContain('Spells: lvl 1 ×0, lvl 2 ×2, lvl 3 ×1.')
     const c = statut(vuePupitre(vue('en', 1, (w) => { actif(w).concentration = 'arme-spirituelle' })))
-    expect(c).toContain('. Concentrating on Arme spirituelle. Draw pile')
+    expect(c).toContain('. Concentrating on Spiritual Weapon. Draw pile')
     expect(statut(vuePupitre(vue('fr', 1, (w) => { actif(w).concentration = 'arme-spirituelle' })))).toContain('. Concentré sur Arme spirituelle. Pioche')
     expect(statut(vuePupitre(vue('en', 0)))).not.toContain('Spells')
   })
@@ -109,7 +109,8 @@ describe('pupitre du combat', () => {
     expect(deux(1, g, 5).en).toContain('>Sacrificed, +3</button>')
     expect(haut(en)).not.toContain('Sacrifier')
     expect(en).toContain('<span class="ruban">')
-    expect(en).toContain('Rayon guide')
+    expect(en).toContain('Guiding Bolt')
+    expect(en).not.toContain('Rayon guide')
   })
   it('7. en français, rendu identique à la copie de référence', () => {
     const { fr } = deux(0)
@@ -213,12 +214,13 @@ describe('pupitre du combat', () => {
       expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))
     }
   })
-  it('les messages, le détail, les noms et les textes des cartes restent en français ; le cadre de la carte est traduit (ticket #50)', () => {
+  it('les messages du moteur restent en français ; le cadre, le nom et le texte des cartes sont traduits (tickets #50 et #68)', () => {
     const { en } = deux(0, (v) => { v.message = 'Il manque une cible.' })
     expect(en).toContain('<p class="detail">Il manque une cible.</p>')
     expect(en).toContain('class="ruban"')
     expect(en).toContain('<span lang="en">Action</span>')
-    expect(en).toContain('<strong>Épée longue</strong>')
-    expect(en).toContain('<span class="texte">Attaque de mêlée.</span>')
+    expect(en).toContain('<strong lang="en">Longsword</strong>')
+    expect(en).toContain('<span class="texte" lang="en">Melee attack.</span>')
+    expect(en).not.toContain('<span lang="fr">')
   })
 })

@@ -84,12 +84,13 @@ describe('infobulle d’un héros : langue', () => {
     }
   })
 
-  it('6. `lang="en"` sur sous-titre, alerte et lignes ; nom de carte en français, héros d’exemple en anglais', () => {
+  it('6. `lang="en"` sur sous-titre, alerte et lignes ; nom de carte du SRD, héros d’exemple en anglais', () => {
     const h = en('clerc', 3, 'concentre')
     expect(h).toContain('<span class="sous" lang="en">')
     expect(h).toContain('<span class="ligne" lang="en">')
     expect(h).toContain('<strong class="titre-bulle" lang="en">Anselm</strong>')
-    expect(h).toContain('<b>Concentration:</b> <span lang="fr">Bénédiction</span>')
+    expect(h).toContain('<b>Concentration:</b> Bless')
+    expect(h).not.toContain('<span lang="fr">Bénédiction</span>')
     expect(en('clerc', 3, 'zero1')).toContain('<span class="alerte-bulle" lang="en">')
     expect(en('clerc', 3, 'debout', 'onglet')).toContain('<span class="sous" lang="en">')
     expect(rendu('clerc', 3, 'concentre', 'figure', 'fr')).not.toContain('lang=')

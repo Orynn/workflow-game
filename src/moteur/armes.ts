@@ -73,7 +73,7 @@ export const ARMES: Record<string, Arme> = Object.fromEntries(TABLE.map(([id, no
 }]))
 
 /** Effet de chaque botte et sa description. */
-const BOTTES: Record<Botte, { texte: string; plus?: (a: Arme, des: number) => Partial<Attaque> }> = {
+export const BOTTES: Record<Botte, { texte: string; plus?: (a: Arme, des: number) => Partial<Attaque> }> = {
   enchaine: { texte: 'Si elle touche, blesse aussi un voisin.', plus: (_, des) => ({ enchaine: des }) },
   erafle: { texte: 'Une attaque ratée fait quand même la moitié des dégâts.', plus: () => ({ demi: true }) },
   vive: { texte: 'Donne aussi une attaque légère qui ne coûte rien.' },
@@ -84,7 +84,7 @@ const BOTTES: Record<Botte, { texte: string; plus?: (a: Arme, des: number) => Pa
   expose: { texte: 'Si elle touche, la prochaine attaque contre la cible a l’avantage.', plus: () => ({ surTouche: [{ etat: 'vise', duree: null }] }) },
 }
 
-const PORTEES = { melee: 'Attaque de mêlée.', souple: 'Mêlée à l’avant, lancer à l’arrière.', distance: 'Attaque à distance.' }
+export const PORTEES = { melee: 'Attaque de mêlée.', souple: 'Mêlée à l’avant, lancer à l’arrière.', distance: 'Attaque à distance.' }
 const caracDe = (a: Arme): Carte['carac'] => (a.finesse ? 'agile' : a.portee === 'distance' ? 'dex' : 'for')
 
 type Equipe = Pick<Fiche, 'classe' | 'arme' | 'bouclier' | 'objets'>
