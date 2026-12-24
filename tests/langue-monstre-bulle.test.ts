@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { bulle, particularitesEn } from '../src/ui/bulles'
+import { bulle } from '../src/ui/bulles'
+import { particularites } from '../src/ui/combat'
 import { PROFILS } from '../src/moteur/monstres'
 import { CLES, dictionnaire } from '../src/ui/textes'
 import { partieMonstre, rendu, reglages, SCENARIOS, vue } from './langue-monstre-bulle.rendu'
@@ -25,19 +26,19 @@ describe('infobulle d’un monstre en combat : langue', () => {
   })
 
   it('3. « Next hit: » seulement sur l’attaque annoncée', () => {
-    expect(rendu('gobelin-premiere', 'en')).toContain('<b>Next hit:</b> Melee attack: 5 damage, +4 to hit, melee')
+    expect(rendu('gobelin-premiere', 'en')).toContain('<b>Next hit:</b> Scimitar: 5 damage, +4 to hit, melee')
     expect(rendu('gobelin-premiere', 'fr')).toContain('<b>Prochain coup :</b> Cimeterre')
     const h = rendu('dragon-deuxieme', 'en')
     expect(h.match(/Next hit:/g)).toHaveLength(1)
-    expect(h).toContain('<b>Next hit:</b> Special power')
-    expect(h.indexOf('Next hit:')).toBeGreaterThan(h.indexOf('Melee attack'))
+    expect(h).toMatch(/<b>Next hit:<\/b> [A-Z][A-Za-z ]+: /)
+    expect(h.indexOf('Next hit:')).toBeGreaterThan(h.indexOf('to hit, melee'))
     expect(rendu('gobelin-aucune', 'en')).not.toContain('Next hit')
     expect(rendu('gobelin-aucune', 'fr')).not.toContain('Prochain')
   })
 
   it('4. attaques et particularités comme à l’accueil', () => {
     const h = rendu('ogre', 'en')
-    expect(h).toContain('<b>Next hit:</b> Melee attack: ')
+    expect(h).toContain('<b>Next hit:</b> Greatclub: ')
     const momie = rendu('seigneur-momie', 'en')
     expect(momie).toContain('Legendary strikes: 3 per round, on any hero in reach')
     expect(momie).toContain('Advantage on saving throws against spells')
@@ -53,7 +54,7 @@ describe('infobulle d’un monstre en combat : langue', () => {
     expect(h).toContain('Strength save (DC 12)')
     expect(h).not.toMatch(FRANCAIS)
     const { p, id } = partieMonstre('gobelin-etats')
-    expect(bulle(`etat|${id}|maudit`, vue(p), reglages('en'))).toContain('<span class="sous">Gobelin</span>')
+    expect(bulle(`etat|${id}|maudit`, vue(p), reglages('en'))).toContain('<span class="sous" lang="en">Goblin</span>')
   })
 
   it('6. sauvegardes et « Has no attack. » en anglais', () => {
@@ -71,7 +72,7 @@ describe('infobulle d’un monstre en combat : langue', () => {
     expect(rendu('sans-volontes', 'en')).not.toContain('Legendary')
     expect(rendu('sans-volontes', 'fr')).not.toContain('Volonté')
     // Sans monstre (accueil), le maximum reste affiché.
-    expect(particularitesEn(PROFILS.liche)).toContain('Legendary resistance: avoids 4 effects')
+    expect(particularites(PROFILS.liche, undefined, 'en')).toContain('Legendary resistance: avoids 4 effects')
   })
 
   it('8. le français est identique à la copie de référence', () => {
@@ -79,10 +80,10 @@ describe('infobulle d’un monstre en combat : langue', () => {
     expect(Object.keys(REFERENCE).sort()).toEqual(Object.keys(SCENARIOS).sort())
   })
 
-  it('9. lang="en" sur chaque élément traduit ; le nom du monstre reste français', () => {
+  it('9. lang="en" sur chaque élément traduit, nom du monstre compris', () => {
     for (const nom of Object.keys(SCENARIOS)) {
       const h = rendu(nom, 'en')
-      expect(h, nom).toMatch(/^<strong class="titre-bulle" lang="fr">[^<]+<\/strong><span class="sous" lang="en">/)
+      expect(h, nom).toMatch(/^<strong class="titre-bulle" lang="en">[^<]+<\/strong><span class="sous" lang="en">/)
       expect(anglais(h), nom).not.toMatch(FRANCAIS)
       for (const m of h.matchAll(/<span class="ligne"([^>]*)>/g)) expect(m[1], nom).toBe(' lang="en"')
     }
@@ -116,7 +117,7 @@ describe('infobulle d’un monstre en combat : langue', () => {
   })
 
   it('cas limites : soutien, résistances, identifiant inconnu, nom échappé', () => {
-    expect(rendu('soutien', 'en')).toContain('Support (spell): heals 8 HP to a monster, 2 times per combat')
+    expect(rendu('soutien', 'en')).toContain('(spell): heals 8 HP to a monster, 2 times per combat')
     expect(rendu('ame-resistances', 'en')).toMatch(/Resistant \(half\): /)
     expect(rendu('seigneur-momie', 'en')).toMatch(/Vulnerable \(double\): fire/)
     expect(rendu('seigneur-momie', 'en')).toMatch(/Immune: necrotic, poison/)

@@ -1,18 +1,18 @@
 // Infobulles : ce que montre le survol à la souris, ou le focus au clavier, d'un élément marqué `data-bulle`.
 // La clé dit de quoi il s'agit ; le contenu n'est calculé qu'au moment de l'afficher.
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, profilDe, refus, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, profilDe, refus, refusCarte, typeDe } from '../moteur/combat'
 import { CARACS, INFOS } from '../moteur/fiches'
 import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
-import type { AttaqueMonstre, Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import type { Carte, Etat, EtatActif, Fiche, Heros, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
 import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
-import { CARACS_EN, DEGATS_EN, ETATS_EN, nomCarac, nomClasse, nomEtatDe, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomType } from './noms'
+import { DEGATS_EN, nomCarac, nomClasse, nomEtatDe, nomCombattant, nomEspece, nomHeros, nomMonstre, nomSousClasse, nomSrd, nomTraduit, nomType } from './noms'
 import type { Reglages } from './stockage'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 
@@ -49,7 +49,7 @@ export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat, l: Lang
     ...(e.fragile ? [t(l, c.camp === 'heros' ? 'bulle.etat.fin.heros' : 'bulle.etat.fin.monstre')] : []),
     ...(reste > 0 ? [reste === 1 ? t(l, 'bulle.etat.manche') : t(l, 'bulle.etat.reste', { n: reste })] : []),
     ...(e.sauvegarde && c.camp === 'monstres' ? [t(l, 'bulle.etat.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd })] : []),
-    ...(lanceur ? [t(l, 'bulle.etat.concentration', { nom: lanceur.nom })] : []),
+    ...(lanceur ? [t(l, 'bulle.etat.concentration', { nom: nomCombattant(lanceur, l) })] : []),
   ].join(' ')
 }
 
@@ -104,51 +104,16 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
   }
 }
 
-/**
- * Une attaque de monstre en anglais, pour l'accueil. Les noms des attaques sont français dans les données : l'anglais les décrit
- * par leur type. Le français vit dans `combat.ts` ; les deux se réuniront quand le combat sera traduit.
- */
-export function detailAttaqueEn(a: AttaqueMonstre): string {
-  if (a.type === 'soutien') return `Support (spell): heals ${texteAttaque(a)} HP to a monster${a.fois ? `, ${a.fois} times per combat` : ''}`
-  const nom = a.type === 'melee' ? 'Melee attack' : a.type === 'distance' ? 'Ranged attack' : 'Special power'
-  return `${nom}${a.magie ? ' (spell)' : ''}: ${[
-    ...(a.des + a.plus > 0 ? [`${texteAttaque(a)} damage`] : []),
-    a.type !== 'souffle' ? `${signe(a.bonus)} to hit` : a.sauvegarde ? `${CARACS_EN[a.sauvegarde.carac]} save DC ${a.sauvegarde.dd}` : 'no save',
-    a.type === 'melee' ? 'melee' : a.type === 'distance' ? 'ranged' : `${a.seul ? 'one hero' : 'a whole rank'}${a.proche ? ' at close range' : ''}`,
-    ...(a.surTouche ? [ETATS_EN[a.surTouche.etat]] : []), ...(a.fois ? [`${a.fois} times per combat`] : []),
-  ].join(', ')}`
-}
-
-/** Les particularités d'un monstre en anglais, pour l'accueil (voir `particularites` dans `combat.ts`). */
-export function particularitesEn(pr: ProfilMonstre, reste = pr.legendaire?.volontes ?? 0): string[] {
-  const { immunites, resistances = [], vulnerabilites, regeneration, resistanceMagie, legendaire, parade, bouclier, epines, explosion, fureur, trait } = pr
-  const types = (nom: string, l: TypeDegats[]) => (l.length ? [`${nom}: ${l.map((x) => DEGATS_EN[x]).join(', ')}`] : [])
-  return [
-    ...(legendaire?.coups ? [`Legendary strikes: ${legendaire.coups} per round, on any hero in reach`] : []),
-    ...(legendaire?.volontes ? [reste ? `Legendary resistance: avoids ${reste} effect${reste > 1 ? 's' : ''}` : t('en', 'bulle.legendaire.epuisee')] : []),
-    ...(regeneration ? [`Regeneration: ${regeneration} HP per round, except after fire or acid`] : []),
-    ...(trait === 'meute' ? ['Advantage when another monster holds the front'] : []),
-    ...(trait === 'robuste' ? ['Can stay at 1 HP instead of falling'] : []),
-    ...(fureur ? [fureur === 'soi' ? 'Advantage once it has lost half its HP' : 'Advantage against a wounded hero'] : []),
-    ...(parade ? [`Parry: +${parade} AC against one ${bouclier ? '' : 'melee '}hit per round`] : []),
-    ...(epines ? [`Hitting it in melee costs ${Math.floor(epines.des)} HP (${DEGATS_EN[epines.degats]})`] : []),
-    ...(explosion ? [`Explodes when it falls: ${Math.floor(explosion.des)} damage to the front, save DC ${explosion.sauvegarde!.dd}`] : []),
-    ...(resistanceMagie ? ['Advantage on saving throws against spells'] : []),
-    ...types('Immune', immunites), ...types('Resistant (half)', resistances), ...types('Vulnerable (double)', vulnerabilites),
-  ]
-}
-
 function bulleProfil(pr: ProfilMonstre, m?: Monstre, p?: Partie, l: Langue = 'fr'): Bulle {
   const visee = m && p && m.intention ? cibleReelle(p, m) : undefined
   const annoncee = visee && m?.intention?.attaque
-  const fr = l === 'fr'
   return {
-    titre: m?.nom ?? nomMonstre(pr, l), titreFr: !!m, sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
+    titre: m ? nomCombattant(m, l) : nomMonstre(pr, l), titreFr: !!m && !nomTraduit(m, l), sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
     lignes: [
       ...(m && p ? etatsDe(p, m, l) : []),
-      ...pr.attaques.map((a, i): string | [string, string] => { const d = fr ? detailAttaque(a) : detailAttaqueEn(a); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),
+      ...pr.attaques.map((a, i): string | [string, string] => { const d = detailAttaque(a, pr, l); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),
       ...(pr.attaques.length ? [] : [t(l, 'bulle.sansAttaque')]),
-      ...(fr ? particularites(pr, m?.volontes) : particularitesEn(pr, m?.volontes)),
+      ...particularites(pr, m?.volontes, l),
       t(l, 'bulle.sauvegardes', { liste: CARACS.map((c) => `${nomCarac(c, l).slice(0, 3)}. ${signe(pr.sauvegardes[c])}`).join(', ') }),
     ],
   }
@@ -160,8 +125,8 @@ function bulleHeros(p: Partie, h: Heros, l: Langue = 'fr'): Bulle {
   const dispo = ([[h.action, 'action'], [h.bonus, 'bonus'], [h.mouvement, 'deplacement'], [h.reaction, 'reaction']] as [boolean, string][]).filter(([oui]) => oui).map(([, cle]) => t(l, `bulle.heros.dispo.${cle}` as Cle))
   const valeurs = { classe: nomClasse(h.classe, l), niveau: h.niveau, pv: h.pv, pvMax: h.pvMax, temp: h.temporaires, ca: caActuelle(h) }
   return {
-    // Le nom du héros reste français : en anglais il porte `lang="fr"`, comme le nom d'une carte.
-    titre: h.nom, titreFr: true, sous: t(l, h.temporaires ? 'bulle.heros.sous.temporaires' : 'bulle.heros.sous', valeurs),
+    // Un héros d'exemple prend son nom anglais ; un nom saisi reste tel quel et, en anglais, porte `lang="fr"` comme le nom d'une carte.
+    titre: nomCombattant(h, l), titreFr: !nomTraduit(h, l), sous: t(l, h.temporaires ? 'bulle.heros.sous.temporaires' : 'bulle.heros.sous', valeurs),
     alerte: h.mort ? t(l, 'bulle.heros.mort') : !debout(h) ? t(l, 'bulle.heros.inconscient', { succes: nb(l, h.succes, 'bulle.heros.succes'), echecs: nb(l, h.echecs, 'bulle.heros.echec') }) : null,
     lignes: [
       ...etatsDe(p, h, l),
@@ -208,7 +173,7 @@ function bulleAide(nom: string, v: VueCombat, l: Langue): Bulle | null {
       return { titre: t(l, rang === 'avant' ? 'bulle.aide.fouiller.avant' : 'bulle.aide.fouiller.arriere'), sous: action, alerte: refus(p, { type: 'fouiller', heros: h.id, rang }), lignes: [t(l, 'bulle.aide.fouiller.texte1'), t(l, 'bulle.aide.fouiller.texte2')] }
     }
     case 'fin': {
-      const libres = p.heros.filter((x) => debout(x) && x.action).map((x) => x.nom)
+      const libres = p.heros.filter((x) => debout(x) && x.action).map((x) => nomCombattant(x, l))
       return { titre: t(l, 'combat.fin.finir'), lignes: [t(l, 'bulle.aide.fin.texte'), ...(libres.length ? [t(l, 'bulle.aide.fin.action', { noms: libres.join(', ') })] : [])] }
     }
     case 'action': return { titre: t(l, 'combat.pupitre.jeton.action'), alerte: pret(h.action), lignes: [t(l, 'bulle.aide.action.texte')] }
@@ -258,7 +223,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     const m = p.monstres.find((x) => x.id === id)
     if (genre === 'figure' || genre === 'onglet') return h ? bulleHeros(p, h, l) : m ? bulleProfil(profilDe(m), m, p, l) : null
     const c = h ?? m
-    if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtatDe(c, suite as Etat, l)), sous: c.nom, sousFr: true, lignes: [expliquerEtat(p, c, suite as Etat, l)] } : null
+    if (genre === 'etat') return c?.etats[suite as Etat] ? { titre: majuscule(nomEtatDe(c, suite as Etat, l)), sous: nomCombattant(c, l), sousFr: !nomTraduit(c, l), lignes: [expliquerEtat(p, c, suite as Etat, l)] } : null
     if (genre === 'carte' && h) {
       const enJeu = h.main.find((x) => x.uid === suite)
       const carte = suite === BASE ? baseDe(h) : enJeu && CARTES[enJeu.carte]

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { vueFin, vueCombat, type VueCombat } from '../src/ui/combat'
+import { nomCombattant } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
 type L = 'fr' | 'en' | undefined
@@ -16,7 +17,7 @@ const fin = (langue: L, phase: 'victoire' | 'defaite' | 'choix' = 'victoire', ma
 const actions = (html: string) => [...html.matchAll(/data-a="([\w-]+)"/g)].map((m) => m[1])
 const cles = (html: string) => [...html.matchAll(/data-cle="([\w-]+)"/g)].map((m) => m[1])
 const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
-const noms = (v: VueCombat, i: number[]) => i.map((x) => v.partie.heros[x].nom).join(', ')
+const noms = (v: VueCombat, i: number[], langue: L = 'fr') => i.map((x) => nomCombattant(v.partie.heros[x], langue ?? 'fr')).join(', ')
 const boutons = (a: string, b: string) => `<button class="principal" data-a="quitter" data-cle="quitter-fin">${a}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${b}</button></div>`
 
 describe('écran de fin du combat', () => {
@@ -34,9 +35,9 @@ describe('écran de fin du combat', () => {
   it('3. morts : zéro, un, deux', () => {
     expect(vueFin(fin('en'))).not.toContain('died')
     const un = fin('en', 'victoire', 3, [1])
-    expect(vueFin(un)).toContain(`sheets. ${noms(un, [1])}: died in the fight, the game master decides what happens next.</p>`)
+    expect(vueFin(un)).toContain(`sheets. ${noms(un, [1], 'en')}: died in the fight, the game master decides what happens next.</p>`)
     const deux = fin('en', 'defaite', 2, [0, 2])
-    expect(vueFin(deux)).toContain(`${noms(deux, [0, 2])}: died in the fight`)
+    expect(vueFin(deux)).toContain(`${noms(deux, [0, 2], 'en')}: died in the fight`)
   })
   it('1. aucun mot français en anglais', () => {
     for (const phase of ['victoire', 'defaite'] as const) {

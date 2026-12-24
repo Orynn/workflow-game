@@ -103,7 +103,8 @@ describe('états du combat : langue', () => {
   it('6. en anglais, titre, effet et phrases portent lang="en", la pastille aussi, pas le sous-titre', () => {
     const h = rendu('endormi', 'complet', 'monstres', 'en')
     expect(h).toContain('<strong class="titre-bulle" lang="en">')
-    expect(h).toContain('<span class="sous">Ogre</span>')
+    // Le nom du monstre, devenu anglais, porte lang="en" comme le reste.
+    expect(h).toContain('<span class="sous" lang="en">Ogre</span>')
     expect(h).toContain('<span class="ligne" lang="en">')
     expect(pastilles(avec('endormi').v)[0]).toContain('lang="en"')
     expect(pastilles(avec('endormi', 'nu', 'fr').v)[0]).not.toContain('lang')

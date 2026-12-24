@@ -284,11 +284,24 @@ const ECRITS: ProfilMonstre[] = [
 
 export const NOMS_TYPES: Record<TypeMonstre, string> = { aberration: 'Aberration', artificiel: 'Créature artificielle', bete: 'Bête', celeste: 'Céleste', dragon: 'Dragon', elementaire: 'Élémentaire', fee: 'Fée', fielon: 'Fiélon', geant: 'Géant', humanoide: 'Humanoïde', monstruosite: 'Monstruosité', 'mort-vivant': 'Mort-vivant', plante: 'Plante', vase: 'Vase' }
 
-/** Présentation d'un monstre converti : son type, sa puissance et sa façon de se battre. */
-function decrire({ type, fp, attaques, rang }: Omit<ProfilMonstre, 'description'>): string {
+export type Allure = 'aucune' | 'sortsArriere' | 'sorts' | 'arriere' | 'rang' | 'multiple' | 'corps'
+
+/** La façon de se battre d'un monstre converti, avec son nombre de coups quand elle en donne un. */
+export function allureDe({ attaques, rang }: Pick<ProfilMonstre, 'attaques' | 'rang'>): { allure: Allure; n: number } {
   const sorts = attaques.some((a) => a.magie)
-  const allure = !attaques.length ? 'Ne sait pas se battre' : sorts && rang === 'arriere' ? 'Lance ses sorts depuis l’arrière' : sorts ? 'Connaît quelques sorts' : rang === 'arriere' ? 'Tire depuis l’arrière' : attaques.some((a) => a.type === 'souffle' && !a.seul) ? 'Frappe tout un rang à la fois' : attaques[0].nombre > 1 ? `Frappe ${attaques[0].nombre} fois par manche` : 'Se bat au corps à corps'
-  return `${NOMS_TYPES[type]} de puissance ${fp}. ${allure}.`
+  const allure: Allure = !attaques.length ? 'aucune' : sorts && rang === 'arriere' ? 'sortsArriere' : sorts ? 'sorts' : rang === 'arriere' ? 'arriere' : attaques.some((a) => a.type === 'souffle' && !a.seul) ? 'rang' : attaques[0].nombre > 1 ? 'multiple' : 'corps'
+  return { allure, n: attaques[0]?.nombre ?? 0 }
+}
+
+const ALLURES: Record<Allure, (n: number) => string> = {
+  aucune: () => 'Ne sait pas se battre', sortsArriere: () => 'Lance ses sorts depuis l’arrière', sorts: () => 'Connaît quelques sorts', arriere: () => 'Tire depuis l’arrière',
+  rang: () => 'Frappe tout un rang à la fois', multiple: (n) => `Frappe ${n} fois par manche`, corps: () => 'Se bat au corps à corps',
+}
+
+/** Présentation d'un monstre converti : son type, sa puissance et sa façon de se battre. */
+function decrire(p: Omit<ProfilMonstre, 'description'>): string {
+  const { allure, n } = allureDe(p)
+  return `${NOMS_TYPES[p.type]} de puissance ${p.fp}. ${ALLURES[allure](n)}.`
 }
 
 /** Les autres monstres du SRD, convertis par `npm run monstres`. */

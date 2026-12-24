@@ -3,6 +3,7 @@ import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { vueCombat, vueFinManche, type VueCombat } from '../src/ui/combat'
 import { confirmation, vueJournal } from '../src/ui/dialogues'
+import { nomCombattant } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
 const partie = () => nouvellePartie([nouvelleFiche('guerrier'), nouvelleFiche('clerc'), nouvelleFiche('magicien')], ['ogre'], 1)
@@ -51,9 +52,9 @@ describe('barre du haut du combat', () => {
   it('hors de la barre, du pupitre et des rangs, le combat reste français', () => {
     const corps = vueCombat(vue('en')).replace(entete(vueCombat(vue('en'))), '')
     const plateau = corps.slice(0, corps.indexOf('<section class="pupitre')).replace(/<div class="scene repos">[\s\S]*?<\/p><\/div>/, '')
-    expect(plateau).toContain('Mélusine')
-    // Le texte sous les figures est traduit (tests/langue-figure.test.ts) : on le retire aussi.
-    const sansFigures = plateau.replace(/<span class="annonce"( lang="en")?>(<svg.*?<\/svg><span lang="en">.*?<\/span><\/span>|[^<]*)<\/span>/g, '')
+    // Le nom d'un héros d'exemple est traduit (tests/langue-combattants.test.ts), comme le texte sous les figures : on les retire.
+    expect(plateau).toContain('<strong lang="en">Melusine</strong>')
+    const sansFigures = plateau.replace(/<strong lang="en">[^<]*<\/strong>/g, '').replace(/<span class="annonce"( lang="en")?>(<svg.*?<\/svg><span lang="en">.*?<\/span>|[^<]*)<\/span>/g, '')
     expect(sansFigures.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
     expect(corps).toContain('End the round')
     expect(corps).not.toContain('Finir la manche')
@@ -71,7 +72,8 @@ describe('fenêtres du combat', () => {
   })
   it('2. « Finir la manche ? » en anglais, un, deux, trois héros', () => {
     const p = partie()
-    const noms = p.heros.map((h) => h.nom)
+    const noms = p.heros.map((h) => nomCombattant(h, 'en'))
+    expect(noms).toEqual(['Brunhild', 'Anselm', 'Melusine'])
     expect(vueFinManche(p, 'en')).toContain(`${noms[0]}, ${noms[1]} and ${noms[2]} have not used their action. It will be lost.`)
     p.heros[0].action = false
     expect(vueFinManche(p, 'en')).toContain(`${noms[1]} and ${noms[2]} have not used their action.`)

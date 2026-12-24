@@ -5,6 +5,7 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Partie, Resultat } from '../src/moteur/types'
 import { vueReaction, type VueCombat } from '../src/ui/combat'
 import { esc } from '../src/ui/html'
+import { nomCombattant } from '../src/ui/noms'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
 type L = 'fr' | 'en' | undefined
@@ -66,7 +67,7 @@ describe('fenêtre « Réagir ? » traduite', () => {
   it('1. anglais : titre, phrase, bouton et lien', () => {
     const h = vueReaction(vue(partieCoup(), 'en'))
     expect(h).toContain('<h2 lang="en">React?</h2>')
-    expect(h).toMatch(/<p lang="en">Gobelin archer hits Brunehaut: <strong>\d+ damage<\/strong> \(\d+ HP left\)\.<\/p>/)
+    expect(h).toMatch(/<p lang="en">Goblin archer hits Brunhild: <strong>\d+ damage<\/strong> \(\d+ HP left\)\.<\/p>/)
     expect(h).toContain('Take the hit')
     expect(h).toContain('Turn on automatic reactions for ')
     // hors du texte des cartes, qui reste français
@@ -78,7 +79,7 @@ describe('fenêtre « Réagir ? » traduite', () => {
       const d = p.attente!.degats
       const pv = p.heros.find((x) => x.id === p.attente!.cible)!
       expect(vueReaction(vue(p, 'fr'))).toContain(`Gobelin archer ${fr} ${pv.nom} : <strong>${d} dégâts</strong> (il reste ${pv.pv} PV).`)
-      expect(vueReaction(vue(p, 'en'))).toContain(`Gobelin archer ${en} ${pv.nom}: <strong>${d} damage</strong> (${pv.pv} HP left).`)
+      expect(vueReaction(vue(p, 'en'))).toContain(`Goblin archer ${en} ${nomCombattant(pv, 'en')}: <strong>${d} damage</strong> (${pv.pv} HP left).`)
     }
   })
   it('3. sort : sur un héros, avec et sans dégâts, sur un rang, soutien', () => {
@@ -88,20 +89,20 @@ describe('fenêtre « Réagir ? » traduite', () => {
     const boule = liche.attaques[iBoule]
     const degats = texteAttaque(boule)
     const avant = vueReaction(vue(partieSort(iBoule, 'avant'), 'en'))
-    expect(avant).toContain(`<p lang="en">Liche casts <strong>Boule de feu</strong> on the front: ${degats} damage.</p>`)
+    expect(avant).toContain(`<p lang="en">Lich casts <strong>Fireball</strong> on the front: ${degats} damage.</p>`)
     expect(avant).toContain('Let the spell through')
     expect(vueReaction(vue(partieSort(iBoule, 'arriere'), 'en'))).toContain('on the back: ')
-    expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toMatch(/Liche casts <strong>Doigt de mort<\/strong> on Brunehaut: [\d.]+ damage\./)
+    expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toMatch(/Lich casts <strong>Finger of Death<\/strong> on Brunhild: [\d.]+ damage\./)
     expect(vueReaction(vue(partieSort(iBoule, 'avant'), 'fr'))).toContain(`Liche lance <strong>Boule de feu</strong> sur l’avant : ${degats} dégâts.`)
     // sans dégâts et soutien : le profil est modifié le temps du test
     const a = liche.attaques[iDoigt]
     const copie = { ...a }
     try {
       Object.assign(a, { des: 0, plus: 0 })
-      expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toContain('Liche casts <strong>Doigt de mort</strong> on Brunehaut.</p>')
+      expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toContain('Lich casts <strong>Finger of Death</strong> on Brunhild.</p>')
       expect(vueReaction(vue(partieSort(iDoigt), 'fr'))).toContain('Liche lance <strong>Doigt de mort</strong> sur Brunehaut.</p>')
       a.type = 'soutien'
-      expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toContain('Liche casts <strong>Doigt de mort</strong>.</p>')
+      expect(vueReaction(vue(partieSort(iDoigt), 'en'))).toContain('Lich casts <strong>Finger of Death</strong>.</p>')
       expect(vueReaction(vue(partieSort(iDoigt), 'fr'))).toContain('Liche lance <strong>Doigt de mort</strong>.</p>')
     } finally {
       Object.assign(a, copie)
@@ -114,7 +115,7 @@ describe('fenêtre « Réagir ? » traduite', () => {
     const n = emplacementUtilise(mage, c)! + 1
     const en = vueReaction(vue(p, 'en'))
     expect(en).toContain(`${c.texte} <span lang="en">Uses a level ${n} spell slot.</span>`)
-    expect(en).toContain(`<strong>${c.nom}</strong> (${mage.nom})`)
+    expect(en).toContain(`<strong>${c.nom}</strong> (${nomCombattant(mage, 'en')})`)
     expect(vueReaction(vue(p, 'fr'))).toContain(`${c.texte} <span>Coûte un sort de niveau ${n}.</span>`)
   })
   it('5. français identique à la copie de référence', () => {

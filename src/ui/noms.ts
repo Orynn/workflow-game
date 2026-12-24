@@ -3,11 +3,14 @@
  * Le français est celui des données. L'anglais est le nom du SRD 5.2.1 (le champ `srd`), sauf pour les classes,
  * les caractéristiques, les types, les dégâts, les états et les héros d'exemple, qui ont leur table ici.
  */
-import type { Carac, Classe, Etat, Fiche, Heros, Monstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
+import { ATTAQUES_EN, ATTAQUES_EN_DE } from '../donnees/attaques-en'
+import { DESCRIPTIONS_EN } from '../donnees/descriptions-en'
+import type { AttaqueMonstre, Carac, Classe, Etat, Fiche, Heros, Monstre, ProfilMonstre, TypeDegats, TypeMonstre } from '../moteur/types'
 import { INFOS, NOMS } from '../moteur/fiches'
-import { nomEtat, NOMS_ETATS } from '../moteur/combat'
-import { NOMS_TYPES } from '../moteur/monstres'
-import type { Langue } from './textes'
+import { nomEtat, NOMS_ETATS, profilDe } from '../moteur/combat'
+import { allureDe, NOMS_TYPES } from '../moteur/monstres'
+import { marquerFr } from './html'
+import { t, type Cle, type Langue } from './textes'
 
 export const CLASSES_EN: Record<Classe, string> = {
   barbare: 'Barbarian', barde: 'Bard', clerc: 'Cleric', druide: 'Druid', ensorceleur: 'Sorcerer', guerrier: 'Fighter',
@@ -56,6 +59,35 @@ export const nomMonstre =(m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langu
 
 /** Un héros d'exemple prend son nom anglais ; un nom saisi par le joueur ne change jamais. */
 export const nomHeros = (f: Pick<Fiche, 'classe' | 'nom'>, l: Langue) => (l === 'en' && f.nom === INFOS[f.classe].exemple ? EXEMPLES_EN[f.classe] : f.nom)
+
+/**
+ * Nom d'un combattant à l'écran. Le moteur garde le nom français dans la partie (« Gobelin 2 ») : on traduit à l'affichage, d'après le profil et le numéro.
+ * Un héros d'exemple prend son nom anglais, un nom saisi ne change jamais.
+ */
+export function nomCombattant(c: Heros | Monstre, l: Langue): string {
+  if (l === 'fr') return c.nom
+  if (c.camp === 'heros') return nomHeros(c, l)
+  const pr = profilDe(c)
+  return c.nom.startsWith(pr.nom) ? `${nomMonstre(pr, l)}${c.nom.slice(pr.nom.length)}` : c.nom
+}
+
+/** Le nom affiché a-t-il été traduit ? Non pour un nom saisi par le joueur ou un monstre renommé : il reste tel quel, donc français. */
+export const nomTraduit = (c: Heros | Monstre, l: Langue) => (c.camp === 'heros' ? nomHeros(c, l) !== c.nom : c.nom.startsWith(profilDe(c).nom))
+
+/** Le nom anglais d'une attaque (SRD 5.2.1), ou `undefined` s'il manque : le test des données l'interdit. */
+export const attaqueEn = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id'>): string | undefined =>
+  Object.hasOwn(ATTAQUES_EN_DE[pr.id] ?? {}, a.nom) ? ATTAQUES_EN_DE[pr.id][a.nom] : Object.hasOwn(ATTAQUES_EN, a.nom) ? ATTAQUES_EN[a.nom] : undefined
+
+/** Nom d'une attaque dans la langue. Sans correspondance, le nom français reste, marqué pour `balisesFr` (`lang="fr"` en anglais). */
+export const nomAttaque = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id'>, l: Langue) => (l === 'fr' ? a.nom : (attaqueEn(a, pr) ?? marquerFr(a.nom)))
+
+/** Description d'un monstre : écrite à la main (table), ou recomposée en anglais d'après son type, sa puissance et sa façon de se battre. */
+export function descriptionDe(pr: ProfilMonstre, l: Langue): string {
+  if (l === 'fr') return pr.description
+  if (Object.hasOwn(DESCRIPTIONS_EN, pr.id)) return DESCRIPTIONS_EN[pr.id]
+  const { allure, n } = allureDe(pr)
+  return t(l, 'monstre.description', { type: nomType(pr.type, l), fp: pr.fp, allure: t(l, `monstre.allure.${allure}` as Cle, { n }) })
+}
 
 /** Armes, armures, historiques, dons, sorts… : le nom français, ou celui du SRD. */
 export const nomSrd = (x: { nom: string; srd?: string | string[] }, l: Langue) => (l === 'fr' ? x.nom : ([x.srd].flat()[0] ?? x.nom))
