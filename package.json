@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "equilibrage": "vite-node scripts/equilibrage.ts",
+    "references": "vite-node scripts/references.ts",
     "icones": "node scripts/icones.mjs",
     "srd": "node scripts/srd.mjs",
     "monstres": "node scripts/monstres.mjs"

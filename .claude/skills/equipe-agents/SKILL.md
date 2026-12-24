@@ -72,6 +72,9 @@ changement touche l'équilibre des combats ou ajoute une rencontre, lance aussi
 rencontre, vérifie aussi où se placent les monstres : il en faut à l'avant.
 Si tu ajoutes un bouton ou une étiquette, relis aussi les règles `@media` de
 `src/ui/style.css` : tout doit rester lisible à 360 px de large.
+Si un rendu français change exprès, `npm run references` refait les copies de référence
+(`tests/langue-*.reference.json`) : relis ensuite `git diff tests`, seul ce que le
+ticket change doit bouger.
 
 Commite et pousse ensuite ta branche, avant la relecture : la machine est effacée à la
 fin du tour, et ce qui n'est pas poussé est perdu.
