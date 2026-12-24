@@ -670,15 +670,15 @@ describe('écrans (critère 13)', () => {
   it('l’accueil a une section Campagne : partir, continuer, abandonner', () => {
     const r = reglages(null, 'fr')
     const html = vueAccueil(r)
-    expect(html).toContain('Partir en campagne')
+    expect(html).toContain('Campagne libre')
     expect(html).toContain('data-a="campagne-partir"')
     expect(html).toContain('aria-label="Partir en campagne avec le groupe choisi (3 héros)"')
     const en = vueAccueil({ ...r, campagne: depart() })
     expect(en).toContain('Continuer la campagne (étape 1 sur 8)')
     expect(en).toContain('data-a="campagne-abandonner"')
     expect(en).not.toContain('data-a="campagne-partir"')
-    expect(carteCampagne(r, 0)).toContain('disabled')
-    expect(carteCampagne(r, 0)).toContain('Il faut au moins un héros')
+    expect(carteCampagne(r, [])).toContain('disabled')
+    expect(carteCampagne(r, [])).toContain('Il faut au moins un héros')
   })
   it('l’abandon de la campagne demande une confirmation', () => {
     const html = confirmationCampagne('fr')

@@ -145,7 +145,7 @@ export function vueAccueil(r: Reglages): string {
       <p>${t(l, 'groupe.aide')}</p></div>
     <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
   </section>
-  ${carteCampagne(r, pret.length)}
+  ${carteCampagne(r, pret)}
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">

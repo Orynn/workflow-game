@@ -743,7 +743,16 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Fin de campagne, gagnée ou perdue : un bilan (étape atteinte, combats gagnés, manches jouées, objets trouvés, niveaux gagnés). Gagnée, « Garder ces héros » ajoute les copies (après un repos long, sous de nouveaux identifiants) aux fiches de l'accueil dans la limite de `FICHES_MAX`, sans remplacer les anciennes.
 - Tout est enregistré après chaque choix ; une sauvegarde d'avant le mode campagne s'ouvre sans erreur ; une campagne abîmée est écartée sans perdre les fiches. Une graine de campagne décide de tout le hasard hors combat.
 - Tout existe en français et en anglais, lisible à 360 px, avec le chemin des huit étapes (faites, en cours, boss), des boutons au clavier et un nom pour un lecteur d'écran.
-- Hypothèses : le repos court est simplifié ; les valeurs se règlent dans `REGLES` ; les réactions automatiques suivent les héros (mêmes identifiants que les fiches). Hors périmètre, prévu plus tard : histoire et plusieurs campagnes, mode meneur.
+- Hypothèses : le repos court est simplifié ; les valeurs se règlent dans `REGLES` ; les réactions automatiques suivent les héros (mêmes identifiants que les fiches). Hors périmètre, prévu plus tard : mode meneur.
+
+**Histoires**
+- Trois campagnes ont un récit, huit lieux, un boss et deux fins : « Le dernier col » (niveaux 1 à 5, jeune dragon blanc), « La nuit longue » (5 à 11, vampire), « Le gouffre sans fond » (11 à 20, liche). Une « Campagne libre » garde la campagne sans histoire, pour tout groupe. Définitions : `src/moteur/recits.ts` ; textes, tous originaux : `src/ui/textes-recits.ts`.
+- Une histoire n'accepte qu'un groupe dont tous les héros ont un niveau de sa plage ; l'accueil dit pourquoi elle est grisée. Les trois sont ouvertes dès le départ.
+- Elle commence par son ouverture (`moment` `ouverture`, puis `commencer`). Après les étapes 2, 4 et 6, les héros montent au niveau prévu (`Recit.niveaux`), parfois de plusieurs niveaux d'un coup ; un héros déjà à ce niveau ou plus haut ne bouge pas.
+- Le boss est fixé. Il est complété par des renforts jusqu'au budget « extrême » : jusqu'à « élevée », le joueur automatique gagnait 93 à 99 % des campagnes, car le groupe arrive reposé, équipé et avec ses cartes gagnées. Le premier boss a des renforts plus faibles, choisis à la main.
+- Le bilan ajoute la fin de l'histoire, le lieu atteint si elle est perdue, et pour chaque héros le nombre de chutes à 0 PV (`Bilan.chutes`, lu dans le journal du combat).
+- Une campagne enregistrée avant les histoires, ou d'un identifiant inconnu, continue comme campagne libre.
+- Équilibre : `npm run equilibrage campagne 100 recits`.
 
 **Or, cartes gagnées et étapes sans combat**
 - Or : après chaque combat gagné sauf le dernier, `REGLES.or[difficulté]` × niveau moyen du groupe.
@@ -757,7 +766,7 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Une campagne enregistrée avant ces ajouts s'ouvre avec 0 pièce d'or et des combats à toutes les étapes.
 
 **Conception**
-- `src/moteur/campagne.ts` (fonctions pures) : `Campagne` (`graine`, `etape`, `moment` parmi `chemin`, `combat`, `butin`, `niveau`, `cartes`, `marchand`, `sanctuaire`, `evenement`, `defaite`, `fin`, `heros`, `morts`, `avant`, `chemins`, `choisi`, `butin`, `montees`, `repos`, `secondeChance`, `bilan`, `issue`), la constante `REGLES`, et `nouvelleCampagne`, `choisirChemin`, `reposCourt`, `reposLongCampagne`, `combatDe` (ce qu'il faut pour lancer le combat), `finirCombat(c, partie)`, `abandonnerCombat`, `rejouerEtape`, `renoncer`, `choisirObjet`, `prendreButin(c, objet, heros)`, `passer`, `monterNiveau`, `garderHeros`, `lireCampagne` (sauvegarde). Le hasard : `src/moteur/hasard.ts`, une source dérivée par étape (`semer`), jamais `Math.random`.
+- `src/moteur/campagne.ts` (fonctions pures) : `Campagne` (`graine`, `etape`, `moment` parmi `ouverture`, `chemin`, `combat`, `butin`, `niveau`, `cartes`, `marchand`, `sanctuaire`, `evenement`, `defaite`, `fin`, `heros`, `morts`, `avant`, `chemins`, `choisi`, `butin`, `montees`, `repos`, `secondeChance`, `bilan`, `issue`), la constante `REGLES`, et `nouvelleCampagne`, `choisirChemin`, `reposCourt`, `reposLongCampagne`, `combatDe` (ce qu'il faut pour lancer le combat), `finirCombat(c, partie)`, `abandonnerCombat`, `rejouerEtape`, `renoncer`, `choisirObjet`, `prendreButin(c, objet, heros)`, `passer`, `monterNiveau`, `garderHeros`, `lireCampagne` (sauvegarde). Le hasard : `src/moteur/hasard.ts`, une source dérivée par étape (`semer`), jamais `Math.random`.
 - Correction 1 : le ticket prévoyait cinq moments ; la défaite avec seconde chance en demande un sixième, `defaite`, où le joueur choisit entre la seconde chance et le bilan.
 - Correction 2 : `finirCombat` n'est appelé qu'au clic sur « Continuer », pas à la dernière action : recharger la page à l'écran de fin d'un combat redonne cet écran, avec son « Continuer ».
 - Correction 3 : la rareté est une table écrite dans `src/moteur/raretes.ts` (générée une fois à partir des articles anglais, puis relue par `tests/campagne.test.ts`, qui la compare à la ligne de rareté de chaque article quand il n'en donne qu'une) ; les parchemins prennent la rareté du niveau de leur sort. Les objets sans article magique (matériel, poisons) n'ont pas de rareté et ne sont jamais proposés.

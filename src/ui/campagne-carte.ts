@@ -1,20 +1,37 @@
 import { REGLES } from '../moteur/campagne'
-import { esc } from './html'
+import { PROFILS } from '../moteur/monstres'
+import { groupeAdmis, plageDe, RECITS, type Recit } from '../moteur/recits'
+import type { Fiche } from '../moteur/types'
+import { esc, icone } from './html'
+import { nomMonstre } from './noms'
 import type { Reglages } from './stockage'
-import { t } from './textes'
+import { t, type Cle } from './textes'
 
-/** La section « Campagne » de l'accueil. `pret` : le nombre de héros du groupe choisi qui peuvent combattre. */
-export function carteCampagne(r: Reglages, pret: number): string {
+/** La section « Campagne » de l'accueil : la campagne en cours, ou les histoires au choix. `pret` : les héros du groupe choisi qui peuvent combattre. */
+export function carteCampagne(r: Reglages, pret: Fiche[]): string {
   const l = r.langue
   const c = r.campagne
-  const bouton = c
-    ? `<button class="principal" data-a="campagne-ouvrir" data-cle="campagne-ouvrir">${t(l, 'campagne.continuer', { n: c.etape, total: REGLES.etapes })}</button>
-       <button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button>`
-    : `<button class="principal" data-a="campagne-partir" data-cle="campagne-partir" aria-label="${esc(t(l, 'campagne.partir.nom', { n: Math.min(pret, REGLES.groupeMax) }))}" ${pret ? '' : 'disabled'}>${t(l, 'campagne.partir')}</button>`
+  const partants = pret.slice(0, REGLES.groupeMax)
+  const partir = (id: string, nom: string, actif: boolean) => `<button class="principal" data-a="campagne-partir" data-id="${id}" data-cle="campagne-partir-${id}" aria-label="${esc(nom)}" ${actif ? '' : 'disabled'}>${t(l, 'recit.partir')}</button>`
+  const histoire = (x: Recit) => {
+    const nom = t(l, `recit.${x.id}.nom`)
+    const [bas, haut] = plageDe(x)
+    const admis = groupeAdmis(x, partants)
+    const boss = PROFILS[x.boss.monstre]
+    return `<li class="chemin" data-recit="${x.id}"><h4>${nom}</h4><p class="difficulte"><strong>${t(l, 'recit.niveaux', { bas, haut })}</strong></p><p>${t(l, `recit.${x.id}.accroche`)}</p>
+      <ul class="troupe"><li>${icone(boss.icone)}<span>${t(l, 'recit.boss', { boss: esc(nomMonstre(boss, l)) })}</span></li></ul>
+      ${partants.length && !admis ? `<p class="refus">${t(l, 'recit.refus', { bas, haut })}</p>` : ''}${partir(x.id, t(l, 'recit.partir.nom', { nom }), admis)}</li>`
+  }
+  const lieu = c && c.id !== 'libre' ? `<p>${t(l, 'recit.encours', { nom: t(l, `recit.${c.id}.nom`), lieu: t(l, `recit.${c.id}.lieu.${c.etape}` as Cle) })}</p>` : ''
+  const corps = c
+    ? `${lieu}<div class="actions"><button class="principal" data-a="campagne-ouvrir" data-cle="campagne-ouvrir">${t(l, 'campagne.continuer', { n: c.etape, total: REGLES.etapes })}</button>
+       <button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button></div>`
+    : `<h3>${t(l, 'recit.choix')}</h3><ul class="chemins">${RECITS.map(histoire).join('')}
+      <li class="chemin" data-recit="libre"><h4>${t(l, 'recit.libre.nom')}</h4><p>${t(l, 'recit.libre.texte')}</p>${partir('libre', t(l, 'campagne.partir.nom', { n: partants.length }), partants.length > 0)}</li></ul>`
   return `<section class="campagne-carte" aria-labelledby="t-campagne">
     <h2 id="t-campagne">${t(l, 'campagne.titre')}</h2>
     <p>${t(l, 'campagne.intro')}</p>
-    <div class="actions">${bouton}</div>
-    ${!c && !pret ? `<p class="alerte">${t(l, 'campagne.partir.vide')}</p>` : ''}
+    ${!c && !partants.length ? `<p class="alerte">${t(l, 'campagne.partir.vide')}</p>` : ''}
+    ${corps}
   </section>`
 }
