@@ -24,6 +24,7 @@ Demande du propriétaire, à faire avant tous les autres points restants.
 ## Jouer au clavier
 Demande du propriétaire.
 - [x] **Jeu entier au clavier** : raccourcis à une touche, focus toujours visible, infobulles lisibles au clavier (ticket #104).
+- [x] **Touches au choix du joueur** : chaque action à une touche peut en changer, depuis la liste des raccourcis.
 
 ## Apprendre à jouer
 Demande du propriétaire.
