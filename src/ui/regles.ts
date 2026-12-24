@@ -13,7 +13,7 @@ const SECTIONS: readonly [string, number][] = [
   ['piege', 3],
   ['sorts', 2],
   ['legendaires', 1],
-  ['phases', 1],
+  ['phases', 2],
   ['zero', 1],
 ]
 

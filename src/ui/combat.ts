@@ -1,10 +1,11 @@
 import { baseDe, CARTES } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
+import { PROFILS } from '../moteur/monstres'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, pourcentDe, signe } from './html'
-import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomPhase, nomTraduit } from './noms'
+import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 import { texteCarte, texteCarteMarque, texteTraduit } from './textes-cartes'
 import { texteEvenement, texteMessage, texteRefus } from './textes-journal'
@@ -133,10 +134,11 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   // Phase en cours d'un boss : la dernière commencée, comptée à partir de 2 (la phase 1 est le début du combat).
   const phase = heros ? undefined : phasesCommencees(c).at(-1)
   const etiquettePhase = phase ? t(l, 'monstre.phase.etiquette', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
-  const ariaPhase = phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
+  const invoque = !heros && (c as Monstre).arrivee !== undefined
+  const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -154,7 +156,8 @@ export const rangBas = (r: Rang, l: Langue) => t(l, r === 'avant' ? 'combat.rang
 function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[], carte: Carte | null): string {
   const l = v.langue ?? 'fr'
   const a = attrLang(l)
-  const occupants = (v.partie[camp] as (Heros | Monstre)[]).filter((c) => c.rang === r)
+  // Pendant la scène, un renfort n'apparaît qu'à l'événement qui l'invoque : avant, la scène ne connaît pas ses PV.
+  const occupants = (v.partie[camp] as (Heros | Monstre)[]).filter((c) => c.rang === r && (!v.scene || c.id in v.scene.pvs || !('arrivee' in c && c.arrivee !== undefined)))
   const couvert = couvertDe(v.partie, { camp, rang: r })
   const etiquette = couvert ? `<span class="couvert" tabindex="0" data-bulle="couvert|${camp}|${r}"${a}>${icone('round-shield')}${esc(t(l, 'combat.couvert.etiquette', { nom: nomCouvert(couvert, l), bonus: BONUS_COUVERT }))}</span>` : ''
   const zone = zoneDe(v.partie, { camp, rang: r })
@@ -216,7 +219,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(parade ? [t(l, bouclier ? 'monstre.part.parade.bouclier' : 'monstre.part.parade.melee', { n: parade })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
-    ...(pr.phases ?? []).map((f, i) => t(l, 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100) })),
+    ...(pr.phases ?? []).map((f, i) => t(l, f.invoque ? 'monstre.part.phase.invoque' : 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100), ...(f.invoque && { nombre: f.invoque.nombre, monstre: nomMonstre(PROFILS[f.invoque.profil], l) }) })),
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...types('monstre.part.immunise', immunites), ...types('monstre.part.resiste', resistances), ...types('monstre.part.vulnerable', vulnerabilites),
   ]
