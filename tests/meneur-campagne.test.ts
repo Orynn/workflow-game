@@ -132,7 +132,21 @@ describe('l\'écran', () => {
     expect(charger().meneurCampagne).toBe(true)
   })
 
-  it('tous les écrans montrent la case', () => {
+  it('l\'écran « Campagne » et la vue d\'ensemble montrent la case', () => {
+    expect(vueCampagnes(r())).toContain('data-cle="meneur-campagne"')
     expect(vueAccueil(r())).toContain('data-cle="meneur-campagne"')
+  })
+
+  it('un rechargement en plein choix du meneur retrouve le mode et la liste d\'attente', () => {
+    const c = enCombat(true)
+    const { fiches: f, monstres, terrain, graine, meneur } = combatDe(c)
+    const partie = nouvellePartie(f, monstres, graine, terrain, meneur)
+    contenu = JSON.stringify({ ...charger(), campagne: c, partie })
+    const lu = charger()
+    expect(lu.campagne?.meneur).toBe(true)
+    expect(lu.partie?.meneur).toBe(true)
+    expect(lu.partie?.attenteMeneur).toEqual(partie.attenteMeneur)
+    contenu = JSON.stringify({ ...charger(), campagne: { ...c, meneur: 'oui' } })
+    expect(charger().campagne?.meneur).toBeUndefined()
   })
 })

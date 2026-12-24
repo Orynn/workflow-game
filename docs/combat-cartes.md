@@ -796,6 +796,13 @@ Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les 
 
 **Hors périmètre.** Intentions cachées, choix pendant ou après les héros, déplacement des monstres, édition des monstres, plusieurs meneurs, réseau.
 
+**Conception.**
+- `src/moteur/types.ts` : `Partie.meneur?: true`, `Partie.attenteMeneur?: string[]`, action `meneur`. La phase reste `'heros'`.
+- `src/moteur/combat.ts` : `preparer` (recharge, efface l'intention) et `choisirPourLui` (tirage de l'ordinateur) remplacent `annoncer`, qui les enchaîne. `choixDuMeneur(p, m)` donne les attaques que `utile` accepte avec leurs cibles ; `modeContre` donne l'avantage connu. `debutManche` ne fait que `preparer` en mode meneur, puis remplit la liste une fois tous les monstres passés. `motifRefus` refuse les actions des héros tant que la liste n'est pas vide et vérifie l'action `meneur` ; `agir` l'applique et supprime la clé quand la liste est vide. Aucun message de journal ; quatre refus `refus.meneur.*`.
+- `src/ui/combat.ts` : `vueMeneur` rend le bandeau ; le pupitre des héros est grisé (`inert`) tant qu'il est là. L'attaque choisie attend sa cible dans `VueCombat.meneur`, pas dans la partie. `src/ui/main.ts` : commandes `meneur`, `meneur-attaque`, `meneur-cible`, `meneur-auto`, `meneur-tous`, et `nouvellePartie(…, meneur)`. `src/ui/stockage.ts` : lecture prudente de `meneur`, `attenteMeneur` et `depart.meneur`.
+- Seule nuance avec l'ordinateur : en mode meneur, toutes les recharges se tirent avant les choix, et non monstre par monstre. Pour des monstres sans attaque à recharge, « Choisir pour tous » donne exactement la même partie (testé, journal compris).
+- Tests : `tests/meneur.test.ts`.
+
 ### Dans la campagne
 
 Ticket #126. Préparation (cadrage et conception) reprise telle quelle : les points « À vérifier au départ » sont justes dans le code (`nouvellePartie(…, meneur)`, `lancerCombatCampagne`, `.meneur-choix`, bandeau lié à `attenteMeneur`).
@@ -814,13 +821,6 @@ Ticket #126. Préparation (cadrage et conception) reprise telle quelle : les poi
 **Hors périmètre.** Changer de mode en cours de campagne, intentions cachées, plusieurs meneurs, tutoriel, rencontres de campagne choisies une par une, réseau, nouvelles statistiques de bilan.
 
 **Conception.** `Campagne.meneur?: true` ; `nouvelleCampagne(…, meneur = false)` ; `combatDe` renvoie aussi `meneur` ; `lireCampagne` ne garde que `true`. UI : case `data-a="meneur-campagne"` dans `carteCampagne`, ligne d'état dans `carteCampagne` et `vueCampagne`, commande `meneur-campagne` et départ avec `r.meneurCampagne` dans `main.ts`. Tests : `tests/meneur-campagne.test.ts`.
-
-**Conception.**
-- `src/moteur/types.ts` : `Partie.meneur?: true`, `Partie.attenteMeneur?: string[]`, action `meneur`. La phase reste `'heros'`.
-- `src/moteur/combat.ts` : `preparer` (recharge, efface l'intention) et `choisirPourLui` (tirage de l'ordinateur) remplacent `annoncer`, qui les enchaîne. `choixDuMeneur(p, m)` donne les attaques que `utile` accepte avec leurs cibles ; `modeContre` donne l'avantage connu. `debutManche` ne fait que `preparer` en mode meneur, puis remplit la liste une fois tous les monstres passés. `motifRefus` refuse les actions des héros tant que la liste n'est pas vide et vérifie l'action `meneur` ; `agir` l'applique et supprime la clé quand la liste est vide. Aucun message de journal ; quatre refus `refus.meneur.*`.
-- `src/ui/combat.ts` : `vueMeneur` rend le bandeau ; le pupitre des héros est grisé (`inert`) tant qu'il est là. L'attaque choisie attend sa cible dans `VueCombat.meneur`, pas dans la partie. `src/ui/main.ts` : commandes `meneur`, `meneur-attaque`, `meneur-cible`, `meneur-auto`, `meneur-tous`, et `nouvellePartie(…, meneur)`. `src/ui/stockage.ts` : lecture prudente de `meneur`, `attenteMeneur` et `depart.meneur`.
-- Seule nuance avec l'ordinateur : en mode meneur, toutes les recharges se tirent avant les choix, et non monstre par monstre. Pour des monstres sans attaque à recharge, « Choisir pour tous » donne exactement la même partie (testé, journal compris).
-- Tests : `tests/meneur.test.ts`.
 
 ## Jouer au clavier
 Ticket #104. Demande du propriétaire : jouer sans jamais toucher la souris, du premier écran à la fin d'une campagne. La souris et le doigt marchent comme avant.
