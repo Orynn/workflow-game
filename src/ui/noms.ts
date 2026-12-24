@@ -48,7 +48,7 @@ export const ETATS_EN: Record<Etat, string> = {
 }
 
 /** Noms anglais des phases des boss, par identifiant de phase (`PhaseMonstre.id`). */
-export const PHASES_EN: Record<string, string> = { furie: 'Fury', phylactere: 'Phylactery', brume: 'Mist Form', releve: 'The Dead Rise', sarcophages: 'Open Sarcophagi' }
+export const PHASES_EN: Record<string, string> = { furie: 'Fury', phylactere: 'Phylactery', brume: 'Mist Form', releve: 'The Dead Rise', sarcophages: 'Open Sarcophagi', blizzard: 'Blizzard', fureur: 'Blazing Rage', givre: 'Frost', danse: 'Dance of Blades', embrasement: 'Conflagration', forge: 'Forge Heart' }
 /** Nom d'une phase dans la langue. */
 export const nomPhase = (f: Pick<PhaseMonstre, 'id' | 'nom'>, l: Langue) => (l === 'fr' ? f.nom : PHASES_EN[f.id])
 

@@ -320,7 +320,7 @@ describe('6. les trois boss, et eux seuls', () => {
     expect(PROFILS.vampire.phases![0].regeneration).toBeGreaterThan(PROFILS.vampire.regeneration ?? 0)
   })
   it('aucun autre profil n’a de phases', () => {
-    expect(MONSTRES.filter((m) => m.phases).map((m) => m.id).sort()).toEqual(['dragon-rouge-ancien', 'liche', 'seigneur-momie', 'vampire'])
+    expect(MONSTRES.filter((m) => m.phases).map((m) => m.id).sort()).toEqual(['balor', 'dragon-blanc-adulte', 'dragon-blanc-ancien', 'dragon-rouge-adulte', 'dragon-rouge-ancien', 'golem-fer', 'liche', 'marilith', 'seigneur-momie', 'vampire'])
   })
   it('les phases sont dans l’ordre des seuils décroissants', () => {
     for (const m of MONSTRES) {
@@ -335,7 +335,7 @@ describe('6. les trois boss, et eux seuls', () => {
 })
 
 describe('7. texte et affichage en français et en anglais', () => {
-  const NOMS = { furie: ['Furie', 'Fury'], phylactere: ['Phylactère', 'Phylactery'], brume: ['Forme de brume', 'Mist Form'], releve: ['Les morts se relèvent', 'The Dead Rise'], sarcophages: ['Sarcophages ouverts', 'Open Sarcophagi'] }
+  const NOMS = { furie: ['Furie', 'Fury'], phylactere: ['Phylactère', 'Phylactery'], brume: ['Forme de brume', 'Mist Form'], releve: ['Les morts se relèvent', 'The Dead Rise'], sarcophages: ['Sarcophages ouverts', 'Open Sarcophagi'], blizzard: ['Blizzard', 'Blizzard'], fureur: ['Fureur', 'Blazing Rage'], givre: ['Givre', 'Frost'], danse: ['Danse des lames', 'Dance of Blades'], embrasement: ['Embrasement', 'Conflagration'], forge: ['Cœur de forge', 'Forge Heart'] }
   it('chaque phase a un nom français et un nom anglais sans mot français', () => {
     for (const m of MONSTRES) for (const f of m.phases ?? []) {
       expect(nomPhase(f, 'fr')).toBe(NOMS[f.id as keyof typeof NOMS][0])
