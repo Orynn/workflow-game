@@ -62,7 +62,7 @@ export const nomType = (t: TypeMonstre, l: Langue) => (l === 'fr' ? NOMS_TYPES[t
 export const nomEtatEn = (e: Etat, l: Langue) => (l === 'fr' ? NOMS_ETATS[e] : ETATS_EN[e])
 /** Nom d'un état pour son porteur : en français, « en fuite » (monstre) ou « effrayé » (héros) ; en anglais, « frightened » pour les deux. */
 /** Nom anglais d'une amorce, selon son combo. */
-export const COMBOS_EN: Record<Combo, string> = { faille: 'open breach', brasier: 'ablaze', sacre: 'holy mark' }
+export const COMBOS_EN: Record<Combo, string> = { faille: 'open breach', brasier: 'ablaze', sacre: 'holy mark', desequilibre: 'off balance', resonance: 'resonating', spores: 'spore-covered' }
 export const nomEtatDe = (c: Heros | Monstre, e: Etat, l: Langue) => (l === 'fr' ? nomEtat(c, e) : e === 'amorce' && c.etats?.amorce?.combo ? COMBOS_EN[c.etats.amorce.combo] : ETATS_EN[e])
 export const nomMonstre =(m: Pick<ProfilMonstre, 'id' | 'nom' | 'srd'>, l: Langue) => (l === 'fr' ? m.nom : (MONSTRES_EN[m.id] ?? m.srd))
 

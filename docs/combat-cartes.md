@@ -465,6 +465,13 @@ Récompenser le jeu d'équipe : un héros joue une carte d'**amorce**, un autre 
 | `faille` | guerrier, **Brèche** (`breche`) | barbare, **Coup dans la brèche** (`coup-breche`) | mêlée |
 | `brasier` | magicien, **Embrasement** (`embrasement`) | rôdeur, **Flèche enflammée** (`fleche-enflammee`) | tir |
 | `sacre` | clerc, **Marque sacrée** (`marque-sacree`) | paladin, **Châtiment conjoint** (`chatiment-conjoint`) | mêlée |
+| `desequilibre` | moine, **Paume déséquilibrante** (`paume-desequilibrante`, arme) | roublard, **Estocade** (`estocade`, arme) | souple |
+| `resonance` | barde, **Note dissonante** (`note-dissonante`, sort) | ensorceleur, **Onde amplifiée** (`onde-amplifiee`, sort de tonnerre) | distance |
+| `spores` | druide, **Spores de brume** (`spores-brume`, sort de poison) | occultiste, **Éclair dans la brume** (`eclair-brume`, sort de foudre) | distance |
+
+**Six autres classes (ticket #82).** Mêmes règles, rien ne change dans le moteur sauf un point : le champ `conclusion.combo` accepte une liste. L'**Estocade** du roublard conclut deux combos, `faille` (la Brèche du guerrier, que le barbare conclut aussi) et `desequilibre` (le moine) : ainsi le groupe de départ (guerrier, roublard, clerc, magicien) a une paire. `combosDe` (`cartes.ts`) donne la liste des combos d'une conclusion, `comboDe` renvoie `combos` ; `bonusCombo`, `paquetsDuGroupe` et la prime de l'IA suivent. Les six cartes sont des cartes de classe de niveau 3, une copie chacune, sans `srd` : les classes de sorts les gardent toujours, et l'import PDF comme la fiche conseillée ne changent pas. Les trois amorces d'arme ou de sort posent l'état `amorce` avec leur combo ; chaque combo a son nom d'état (« déséquilibré », « en résonance », « couvert de spores »), son infobulle et sa ligne de journal. Les infobulles de la faille et les règles en bref citent les deux conclusions. Les sorts n'ont pas d'emplacement (`emplacement: 0`) ; le bonus garde le type de dégâts de l'attaque.
+
+**Équilibre mesuré** (`npm run equilibrage 40 … 3,8,14 extrême`, après changement, sans mesure « avant » : la commande `git stash` n'a pas été permise pendant le ticket) : moine-roublard-clerc-magicien 83/100/80/43/83 % de victoires au niveau 3 (embuscade, crypte, pont, dragon, bandits) ; barde-ensorceleur-guerrier-clerc 95/100/100/75/85 % ; druide-occultiste-guerrier-clerc 98/100/98/88/100 %. Les valeurs de dégâts (2d6 ou 2d8 de base, 2d6 en plus) viennent du ticket #80 et sont à confirmer par une mesure « avant/après ».
 
 **Critères d'acceptation.**
 1. Trois combos, chacun avec une amorce et une conclusion de deux classes différentes, au niveau 3.
@@ -482,7 +489,7 @@ Récompenser le jeu d'équipe : un héros joue une carte d'**amorce**, un autre 
 
 **Hypothèses.** Le bonus est un dé en plus du même type que l'attaque. Un héros n'a que les cartes de sa classe : un groupe qui n'a pas la paire n'a pas le combo, c'est voulu. Les cartes qui posent déjà « exposé » (Ouverture, Lancer de hachette) restent telles quelles.
 
-**Hors périmètre.** Combos à plus de deux héros, conclusion qui soigne ou protège, combos avec les sorts à sauvegarde ou de zone, amorce sur un allié, cartes pour les six autres classes, bouton « jouer le combo ».
+**Hors périmètre.** Combos à plus de deux héros, conclusion qui soigne ou protège, combos avec les sorts à sauvegarde ou de zone, amorce sur un allié, bouton « jouer le combo ».
 
 **Conception.**
 - `types.ts` : état `amorce`, type `Combo`, champ `combo` sur `Effet` et `EtatActif`, champ `conclusion: { combo, des }` sur `Carte`.

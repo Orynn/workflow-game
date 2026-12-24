@@ -325,7 +325,13 @@
   "embrasement": "Kindle",
   "fleche-enflammee": "Flaming Arrow",
   "marque-sacree": "Sacred Mark",
-  "chatiment-conjoint": "Joint Smite"
+  "chatiment-conjoint": "Joint Smite",
+  "paume-desequilibrante": "Unbalancing Palm",
+  "estocade": "Lunge",
+  "note-dissonante": "Dissonant Note",
+  "onde-amplifiee": "Amplified Wave",
+  "spores-brume": "Mist Spores",
+  "eclair-brume": "Bolt in the Mist"
  },
  "textes": {
   "frappe-lourde": "Two-handed melee attack, stronger than the basic attack.",
@@ -564,6 +570,12 @@
   "embrasement": "Spell attack. If it hits, the target is set ablaze until the end of the round: another hero can take advantage of it.",
   "fleche-enflammee": "Ranged attack. If it hits a target set ablaze by another hero, extra fire damage dice (2d6 at level 3, more later), and that hero draws a card.",
   "marque-sacree": "Spell attack. If it hits, the target bears a holy mark until the end of the round: another hero can take advantage of it.",
-  "chatiment-conjoint": "Melee attack. If it hits a target bearing another hero’s holy mark, extra radiant damage dice (2d6 at level 3, more later), and that hero draws a card."
+  "chatiment-conjoint": "Melee attack. If it hits a target bearing another hero’s holy mark, extra radiant damage dice (2d6 at level 3, more later), and that hero draws a card.",
+  "paume-desequilibrante": "Melee attack. If it hits, the target is thrown off balance until the end of the round: another hero can take advantage of it.",
+  "estocade": "Attack. If it hits a breach opened by another hero, or a target another hero has thrown off balance, extra damage dice (2d6 at level 3, more later), and that hero draws a card.",
+  "note-dissonante": "Spell attack. If it hits, the target vibrates in resonance until the end of the round: another hero can take advantage of it.",
+  "onde-amplifiee": "Spell attack. If it hits a target in resonance because of another hero, extra thunder damage dice (2d6 at level 3, more later), and that hero draws a card.",
+  "spores-brume": "Spell attack. If it hits, the target is covered in spores until the end of the round: another hero can take advantage of it.",
+  "eclair-brume": "Spell attack. If it hits a target another hero has covered in spores, extra lightning damage dice (2d6 at level 3, more later), and that hero draws a card."
  }
 }

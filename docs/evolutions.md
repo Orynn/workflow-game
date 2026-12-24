@@ -12,7 +12,7 @@ Demande du propriétaire, à faire juste après le terrain.
 
 ## Des combats plus riches
 - [x] **Boss en plusieurs phases**, avec des règles propres à chaque combat. Livré : la mécanique des phases (seuil de PV, journal, CA, attaques, PV rendus, régénération) et trois boss, le dragon rouge ancien, la liche et le vampire (ticket #74). Les phases qui invoquent des monstres sont livrées pour la liche et le seigneur momie (ticket #76) : renforts qui arrivent à la phase, n'agissent qu'à la manche suivante, au plus 8 monstres debout. Les six autres boss ont maintenant leurs phases (ticket #78) : dragon blanc ancien, dragons rouge et blanc adultes, balor, marilith et golem de fer. Tous les boss du jeu en ont.
-- [ ] **Cartes combinées** entre héros, pour récompenser le jeu d'équipe. Livré (ticket #80) : les amorces et les conclusions pour deux héros, avec trois combos de niveau 3 (guerrier → barbare, magicien → rôdeur, clerc → paladin). Reste : cartes pour les six autres classes, combos à trois héros, conclusions de soutien (soin, protection).
+- [ ] **Cartes combinées** entre héros, pour récompenser le jeu d'équipe. Livré (ticket #80) : les amorces et les conclusions pour deux héros, avec trois combos de niveau 3 (guerrier → barbare, magicien → rôdeur, clerc → paladin). Livré (ticket #82) : trois combos de plus pour les six autres classes (moine → roublard, barde → ensorceleur, druide → occultiste), avec l'Estocade du roublard qui conclut aussi la Brèche du guerrier. Reste : combos à trois héros, conclusions de soutien (soin, protection).
 
 ## Pour une table de jeu
 - [ ] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur.

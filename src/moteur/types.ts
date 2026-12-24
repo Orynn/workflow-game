@@ -81,7 +81,7 @@ export type Etat =
   | 'esprit' // ni charme ni dégâts psychiques
 
 /** Une paire de cartes : un héros amorce, un autre conclut. */
-export type Combo = 'faille' | 'brasier' | 'sacre'
+export type Combo = 'faille' | 'brasier' | 'sacre' | 'desequilibre' | 'resonance' | 'spores'
 
 export interface EtatActif {
   /** Dernière manche où l'état s'applique ; null : jusqu'à consommation ou fin de concentration. */
@@ -181,8 +181,8 @@ export interface Carte {
   emplacement: number
   /** Gain par niveau d'emplacement au-dessus de celui du sort. */
   surclasse?: { des?: number; nombre?: number; cibles?: number }
-  /** Carte de conclusion : dés en plus si la cible porte l'amorce de ce combo, posée par un autre héros. */
-  conclusion?: { combo: Combo; des: number }
+  /** Carte de conclusion : dés en plus si la cible porte l'amorce de l'un de ces combos, posée par un autre héros. */
+  conclusion?: { combo: Combo | Combo[]; des: number }
   /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
   croissance?: boolean
   /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */
