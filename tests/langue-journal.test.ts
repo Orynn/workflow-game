@@ -522,7 +522,17 @@ describe('8. lecture d’une feuille', () => {
   })
 })
 
-describe('9. réglages communs', () => {
+describe('9. plus de texte français écrit à la main dans l’écran', () => {
+  it('aucun texte à accents ni « sur … au plus » dans les chaînes de main.ts', () => {
+    const source = readFileSync(new URL('../src/ui/main.ts', import.meta.url), 'utf8')
+      .split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l)).map((l) => l.replace(/\s\/\/ .*$/, '')).join('\n')
+    const chaines = [...source.matchAll(/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => m[2])
+    // Une clé de dictionnaire (`fiche.sur`) n'est pas un texte.
+    expect(chaines.filter((c) => !/^[\w.|-]+$/.test(c)).filter((c) => /[àâçéèêëîïôùûüœ]/i.test(c) || /\b(sur|au plus|déjà|Aucun|Cette)\b/.test(c))).toEqual([])
+  })
+})
+
+describe('10. réglages communs', () => {
   it('Message est un type de données simple, relisible en JSON', () => {
     const m: Message = msg('journal.degats', { c: C({ id: 'a' }), n: 2 })
     expect(JSON.parse(JSON.stringify(m))).toEqual(m)

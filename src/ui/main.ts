@@ -476,7 +476,7 @@ dialogue.addEventListener('change', (e) => {
   const champ = e.target as HTMLInputElement
   if (champ.name === 'don') {
     const siens = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=don]')]
-    champ.closest('details')!.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    champ.closest('details')!.querySelector('summary small')!.textContent = t(r.langue, 'fiche.sur', { n: siens.filter((c) => c.checked).length, total: siens.length })
     return
   }
   if (champ.name === 'sort') {
@@ -484,11 +484,11 @@ dialogue.addEventListener('change', (e) => {
     const max = Number(compte.dataset.max)
     const cases = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=sort]')]
     const pris = cases.filter((c) => c.checked).length
-    compte.textContent = `${pris} sur ${max} au plus`
+    compte.textContent = t(r.langue, 'fiche.sorts.compte', { n: pris, max })
     for (const c of cases) c.disabled = !c.checked && pris >= max
     const pli = champ.closest('details')!
     const siens = [...pli.querySelectorAll<HTMLInputElement>('input')]
-    pli.querySelector('summary small')!.textContent = `${siens.filter((c) => c.checked).length} sur ${siens.length}`
+    pli.querySelector('summary small')!.textContent = t(r.langue, 'fiche.sorts.nombre', { n: siens.filter((c) => c.checked).length, total: siens.length })
     return
   }
   if (ouverte && ['arme', 'lame', 'armure', 'bouclier', 'ajout'].includes(champ.name)) return changerEquipement(ouverte, champ)
