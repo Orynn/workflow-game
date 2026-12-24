@@ -831,6 +831,32 @@ Hors périmètre : changer les touches soi-même, manette.
 - Infobulles : `tabindex="0"` sur le nom d'un rang et sur la pioche, un seul arrêt de `Tab` pour les quatre jetons (les flèches passent de l'un à l'autre), et sur le terrain de l'accueil. Les pastilles d'état sont dans le bouton de leur figure, dont l'infobulle les décrit.
 - Tests : `tests/clavier.test.ts` (chaque ligne du tableau, AZERTY, champ, dialogue, `Ctrl`, répétition, raccourcis coupés, réaction, meneur, animation, sauvegarde sans le réglage, table et liste affichée).
 
+## Tutoriel
+Ticket #106. Demande du propriétaire : quelqu'un qui n'a jamais ouvert le jeu, et qui ne connaît pas les règles compatibles 5E, doit comprendre comment jouer en faisant un petit combat guidé, en cinq minutes environ.
+
+**Cadrage.** Neuf critères :
+1. Accès : à l'accueil, en haut, « Apprendre à jouer » et « Non merci » tant que le joueur n'a ni joué ni refusé. Ensuite un bouton discret « Tutoriel » reste à l'accueil et dans les règles en bref (ouvertes depuis l'accueil). Une sauvegarde qui contient déjà un combat, un départ de combat, une campagne ou des fiches modifiées (ajoutées, retirées ou changées) compte comme « a déjà joué ».
+2. Combat guidé sur le vrai moteur : deux héros d'exemple de niveau 3 (guerrier et magicien), deux gobelins, graine et terrain fixes, donc toujours le même déroulé. Les fiches, le groupe, la campagne, les réactions automatiques et le combat enregistré du joueur ne changent jamais.
+3. Dix leçons, une idée chacune, deux phrases courtes au plus : le plateau ; ce que les monstres annoncent ; prendre une carte, choisir une cible, jouer ; le destin (touché, effleuré, critique) ; action, action bonus, déplacement et réaction ; changer de héros, lancer un sort et dépenser un emplacement ; avancer ou reculer ; finir la manche, puis réagir à un coup ; sacrifier une carte pour l'effort ; finir le combat seul, avec un indice à la demande.
+4. À la fin, un écran court : cartes combinées (vers les règles), campagne, création ou import d'un personnage, mode meneur, chacun avec un bouton qui y mène, puis « Lancer mon premier combat ».
+5. Le joueur garde la main : la bulle dit quoi faire, et l'élément est entouré. Une action hors leçon est refusée gentiment, avec un rappel dans la bulle, sans bloquer : infobulles, journal, règles et SRD restent ouverts. « Passer cette étape » joue l'action à sa place ; « Quitter le tutoriel » est toujours là.
+6. Perdre est impossible en suivant les leçons, par le choix des monstres et de la graine, pas par une règle cachée.
+7. Clavier et doigt : tout se fait sans souris, avec le focus sur l'élément utile (sur « Suivant » pour une leçon à lire). La consigne nomme la touche quand la dernière action vient du clavier. La bulle est lue par un lecteur d'écran (`role="status"`) et ne cache jamais l'élément montré, à 360 comme à 1280 px.
+8. Reprise : page rechargée pendant le tutoriel, il reprend à la même leçon. Une sauvegarde abîmée ou d'une ancienne version ferme le tutoriel sans rien perdre d'autre.
+9. Textes en français et en anglais, en langage simple. Aucun mot de règle n'est utilisé avant d'être expliqué.
+
+Hors périmètre : sons et animations, tutoriel de la campagne, vidéo.
+
+**Préparation du ticket, corrigée.** L'« Épée longue » n'est pas une carte de la main : c'est l'attaque de base du guerrier (`BASE`, uid `base`). La leçon 3 la fait prendre, et son nom vient du jeu. Les leçons 1, 2, 4 et 5 n'ont pas d'action à jouer : elles avancent avec « Suivant » (et « Passer cette étape » est alors le même bouton). À la leçon 7, c'est le magicien qui avance : reculer provoque un coup gratuit d'un monstre, et le guerrier, seul à l'avant, laisserait l'arrière à découvert. La leçon 9 se joue avec le guerrier, à l'avant, car une attaque à distance faite depuis l'avant a un désavantage. La leçon 10 s'achève sur la victoire ; si le combat finit plus tôt, le joueur passe directement à l'écran de fin, et une défaite propose de recommencer.
+
+**Conception.**
+- `src/moteur/tutoriel.ts` (sans interface) : `partieTutoriel()` (fiches `fichesTutoriel()`, `MONSTRES_TUTORIEL`, `GRAINE_TUTORIEL`, terrain vide) et `LECONS`. Chaque leçon a `montre(état)` (l'étape du texte et le `data-cle` à entourer), `admet(commande, état)` (au niveau de la commande : `data-a`, `data-id`, `data-uid`), `reussie(action, avant, après)` et `passer(état)` (l'action de « Passer cette étape »). `admise`, `montre` et `actionPourPasser` ajoutent ce qui vaut pour toutes les leçons : un coup en attente ne laisse que réagir ou laisser, et « Passer » le laisse passer. `choisir` de `ia.ts` joue la dernière leçon et donne l'indice.
+- Graine : trouvée en essayant les 400 premières. Retenue : l'attaque de la leçon 3 touche, le sort de la leçon 6 abat le premier gobelin, un coup arrive pendant la fin de manche (il faut une réaction à offrir), les deux héros gardent plus de 10 PV, et il reste un gobelin à finir à la dernière leçon. `tests/tutoriel.test.ts` le vérifie, avec les deux cibles possibles à chaque leçon.
+- `src/ui/stockage.ts` : `Reglages.tutoriel = { propose, etape, partie }`, à part de `partie` et `depart`. `etape` : la leçon en cours, `LECONS.length` pour l'écran de fin, `null` s'il n'y a pas de tutoriel ouvert. Un combat de tutoriel enregistré passe par la même remise à niveau que le combat du joueur (`reparer`). Une étape hors bornes, un combat sans héros du tutoriel ou sans monstres ferme le tutoriel et laisse tout le reste.
+- `src/ui/tutoriel.ts` : `consigne` (texte, élément, touche), la bulle, la proposition, le bouton discret, l'écran de fin. Les textes sont dans `src/ui/textes-tutoriel.ts` (clés `tutoriel.<leçon>[.<étape>]`).
+- `src/ui/main.ts` : la bulle est un élément fixe en haut de la page, hors de `#jeu`, donc lu par le lecteur d'écran sans être refait à chaque affichage ; sa hauteur est dans `--tuto`, que la page et `scroll-margin-top` respectent. `executer` passe par `permisDansTutoriel`, qui refuse (avec un rappel) toute commande hors leçon ; `poursuivre` enregistre le combat dans `tutoriel.partie` (jamais dans `partie`, jamais de report sur les fiches) et passe à la leçon suivante quand `reussie` le dit. Pas de réactions automatiques dans le tutoriel.
+- Tests : `tests/tutoriel.test.ts` (le parcours leçon par leçon, « Passer cette étape » partout, les deux cibles possibles, une action hors leçon refusée, un coup en attente, les textes dans les deux langues et leur longueur, la touche nommée, la proposition, l'écran de fin, la reprise, la sauvegarde abîmée ou ancienne, le joueur existant).
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -874,6 +900,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
 - `src/ui/clavier.ts` : les raccourcis clavier (voir « Jouer au clavier »).
+- `src/moteur/tutoriel.ts` et `src/ui/tutoriel.ts` : le tutoriel (voir « Tutoriel »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.
 - `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.

@@ -398,7 +398,10 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .num { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 4px; border-radius: 6px; background: var(--encre); color: var(--clair); font: 700 13px/1 var(--texte); box-shadow: 0 0 0 1px var(--clair) }
 .carte .num { position: absolute; top: 4px; left: 4px; z-index: 1; pointer-events: none }
 @media (hover: hover) { :root:not([data-raccourcis=non]) .carte .num + .face .ruban { padding-inline-start: 22px } }
-.option .num, .meneur-cibles .num { margin-inline-end: 8px; flex: none; vertical-align: middle }
+.meneur-cibles .num { margin-inline-end: 8px; vertical-align: middle }
+/* Hors de la grille de l'option : sinon le numéro prend la colonne de l'icône. */
+.option { position: relative }
+.option .num { position: absolute; top: 2px; left: 2px }
 :root[data-raccourcis=non] .num { display: none }
 @media (hover: none) { .num { display: none } }
 .combat :is(button, [tabindex]) { scroll-margin-bottom: calc(var(--pupitre, 0px) + 12px) }
@@ -411,3 +414,35 @@ kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box
 .case-raccourcis { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
 .case-raccourcis input { width: 24px; height: 24px; flex: none }
 @media (max-width: 700px) { .raccourcis { grid-template-columns: minmax(0, 1fr) } .raccourcis dt { margin-top: 6px } }
+
+/* Tutoriel : la bulle reste en haut de l'écran (le pupitre est en bas) ; `main.ts` mesure sa hauteur dans `--tuto` pour que rien ne passe dessous. */
+#tuto { position: fixed; inset: 0 0 auto 0; z-index: 8; max-height: 42dvh; overflow-y: auto; display: grid; gap: 4px; padding: 8px max(12px, calc((100vw - 1180px) / 2)); background: #0d4d3f; color: #fff; border-bottom: 3px solid var(--accent); box-shadow: 0 6px 16px #0008 }
+#tuto[hidden] { display: none }
+#tuto .tuto-tete { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; font-size: 14px }
+#tuto .tuto-tete strong { font: 600 20px/1.1 var(--titre) }
+#tuto #tuto-texte { font-size: 18px; line-height: 1.3; max-width: 70ch }
+#tuto #tuto-refus { color: #ffe08a; font-weight: 700 }
+#tuto #tuto-refus:empty { display: none }
+#tuto .tuto-actions { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center }
+#tuto :is(.principal, .secondaire) { min-height: 36px; padding: 4px 12px }
+#tuto .lien { min-height: 36px }
+#tuto :focus-visible { outline-color: #fff }
+body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
+[data-tuto] { outline: 4px solid #ffd166; outline-offset: 3px; box-shadow: 0 0 0 8px #ffd16655; scroll-margin-top: calc(var(--tuto, 0px) + 12px) }
+/* Cachés sur petit écran, les jetons se montrent pour la leçon qui en parle. */
+@media (max-width: 700px) { .jetons[data-tuto] { display: flex; flex: 1 0 100% } }
+.tuto-propose { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: #0d4d3f; border-block: 3px solid var(--accent) }
+.tuto-propose h2 { font-size: 30px }
+.tuto-propose p { max-width: 56ch }
+.tuto-propose .actions { margin-top: 0 }
+.tuto-fin .decouvrir { display: grid; gap: 18px }
+.tuto-fin .decouvrir p { max-width: 62ch }
+.tuto-fin .decouvrir .actions { justify-content: flex-start; margin-top: 6px }
+.tuto-fin > .actions { justify-content: flex-start }
+@media (max-width: 700px) {
+  #tuto { padding-block: 6px; gap: 2px }
+  #tuto #tuto-texte { font-size: 15px; line-height: 1.25 }
+  #tuto .tuto-tete strong { font-size: 17px }
+  #tuto :is(.principal, .secondaire, .lien) { min-height: 32px; padding: 2px 10px; font-size: 15px }
+  .tuto-propose .actions { width: 100% }
+}

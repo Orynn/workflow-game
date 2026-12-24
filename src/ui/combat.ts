@@ -40,6 +40,8 @@ export interface VueCombat {
   langue?: Langue
   /** Combat d'une campagne : pas de « Rejouer », « Continuer » rend la main à la campagne, et « Abandonner » compte comme une défaite. */
   campagne?: boolean
+  /** Combat du tutoriel : rien n'est reporté sur les fiches, et la fin mène à l'écran de fin du tutoriel. */
+  tutoriel?: boolean
   /** Mode meneur : l'attaque choisie pour le monstre en cours, en attendant sa cible. Gardée ici, pas dans la partie. */
   meneur?: number | null
 }
@@ -185,7 +187,7 @@ export function vueFinManche(p: Partie, langue: Langue = 'fr'): string | null {
 function destin(nom: string, pioche: number[], camp: string, langue: Langue) {
   const reste = pioche.length || 20
   const hautes = pioche.length ? pioche.filter((x) => x > 10).length : 10
-  return `<div class="pioche" tabindex="0" data-bulle="aide|destin-${camp}"><span${attrLang(langue)}>${t(langue, 'combat.destin.reste', { nom, reste, hautes })}</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}"></i>`).join('')}</span></div>`
+  return `<div class="pioche" tabindex="0" data-cle="destin-${camp}" data-bulle="aide|destin-${camp}"><span${attrLang(langue)}>${t(langue, 'combat.destin.reste', { nom, reste, hautes })}</span><span class="crans" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i data-reste="${!pioche.length || pioche.includes(i + 1)}"></i>`).join('')}</span></div>`
 }
 
 export const DEGATS: Record<TypeDegats, string> = { arme: 'armes', contondant: 'contondant', feu: 'feu', froid: 'froid', force: 'force', radiant: 'radiant', acide: 'acide', poison: 'poison', tonnerre: 'tonnerre', foudre: 'foudre', necrotique: 'nécrotique', psychique: 'psychique', elementaire: 'élément adapté' }
@@ -238,8 +240,12 @@ export function vueFin(v: VueCombat): string {
   const gagne = p.phase === 'victoire'
   const morts = p.heros.filter((h) => h.mort).map((h) => nomCombattant(h, langue))
   const resume = gagne ? nb(langue, p.manche, 'combat.fin.duree') : t(langue, 'combat.fin.perdu')
-  return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume} ${t(langue, v.campagne ? 'campagne.combat.reportes' : 'combat.fin.reportes')}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
-      ${v.campagne
+  // Le combat d'un tutoriel ne touche à aucune fiche : rien n'est reporté.
+  const reportes = v.tutoriel ? '' : ` ${t(langue, v.campagne ? 'campagne.combat.reportes' : 'combat.fin.reportes')}`
+  return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume}${reportes}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
+      ${v.tutoriel
+    ? `<button class="principal" data-a="${gagne ? 'tuto-fin' : 'tuto-lancer'}" data-cle="quitter-fin">${t(langue, gagne ? 'tutoriel.fin.continuer' : 'tutoriel.fin.recommencer')}</button></div>`
+    : v.campagne
     ? `<button class="principal" data-a="campagne-suite" data-cle="quitter-fin">${t(langue, 'campagne.combat.suite')}</button></div>`
     : `<button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`}`
 }
@@ -370,7 +376,7 @@ export function vuePupitre(v: VueCombat): string {
   const risque = h.rang === 'avant' && menace(p)
   return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
     <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
-      <ul class="jetons">${jeton(t(langue, 'combat.pupitre.jeton.action'), h.action, 'action', langue)}${jeton(t(langue, 'combat.pupitre.jeton.bonus'), h.bonus, 'bonus', langue)}${jeton(t(langue, 'combat.pupitre.jeton.deplacement'), h.mouvement, 'mouvement', langue)}${jeton(t(langue, 'combat.pupitre.jeton.reaction'), h.reaction, 'reaction', langue)}</ul>
+      <ul class="jetons" data-cle="jetons">${jeton(t(langue, 'combat.pupitre.jeton.action'), h.action, 'action', langue)}${jeton(t(langue, 'combat.pupitre.jeton.bonus'), h.bonus, 'bonus', langue)}${jeton(t(langue, 'combat.pupitre.jeton.deplacement'), h.mouvement, 'mouvement', langue)}${jeton(t(langue, 'combat.pupitre.jeton.reaction'), h.reaction, 'reaction', langue)}</ul>
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" data-bulle="aide|esquive" aria-disabled="${!h.action}"${aks('esquive')}${l}>${icone('dodging')}${t(langue, 'combat.pupitre.esquiver')}</button>
       <button class="secondaire" data-a="rang" data-cle="rang" data-bulle="aide|rang" aria-disabled="${!h.mouvement}"${aks('rang')}${l}>${icone('run')}${t(langue, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer')}${risque && h.mouvement ? `<small>${t(langue, 'combat.pupitre.expose')}</small>` : ''}</button>
       ${(['avant', 'arriere'] as const).map((r) => `<button class="secondaire" data-a="fouiller" data-id="${r}" data-cle="fouiller-${r}" data-bulle="aide|fouiller-${r}" aria-disabled="${!h.action}"${aks('fouiller')}${l}>${icone('torch')}${t(langue, r === 'avant' ? 'combat.pupitre.fouiller.avant' : 'combat.pupitre.fouiller.arriere')}</button>`).join('')}</div>
@@ -430,7 +436,7 @@ export function vueCombat(v: VueCombat): string {
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
     <header class="barre-haut">${destin(t(langue, 'combat.destin.groupe'), p.destin.heros, 'heros', langue)}${destin(t(langue, 'combat.destin.monstres'), p.destin.monstres, 'monstres', langue)}
       <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${aks('vitesse')}${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${aks('journal')}${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${aks('regles')}${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${aks('srd')}${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}${l}>${t(langue, 'combat.raccourcis')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, v.campagne ? 'campagne.combat.abandonner' : 'combat.quitter')}</button></div></header>
-    ${vueMeneur(v)}<div class="plateau">
+    ${vueMeneur(v)}<div class="plateau" data-cle="plateau">
       ${rang(v, 'heros', 'arriere', cibles, carte)}${rang(v, 'heros', 'avant', cibles, carte)}
       ${scene(v)}
       ${rang(v, 'monstres', 'avant', cibles, carte)}${rang(v, 'monstres', 'arriere', cibles, carte)}

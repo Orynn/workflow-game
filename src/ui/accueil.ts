@@ -9,6 +9,7 @@ import { ariaRaccourci as aks } from './clavier'
 import { carteCampagne } from './campagne-carte'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
 import type { Reglages } from './stockage'
+import { boutonTutoriel, vuePropose } from './tutoriel'
 
 export { vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
@@ -138,8 +139,9 @@ export function vueAccueil(r: Reglages): string {
     ${choixLangue(l)}
     <h1>${t(l, 'accueil.titre')}</h1>
     <p>${t(l, 'accueil.consigne')}</p>
-    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles"${aks('regles')}>${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd"${aks('srd')}>${t(l, 'accueil.srd')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div>
+    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles"${aks('regles')}>${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd"${aks('srd')}>${t(l, 'accueil.srd')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button>${r.tutoriel.propose ? '' : boutonTutoriel(l)}</div>
   </header>
+  ${r.tutoriel.propose ? vuePropose(l) : ''}
   <section aria-labelledby="t-groupe">
     <div class="entete"><h2 id="t-groupe">${t(l, 'groupe.titre')}</h2>${r.fiches.some(fatigue) ? `<button class="secondaire" data-a="repos" data-cle="repos">${t(l, 'groupe.repos')}</button>` : ''}</div>
     <div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">${t(l, 'groupe.importer')}</button><button class="secondaire" data-a="creer" data-cle="creer">${t(l, 'groupe.creer')}</button>
