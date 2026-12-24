@@ -6,7 +6,7 @@ import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../mo
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, imageDe, pourcentDe, signe, visage } from './html'
 import { boutonImage } from './zone-image'
-import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit } from './noms'
+import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit, protege } from './noms'
 import { ariaRaccourci as aks, reperes } from './clavier'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 import { texteCarte, texteCarteMarque, texteTraduit } from './textes-cartes'
@@ -131,7 +131,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
     const fuit = agitPas(c) || (c.etats.souleve && auContact(a)) || (a.magie && c.etats.silence)
-    const nomA = balisesFr(nomAttaque(a, profilDe(c), l), l)
+    const nomA = balisesFr(protege(profilDe(c), nomAttaque(a, profilDe(c), l)), l)
     const attaque = a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : nomA
     const cibleTexte = a.type === 'souffle' && !a.seul ? t(l, h?.rang === 'avant' ? 'combat.figure.surRang.avant' : 'combat.figure.surRang.arriere') : h ? nomHtml(h, l) : ''
     const phrase = a.type === 'soutien' ? t(l, 'combat.figure.intentionSoutien', { attaque: nomA }) : t(l, 'combat.figure.intention', { attaque, cible: cibleTexte })
@@ -268,7 +268,7 @@ export function vueReaction(v: VueCombat): string {
   const monstre = esc(nomCombattant(m, langue))
   let annonce = ''
   if (x.sort) {
-    const attaque = `<strong>${balisesFr(nomAttaque(a, profilDe(m), langue), langue)}</strong>`
+    const attaque = `<strong>${balisesFr(protege(profilDe(m), nomAttaque(a, profilDe(m), langue)), langue)}</strong>`
     if (a.type === 'soutien') annonce = t(langue, 'combat.reagir.sort.soutien', { monstre, attaque })
     else {
       const cible = a.type === 'souffle' && !a.seul ? t(langue, h.rang === 'avant' ? 'combat.reagir.rang.avant' : 'combat.reagir.rang.arriere') : esc(nomCombattant(h, langue))
@@ -308,7 +308,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}</div>`
+    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${protege(pr, descriptionDe(pr, langue))}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(protege(pr, detailAttaque(a, pr, langue)), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${pr.maison ? '' : lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}</div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'
@@ -406,7 +406,7 @@ export function vueMeneur(v: VueCombat): string {
     // Un avantage n'est « connu » que s'il vaut pour toutes les cibles possibles.
     const mode = modes.length && modes.every((x) => x === modes[0]) ? modes[0] : 0
     const degats = a.type === 'soutien' ? t(langue, 'meneur.soutien') : a.des + a.plus > 0 ? t(langue, 'meneur.degats', { n: texteAttaque(a) }) : t(langue, 'meneur.sansDegats')
-    const nom = balisesFr(nomAttaque(a, pr, langue), langue)
+    const nom = balisesFr(protege(pr, nomAttaque(a, pr, langue)), langue)
     return `<li><button class="option" data-a="meneur-attaque" data-id="${attaque}" data-cle="meneur-attaque-${attaque}" aria-pressed="${attaque === v.meneur}"${reperes(rang + 1).aria}>${reperes(rang + 1).numero}${icone(a.icone)}<span${l}><strong>${nom}</strong> : ${degats}${mode ? `<small>${libelleMode(mode)}</small>` : ''}</span></button></li>`
   })
   const cibles = prise?.cibles.length

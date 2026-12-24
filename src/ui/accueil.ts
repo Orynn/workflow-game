@@ -117,7 +117,7 @@ function heros(r: Reglages, f: Fiche, modifier: boolean) {
 function apercuMonstres(liste: string[], retirable: boolean, l: Langue) {
   const compte = new Map<string, number>()
   for (const m of liste) compte.set(m, (compte.get(m) ?? 0) + 1)
-  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${visage('monstre', id, PROFILS[id].icone)}<span>${n} × ${nomMonstre(PROFILS[id], l)}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: nomMonstre(PROFILS[id], l) }))}">${t(l, 'rencontre.retirer')}</button>` : ''}</li>`).join('')
+  return [...compte].map(([id, n]) => `<li data-bulle="troupe|${id}">${visage('monstre', id, PROFILS[id].icone)}<span>${n} × ${esc(nomMonstre(PROFILS[id], l))}</span>${retirable ? `<button class="lien" data-a="moins" data-id="${id}" data-cle="oter-${id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom: nomMonstre(PROFILS[id], l) }))}">${t(l, 'rencontre.retirer')}</button>` : ''}</li>`).join('')
 }
 
 /** Choix « Français / English » : le même que dans le SRD, il vaut pour tout le jeu. */

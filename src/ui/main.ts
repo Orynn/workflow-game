@@ -501,6 +501,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     sauver(r)
     dialogue.close()
     afficher()
+    // Le bouton d'où l'on venait n'existe plus : le focus va sur « Créer un monstre ».
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="monstre-creer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('main h1'))
   },
   'monstre-attaque-plus': () => changerAttaques(1),
   'monstre-attaque-moins': ({ id }) => changerAttaques(-1, Number(id)),

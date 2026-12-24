@@ -529,3 +529,4 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   .editeur-monstre .champs { grid-template-columns: minmax(0, 1fr) }
   .editeur-monstre .actions button { flex: 1 1 100% }
 }
+.champs .champ-boite { display: grid; gap: 3px; align-content: start }

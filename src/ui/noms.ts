@@ -12,7 +12,7 @@ import { INFOS, NOMS } from '../moteur/fiches'
 import { nomEtat, NOMS_ETATS, profilDe } from '../moteur/combat'
 import { allureDe, NOMS_TYPES } from '../moteur/monstres'
 import { descriptionDeRepli } from '../moteur/monstres-maison'
-import { marquerFr } from './html'
+import { esc, marquerFr } from './html'
 import { t, type Cle, type Langue } from './textes'
 
 export const CLASSES_EN: Record<Classe, string> = {
@@ -91,6 +91,9 @@ export const attaqueEn = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre
 
 /** Nom d'une attaque dans la langue. Sans correspondance, le nom français reste, marqué pour `balisesFr` (`lang="fr"` en anglais). */
 export const nomAttaque = (a: Pick<AttaqueMonstre, 'nom'>, pr: Pick<ProfilMonstre, 'id' | 'maison'>, l: Langue) => (l === 'fr' ? a.nom : (attaqueEn(a, pr) ?? marquerFr(a.nom)))
+
+/** Le texte d'un monstre maison est saisi par le joueur : avant de l'écrire dans du HTML, on l'échappe. Celui du SRD reste tel quel. */
+export const protege = (pr: Pick<ProfilMonstre, 'maison'>, texte: string) => (pr.maison ? esc(texte) : texte)
 
 /** Description d'un monstre : écrite à la main (table), ou recomposée en anglais d'après son type, sa puissance et sa façon de se battre. */
 export function descriptionDe(pr: ProfilMonstre, l: Langue): string {

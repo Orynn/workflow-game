@@ -1,7 +1,8 @@
 // Ticket #102 : les monstres maison à l'écran, dans la sauvegarde, dans les deux langues.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nouvellePartie } from '../src/moteur/combat'
+import { agir, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
+import { choisir } from '../src/moteur/ia'
 import { PROFILS, RENCONTRES } from '../src/moteur/monstres'
 import {
   attaqueVide, enregistrerMonstresMaison, monstreVide, utiliseParPartie, validerMonstre, type DefMonstre,
@@ -14,6 +15,7 @@ import { vueEcran, vueMenu } from '../src/ui/menu'
 import { descriptionDe, nomAttaque, nomCombattant, nomMonstre, nomTraduit } from '../src/ui/noms'
 import { defDeSaisie, vueEditeurMonstre, vueMonstres } from '../src/ui/monstres-maison'
 import { ARTICLES, articleDe, dansLeJeu } from '../src/ui/srd'
+import { texteEvenement } from '../src/ui/textes-journal'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
@@ -275,5 +277,46 @@ describe('jamais dans la campagne ni dans les rencontres prêtes', () => {
   it('les rencontres prêtes ne nomment aucun monstre maison', () => {
     enregistrerMonstresMaison([rat()])
     for (const r of RENCONTRES) for (const p of r.paliers) expect(JSON.stringify(p), r.id).not.toContain('maison-')
+  })
+})
+
+describe('texte saisi : échappé à l’écran, jamais marqué français', () => {
+  const piege = (): DefMonstre => ({ ...rat(), nom: 'Rat <u>x</u>', description: 'Décrit <b>gras</b> & co', attaques: [{ ...attaqueVide(), nom: '<i>Coup</i>', bonus: 4, degats: 5 }] })
+  const vue = (partie: ReturnType<typeof nouvellePartie>, langue: 'fr' | 'en') => vueCombat({ partie, actif: partie.heros[0].id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: partie.monstres[0].id, rapide: false, auto: [], langue, campagne: false })
+  it('l’examen d’un monstre échappe nom, description et attaques, et n’offre pas le lien SRD', () => {
+    enregistrerMonstresMaison([piege()])
+    const partie = nouvellePartie([nouvelleFiche('guerrier')], ['maison-1'], 1)
+    for (const langue of ['fr', 'en'] as const) {
+      const html = vue(partie, langue)
+      for (const brut of ['<u>x', '<b>gras', '<i>Coup']) expect(html).not.toContain(brut)
+      expect(html).toContain('&#60;b&#62;gras')
+      expect(html).toContain('&#60;i&#62;Coup')
+      expect(html).not.toContain('data-a="srd-nom"')
+    }
+  })
+  it('la troupe de la rencontre libre échappe le nom', () => {
+    const r = reglages({ rencontre: 'libre', libre: ['maison-1'], monstresMaison: [piege()] })
+    enregistrerMonstresMaison([piege()])
+    expect(vueCombatLibre(r)).not.toContain('<u>')
+  })
+  it('le journal anglais garde le nom d’attaque tel quel, sans marque française', () => {
+    enregistrerMonstresMaison([rat()])
+    let p = nouvellePartie([nouvelleFiche('guerrier', 5), nouvelleFiche('clerc', 5)], ['maison-1', 'maison-1'], 4)
+    for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p))
+    const lignes = p.journal.map((e) => texteEvenement(e, p, 'en')).filter((x) => x.includes('Morsure'))
+    expect(lignes.length).toBeGreaterThan(0)
+    for (const x of lignes) expect(x).not.toContain(DEBUT_FR)
+  })
+  it('passer de souffle à mêlée garde un bonus de 0, pas une erreur', () => {
+    const f = new FormData()
+    for (const [k, v] of Object.entries({ nom: 'A', type: 'bete', icone: 'goblin', ca: '10', pv: '5', rang: 'avant', fp: '1', description: '', sauvegardes: '', 'a0-nom': 'Coup', 'a0-genre': 'melee', 'a0-coups': '1', 'a0-degats': '3', 'a0-type': 'arme' })) f.set(k, v)
+    const d = defDeSaisie(f, 'maison-1')
+    expect(d.attaques[0].bonus).toBe(0)
+    expect(validerMonstre(d, [])).toEqual([])
+  })
+  it('le message d’erreur est hors de l’étiquette du champ', () => {
+    const d = { ...rat(), nom: '' }
+    const html = vueEditeurMonstre(d, validerMonstre(d, []), 'fr')
+    expect(html).toMatch(/<label for="m-nom">Nom<input[^>]*><\/label><small class="erreur-champ" id="err-m-nom">/)
   })
 })

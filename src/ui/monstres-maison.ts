@@ -45,7 +45,8 @@ export function vueEditeurMonstre(def: DefMonstre, erreurs: Erreur[], l: Langue,
   const idDe = (champ: string) => `m-${champ.replace('.', '-')}`
   const attr = (champ: string) => (faux(champ) ? ` aria-invalid="true" aria-describedby="err-${idDe(champ)}"` : '')
   const message = (champ: string) => { const e = faux(champ); return e ? `<small class="erreur-champ" id="err-${idDe(champ)}">${t(l, cle(e.cle))}</small>` : '' }
-  const champ = (id: string, nom: string, controle: string, classe = '') => `<label for="${idDe(id)}"${classe ? ` class="${classe}"` : ''}>${nom}${controle}${message(id)}</label>`
+  // Le message d'erreur est hors de l'étiquette : le nom du champ reste « Nom », sans le message.
+  const champ = (id: string, nom: string, controle: string, classe = '') => `<div class="champ-boite${classe ? ` ${classe}` : ''}"><label for="${idDe(id)}">${nom}${controle}</label>${message(id)}</div>`
   const choisir = (id: string, v: string, options: [string, string][], vide = '') => `<select id="${idDe(id)}" name="${id}"${attr(id)}>${vide ? `<option value="">${vide}</option>` : ''}${options.map(([k, texte]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(texte)}</option>`).join('')}</select>`
   const entier = (id: string, v: number, min?: number, max?: number) => `<input id="${idDe(id)}" name="${id}" type="number" inputmode="numeric" step="1"${min !== undefined ? ` min="${min}" max="${max}"` : ''} value="${nombre(v)}"${attr(id)}>`
 
@@ -54,7 +55,7 @@ export function vueEditeurMonstre(def: DefMonstre, erreurs: Erreur[], l: Langue,
     const f = (x: string) => `attaque${i}.${x}`
     const souffle = a.genre === 'souffle'
     // Le nom d'une attaque est un champ de saisie : il porte la même clé d'erreur que les autres champs de l'attaque.
-    const lie = (id: string, nom: string, controle: string, champErreur: string, classe = '') => `<label for="${idDe(id)}"${classe ? ` class="${classe}"` : ''}>${nom}${controle}${message(champErreur)}</label>`
+    const lie = (id: string, nom: string, controle: string, champErreur: string, classe = '') => `<div class="champ-boite${classe ? ` ${classe}` : ''}"><label for="${idDe(id)}">${nom}${controle}</label>${message(champErreur)}</div>`
     const saisie = (_id: string, champErreur: string, ctl: (a: string) => string) => ctl(faux(champErreur) ? ` aria-invalid="true" aria-describedby="err-${idDe(champErreur)}"` : '')
     return `<fieldset class="attaque-maison"><legend>${t(l, 'maison.attaque.titre', { n: i + 1 })}</legend>
       <div class="champs">
@@ -120,7 +121,7 @@ export function defDeSaisie(donnees: Pick<FormData, 'get' | 'getAll' | 'has'>, i
     const c = (x: string) => `a${i}-${x}`
     const genre = texte(c('genre')) as DefAttaque['genre']
     attaques.push({
-      ...attaqueVide(), nom: texte(c('nom')), genre, coups: num(c('coups')), bonus: genre === 'souffle' ? 0 : num(c('bonus')), degats: num(c('degats')), type: texte(c('type')) as TypeDegats,
+      ...attaqueVide(), nom: texte(c('nom')), genre, coups: num(c('coups')), bonus: genre === 'souffle' || !donnees.has(c('bonus')) ? 0 : num(c('bonus')), degats: num(c('degats')), type: texte(c('type')) as TypeDegats,
       ...(genre === 'souffle' && { sauvegarde: { carac: texte(c('carac')) as Carac, dd: num(c('dd')) }, ...(donnees.has(c('seul')) && { seul: true }), ...(donnees.has(c('toutOuRien')) && { toutOuRien: true }) }),
     })
   }
