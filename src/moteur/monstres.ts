@@ -205,6 +205,7 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Trait ardent', icone: 'fire-ray', type: 'distance', nombre: 2, bonus: 10, des: 36, plus: 0, element: { degats: 'feu' }, poids: 1 },
       { nom: 'Souffle empoisonné', icone: 'poison-cloud', type: 'souffle', nombre: 1, bonus: 0, des: 55, plus: 0, sauvegarde: { carac: 'con', dd: 18 }, recharge: 1 / 6, element: { degats: 'poison' }, poids: 2 },
     ],
+    phases: [{ sous: 0.5, id: 'forge', nom: 'Cœur de forge', regeneration: 15 }],
   },
   {
     id: 'jeune-dragon-blanc', srd: 'Young White Dragon', fp: '6', nom: 'Jeune dragon blanc', icone: 'dragon-head', ca: 17, pv: 123, xp: 2300, rang: 'avant', type: 'dragon', sauvegardes: mods(4, 3, 4, -2, 3, 1),
@@ -229,6 +230,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 2 },
       { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 54, plus: 0, sauvegarde: { carac: 'con', dd: 19 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
+    phases: [{
+      sous: 0.5, id: 'blizzard', nom: 'Blizzard',
+      attaques: [{ nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 54, plus: 0, sauvegarde: { carac: 'con', dd: 19 }, element: { degats: 'froid' }, poids: 2 }],
+    }],
   },
   {
     id: 'dragon-rouge-adulte', srd: 'Adult Red Dragon', fp: '17', simplifie: ['Legendary Actions'], nom: 'Dragon rouge adulte', icone: 'sea-dragon', ca: 19, pv: 256, xp: 18000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 7, 3, 7, 6),
@@ -238,6 +243,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 59.5, plus: 0, sauvegarde: { carac: 'dex', dd: 21 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
       { nom: 'Boule de feu', icone: 'fireball', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 28, plus: 0, sauvegarde: { carac: 'dex', dd: 20 }, element: { degats: 'feu' }, fois: 1, poids: 1 },
     ],
+    phases: [{
+      sous: 0.5, id: 'fureur', nom: 'Fureur',
+      attaques: [{ nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 59.5, plus: 0, sauvegarde: { carac: 'dex', dd: 21 }, element: { degats: 'feu' }, poids: 3 }],
+    }],
   },
   {
     id: 'dragon-blanc-ancien', srd: 'Ancient White Dragon', fp: '20', simplifie: ['Legendary Actions'], nom: 'Dragon blanc ancien', icone: 'dragon-head', ca: 20, pv: 333, xp: 25000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 8, 0, 7, 4),
@@ -246,6 +255,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 2 },
       { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 63, plus: 0, sauvegarde: { carac: 'con', dd: 22 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
     ],
+    phases: [{
+      sous: 0.5, id: 'givre', nom: 'Givre', ca: 1,
+      attaques: [{ nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 63, plus: 0, sauvegarde: { carac: 'con', dd: 22 }, element: { degats: 'froid' }, poids: 4 }],
+    }],
   },
   {
     id: 'dragon-rouge-ancien', srd: 'Ancient Red Dragon', fp: '24', simplifie: ['Legendary Actions'], nom: 'Dragon rouge ancien', icone: 'sea-dragon', ca: 22, pv: 507, xp: 62000, rang: 'avant', type: 'dragon', sauvegardes: mods(10, 7, 9, 4, 9, 8),
@@ -282,6 +295,10 @@ const ECRITS: ProfilMonstre[] = [
     attaques: [
       { nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 6, bonus: 10, des: 12.5, plus: 5, element: { des: 7, degats: 'necrotique' }, poids: 1 },
     ],
+    phases: [{
+      sous: 0.5, id: 'danse', nom: 'Danse des lames', ca: 2,
+      attaques: [{ nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 8, bonus: 10, des: 12.5, plus: 5, element: { des: 7, degats: 'necrotique' }, poids: 2 }],
+    }],
   },
   {
     id: 'balor', srd: 'Balor', fp: '19', nom: 'Balor', icone: 'devil-mask', ca: 19, pv: 287, xp: 22000, rang: 'avant', type: 'fielon', sauvegardes: mods(8, 2, 12, 5, 9, 6),
@@ -291,6 +308,10 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Fouet et lame', icone: 'whip', type: 'melee', nombre: 2, bonus: 14, des: 31, plus: 8, surTouche: { etat: 'aTerre', duree: null }, element: { des: 19.75, degats: 'foudre' }, poids: 2 },
       { nom: 'Fouet de flammes', icone: 'whip', type: 'distance', nombre: 1, bonus: 14, des: 28, plus: 8, element: { des: 17.5, degats: 'feu' }, poids: 1 },
     ],
+    phases: [{
+      sous: 0.33, id: 'embrasement', nom: 'Embrasement',
+      attaques: [{ nom: 'Fouet de flammes', icone: 'whip', type: 'souffle', nombre: 1, bonus: 0, des: 45, plus: 0, sauvegarde: { carac: 'dex', dd: 20 }, element: { degats: 'feu' }, poids: 2 }],
+    }],
   },
 ]
 

@@ -345,7 +345,7 @@ Chaque rencontre a quatre versions, choisies selon le niveau moyen du groupe (d�
 - **Volonté légendaire** : évite d'office un effet (sommeil, paralysie, etc.), jamais de simples dégâts, un nombre limité de fois par combat.
 - **Résistance à la magie** : avantage aux sauvegardes contre les cartes des lanceurs de sorts.
 - **Régénération** : des PV à chaque manche, sauf après une blessure de feu ou d'acide.
-- **Phases** : le vampire, la liche, le seigneur momie et le dragon rouge ancien changent de façon de se battre quand ils sont blessés ; la liche et le seigneur momie invoquent aussi des renforts (voir « Boss en plusieurs phases »).
+- **Phases** : les dix boss (les cinq dragons, le balor, la marilith, le golem de fer, le vampire, la liche, le seigneur momie) changent de façon de se battre quand ils sont blessés ; la liche et le seigneur momie invoquent aussi des renforts (voir « Boss en plusieurs phases »).
 
 Toucher un monstre montre tout cela.
 
@@ -417,6 +417,45 @@ Ticket #76 : une phase peut aussi appeler des monstres au combat. Préparation d
 **Valeurs choisies** (avec `npm run equilibrage`, 4 héros, « Le trône de la liche », 60 parties) : liche, victoires en difficulté extrême niveau 17 : 100 % avant, 98 % après ; niveau 20 : 97 % avant, 92 % après (manches 4,5 → 5,5). Seigneur momie, difficulté modérée : 100 % avant et après, manches 1,7 → 2,0. Les taux restent du même ordre que ceux des autres rencontres de même niveau.
 
 **Tests** : `tests/invocations.test.ts` (phases et profils, une seule fois, rang et PV, pas d'action à la manche d'arrivée, journal, limite de 8, noms et renommage, victoire, boss vaincu et renforts vivants, couvert, piège, deux seuils, deux seigneurs momie, banni et endormi, rejeu et destin, vieille sauvegarde, étiquette et infobulle, textes anglais, scène, parties complètes de l'IA). Les tests des phases du ticket #74 utilisent un profil `test-liche` (la liche d'alors) ; les copies de référence de l'examen et de l'infobulle de la liche et du seigneur momie ont été refaites.
+
+#### Phases des six autres boss
+Ticket #78 : tous les boss ont maintenant des phases. Préparation du ticket reprise telle quelle : les tickets #74 et #76 sont livrés, et les profils des six boss n'avaient pas changé.
+
+**Besoin reformulé.** Dragon blanc ancien, dragon rouge adulte, dragon blanc adulte, balor, marilith et golem de fer changent de façon de se battre quand ils sont blessés, chacun à sa manière. Aucune nouvelle sorte d'effet : CA en plus, attaques en plus, PV rendus, régénération, invocation (aucune ici, faute de profil adapté).
+
+**Critères d'acceptation** (numérotés de 1 à 9 dans cette section).
+1. Chacun des six boss a une liste `phases` d'une phase, avec des effets déjà permis.
+2. Chaque phase a un nom français, un nom anglais, une phrase de journal française et anglaise (`journal.phase.<id>`) ; les `id` sont uniques dans tout le jeu.
+3. Chaque boss se sent différent : deux boss ne partagent pas le même effet à l'identique.
+4. Les phases du dragon rouge ancien, de la liche, du vampire et du seigneur momie ne changent pas.
+5. Étiquette « Phase 2 · Nom » et liste des phases dans l'infobulle et l'examen, pour les six boss.
+6. Rejouer, la graine et la sauvegarde donnent la même suite ; une phase ne tire aucune carte du destin.
+7. Textes français et anglais, couverts par le test « sans mot français en anglais ».
+8. Aucun autre monstre ne change ; l'équilibre des rencontres sans ces six boss est identique.
+9. Les taux de victoire des rencontres concernées restent du même ordre que ceux des autres rencontres de même niveau.
+
+**Cas limites** : deux exemplaires du même boss ; boss soigné au-dessus du seuil ; balor ou marilith banni ; golem de fer qui absorbe le feu (un soin n'ouvre pas de phase) ; balor tiré en renfort d'une autre rencontre ; nom avec exemplaire (« Balor 1 »).
+
+**Hypothèses.** Ces six profils sont les seuls monstres du jeu à avoir de grandes forces sans phase. Les PV rendus et la régénération ne dépassent pas les PV max. Les noms d'attaque de phase reprennent ceux du profil : le test des noms anglais exige qu'un nom existe dans le texte SRD du monstre.
+
+**Conception.**
+- `monstres.ts` : champ `phases` sur les six profils, avec de vraies `AttaqueMonstre`. `combat.ts` ne change pas : la mécanique des tickets #74 et #76 suffit.
+- `messages.ts`, `textes-journal.ts` : une phrase `journal.phase.<id>` par phase, en français et en anglais ; `noms.ts` : `PHASES_EN` complété ; `textes.ts` : la phrase des règles en bref cite maintenant tous les boss.
+
+**Valeurs choisies.**
+
+| Boss | Seuil | Id et nom | Effet |
+|---|---|---|---|
+| Dragon blanc ancien | 50 % | `givre`, Givre | +1 CA ; un souffle glacial de plus (63 dégâts, DD 22, tout un rang, sans recharge, poids 4) |
+| Dragon rouge adulte | 50 % | `fureur`, Fureur | un souffle de feu de plus (59,5 dégâts, DD 21, sans recharge, poids 3) |
+| Dragon blanc adulte | 50 % | `blizzard`, Blizzard | un souffle glacial de plus (54 dégâts, DD 19, sans recharge, poids 2) : le plus léger des trois |
+| Balor | 33 % | `embrasement`, Embrasement | une attaque de flammes sur tout un rang (45 dégâts, sauvegarde de Dextérité DD 20, poids 2) |
+| Marilith | 50 % | `danse`, Danse des lames | +2 CA ; une attaque de 8 lames (au lieu de 6, poids 2) |
+| Golem de fer | 50 % | `forge`, Cœur de forge | régénération de 15 PV par manche |
+
+Ces valeurs sont choisies par estimation, d'après les phases du dragon rouge ancien (souffle de poids 4) et de la liche, sans mesure : `npm run equilibrage` n'a pas pu être lancé pendant ce ticket (commande refusée par les permissions). À mesurer avant de s'y fier, sur « Le dragon des légendes », « L'antre du dragon », « La brèche des démons », « La forge des géants » et « Le pont des golems ».
+
+**Tests** : `tests/phases-boss.test.ts` (profils et identifiants uniques, seuil, une seule fois, ligne de journal en français et en anglais, effet de chaque phase, deux exemplaires, banni, soin sans nouvelle phase, renfort, vieille sauvegarde, rejeu et destin, étiquette et infobulle, parties complètes de l'IA contre chacun des six boss). `tests/phases.test.ts` : la liste des boss avec phases passe à dix. Copies de référence refaites : `langue-combattants.reference.json` (examen des six boss), `langue-monstre-bulle.reference.json` (infobulle du balor) et `langue-journal.reference.json` (un combat contre le golem de fer).
 
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.
@@ -604,6 +643,7 @@ Le joueur choisit « Français » ou « English » pour tout le jeu ; le SRD ava
 30 à 35. Piège caché sur un rang des monstres : voir « Piège caché côté monstres ».
 37 à 46. Boss en plusieurs phases (vampire, liche, dragon rouge ancien) : voir « Boss en plusieurs phases » (critères numérotés de 1 à 10 dans cette section).
 Phases qui invoquent des monstres (liche, seigneur momie) : voir « Phases qui invoquent des monstres » (critères numérotés de 1 à 11 dans cette section).
+Phases des six autres boss : voir « Phases des six autres boss » (critères numérotés de 1 à 9 dans cette section).
 36. Un choix « Français / English » est visible sur l'accueil, partagé avec le SRD et enregistré ; l'accueil entier s'affiche dans la langue choisie, avec les noms des classes, héros et monstres, ses infobulles, la fiche de personnage et le titre de l'onglet (voir « Langue du jeu »). Le lecteur de SRD (boutons, filtres, messages, « Dans le jeu ») et les règles en bref (depuis l'accueil comme depuis le combat) suivent aussi ce choix, ainsi que la barre du haut du combat et ses fenêtres (quitter, finir la manche, cadre du journal), l'écran de fin, la fenêtre « Réagir ? » et le pupitre du bas (onglets, jetons, boutons, ligne de statut, choix du niveau de sort, « Jouer » et « Sacrifier »), ainsi que les infobulles des commandes et repères du combat (clés `aide|…`, avec `lang="en"` en anglais), ainsi que les rangs du combat : nom du rang, étiquettes de couvert et de zone dangereuse, leurs infobulles (`couvert|…`, `zone|…`) et la description du rang pour les lecteurs d'écran, ainsi que le cadre des cartes : ruban, coût, suffixes du texte, lien « Lire ce sort dans le SRD » et infobulles `carte|…` (les noms et textes de règle des cartes suivent aussi, depuis le ticket #68). Les états du combat suivent aussi : pastilles des figures et infobulles `etat|…` (nom, effet et phrases ajoutées, avec `lang="en"` en anglais). L'infobulle d'un héros (figure et onglet : sous-titre, alerte, états, attaque, modificateurs, emplacements, concentration, résistances, actions restantes, avec `lang="en"` en anglais ; le nom du héros et celui des cartes restent français) suit aussi. La scène du milieu suit aussi : « Round n », les invites, les verdicts, le calcul et « Skip » (le texte de l'événement et les refus suivent aussi, depuis le ticket #71). L'infobulle d'un monstre en combat suit aussi (figure : sous-titre, prochain coup, états, attaques, particularités, sauvegardes ; le nom du monstre et ceux de ses attaques restent français). Les monstres et les héros du combat suivent aussi (ticket #65) : noms (« Goblin 1 », « Brunhild »), noms des attaques, descriptions et examen d'un monstre ; seuls les noms saisis par le joueur restent tels quels. Les noms et textes des cartes, des armes, des objets, des espèces et des dons suivent aussi (ticket #68). Enfin (ticket #71), le journal du combat, le texte de la scène du milieu, les refus du moteur, les messages de l'écran et les remarques de l'import suivent aussi : plus aucun texte du jeu ne reste en français quand on joue en anglais, sauf un combat enregistré avant ce ticket, dont le journal s'affiche en français sous `lang="fr"`.
 
 Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros vide ; soin d'un héros inconscient ; mort de la cible pendant une attaque multiple ; cible tombée avant le tour du monstre ; concentration rompue par la chute du lanceur ; dernier héros abattu par une attaque d'opportunité.
