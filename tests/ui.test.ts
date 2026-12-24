@@ -39,6 +39,8 @@ describe('sauvegarde', () => {
     const r = charger()
     r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
     r.fiches[0].nom = 'Odile'
+    // Un joueur qui a un combat ou des fiches modifiées n'a plus la proposition du tutoriel.
+    r.tutoriel.propose = false
     sauver(r)
     expect(charger()).toEqual(r)
   })
@@ -47,6 +49,7 @@ describe('sauvegarde', () => {
     const [a, b] = ['p-1', 'p-2'].map((id) => ({ ...nouvelleFiche('clerc'), id }))
     Object.assign(r, { fiches: [a, b], groupe: ['p-1', 'p-2'], auto: ['p-2'] })
     r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
+    r.tutoriel.propose = false
     sauver(r)
     expect(charger()).toEqual(r)
     expect(charger().partie!.heros.map((h) => h.id)).toEqual(['p-1', 'p-2'])
@@ -55,6 +58,7 @@ describe('sauvegarde', () => {
     const r = charger()
     r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
     r.depart = { fiches: r.fiches, monstres: monstresChoisis(r) }
+    r.tutoriel.propose = false
     const ancien = JSON.parse(JSON.stringify(r))
     for (const x of [...ancien.fiches, ...ancien.partie.heros, ...ancien.depart.fiches]) delete x.attaque
     for (const x of ancien.partie.heros) { delete x.concentrationNiveau; delete x.inflexible }

@@ -4,6 +4,7 @@ import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
 import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
 import { equipementDe } from '../moteur/objets'
+import { LECONS } from '../moteur/tutoriel'
 import { COUVERTS, ZONES, type Terrain } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
 
@@ -32,6 +33,17 @@ export interface Reglages {
   campagne: Campagne | null
   /** L'écran de la campagne est ouvert à la place de l'accueil. */
   ecranCampagne: boolean
+  tutoriel: EtatTutoriel
+}
+
+/** Le tutoriel, à part du combat et du départ du joueur : jamais mêlé à `partie`, `depart` ni aux fiches. */
+export interface EtatTutoriel {
+  /** L'accueil propose « Apprendre à jouer » : ni refusé, ni commencé, ni déjà joué. */
+  propose: boolean
+  /** Leçon en cours ; `LECONS.length` : l'écran de fin ; `null` : pas de tutoriel ouvert. */
+  etape: number | null
+  /** Le combat du tutoriel (absent à l'écran de fin). */
+  partie: Partie | null
 }
 
 const DIFFICULTES: Difficulte[] = ['faible', 'modérée', 'élevée', 'extrême']
@@ -77,6 +89,32 @@ export function charger(): Reglages {
   const fiches = lireFiches(lu.fiches)
   const ids = (x: unknown) => (Array.isArray(x) ? fiches.map((f) => f.id).filter((id) => x.includes(id)) : [])
   const groupe = ids(lu.groupe).slice(0, GROUPE_MAX)
+  reparer(lu.partie)
+  // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
+  const campagne = lireCampagne(lu.campagne)
+  const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
+  return {
+    fiches,
+    groupe: groupe.length ? groupe : fiches.filter((f) => f.id !== 'roublard').slice(0, GROUPE_MAX).map((f) => f.id),
+    rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
+    difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
+    libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
+    rapide: lu.rapide === true,
+    meneur: lu.meneur === true,
+    raccourcis: lu.raccourcis !== false,
+    langue: lu.langue === 'en' ? 'en' : 'fr',
+    auto: ids(lu.auto),
+    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lireDepart(lu.depart) : null,
+    campagne,
+    ecranCampagne: !!campagne && lu.ecranCampagne === true,
+    tutoriel: lireTutoriel(lu, fiches),
+  }
+}
+
+/** Remet à niveau un combat enregistré par une ancienne version (le combat en cours et celui du tutoriel). */
+function reparer(partie: Partie | null | undefined) {
+  const lu = { partie }
   // Les combats enregistrés avant l'import n'ont pas de caractéristique d'attaque.
   if (Array.isArray(lu.partie?.heros)) for (const h of lu.partie.heros) {
     h.attaque ??= INFOS[h.classe]?.attaque
@@ -119,25 +157,23 @@ export function charger(): Reglages {
       if (attente.length) q.attenteMeneur = attente
     }
   }
-  // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
-  const campagne = lireCampagne(lu.campagne)
-  const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
-  return {
-    fiches,
-    groupe: groupe.length ? groupe : fiches.filter((f) => f.id !== 'roublard').slice(0, GROUPE_MAX).map((f) => f.id),
-    rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
-    difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
-    libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
-    rapide: lu.rapide === true,
-    meneur: lu.meneur === true,
-    raccourcis: lu.raccourcis !== false,
-    langue: lu.langue === 'en' ? 'en' : 'fr',
-    auto: ids(lu.auto),
-    partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
-    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lireDepart(lu.depart) : null,
-    campagne,
-    ecranCampagne: !!campagne && lu.ecranCampagne === true,
-  }
+}
+
+/**
+ * Le tutoriel relu. La proposition reste tant que le joueur n'a ni joué ni refusé : une sauvegarde qui a déjà un combat,
+ * une campagne ou des fiches modifiées compte comme « a déjà joué ». Une leçon ou un combat illisible ferme le tutoriel, sans toucher au reste.
+ */
+function lireTutoriel(lu: Partial<Reglages>, fiches: Fiche[]): EtatTutoriel {
+  const ecrit: Partial<EtatTutoriel> = lu.tutoriel && typeof lu.tutoriel === 'object' ? lu.tutoriel : {}
+  const dejaJoue = !!lu.partie || !!lu.depart || !!lu.campagne || JSON.stringify(fiches.map(normaliser)) !== JSON.stringify(CLASSES_DEPART.map((c) => normaliser(nouvelleFiche(c))))
+  const propose = ecrit.propose !== false && !dejaJoue
+  const etape = ecrit.etape
+  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < 0 || etape > LECONS.length) return { propose, etape: null, partie: null }
+  if (etape === LECONS.length) return { propose, etape, partie: null }
+  const partie = ecrit.partie
+  reparer(partie)
+  const lisible = !!partie && Array.isArray(partie.heros) && Array.isArray(partie.monstres) && partie.monstres.length > 0 && ['guerrier', 'magicien'].every((id) => partie.heros.some((h) => h.id === id))
+  return lisible ? { propose, etape, partie } : { propose, etape: null, partie: null }
 }
 
 export function sauver(r: Reglages) {

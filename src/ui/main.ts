@@ -26,6 +26,8 @@ import { vueRegles } from './regles'
 import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
 import { charger, FICHES_MAX, sauver } from './stockage'
 import { t } from './textes'
+import { actionPourPasser, admise, LECONS, partieTutoriel, type EtatTuto } from '../moteur/tutoriel'
+import { boutonsBulle, consigne, teteBulle, vueFinTutoriel } from './tutoriel'
 
 const racine = document.getElementById('jeu')!
 const dialogue = document.getElementById('dialogue') as HTMLDialogElement
@@ -54,9 +56,29 @@ const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
 
-function ouvrir(partie: Partie): VueCombat {
-  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: r.auto, langue: r.langue, campagne: r.campagne?.moment === 'combat' }
+function ouvrir(partie: Partie, tutoriel = false): VueCombat {
+  // Le tutoriel ne touche ni aux réactions automatiques du joueur ni à sa campagne.
+  return { partie, actif: (partie.heros.find(debout) ?? partie.heros[0]).id, choisie: null, effort: [], emplacement: undefined, scene: null, message: '', examine: null, rapide: r.rapide, auto: tutoriel ? [] : r.auto, langue: r.langue, campagne: !tutoriel && r.campagne?.moment === 'combat', ...(tutoriel && { tutoriel: true }) }
 }
+
+// ---------- Tutoriel ----------
+
+/** La bulle du tutoriel : en dehors de la page affichée, pour que le lecteur d'écran lise ses changements (`role="status"`) et que le focus y reste. */
+const bulleTuto = document.createElement('section')
+bulleTuto.id = 'tuto'
+bulleTuto.hidden = true
+bulleTuto.innerHTML = '<div class="tuto-tete"></div><p id="tuto-texte" role="status"></p><p id="tuto-refus" role="status"></p><div class="tuto-actions"></div>'
+document.body.prepend(bulleTuto)
+/** Une action hors leçon a été refusée : la bulle le rappelle jusqu'à la prochaine commande permise. */
+let refusTuto = false
+/** Le joueur a demandé un indice à la dernière leçon. */
+let indice = false
+/** Dernier élément montré : le focus et le défilement ne bougent que quand il change. */
+let montreAvant = ''
+
+/** Le tutoriel est ouvert sur une leçon (pas encore sur son écran de fin). */
+const enLecon = () => !!vue?.tutoriel && r.tutoriel.etape !== null && r.tutoriel.etape < LECONS.length
+const etatTuto = (): EtatTuto => ({ partie: suite?.partie ?? vue!.partie, actif: vue!.actif, choisie: vue!.choisie, effort: vue!.effort })
 
 /** La dernière action vient du clavier : le focus fait alors défiler l'élément dans la partie visible. Un clic ne fait pas défiler. */
 let dernierClavier = false
@@ -105,7 +127,8 @@ function afficher() {
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
-  racine.innerHTML = vue ? vueCombat(vue) : campagne ? vueCampagne(r) : vueAccueil(r)
+  const finTuto = !vue && r.tutoriel.etape === LECONS.length
+  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueAccueil(r)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil et l'écran de la campagne.
   document.documentElement.lang = vue ? 'fr' : r.langue
@@ -118,8 +141,61 @@ function afficher() {
     const meme = retrouve()
     poserFocus(meme && !meme.closest('[inert]') ? meme : focusDeDepart())
   }
+  majTuto()
   suivreBulle()
 }
+
+/** Met la bulle du tutoriel à jour : sa consigne, l'élément entouré, et (au clavier) le focus sur l'élément utile. */
+function majTuto() {
+  const fini = !!vue && (suite?.partie ?? vue.partie).phase !== 'heros' && (suite?.partie ?? vue.partie).phase !== 'reaction'
+  const actif = enLecon() && !fini
+  bulleTuto.hidden = !actif
+  if (!actif) {
+    document.documentElement.style.removeProperty('--tuto')
+    montreAvant = ''
+    return
+  }
+  const l = r.langue
+  const c = consigne(r.tutoriel.etape!, etatTuto(), l, { clavier: dernierClavier, indice })
+  bulleTuto.lang = l
+  bulleTuto.setAttribute('aria-label', t(l, 'tutoriel.aria'))
+  // Le texte lu à voix haute ne change que quand la consigne change.
+  const texte = bulleTuto.querySelector('#tuto-texte')!
+  if (texte.innerHTML !== c.texte) texte.innerHTML = c.texte
+  const refus = bulleTuto.querySelector('#tuto-refus')!
+  const rappel = refusTuto ? t(l, 'tutoriel.refus') : ''
+  if (refus.textContent !== rappel) refus.textContent = rappel
+  const tete = bulleTuto.querySelector('.tuto-tete')!
+  const entete = teteBulle(c, l)
+  if (tete.innerHTML !== entete) tete.innerHTML = entete
+  // Les boutons ne sont refaits que s'ils changent : un focus posé sur « Suivant » y reste d'une leçon à l'autre.
+  const actions = bulleTuto.querySelector('.tuto-actions')!
+  const boutons = boutonsBulle(c, l)
+  if (actions.getAttribute('data-html') !== boutons) {
+    actions.innerHTML = boutons
+    actions.setAttribute('data-html', boutons)
+  }
+  const el = c.cle ? racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(c.cle)}"]`) : null
+  el?.setAttribute('data-tuto', '')
+  // La hauteur de la bulle : la page lui laisse la place, et le défilement garde l'élément montré en dessous.
+  mesurerTuto()
+  const marque = `${r.tutoriel.etape}|${c.etape}|${c.cle}|${el ? 'oui' : 'non'}`
+  if (marque === montreAvant) return
+  montreAvant = marque
+  if (suite || vue!.scene || dialogue.open) return
+  if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (!dernierClavier) return
+  // Une leçon à lire : le focus va sur « Suivant » (s'il n'est pas déjà dans la bulle) ; sinon sur l'élément à jouer.
+  if (c.lire) {
+    if (!bulleTuto.contains(document.activeElement)) poserFocus(bulleTuto.querySelector<HTMLElement>('[data-a="tuto-suivant"]'))
+  } else if (el) poserFocus(el)
+}
+
+/** La page laisse à la bulle la place de sa hauteur, qui change avec la largeur de l'écran. */
+function mesurerTuto() {
+  document.documentElement.style.setProperty('--tuto', `${bulleTuto.hidden ? 0 : bulleTuto.offsetHeight}px`)
+}
+addEventListener('resize', () => { if (!bulleTuto.hidden) mesurerTuto() })
 
 // ---------- Déroulé d'une action ----------
 
@@ -134,9 +210,10 @@ function avancer() {
     suite = null
     const memeHeros = partie.heros.find((h) => h.id === vue!.actif && debout(h))
     vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (partie.heros.find(debout) ?? partie.heros[0]).id }
+    // La scène est finie : dans le tutoriel, la bulle remet le focus sur l'élément de la leçon (voir `majTuto`) ; sinon sur la première chose à faire.
+    montreAvant = ''
     afficher()
-    // La scène est finie : au clavier, le focus revient sur la première chose à faire.
-    if (dernierClavier && !dialogue.open) poserFocus(focusDeDepart())
+    if (dernierClavier && !dialogue.open && !enLecon()) poserFocus(focusDeDepart())
     return
   }
   vue.scene = e
@@ -152,13 +229,23 @@ function faire(a: Action) {
     afficher()
     return
   }
-  poursuivre(agir(vue.partie, a))
+  poursuivre(agir(vue.partie, a), a)
+}
+
+/** Le tutoriel : l'action jouée réussit-elle la leçon ? Alors on passe à la suivante. */
+function suivreLecon(a: Action, avant: Partie, apres: Partie) {
+  const etape = r.tutoriel.etape
+  if (etape === null || etape >= LECONS.length) return
+  if (!LECONS[etape].reussie(a, avant, apres)) return
+  r.tutoriel.etape = etape + 1
+  indice = false
 }
 
 /** Joue les réactions automatiques, enregistre, puis montre ce qui s'est passé. */
-function poursuivre(resolue: Partie) {
+function poursuivre(resolue: Partie, action?: Action) {
   if (!vue) return
-  const partie = appliquerReflexes(resolue, r.auto)
+  const partie = appliquerReflexes(resolue, vue.tutoriel ? [] : r.auto)
+  const avant = vue.partie
   suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
   // Des renforts invoqués : leurs figures et les noms numérotés sont prêts pour la scène, qui les montre à l'événement de leur arrivée.
   if (partie.monstres.length > vue.partie.monstres.length) {
@@ -166,9 +253,16 @@ function poursuivre(resolue: Partie) {
     vue.partie = { ...vue.partie, monstres: partie.monstres.map((m) => { const x = avant.find((y) => y.id === m.id); return x ? { ...x, nom: m.nom } : m }) }
   }
   Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null, meneur: null })
-  r.partie = partie
-  // En campagne, les fiches de l'accueil ne bougent pas : la campagne reporte l'issue quand le joueur continue.
-  if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches)
+  refusTuto = false
+  if (vue.tutoriel) {
+    // Le combat du tutoriel est enregistré à part : ni `partie`, ni les fiches du joueur.
+    r.tutoriel.partie = partie
+    if (action) suivreLecon(action, avant, partie)
+  } else {
+    r.partie = partie
+    // En campagne, les fiches de l'accueil ne bougent pas : la campagne reporte l'issue quand le joueur continue.
+    if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches)
+  }
   sauver(r)
   avancer()
 }
@@ -179,6 +273,7 @@ function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
   const lieu = terrain ?? terrainAuHasard({ graine })
   const partie = nouvellePartie(groupePret(r), monstres, graine, lieu, meneur)
   r.depart = { fiches: r.fiches, monstres, terrain: lieu, ...(meneur && { meneur: true as const }) }
+  r.tutoriel.propose = false
   r.partie = partie
   sauver(r)
   vue = ouvrir(partie)
@@ -207,6 +302,7 @@ function majCampagne(c: Campagne | null, titre = true) {
 function lancerCombatCampagne() {
   const { fiches, monstres, terrain, graine } = combatDe(r.campagne!)
   const partie = nouvellePartie(fiches, monstres, graine, terrain)
+  r.tutoriel.propose = false
   r.partie = partie
   ecran.campagne = true
   sauver(r)
@@ -225,7 +321,50 @@ function sortirDuCombat(c: Campagne) {
   majCampagne(c)
 }
 
+/** Ouvre le tutoriel sur sa première leçon : son combat est à part, ni les fiches, ni le groupe, ni la campagne, ni le combat enregistré ne bougent. */
+function lancerTuto() {
+  dialogue.close()
+  clearTimeout(minuteur)
+  suite = null
+  const partie = partieTutoriel()
+  r.tutoriel = { propose: false, etape: 0, partie }
+  indice = false
+  refusTuto = false
+  montreAvant = ''
+  vue = ouvrir(partie, true)
+  sauver(r)
+  afficher()
+  window.scrollTo(0, 0)
+}
+
+/** « Passer cette étape » joue à la place du joueur l'action que la leçon attend, ou passe à la suivante si elle n'est qu'à lire. */
+function passerTuto() {
+  if (!enLecon()) return
+  const lecon = LECONS[r.tutoriel.etape!]
+  if (lecon.lire) return directes['tuto-suivant']({})
+  // Une animation en cours est finie d'abord : l'action se joue sur l'état d'après.
+  if (suite) {
+    suite.file = []
+    avancer()
+  }
+  const a = actionPourPasser(lecon, etatTuto())
+  if (a) faire(a)
+}
+
+/** Ferme le tutoriel, sans rien perdre d'autre : il ne revient pas proposé de lui-même. */
+function quitterTuto(focus = true) {
+  clearTimeout(minuteur)
+  suite = null
+  vue = null
+  r.tutoriel = { propose: false, etape: null, partie: null }
+  sauver(r)
+  afficher()
+  window.scrollTo(0, 0)
+  if (focus) poserFocus(racine.querySelector<HTMLElement>('main h1'))
+}
+
 function quitter() {
+  if (vue?.tutoriel) return quitterTuto()
   clearTimeout(minuteur)
   suite = null
   vue = null
@@ -370,7 +509,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     sortirDuCombat(abandonnerCombat(r.campagne, partie.manche))
   },
   rejouer: () => {
-    if (vue?.campagne) return
+    if (vue?.campagne || vue?.tutoriel) return
     // La fin du combat a mis les fiches à jour : on repart de leur état de départ.
     if (!r.depart) return quitter()
     const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
@@ -379,6 +518,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   quitter: () => { dialogue.close(); if (!vue?.campagne) quitter() },
   abandonner: () => {
+    if (vue?.tutoriel) return quitterTuto()
     // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
     const phase = (suite?.partie ?? vue!.partie).phase
     const fini = phase === 'victoire' || phase === 'defaite'
@@ -389,7 +529,50 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     else montrer(confirmation(r.langue))
   },
   fermer: () => dialogue.close(),
-  regles: () => montrer(vueRegles(r.langue)),
+  regles: () => montrer(vueRegles(r.langue, !vue)),
+  // Le tutoriel : son combat est à part, et le joueur peut le quitter à tout moment.
+  'tuto-lancer': () => lancerTuto(),
+  'tuto-refuser': () => {
+    r.tutoriel.propose = false
+    sauver(r)
+    afficher()
+  },
+  'tuto-suivant': () => {
+    if (!enLecon() || !LECONS[r.tutoriel.etape!].lire) return
+    r.tutoriel.etape = r.tutoriel.etape! + 1
+    sauver(r)
+    afficher()
+  },
+  'tuto-passer': () => passerTuto(),
+  'tuto-indice': () => {
+    indice = true
+    montreAvant = ''
+    afficher()
+  },
+  'tuto-quitter': () => quitterTuto(),
+  'tuto-accueil': () => quitterTuto(),
+  /** La victoire est vue : l'écran de fin présente ce qu'il reste à découvrir. */
+  'tuto-fin': () => {
+    clearTimeout(minuteur)
+    suite = null
+    vue = null
+    r.tutoriel = { propose: false, etape: LECONS.length, partie: null }
+    sauver(r)
+    afficher()
+    window.scrollTo(0, 0)
+    poserFocus(racine.querySelector<HTMLElement>('#titre-tuto-fin'))
+  },
+  'tuto-vers': ({ id }) => {
+    quitterTuto(false)
+    const cible = racine.querySelector<HTMLElement>({ campagne: '#t-campagne', creer: '[data-cle="creer"]', importer: '[data-cle="importer"]', meneur: '[data-cle="meneur"]' }[id!] ?? 'main h1')
+    poserFocus(cible ?? racine.querySelector<HTMLElement>('main h1'))
+    cible?.scrollIntoView({ block: 'center' })
+  },
+  'tuto-lancer-combat': () => {
+    quitterTuto(false)
+    if (groupePret(r).length) directes.lancer({})
+    else poserFocus(racine.querySelector<HTMLElement>('main h1'))
+  },
   raccourcis: () => montrer(vueRaccourcis(r.langue, r.raccourcis)),
   srd: () => ouvrirSrd(),
   'srd-lire': ({ id, rang, langue }) => {
@@ -446,6 +629,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     r.fiches = r.fiches.filter((f) => f.id !== id)
     r.groupe = r.groupe.filter((x) => x !== id)
     r.auto = r.auto.filter((x) => x !== id)
+    r.tutoriel.propose = false
     sauver(r)
     dialogue.close()
     afficher()
@@ -600,8 +784,25 @@ racine.addEventListener('input', (e) => {
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
 })
 
+/** Pendant une leçon, une commande hors leçon est refusée gentiment, avec un rappel dans la bulle ; infobulles, journal, règles et SRD restent ouverts. */
+function permisDansTutoriel(nom: string, d: DOMStringMap): boolean {
+  // Pendant l'animation d'un coup, le jeu ignore déjà les commandes de combat.
+  if (!enLecon() || suite) return true
+  if (admise(LECONS[r.tutoriel.etape!], { nom, id: d.id, uid: d.uid }, etatTuto())) {
+    if (refusTuto) {
+      refusTuto = false
+      majTuto()
+    }
+    return true
+  }
+  refusTuto = true
+  majTuto()
+  return false
+}
+
 /** La commande d'un bouton : un clic et un raccourci passent par ici, donc avec les mêmes refus et les mêmes confirmations. */
 function executer(nom: string, d: DOMStringMap = {}) {
+  if (!permisDansTutoriel(nom, d)) return
   if (commandes[nom]) {
     commandes[nom](d)
     sauver(r)
@@ -821,6 +1022,8 @@ document.addEventListener('submit', (e) => {
     r.fiches = [...r.fiches, fiche]
     if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, fiche.id]
   } else r.fiches = r.fiches.map((f) => (f.id === fiche.id ? fiche : f))
+  // Des fiches modifiées comptent comme « a déjà joué ».
+  r.tutoriel.propose = false
   sauver(r)
   afficher()
   dialogue.close()
@@ -967,14 +1170,32 @@ document.addEventListener('keydown', (e) => {
 })
 document.addEventListener('pointerdown', () => { dernierClavier = false }, true)
 
-try {
-  if (r.partie) vue = ouvrir(r.partie)
-  // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
-  if (!vue && r.campagne?.moment === 'combat') lancerCombatCampagne()
-  else {
+/** Un tutoriel en cours reprend à sa leçon. Une sauvegarde abîmée ou d'une ancienne version le ferme, sans rien perdre d'autre. */
+function reprendreTuto(): boolean {
+  if (r.tutoriel.etape === null || r.tutoriel.etape >= LECONS.length) return false
+  try {
+    vue = ouvrir(r.tutoriel.partie!, true)
     afficher()
-    // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
-    if (vue) poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
+    return true
+  } catch {
+    vue = null
+    r.tutoriel = { propose: r.tutoriel.propose, etape: null, partie: null }
+    sauver(r)
+    return false
+  }
+}
+
+try {
+  // Un tutoriel en cours passe avant : le combat enregistré du joueur reste enregistré, pour après.
+  if (!reprendreTuto()) {
+    if (r.partie) vue = ouvrir(r.partie)
+    // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
+    if (!vue && r.campagne?.moment === 'combat' && r.tutoriel.etape !== LECONS.length) lancerCombatCampagne()
+    else {
+      afficher()
+      // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
+      if (vue) poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
+    }
   }
 } catch {
   // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.

@@ -9,7 +9,7 @@ import { bulle, expliquerEtat } from '../src/ui/bulles'
 import { vueCombat, type VueCombat } from '../src/ui/combat'
 import type { Reglages } from '../src/ui/stockage'
 
-const reglages = (classes: Classe[], niveau = 9): Reglages => ({ fiches: classes.map((c) => nouvelleFiche(c, niveau)), groupe: classes, rencontre: 'pont', difficulte: 'modérée', libre: ['ogre', 'mage'], partie: null, depart: null, rapide: false, langue: 'fr', auto: [] }) as unknown as Reglages
+const reglages = (classes: Classe[], niveau = 9): Reglages => ({ fiches: classes.map((c) => nouvelleFiche(c, niveau)), groupe: classes, rencontre: 'pont', difficulte: 'modérée', libre: ['ogre', 'mage'], partie: null, depart: null, rapide: false, langue: 'fr', auto: [], tutoriel: { propose: true, etape: null, partie: null } }) as unknown as Reglages
 const partie = (classes: Classe[], monstres = ['ogre', 'mage'], niveau = 9) => nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), monstres, 3)
 const vue = (p: Partie, plus: Partial<VueCombat> = {}): VueCombat => ({ partie: p, actif: p.heros[0].id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [], ...plus })
 const cles = (html: string) => [...html.matchAll(/data-bulle="([^"]+)"/g)].map((m) => m[1])

@@ -25,13 +25,17 @@ Demande du propriétaire, à faire avant tous les autres points restants.
 Demande du propriétaire.
 - [x] **Jeu entier au clavier** : raccourcis à une touche, focus toujours visible, infobulles lisibles au clavier (ticket #104).
 
+## Apprendre à jouer
+Demande du propriétaire.
+- [x] **Tutoriel** : un combat guidé de dix leçons, proposé à un nouveau joueur, repris à la même leçon après un rechargement (ticket #106).
+
 ## Pour une table de jeu
 - [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.
 
 ## L'envie de rejouer
 - [ ] **Personnalisation du paquet** de chaque héros.
-- [ ] **Habillage** : animations, sons et tutoriel.
+- [ ] **Habillage** : animations et sons.
 
 ## À décider par le propriétaire avant tout ticket
 - **Multijoueur en ligne** : demande un serveur, donc peut-être un coût.

@@ -25,7 +25,7 @@ function partie(classes: Classe[], monstres: string[], terrain: Terrain = {}): P
   for (const h of p.heros) Object.assign(h, { main: [], pioche: [], defausse: [] })
   return p
 }
-const reglages = (rencontre: string): Reglages => ({ fiches: [nouvelleFiche('guerrier', 3)], groupe: ['guerrier'], rencontre, difficulte: 'modérée', libre: ['gobelin'], rapide: false, langue: 'fr', auto: [], partie: null, depart: null }) as unknown as Reglages
+const reglages = (rencontre: string): Reglages => ({ fiches: [nouvelleFiche('guerrier', 3)], groupe: ['guerrier'], rencontre, difficulte: 'modérée', libre: ['gobelin'], rapide: false, langue: 'fr', auto: [], partie: null, depart: null, tutoriel: { propose: false, etape: null, partie: null } }) as unknown as Reglages
 
 describe('couvert : la règle', () => {
   it('ajoute 2 à la CA d’un rang à couvert contre un tir ou un sort à cible unique', () => {

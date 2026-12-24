@@ -13,6 +13,7 @@
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
+import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
 
 export type Langue = 'fr' | 'en'
 
@@ -732,6 +733,7 @@ const FR = {
   'bulle.etat.concentration': 'Tient par la concentration de {nom}.',
   ...FR_CAMPAGNE,
   ...FR_RECITS,
+  ...FR_TUTORIEL,
 } as const
 
 export type Cle = keyof typeof FR
@@ -1447,6 +1449,7 @@ const EN: Record<Cle, string> = {
   'bulle.etat.concentration': 'Held by {nom}’s concentration.',
   ...EN_CAMPAGNE,
   ...EN_RECITS,
+  ...EN_TUTORIEL,
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */
