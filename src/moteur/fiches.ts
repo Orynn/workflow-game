@@ -109,3 +109,23 @@ export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
 }
 
 export const reposLong = (f: Fiche): Fiche => ({ ...f, pv: f.pvMax, emplacements: emplacementsMax(f.classe, f.niveau) })
+
+/** La fiche compte les bonus d'un objet (CA, caractéristiques) quand elle le reçoit (`sens` 1) ou le perd (-1). L'appelant s'assure que l'objet est bien arrivé ou parti. */
+export function compterObjet(f: Fiche, id: string, sens: 1 | -1): Fiche {
+  const o = OBJETS[id]
+  return { ...f, ca: f.ca + sens * (o.ca ?? 0), mods: Object.fromEntries(CARACS.map((c) => [c, f.mods[c] + sens * (o.gain?.[c] ?? 0)])) as Mods }
+}
+
+/** Le héros peut porter cet objet de plus : pas déjà là (sauf consommable), place libre pour l'armure, le bouclier et les munitions, moins de trois objets harmonisés, moins de `OBJETS_MAX` objets. */
+export function peutPrendre(f: Fiche, id: string): boolean {
+  const avant = f.objets ?? []
+  return objetsValides([...avant, id], f.lame).length > avant.length
+}
+
+/** La fiche avec un objet de plus et ses bonus comptés, comme quand on l'ajoute sur la fiche ; `null` si elle ne peut pas le porter. */
+export function recevoirObjet(f: Fiche, id: string): Fiche | null {
+  if (!peutPrendre(f, id)) return null
+  const neuf = !f.objets?.includes(id)
+  const avec = { ...f, objets: [...(f.objets ?? []), id] }
+  return normaliser(neuf ? compterObjet(avec, id, 1) : avec)
+}

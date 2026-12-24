@@ -6,7 +6,7 @@ import { appliquerReflexes } from '../moteur/reflexes'
 import { agir, carteDe, ciblesDeZone, debout, motifRefus, motifRefusCarte, nouvellePartie, reporter } from '../moteur/combat'
 import { msg } from '../moteur/messages'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
-import { CARACS, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
+import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
@@ -545,13 +545,9 @@ function changerEquipement(visee: NonNullable<typeof ouverte>, champ: HTMLInputE
 }
 
 function changerObjet(visee: NonNullable<typeof ouverte>, id: string, sens: 1 | -1) {
-  const fiche = ficheSaisie(formulaire())
-  const o = OBJETS[id]
+  let fiche = ficheSaisie(formulaire())
   const change = sens > 0 ? !visee.fiche.objets?.includes(id) && !!fiche.objets?.includes(id) : !fiche.objets?.includes(id)
-  if (change) {
-    fiche.ca += sens * (o.ca ?? 0)
-    for (const c of CARACS) fiche.mods[c] += sens * (o.gain?.[c] ?? 0)
-  }
+  if (change) fiche = compterObjet(fiche, id, sens)
   refaire(visee, normaliser(fiche), 'f-ajout')
 }
 

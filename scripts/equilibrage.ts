@@ -7,12 +7,15 @@ import { choisir } from '../src/moteur/ia'
 import { composer, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
 import type { Classe } from '../src/moteur/types'
 
+// `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
+const CAMPAGNE = process.argv[2] === 'campagne'
+if (CAMPAGNE) await import('./equilibrage-campagne')
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
 const CHOISIES = process.argv[6]?.split(',')
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
-for (const voulue of DIFFICULTES) {
+for (const voulue of CAMPAGNE ? [] : DIFFICULTES) {
   for (const niveau of NIVEAUX) {
     for (const r of RENCONTRES.filter((x) => !CHOISIES || CHOISIES.includes(x.id))) {
       const monstres = composer(r, groupe.map(() => niveau), voulue)
