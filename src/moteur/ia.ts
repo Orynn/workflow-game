@@ -1,5 +1,5 @@
 import { baseDe, CARTES, combosDe } from './cartes'
-import { accepteEffort, apercu, attaquesDe, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
+import { accepteEffort, apercu, bonusSoutien, attaquesDe, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import { INFOS } from './classes'
 import type { Action, Carte, Combo, Heros, Monstre, Partie } from './types'
 
@@ -17,6 +17,8 @@ function primeAmorce(p: Partie, h: Heros, carte: Carte, cible: Monstre): number 
   if (!combo || cible.etats.amorce?.combo === combo) return 0
   return conclusionEnMain(p, [h.id], combo) ? PRIME_AMORCE : 0
 }
+/** Un soutien vaut un peu plus quand un ennemi porte l'amorce de son combo, posée par un autre héros debout : il rend plus et fait piocher l'auteur. */
+const primeSoutien = (p: Partie, h: Heros, carte: Carte): number => (carte.soutien && bonusSoutien(p, h, carteDe(h, carte)) ? PRIME_AMORCE : 0)
 /**
  * Un relais vaut le doublement de la conclusion d'un troisième héros debout (la cible porte l'amorce du combo, posée par un autre héros, pas encore relayée).
  * Moins, l'IA jouerait d'abord la conclusion, qui rapporte plus tout de suite, et le relais ne servirait plus à rien.
@@ -61,13 +63,13 @@ export function choisir(p: Partie): Action {
       const jouer = (cible?: string, emplacement?: number): Action => ({ type: 'carte', heros: h.id, uid: c.uid, ...(cible && { cible }), ...(emplacement !== undefined && { emplacement }) })
       const niveaux = carte.surclasse ? niveauxPossibles(h, carte) : [undefined]
       if (carte.special === 'foulee' || carte.special === 'pas-brumeux') continue
-      if (carte.soin?.temporaire && !carte.attaque) proposer(jouer(), h.temporaires ? 0 : 4)
+      if (carte.soin?.temporaire && !carte.attaque) proposer(jouer(), (h.temporaires ? 0 : 4) + primeSoutien(p, h, carte))
       else if (carte.soin?.tous) {
         const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
         proposer(jouer(), blesses.length * 12 + blesses.filter((x) => x.pv === 0).length * 18)
       } else if (carte.soin && carte.cible !== 'ennemi') {
         const cibles = carte.cible === 'soi' ? [h] : p.heros.filter((x) => !x.mort)
-        for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0)
+        for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), (x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0) + primeSoutien(p, h, carte))
       } else if (carte.special === 'benediction') proposer(jouer(), h.concentration ? 0 : 8)
       else if (carte.special === 'aura') proposer(jouer(), h.concentration ? 0 : 40)
       else if (carte.special === 'visee' || carte.special === 'cacher' || carte.special === 'chance' || ['avantage', 'temeraire', 'inspire', 'geant', 'intensifie', 'surcharge'].includes(carte.effets?.[0].etat ?? '')) proposer(jouer(carte.cible === 'allie' ? h.id : undefined), h.action && !h.etats[carte.effets?.[0].etat ?? 'avantage'] ? 20 : 0)

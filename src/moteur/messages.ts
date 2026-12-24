@@ -52,6 +52,8 @@ export const GABARITS: Record<string, string> = {
   'journal.amorce.spores': '{c} est couvert de spores.',
   'journal.combo': 'Combo ! {c} conclut avec {k} : {n} dés de dégâts en plus, et {c2} pioche une carte.',
   'journal.combo.plein': 'Combo ! {c} conclut avec {k} : {n} dés de dégâts en plus ({c2} a déjà sa main pleine).',
+  'journal.combo.soutien': 'Combo de soutien ! {c} joue {k} : {n} dés en plus, et {c2} pioche une carte.',
+  'journal.combo.soutien.plein': 'Combo de soutien ! {c} joue {k} : {n} dés en plus ({c2} a déjà sa main pleine).',
   'journal.relais.faille': 'La faille ouverte sur {c} est relayée par {c2}.',
   'journal.relais.brasier': 'Le brasier sur {c} est relayé par {c2}.',
   'journal.relais.sacre': 'La marque sacrée sur {c} est relayée par {c2}.',
