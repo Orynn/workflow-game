@@ -5,7 +5,7 @@ import { nouvelleCampagne } from '../src/moteur/campagne'
 import { CARTES } from '../src/moteur/cartes'
 import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
-import { actionPourPasser, admise, BASE_TUTORIEL, cartePourEffort, devant, fichesTutoriel, LECONS, montre, MONSTRES_TUTORIEL, partieTutoriel, sortDuTutoriel, type EtatTuto } from '../src/moteur/tutoriel'
+import { actionPourPasser, admise, BASE_TUTORIEL, cartePourEffort, devant, fichesTutoriel, LECONS, montre, MONSTRES_TUTORIEL, partieTutoriel, sortDuTutoriel, type EtatTuto, cleDeAction } from '../src/moteur/tutoriel'
 import type { Action, Partie } from '../src/moteur/types'
 import { vueAccueil } from '../src/ui/accueil'
 import { vueCombat, type VueCombat } from '../src/ui/combat'
@@ -465,5 +465,16 @@ describe('7. la sauvegarde', () => {
     const relu = charger().tutoriel
     expect(relu.etape).toBe(2)
     expect(relu.partie).toEqual(partieTutoriel())
+  })
+})
+
+describe('l’indice', () => {
+  it('montre la carte, puis sa cible, ou « Jouer » quand la carte n’a pas de cible', () => {
+    const e = { partie: partieTutoriel(), actif: 'guerrier', choisie: null as string | null, effort: [] }
+    const uid = e.partie.heros[0].main[0].uid
+    const sans = { type: 'carte', heros: 'guerrier', uid } as const
+    expect(cleDeAction(sans, e)).toBe(`carte-${uid}`)
+    expect(cleDeAction(sans, { ...e, choisie: uid })).toBe('jouer')
+    expect(cleDeAction({ ...sans, cible: 'm0' }, { ...e, choisie: uid })).toBe('fig-m0')
   })
 })

@@ -668,8 +668,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (raison) Object.assign(v, { choisie: null, effort: [], emplacement: undefined, message: motif ?? raison })
     else Object.assign(v, { choisie: v.choisie === uid ? null : uid, effort: [], emplacement: undefined, message: '', examine: null })
     afficher()
-    // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue.
-    if (dernierClavier && v.choisie) poserFocus(racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
+    // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue ; dans le tutoriel, sur ce que la leçon montre.
+    if (dernierClavier && v.choisie) poserFocus((enLecon() ? racine.querySelector<HTMLElement>('[data-tuto]') : null) ?? racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
   },
   effort: ({ uid }) => {
     const v = vue!

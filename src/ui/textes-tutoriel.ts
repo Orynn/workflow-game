@@ -15,7 +15,7 @@ export const FR_TUTORIEL = {
   'tutoriel.refus': 'Pas tout de suite : fais d’abord ce que dit la bulle.',
   'tutoriel.touche': ' Touche : {touche}.',
   'tutoriel.touche.cible': '← → puis Entrée',
-  'tutoriel.touche.tab': 'Tab puis Entrée',
+  'tutoriel.touche.tab': 'Entrée',
 
   'tutoriel.propose.titre': 'Nouveau ici ?',
   'tutoriel.propose.texte': 'Un petit combat guidé t’explique les règles en cinq minutes environ.',
@@ -69,7 +69,7 @@ export const EN_TUTORIEL: Record<keyof typeof FR_TUTORIEL, string> = {
   'tutoriel.refus': 'Not yet: first do what the bubble says.',
   'tutoriel.touche': ' Key: {touche}.',
   'tutoriel.touche.cible': '← → then Enter',
-  'tutoriel.touche.tab': 'Tab then Enter',
+  'tutoriel.touche.tab': 'Enter',
 
   'tutoriel.propose.titre': 'New here?',
   'tutoriel.propose.texte': 'A short guided combat teaches you the rules in about five minutes.',

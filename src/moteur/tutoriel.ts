@@ -157,12 +157,13 @@ export const LECONS: Lecon[] = [
   },
 ]
 
-/** L'élément à entourer pour jouer cette action : la carte, puis sa cible. */
+/** L'élément à entourer pour jouer cette action : la carte, puis sa cible, ou « Jouer » si elle n'en a pas. */
 export function cleDeAction(a: Action, e: EtatTuto): string {
   if (a.type === 'base' || a.type === 'carte') {
     const uid = a.type === 'base' ? BASE_TUTORIEL : a.uid
     if (e.actif !== a.heros) return `onglet-${a.heros}`
-    return e.choisie === uid && a.cible ? `fig-${a.cible}` : `carte-${uid}`
+    if (e.choisie !== uid) return `carte-${uid}`
+    return a.cible ? `fig-${a.cible}` : 'jouer'
   }
   if (a.type === 'reagir') return `reagir-${a.uid}`
   if (a.type === 'laisser') return 'laisser'
