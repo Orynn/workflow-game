@@ -39,7 +39,7 @@ Demande du propriétaire.
 - [x] **Menu d'accueil** : un écran de départ clair, avec une entrée par activité (Continuer, Campagne, Combat libre, Tutoriel, Mes héros, Règles, Options) et un écran par entrée (ticket #113).
 
 ## Pour une table de jeu
-- [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
+- [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100). Livré (ticket #126) : le mode meneur dans la campagne.
 - [x] **Éditeur de cartes et de monstres**, pour le contenu maison.
   - Livré (ticket #102) : les monstres maison. Créer, modifier, supprimer, image, et jouer ses monstres en combat libre (écran « Mes monstres » et « Combat libre »).
   - Livré (ticket #117) : les cartes maison (attaque, soin, sauvegarde), à cocher sur la fiche d'un héros (écran « Mes cartes »).

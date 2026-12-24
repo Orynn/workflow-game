@@ -792,9 +792,9 @@ Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les 
 8. Sauvegarde : un combat enregistré en plein choix se rouvre à cette étape ; un combat d'avant, sans ces champs, se joue comme avant. `Reglages.depart.meneur` garde le choix : « Rejouer ce combat » relance en mode meneur.
 9. Français et anglais complets. Le journal ne dit rien de plus : les figures montrent l'intention choisie.
 
-**Hypothèses.** Le meneur choisit au début de la manche, avant les héros, et rien n'est caché. Les attaques d'opportunité, les coups légendaires et les déplacements dus aux pièges restent automatiques. Le mode ne s'applique pas à la campagne. Un monstre confus ou dominé est choisi par le meneur, puis ses effets jouent comme avant. Un monstre étourdi, paralysé ou qui ne peut pas agir n'est jamais inscrit. Un soutien garde un héros visable comme cible de forme, que la résolution ignore.
+**Hypothèses.** Le meneur choisit au début de la manche, avant les héros, et rien n'est caché. Les attaques d'opportunité, les coups légendaires et les déplacements dus aux pièges restent automatiques. Un monstre confus ou dominé est choisi par le meneur, puis ses effets jouent comme avant. Un monstre étourdi, paralysé ou qui ne peut pas agir n'est jamais inscrit. Un soutien garde un héros visable comme cible de forme, que la résolution ignore.
 
-**Hors périmètre.** Campagne avec meneur, intentions cachées, choix pendant ou après les héros, déplacement des monstres, édition des monstres, plusieurs meneurs, réseau.
+**Hors périmètre.** Intentions cachées, choix pendant ou après les héros, déplacement des monstres, édition des monstres, plusieurs meneurs, réseau.
 
 **Conception.**
 - `src/moteur/types.ts` : `Partie.meneur?: true`, `Partie.attenteMeneur?: string[]`, action `meneur`. La phase reste `'heros'`.
@@ -802,6 +802,25 @@ Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les 
 - `src/ui/combat.ts` : `vueMeneur` rend le bandeau ; le pupitre des héros est grisé (`inert`) tant qu'il est là. L'attaque choisie attend sa cible dans `VueCombat.meneur`, pas dans la partie. `src/ui/main.ts` : commandes `meneur`, `meneur-attaque`, `meneur-cible`, `meneur-auto`, `meneur-tous`, et `nouvellePartie(…, meneur)`. `src/ui/stockage.ts` : lecture prudente de `meneur`, `attenteMeneur` et `depart.meneur`.
 - Seule nuance avec l'ordinateur : en mode meneur, toutes les recharges se tirent avant les choix, et non monstre par monstre. Pour des monstres sans attaque à recharge, « Choisir pour tous » donne exactement la même partie (testé, journal compris).
 - Tests : `tests/meneur.test.ts`.
+
+### Dans la campagne
+
+Ticket #126. Préparation (cadrage et conception) reprise telle quelle : les points « À vérifier au départ » sont justes dans le code (`nouvellePartie(…, meneur)`, `lancerCombatCampagne`, `.meneur-choix`, bandeau lié à `attenteMeneur`).
+
+**Cadrage.**
+1. Avant le départ, l'écran « Campagne » (et la carte) a la case « Un meneur joue les monstres » (mêmes texte et aide que dans « Combat libre »), décochée au départ, gardée dans `Reglages.meneurCampagne`. Elle n'apparaît plus quand une campagne est en cours.
+2. Le choix vaut pour toute la campagne : `Campagne.meneur?: true`, jamais modifié ensuite, même après la seconde chance.
+3. Chaque combat démarre avec `nouvellePartie(…, meneur)` : mêmes règles, bandeau, refus et actions que « Combat libre ». Les boss à phases et les renforts marchent de même (un renfort n'a pas de choix la manche où il arrive).
+4. Sans meneur, rien ne change (même graine, mêmes combats ; l'équilibrage est inchangé).
+5. Reprise : un combat enregistré en plein choix se rouvre à cette étape, focus sur le bandeau. Une campagne d'avant, ou dont `meneur` n'est pas exactement `true`, s'ouvre sans meneur.
+6. Une ligne « Un meneur joue les monstres » (avec un texte pour lecteur d'écran) près du titre de la campagne en cours. Le bilan ne change pas.
+7. Français et anglais complets ; clavier, doigt, 360 px.
+
+**Hypothèses.** Choix une seule fois, au départ ; réglage distinct de celui du combat libre ; le meneur voit tout ; pas de nouvelle règle d'équilibre ; le joueur automatique (`campagne-auto`) joue sans meneur.
+
+**Hors périmètre.** Changer de mode en cours de campagne, intentions cachées, plusieurs meneurs, tutoriel, rencontres de campagne choisies une par une, réseau, nouvelles statistiques de bilan.
+
+**Conception.** `Campagne.meneur?: true` ; `nouvelleCampagne(…, meneur = false)` ; `combatDe` renvoie aussi `meneur` ; `lireCampagne` ne garde que `true`. UI : case `data-a="meneur-campagne"` dans `carteCampagne`, ligne d'état dans `carteCampagne` et `vueCampagne`, commande `meneur-campagne` et départ avec `r.meneurCampagne` dans `main.ts`. Tests : `tests/meneur-campagne.test.ts`.
 
 ## Jouer au clavier
 Ticket #104. Demande du propriétaire : jouer sans jamais toucher la souris, du premier écran à la fin d'une campagne. La souris et le doigt marchent comme avant.

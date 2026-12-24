@@ -127,6 +127,8 @@ export interface Campagne {
   evenements: string[]
   repos: { courts: number; long: number }
   secondeChance: boolean
+  /** Choisi au départ, pour toute la campagne : un meneur joue les monstres de chaque combat. Absent : l'ordinateur. */
+  meneur?: true
   bilan: Bilan
   issue?: 'victoire' | 'defaite'
 }
@@ -190,7 +192,7 @@ export function genresDe(graine: number): Genre[] {
 // ---------- Départ ----------
 
 /** Une campagne qui commence : des copies des fiches, après un repos long. Les fiches d'origine ne bougent pas. Une histoire commence par son ouverture et refuse un groupe hors de sa plage de niveaux. */
-export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne = 'libre'): Campagne {
+export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne = 'libre', meneur = false): Campagne {
   // Les cartes maison restent à l'accueil : les héros d'une campagne ne les emportent pas.
   const heros = fiches.filter((f) => f.pv > 0).slice(0, REGLES.groupeMax).map((f) => { const { cartesMaison: _maison, ...sans } = copie(f); return reposLong(sans) })
   if (!heros.length) throw new Error('Aucun héros en état de combattre.')
@@ -201,6 +203,7 @@ export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne
     id, graine: graine | 0, etape: 1, moment: recit ? 'ouverture' : 'chemin', heros, morts: [], avant: null, chemins: cheminsDe(graine, 1, niveauxDe(heros), [], genres[0]), choisi: null, butin: null, montees: [],
     or: 0, genres, cartes: [], boutique: null, evenement: null, evenements: [],
     repos: { courts: REGLES.courts, long: REGLES.longs }, secondeChance: true, bilan: { combats: 0, manches: 0, objets: [], niveaux: 0, orGagne: 0, orDepense: 0, cartes: [], sansCombat: 0, chutes: {} },
+    ...(meneur && { meneur: true as const }),
   }
 }
 
@@ -256,9 +259,9 @@ export function graineCombat(c: Campagne): number {
 }
 
 /** Ce qu'il faut pour lancer le combat de l'étape : les fiches des héros vivants, les monstres et le terrain. */
-export function combatDe(c: Campagne): { fiches: Fiche[]; monstres: string[]; terrain: Terrain; graine: number } {
+export function combatDe(c: Campagne): { fiches: Fiche[]; monstres: string[]; terrain: Terrain; graine: number; meneur: boolean } {
   const chemin = c.chemins[c.choisi ?? 0]
-  return { fiches: vivants(c), monstres: [...chemin.monstres], terrain: RENCONTRES.find((r) => r.id === chemin.rencontre)?.terrain ?? {}, graine: graineCombat(c) }
+  return { fiches: vivants(c), monstres: [...chemin.monstres], terrain: RENCONTRES.find((r) => r.id === chemin.rencontre)?.terrain ?? {}, graine: graineCombat(c), meneur: c.meneur === true }
 }
 
 /** Les deux raretés du niveau du groupe : commun et peu commun aux niveaux 1 à 4, puis peu commun et rare (5 à 10), rare et très rare (11 à 16), très rare et légendaire (17 et plus). */
@@ -660,6 +663,7 @@ export function lireCampagne(lu: unknown): Campagne | null {
       evenements: [...new Set(liste(x.evenements).filter((e): e is string => texte(e) && EVENEMENTS.some((v) => v.id === e)))],
       repos,
       secondeChance: x.secondeChance === true,
+      ...(x.meneur === true && { meneur: true as const }),
       bilan: {
         combats: entier(b?.combats, 0, 99, 0), manches: entier(b?.manches, 0, 9999, 0), niveaux: entier(b?.niveaux, 0, 99, 0), objets: liste(b?.objets).filter((o): o is string => texte(o) && Object.hasOwn(OBJETS, o)).slice(0, 99),
         orGagne: entier(b?.orGagne, 0, 999999, 0), orDepense: entier(b?.orDepense, 0, 999999, 0), sansCombat: entier(b?.sansCombat, 0, REGLES.sansCombat.length, 0),
