@@ -112,7 +112,7 @@ function bulleProfil(pr: ProfilMonstre, m?: Monstre, p?: Partie, l: Langue = 'fr
   const visee = m && p && m.intention ? cibleReelle(p, m) : undefined
   const annoncee = visee && m?.intention?.attaque
   return {
-    titre: m ? nomCombattant(m, l) : nomMonstre(pr, l), titreFr: !!m && !nomTraduit(m, l), sous: t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca }),
+    titre: m ? nomCombattant(m, l) : nomMonstre(pr, l), titreFr: !!m && !nomTraduit(m, l), sous: `${t(l, 'bulle.profil', { type: nomType(pr.type, l), fp: pr.fp, pv: m ? `${m.pv}/${m.pvMax}` : pr.pv, ca: m ? caActuelle(m) : pr.ca })}${pr.maison ? ` (${t(l, 'maison.mention')})` : ''}`,
     lignes: [
       ...(m && p ? etatsDe(p, m, l) : []),
       ...(m ? attaquesDe(m) : pr.attaques).map((a, i): string | [string, string] => { const d = detailAttaque(a, pr, l); return i === annoncee ? [t(l, 'bulle.prochainCoup'), d] : d }),

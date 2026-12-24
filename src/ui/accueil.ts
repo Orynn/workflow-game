@@ -45,7 +45,8 @@ const textTerrain = (r: Reglages) => {
   return (r.langue === 'fr' ? decrireTerrain(terrain) : decrireTerrainTraduit(terrain, r.langue)) || t(r.langue, 'terrain.nu')
 }
 
-const parForce = [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))
+/** Les monstres du plus faible au plus fort. Lue à chaque affichage : les monstres maison changent pendant la partie. */
+const parForce = () => [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeCompare(b.nom, 'fr'))
 
 /** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
 export const filtre = { texte: '', type: '', force: '', tout: false }
@@ -58,14 +59,14 @@ const uni = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 export function trouver({ texte, type, force }: Omit<typeof filtre, 'tout'>) {
   const mots = uni(texte).split(/\s+/).filter(Boolean)
   const tranche = TRANCHES.find((t) => t[0] === force)
-  return parForce.filter((m) => (!type || m.type === type) && (!tranche || (m.xp >= tranche[1] && m.xp <= tranche[2])) && mots.every((x) => uni(`${m.nom} ${m.srd}`).includes(x)))
+  return parForce().filter((m) => (!type || m.type === type) && (!tranche || (m.xp >= tranche[1] && m.xp <= tranche[2])) && mots.every((x) => uni(`${m.nom} ${m.srd}`).includes(x)))
 }
 
 const compteur = (r: Reglages, m: ProfilMonstre) => {
   const n = r.libre.filter((x) => x === m.id).length
   const l = r.langue
   const nom = nomMonstre(m, l)
-  return `<li data-bulle="profil|${m.id}">${visage('monstre', m.id, m.icone)}<span><strong>${esc(nom)}</strong><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small>${boutonImage('monstre', m.id, nom, l)}</span>
+  return `<li data-bulle="profil|${m.id}">${visage('monstre', m.id, m.icone)}<span><strong>${esc(nom)}</strong>${m.maison ? ` <small class="mention-maison">${t(l, 'maison.mention')}</small>` : ''}<small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small>${boutonImage('monstre', m.id, nom, l)}${m.maison ? `<button type="button" class="lien" data-a="monstre-modifier" data-id="${m.id}" data-cle="monstre-modifier-${m.id}" aria-label="${esc(t(l, 'maison.modifier.nom', { nom }))}">${t(l, 'maison.modifier')}</button>` : ''}</span>
     <button data-a="moins" data-id="${m.id}" data-cle="moins-${m.id}" aria-label="${esc(t(l, 'rencontre.retirerNom', { nom }))}" ${n ? '' : 'disabled'}>−</button><output>${n}</output><button data-a="plus" data-id="${m.id}" data-cle="plus-${m.id}" aria-label="${esc(t(l, 'rencontre.ajouterNom', { nom }))}" ${r.libre.length < MONSTRES_MAX ? '' : 'disabled'}>+</button></li>`
 }
 
@@ -84,7 +85,8 @@ const choixFiltre = (nom: 'type' | 'force', titre: string, liste: [string, strin
 function rencontreLibre(r: Reglages): string {
   const l = r.langue
   const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
-  return `<div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
+  return `<div class="ajouts"><button class="secondaire" data-a="monstre-creer" data-cle="monstre-creer-libre">${t(l, 'maison.creer')}</button></div>
+    <div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
       ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
 }

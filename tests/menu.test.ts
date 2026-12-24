@@ -5,6 +5,7 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Classe } from '../src/moteur/types'
 import { vueCombatLibre, vueHeros, vueLectures, vueOptions } from '../src/ui/accueil'
 import { vueCampagnes } from '../src/ui/campagne-carte'
+import { vueMonstres } from '../src/ui/monstres-maison'
 import { ATTRIBUTION, ATTRIBUTION_EN } from '../src/ui/html'
 import { cleDepart, cleEntree, entreeDe, entrees, RETOURS, vueEcran, vueMenu, type Ecran } from '../src/ui/menu'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
@@ -20,7 +21,7 @@ beforeEach(() => {
 const DEPART: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 const campagne = (id?: 'givre') => commencer(nouvelleCampagne(DEPART.map((c) => nouvelleFiche(c, 3)), 7, id))
 const reglages = (plus: Partial<Reglages> = {}): Reglages => ({ ...charger(), ...plus })
-const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'lectures', 'options']
+const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'lectures', 'options']
 const ids = (r: Reglages) => entrees(r).map((e) => e.id)
 const sansHeros = () => reglages({ fiches: charger().fiches.map((f) => ({ ...f, pv: 0 })) })
 /** Texte visible d'une vue : sans balises. */
@@ -30,17 +31,17 @@ describe('1. les entrées du menu selon l’état', () => {
   it('un nouveau joueur : sept entrées sans « Continuer », le tutoriel en avant et en premier', () => {
     const r = reglages()
     expect(r.tutoriel.propose).toBe(true)
-    expect(ids(r)).toEqual(['tutoriel', 'campagnes', 'libre', 'heros', 'lectures', 'options'])
+    expect(ids(r)).toEqual(['tutoriel', 'campagnes', 'libre', 'heros', 'monstres', 'lectures', 'options'])
     expect(entrees(r).filter((e) => e.vedette).map((e) => e.id)).toEqual(['tutoriel'])
   })
   it('une fois la proposition passée : « Tutoriel » reste dans la liste, à sa place, sans être mis en avant', () => {
     const r = reglages({ tutoriel: { propose: false, etape: null, partie: null } })
-    expect(ids(r)).toEqual(['campagnes', 'libre', 'tutoriel', 'heros', 'lectures', 'options'])
+    expect(ids(r)).toEqual(['campagnes', 'libre', 'tutoriel', 'heros', 'monstres', 'lectures', 'options'])
     expect(entrees(r).some((e) => e.vedette)).toBe(false)
   })
   it('une campagne en cours : « Continuer » est en premier et mis en avant, avec l’histoire et l’étape', () => {
     const r = reglages({ campagne: campagne('givre') })
-    expect(ids(r)).toEqual(['continuer', 'campagnes', 'libre', 'tutoriel', 'heros', 'lectures', 'options'])
+    expect(ids(r)).toEqual(['continuer', 'campagnes', 'libre', 'tutoriel', 'heros', 'monstres', 'lectures', 'options'])
     const [continuer, ...autres] = entrees(r)
     expect(continuer.vedette).toBe(true)
     expect(autres.some((e) => e.vedette)).toBe(false)
@@ -65,8 +66,8 @@ describe('1. les entrées du menu selon l’état', () => {
     const html = vueMenu(reglages({ campagne: campagne('givre') }))
     expect(html.match(/<ul class="entrees">/g)).toHaveLength(1)
     expect(html).toContain('<h1>Lames et destin</h1>')
-    expect(html.match(/<button class="entree/g)).toHaveLength(7)
-    expect(html.match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(7)
+    expect(html.match(/<button class="entree/g)).toHaveLength(8)
+    expect(html.match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(8)
     expect(html).toContain('étape 1 sur 8')
     expect(vueMenu(reglages({ langue: 'en' }))).toContain('<h1>Blades and Destiny</h1>')
   })
@@ -121,7 +122,7 @@ describe('2. un écran par entrée, avec « Menu » toujours au même endroit', 
   it('les titres des écrans sont ceux des entrées', () => {
     const r = reglages()
     const titres: Record<string, string> = Object.fromEntries(entrees(r).map((e) => [e.id, e.titre]))
-    for (const [ecran, vue] of [['campagnes', vueCampagnes], ['libre', vueCombatLibre], ['heros', vueHeros], ['lectures', vueLectures], ['options', vueOptions]] as const) {
+    for (const [ecran, vue] of [['campagnes', vueCampagnes], ['libre', vueCombatLibre], ['heros', vueHeros], ['monstres', vueMonstres], ['lectures', vueLectures], ['options', vueOptions]] as const) {
       expect(vue(r), ecran).toContain(`<h1>${titres[ecran]}</h1>`)
     }
   })
@@ -261,7 +262,7 @@ describe('7. le focus', () => {
     expect(cleDepart('campagnes', sansHeros())).toBe('aller-heros')
   })
   it('de retour au menu, le focus est sur l’entrée d’où l’on vient', () => {
-    for (const e of ['campagnes', 'libre', 'heros', 'lectures', 'options'] as const) {
+    for (const e of ['campagnes', 'libre', 'heros', 'monstres', 'lectures', 'options'] as const) {
       expect(entreeDe(e)).toBe(e)
       expect(vueMenu(reglages())).toContain(`data-cle="${cleEntree(e)}"`)
     }
@@ -273,7 +274,7 @@ describe('7. le focus', () => {
   it('le menu est une liste de boutons où haut et bas passent de l’un à l’autre', () => {
     const html = vueMenu(reglages())
     expect(html).toContain('<nav aria-label="Menu principal"><ul class="entrees">')
-    expect(html.match(/<li><button class="entree/g)).toHaveLength(6)
+    expect(html.match(/<li><button class="entree/g)).toHaveLength(7)
   })
 })
 
