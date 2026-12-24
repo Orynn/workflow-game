@@ -16,7 +16,7 @@ import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { abandonnerCombat, choisirChemin, choisirObjet, combatDe, finirCombat, garderHeros, nouvelleCampagne, passer, prendreButin, rejouerEtape, renoncer, reposCourt, reposLongCampagne, type Campagne } from '../moteur/campagne'
+import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
 import { esc } from './html'
@@ -250,7 +250,9 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   'campagne-chemin': ({ id }) => {
     const c = choisirChemin(r.campagne!, Number(id))
-    if (c.moment !== 'combat') return
+    if (c === r.campagne) return
+    // Une étape sans combat (ou un marchand vide, qui passe l'étape) : son écran s'ouvre.
+    if (c.moment !== 'combat') return majCampagne(c)
     r.campagne = c
     lancerCombatCampagne()
   },
@@ -263,6 +265,17 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const c = r.campagne!
     if (c.butin?.choisi) majCampagne(prendreButin(c, c.butin.choisi, id!))
   },
+  'campagne-carte': ({ heros, id }) => majCampagne(choisirCarte(r.campagne!, heros!, id || null), false),
+  'campagne-achat': ({ id }) => majCampagne(choisirAchat(r.campagne!, id!), false),
+  'campagne-autre-achat': () => majCampagne(choisirAchat(r.campagne!, null), false),
+  'campagne-acheter': ({ id }) => {
+    const c = r.campagne!
+    if (c.boutique?.choisi) majCampagne(acheter(c, c.boutique.choisi, id!), false)
+  },
+  'campagne-quitter-boutique': () => majCampagne(quitterBoutique(r.campagne!)),
+  'campagne-sanctuaire': ({ id }) => majCampagne(sanctuaire(r.campagne!, id!)),
+  'campagne-evenement': ({ choix, id }) => majCampagne(jouerEvenement(r.campagne!, Number(choix), id!), false),
+  'campagne-evenement-suite': () => majCampagne(continuerEvenement(r.campagne!)),
   'campagne-rien': () => majCampagne(passer(r.campagne!)),
   'campagne-continuer': () => majCampagne(passer(r.campagne!)),
   'campagne-seconde': () => majCampagne(rejouerEtape(r.campagne!)),

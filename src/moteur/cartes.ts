@@ -2,6 +2,7 @@ import { carteDuSort, CARTES_SORTS, REPRIS, SORTS_SRD } from './sorts'
 import { BASES_ARMES, BASES_SORTS, CARTES_CLASSES, CONSEILS } from './cartes-classes'
 import { INFOS, sortMaximal } from './classes'
 import { baseArmee, cartesArme, CARTES_ARMES } from './armes'
+import { melanger } from './hasard'
 import { cartesObjets, cartesPortees, OBJETS } from './objets'
 import { cartesOrigines, origineDe } from './origines'
 import type { Carte, Classe, Combo, Fiche } from './types'
@@ -137,9 +138,33 @@ export const parcheminLisible = (classe: Classe, id: string): boolean => {
   return !srd || accessible(classe, 20, CARTES[carteDuSort(srd)!])
 }
 
-/** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets. */
-export const paquetDe = (f: Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets'>): Carte[] =>
-  [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
+type PourPaquet = Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets' | 'cartesPlus'>
+
+/** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets, puis les cartes gagnées en campagne qui n'y sont pas déjà (une copie pour un sort, sinon le nombre de copies de la carte). */
+export const paquetDe = (f: PourPaquet): Carte[] => {
+  const base = [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
+  const pris = new Set(base.map((c) => c.id))
+  const gagnees = (f.cartesPlus ?? []).filter((id) => Object.hasOwn(CARTES, id) && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: CARTES[id].srd ? 1 : CARTES[id].copies }))
+  return [...base, ...gagnees]
+}
+
+/** Avance maximale, en niveaux, des cartes de classe proposées à un héros qui ne lance pas de sorts. */
+export const AVANCE_MAX = 10
+
+/**
+ * Cartes qu'un héros peut gagner en campagne : une carte de sa classe qu'il n'a pas dans son paquet, jamais une carte combinée.
+ * Un lanceur de sorts : un sort de sa classe que son niveau permet (sans limite de sorts choisis). Les autres : une carte de classe
+ * de un à `AVANCE_MAX` niveaux plus haut. Dans l'ordre fixe du jeu.
+ */
+export function cartesCandidates(f: Fiche): Carte[] {
+  const ids = new Set(paquetDe(f).map((c) => c.id))
+  const libre = (c: Carte) => !ids.has(c.id) && !comboDe(c)
+  if (INFOS[f.classe].progression) return sortsDeClasse(f.classe, f.niveau).filter(libre)
+  return liste.filter((c) => c.classe === f.classe && libre(c) && c.copies > 0 && c.niveau > f.niveau && c.niveau <= f.niveau + AVANCE_MAX && (c.fin ?? 20) >= c.niveau)
+}
+
+/** Jusqu'à `n` cartes différentes à proposer à un héros, tirées avec la graine (moins s'il y en a moins, aucune s'il n'y en a pas). */
+export const cartesProposees = (f: Fiche, graine: number, n = 3): Carte[] => melanger({ graine }, cartesCandidates(f)).slice(0, n)
 
 /** Combos qu'une conclusion sait finir (un seul, ou plusieurs). */
 export const combosDe = (k: NonNullable<Carte['conclusion']>): Combo[] => [k.combo].flat()

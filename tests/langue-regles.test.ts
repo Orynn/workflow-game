@@ -72,7 +72,7 @@ describe('règles en bref : langue', () => {
   })
   it('critère 7 : les clés regles.* existent dans les deux dictionnaires, avec les mêmes marques', () => {
     const regles = CLES.filter((c) => c.startsWith('regles.'))
-    expect(regles.length).toBe(2 + 13 + 17 + 1 + 1 + 2 + 2)
+    expect(regles.length).toBe(2 + 13 + 17 + 1 + 1 + 2 + 3)
     for (const c of regles) {
       expect(dictionnaire('en')[c as Cle], c).toBeTruthy()
       expect(marques(dictionnaire('en')[c as Cle]), c).toEqual(marques(dictionnaire('fr')[c as Cle]))

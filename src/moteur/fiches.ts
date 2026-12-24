@@ -13,6 +13,8 @@ export const maitrise = (niveau: number) => 2 + Math.floor((niveau - 1) / 4)
 export const BORNES = { pv: 999, caMin: 8, caMax: 30, modMin: -5, modMax: 10 }
 export const CARACS: Carac[] = ['for', 'dex', 'con', 'int', 'sag', 'cha']
 export const GROUPE_MAX = 4
+/** Cartes gagnées au plus sur une fiche : trois choix par campagne, avec de la marge. */
+export const CARTES_PLUS_MAX = 12
 export const NOMS: Record<Carac, string> = { for: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', sag: 'Sagesse', cha: 'Charisme' }
 /** Modificateurs d'un personnage type : la caractéristique d'attaque puis la Constitution montent avec le niveau. */
 function modsConseilles(classe: Classe, niveau: number): Mods {
@@ -67,6 +69,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const lame = connu(f.lame, LAMES)
   const magie = lame && lamePossible(lame, arme) ? lame : undefined
   const objets = objetsValides(f.objets, magie)
+  const cartesPlus = [...new Set(Array.isArray(f.cartesPlus) ? f.cartesPlus : [])].filter((id) => !!connu(id, CARTES) && !CARTES[id].id.startsWith('base-') && CARTES[id].copies > 0).slice(0, CARTES_PLUS_MAX)
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -87,6 +90,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     ...(connu(f.armure, ARMURES) && { armure: f.armure }),
     ...(f.bouclier === true && { bouclier: true }),
     ...(objets.length && { objets }),
+    ...(cartesPlus.length && { cartesPlus }),
   }
 }
 

@@ -6,6 +6,8 @@ const lire = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'
 const source = ['moteur/cartes.ts', 'moteur/cartes-classes.ts', 'moteur/classes.ts', 'moteur/monstres.ts', 'moteur/fiches.ts', 'moteur/sorts.ts', 'moteur/origines.ts', 'moteur/armes.ts'].map(lire).join('\n')
 const noms = new Set([...source.matchAll(/icone: '([a-z0-9-]+)'/g)].map((m) => m[1]))
 for (const n of ['round-shield', 'death-skull', 'card-draw', 'run']) noms.add(n)
+// Les genres d'étape de la campagne : combat, marchand, sanctuaire, événement.
+for (const n of ['crossed-swords', 'two-coins', 'campfire', 'perspective-dice-six-faces-random']) noms.add(n)
 
 // Dans la table des sorts, l'icône est la troisième valeur de chaque ligne.
 for (const m of source.matchAll(/^ {2}\['(?:[^'\\]|\\.)*', '[^']*', '([a-z0-9-]+)'/gm)) noms.add(m[1])

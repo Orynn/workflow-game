@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { parcheminLisible } from '../src/moteur/cartes'
 import {
-  abandonnerCombat, type Campagne, choisirChemin, choisirObjet, cheminsDe, combatDe, finirCombat, garderHeros, graineCombat, lireCampagne, monterNiveau, nouvelleCampagne, offrirButin, passer, porteursDe,
+  abandonnerCombat, type Campagne, choisirCarte, choisirChemin, choisirObjet, cheminsDe, combatDe, finirCombat, garderHeros, graineCombat, lireCampagne, monterNiveau, nouvelleCampagne, offrirButin, passer, porteursDe,
   prendreButin, raretesDuButin, rejouerEtape, renoncer, REGLES, reposCourt, reposLongCampagne,
 } from '../src/moteur/campagne'
 import { jouerCampagne } from '../src/moteur/campagne-auto'
@@ -43,11 +43,14 @@ function fini(c: Campagne, issue: 'victoire' | 'defaite', modifier?: (p: Partie)
 }
 /** Choisit le chemin `i` puis gagne le combat. */
 const gagner = (c: Campagne, i = 0, modifier?: (p: Partie) => void) => { const x = choisirChemin(c, i); return finirCombat(x, fini(x, 'victoire', modifier)) }
+/** Ne prend aucune carte : chaque héros qui attend un choix passe son tour. */
+const sansCartes = (c: Campagne): Campagne => { while (c.moment === 'cartes') c = choisirCarte(c, c.cartes[0].heros, null); return c }
 /** Une victoire à chaque étape, sans butin pris, jusqu'à l'étape voulue : renvoie la campagne au moment « chemin » de cette étape. */
 function jusqua(c: Campagne, etape: number): Campagne {
   while (c.etape < etape) {
     c = gagner(c)
     while (c.moment === 'butin' || c.moment === 'niveau') c = passer(c)
+    c = sansCartes(c)
   }
   return c
 }
@@ -74,19 +77,21 @@ describe('départ (critère 2)', () => {
 })
 
 describe('les huit étapes (critère 3)', () => {
-  it('de 1 à 7 : deux combats, modérée puis élevée, différents entre eux et de l’étape d’avant', () => {
+  it('de 1 à 7 : deux combats, modérée puis élevée (ou un combat et une étape sans combat aux étapes 3, 5 et 7), différents de l’étape d’avant', () => {
     let c = depart()
     let avant: string[] = []
     for (let etape = 1; etape <= 7; etape++) {
       expect(c.etape).toBe(etape)
       expect(c.chemins).toHaveLength(2)
-      expect(c.chemins.map((x) => x.difficulte)).toEqual(['modérée', 'élevée'])
-      const [a, b] = c.chemins.map((x) => x.rencontre)
-      expect(a).not.toBe(b)
-      expect(avant).not.toContain(a)
-      expect(avant).not.toContain(b)
-      for (const x of c.chemins) expect(x.monstres).toEqual(composer(RENCONTRES.find((r) => r.id === x.rencontre)!, c.heros.map((f) => f.niveau), x.difficulte))
-      avant = [a, b]
+      const sans = REGLES.sansCombat.includes(etape)
+      expect(c.chemins.map((x) => x.difficulte)).toEqual(['modérée', sans ? 'modérée' : 'élevée'])
+      expect(c.chemins.map((x) => x.genre)).toEqual(['combat', sans ? c.genres[etape - 1] : 'combat'])
+      const combats = c.chemins.filter((x) => x.genre === 'combat')
+      const [a, b] = combats.map((x) => x.rencontre)
+      if (b) expect(a).not.toBe(b)
+      for (const x of combats) expect(avant).not.toContain(x.rencontre)
+      for (const x of combats) expect(x.monstres).toEqual(composer(RENCONTRES.find((r) => r.id === x.rencontre)!, c.heros.map((f) => f.niveau), x.difficulte))
+      avant = c.chemins.map((x) => x.rencontre)
       c = jusqua(c, etape + 1)
     }
     expect(c.etape).toBe(8)
@@ -376,6 +381,7 @@ describe('montée de niveau (critère 8)', () => {
       while (c.moment === 'butin') c = passer(c)
       niveaux.push(c.heros[0].niveau)
       if (c.moment === 'niveau') c = passer(c)
+      c = sansCartes(c)
     }
     expect(niveaux).toEqual([3, 4, 4, 5, 5, 6, 6])
     expect(c.bilan.niveaux).toBe(3)
@@ -684,7 +690,7 @@ describe('écrans (critère 13)', () => {
     const html = vueCampagne(reglages(jusqua(depart(), 3), 'fr'))
     expect(html).toContain('aria-label="Étape 1 : faite"')
     expect(html).toContain('aria-label="Étape 2 : faite"')
-    expect(html).toContain('aria-label="Étape 3 : en cours"')
+    expect(html).toMatch(/aria-label="Étape 3(, [a-zé]+)? : en cours"/)
     expect(html).toContain('aria-current="step"')
     expect(html).toContain('aria-label="Étape 4 : à venir"')
     expect(html).toContain('aria-label="Étape 8, le boss : à venir"')

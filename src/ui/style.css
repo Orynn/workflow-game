@@ -360,6 +360,14 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .repos li { grid-template-columns: minmax(0, 1fr) }
 .repos .secondaire { width: 100%; text-align: start; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; background: var(--table) }
 .campagne section > .actions { justify-content: flex-start }
+.or { display: flex; align-items: center; gap: 8px; font: 700 20px/1.2 var(--texte); color: #ffc76b }
+.or svg { width: 26px; height: 26px; flex: none }
+.etapes .legende svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px }
+.chemin .genre svg { width: 26px; height: 26px; vertical-align: -5px; margin-right: 8px }
+.prix { font-weight: 700; color: #ffc76b }
+.cartes-heros { display: grid; gap: 10px }
+.butin li > h3, .butin li > ul { margin: 0 }
+.butin button:disabled { opacity: .6 }
 .bilan { line-height: 1.7 }
 @media (max-width: 700px) {
   .etapes { gap: 8px 6px; justify-content: space-between }

@@ -268,6 +268,8 @@ export interface Fiche {
   bouclier?: boolean
   /** Objets, par leur identifiant dans `objets.ts`. Un consommable y est autant de fois qu'il y a d'exemplaires. */
   objets?: string[]
+  /** Cartes gagnées pendant une campagne, par leur identifiant de carte. Elles disparaissent à la fin de la campagne. */
+  cartesPlus?: string[]
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */
