@@ -18,9 +18,9 @@ const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort
 describe('barre du haut du combat', () => {
   it('1. en anglais, aucun mot français', () => {
     const h = entete(vueCombat(vue('en')))
-    for (const x of ['Party’s fate: 20 cards, 10 above 10', 'Monsters’ fate: 20 cards, 10 above 10', 'Normal animations', 'Log', 'Rules', 'SRD', 'Quit']) expect(h).toContain(x)
-    for (const x of ['Destin', 'Animations normales', 'Journal', 'Règles', 'Quitter', 'cartes']) expect(h).not.toContain(x)
-    expect(entete(vueCombat(vue('en', true)))).toContain('Fast animations')
+    for (const x of ['Party’s fate: 20 cards, 10 above 10', 'Monsters’ fate: 20 cards, 10 above 10', 'Normal speed', 'Log', 'Rules', 'SRD', 'Quit']) expect(h).toContain(x)
+    for (const x of ['Destin', 'Vitesse normale', 'Journal', 'Règles', 'Quitter', 'cartes']) expect(h).not.toContain(x)
+    expect(entete(vueCombat(vue('en', true)))).toContain('Fast speed')
   })
   it('1. le compte du destin suit la pioche', () => {
     const v = vue('en')
@@ -29,9 +29,9 @@ describe('barre du haut du combat', () => {
   })
   it('4. en français, rendu identique à l’ancien', () => {
     const h = entete(vueCombat(vue('fr')))
-    for (const x of ['<span>Destin du groupe : 20 cartes, dont 10 au-dessus de 10</span>', '<span>Destin des monstres : 20 cartes, dont 10 au-dessus de 10</span>', 'aria-pressed="false" aria-keyshortcuts="V">Animations normales</button>', 'data-cle="journal" aria-keyshortcuts="J">Journal</button>', 'data-cle="regles" aria-keyshortcuts="R">Règles</button>', 'data-cle="srd" aria-keyshortcuts="S">SRD</button>', 'data-cle="raccourcis" aria-keyshortcuts="?">Raccourcis</button>', 'data-cle="abandonner">Quitter</button>']) expect(h).toContain(x)
+    for (const x of ['<span>Destin du groupe : 20 cartes, dont 10 au-dessus de 10</span>', '<span>Destin des monstres : 20 cartes, dont 10 au-dessus de 10</span>', 'aria-pressed="false" aria-keyshortcuts="V">Vitesse normale</button>', 'data-cle="journal" aria-keyshortcuts="J">Journal</button>', 'data-cle="regles" aria-keyshortcuts="R">Règles</button>', 'data-cle="srd" aria-keyshortcuts="S">SRD</button>', 'data-cle="raccourcis" aria-keyshortcuts="?">Raccourcis</button>', 'data-cle="abandonner">Quitter</button>']) expect(h).toContain(x)
     expect(h).not.toContain('lang=')
-    expect(entete(vueCombat(vue('fr', true)))).toContain('>Animations rapides</button>')
+    expect(entete(vueCombat(vue('fr', true)))).toContain('>Vitesse rapide</button>')
   })
   it('5. sans langue, c’est le français', () => {
     expect(vueCombat(vue())).toBe(vueCombat(vue('fr')))

@@ -180,12 +180,16 @@ export function vueLectures(r: Reglages): string {
   return coque(r, 'menu.lectures', 'menu.lectures.intro', `<section aria-label="${esc(t(l, 'menu.lectures'))}"><ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul></section>`)
 }
 
-/** « Options » : la langue et les raccourcis. */
+/** « Options » : la langue, les raccourcis, les sons et les animations. */
 export function vueOptions(r: Reglages): string {
   const l = r.langue
   return coque(r, 'menu.options', 'menu.options.intro', `<section aria-labelledby="t-langue"><h2 id="t-langue">${t(l, 'menu.options.langue')}</h2>${choixLangue(l)}</section>
     <section aria-labelledby="t-touches"><h2 id="t-touches">${t(l, 'menu.options.raccourcis')}</h2><p>${t(l, 'menu.options.raccourcis.texte')}</p>
-    <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>`, false)
+    <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>
+    <section aria-labelledby="t-sons"><h2 id="t-sons">${t(l, 'menu.options.sons')}</h2><p>${t(l, 'menu.options.sons.texte')}</p>
+    <div class="reglages-son"><label><input type="checkbox" data-a="sons" data-cle="sons" ${r.sons ? 'checked' : ''}> ${t(l, 'menu.options.sons.case')}</label>
+    <div class="volume"><span id="t-volume">${t(l, 'menu.options.sons.volume')}</span><div class="segments" role="group" aria-labelledby="t-volume">${([1, 2, 3] as const).map((n) => `<button data-a="volume" data-id="${n}" data-cle="volume-${n}" aria-pressed="${r.volume === n}">${t(l, `menu.options.sons.volume.${n}`)}</button>`).join('')}</div></div>
+    <label><input type="checkbox" data-a="animations" data-cle="animations" ${r.animations ? '' : 'checked'}> ${t(l, 'menu.options.sons.reduites')}</label></div></section>`, false)
 }
 
 /** « Combat libre » : le groupe, la rencontre, le mode meneur et le bouton de départ. */

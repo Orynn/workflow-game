@@ -139,7 +139,6 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .figure[data-zone] { background: #66dcbc77 }
 .figure[data-actif=true] .dessin { outline: 3px solid var(--os); outline-offset: 2px }
 .figure[data-tombe=true] .dessin { background: #35111f; color: var(--doux); box-shadow: none }
-.figure[data-frappe=true] { transform: scale(1.08) }
 .figure[data-touche=true] .dessin { background: var(--sang); color: var(--encre) }
 .chiffre { position: absolute; inset: 0; display: grid; place-items: center; font: 700 46px/1 var(--titre); color: #fff; text-shadow: 0 0 8px #000, 0 2px 0 #000; animation: monte .5s ease-out }
 .chiffre.soin { color: var(--accent) }
@@ -537,3 +536,28 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   .editeur-monstre .actions button { flex: 1 1 100% }
 }
 .champs .champ-boite { display: grid; gap: 3px; align-content: start }
+
+/* Habillage du combat : bond de l'auteur, tremblement de la cible, éclat de soin, chute. Seulement `transform` et `opacity` : la mise en page ne bouge pas.
+   Toutes ces durées restent sous celles de la scène (`DUREES`, src/ui/main.ts) ; `--vitesse` les raccourcit en vitesse rapide (scènes 2,5 fois plus courtes). */
+.combat { --vitesse: 1 }
+.combat[data-rapide=true] { --vitesse: .4 }
+.figure[data-frappe=true] { animation: bond calc(.4s * var(--vitesse)) ease-out }
+.figure.monstre[data-frappe=true] { --bond: -10px }
+.figure:not(.monstre)[data-frappe=true] { --bond: 10px }
+.figure[data-touche=true] { animation: tremble calc(.45s * var(--vitesse)) linear }
+.figure[data-soigne=true] .dessin { animation: eclat calc(.6s * var(--vitesse)) ease-out }
+.figure[data-chute=true]:not(.monstre) { animation: chute calc(.7s * var(--vitesse)) ease-in forwards; transform-origin: 50% 100% }
+.figure.monstre[data-chute=true] { animation: efface calc(.7s * var(--vitesse)) ease-in forwards }
+@keyframes bond { 40% { transform: translateY(var(--bond, 10px)) scale(1.08) } }
+@keyframes tremble { 0%, 100% { transform: none } 15%, 55% { transform: translateX(-5px) } 35%, 75% { transform: translateX(5px) } }
+@keyframes eclat { 40% { box-shadow: 0 0 0 6px #66dcbc, 0 0 18px 8px #66dcbc99; transform: scale(1.08) } }
+@keyframes chute { to { transform: rotate(-14deg) translateY(6px); opacity: .55 } }
+@keyframes efface { to { opacity: .15; transform: scale(.92) } }
+/* Sans animation, l'auteur du coup reste agrandi, comme repère fixe. */
+.combat[data-animation=reduite] .figure[data-frappe=true] { transform: scale(1.08) }
+@media (prefers-reduced-motion: reduce) { .figure[data-frappe=true] { transform: scale(1.08) } }
+.combat[data-animation=reduite] *, .combat[data-animation=reduite] ::before, .combat[data-animation=reduite] ::after { animation: none !important; transition: none !important }
+.reglages-son { display: grid; gap: 10px; justify-items: start; margin-top: 10px }
+.reglages-son label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
+.reglages-son input { width: 24px; height: 24px; flex: none }
+.volume { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }

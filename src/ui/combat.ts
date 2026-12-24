@@ -35,6 +35,8 @@ export interface VueCombat {
   message: Message | string
   examine: string | null
   rapide: boolean
+  /** Animations réduites (case « Animations réduites » d'Options) : `false`. Absent : animations pleines. */
+  animations?: boolean
   /** Héros dont les réactions sont automatiques. */
   auto: string[]
   /** Langue des éléments fixes du combat (barre du haut, fenêtres) ; absente : français. */
@@ -144,7 +146,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const etiquettePhase = phase ? t(l, 'monstre.phase.etiquette', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
   const invoque = !heros && (c as Monstre).arrivee !== undefined
   const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (invoque ? t(l, 'combat.figure.ariaInvoque') : '')
-  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
+  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}"${s?.cible === c.id && s.genre === 'soin' ? ' data-soigne="true"' : ''}${s?.cible === c.id && s.genre === 'chute' ? ' data-chute="true"' : ''} aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
     <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
@@ -434,7 +436,7 @@ export function vueCombat(v: VueCombat): string {
   const joue = !v.scene && p.phase === 'heros' && !p.attenteMeneur?.length
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
-  return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}">
+  return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}"${v.animations === false ? ' data-animation="reduite"' : ''}${v.rapide ? ' data-rapide="true"' : ''}>
     <header class="barre-haut">${destin(t(langue, 'combat.destin.groupe'), p.destin.heros, 'heros', langue)}${destin(t(langue, 'combat.destin.monstres'), p.destin.monstres, 'monstres', langue)}
       <div class="outils"><button class="lien" data-a="vitesse" data-cle="vitesse" data-bulle="aide|vitesse" aria-pressed="${v.rapide}"${aks('vitesse')}${l}>${t(langue, v.rapide ? 'combat.vitesse.rapide' : 'combat.vitesse.normale')}</button><button class="lien" data-a="journal" data-cle="journal"${aks('journal')}${l}>${t(langue, 'combat.journal')}</button><button class="lien" data-a="regles" data-cle="regles"${aks('regles')}${l}>${t(langue, 'combat.regles')}</button><button class="lien" data-a="srd" data-cle="srd"${aks('srd')}${l}>${t(langue, 'combat.srd')}</button><button class="lien" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}${l}>${t(langue, 'combat.raccourcis')}</button><button class="lien" data-a="abandonner" data-cle="abandonner"${l}>${t(langue, v.campagne ? 'campagne.combat.abandonner' : 'combat.quitter')}</button></div></header>
     ${vueMeneur(v)}<div class="plateau" data-cle="plateau">

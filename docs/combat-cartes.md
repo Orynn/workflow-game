@@ -1021,6 +1021,33 @@ Ticket #120. Sur la fiche d'un héros, le joueur met de côté quelques cartes d
 - Tests : `tests/paquet-perso.test.ts`.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : mettre de côté, prendre, atteindre les trois limites, reprendre une carte, changer de niveau et de classe, enregistrer, recharger, puis vérifier le paquet en combat.
 
+## Habillage : animations et sons
+
+### Cadrage
+Le combat était clair mais muet et raide. Le joueur veut voir et entendre les coups, sans que le jeu change. Préparation du ticket #123 reprise telle quelle : `Reglages` n'avait ni son ni animation, `DUREES`, `avancer`, `vue.rapide`, `data-frappe` et `data-touche` étaient comme décrits, la règle `prefers-reduced-motion` était en place.
+1. Chaque événement de la scène a un son propre : coup (critique, touche, effleure, raté), sauvegarde (réussie, manquée), dégâts, soin, chute, manche, fin (victoire, défaite). Un état ou une information reste muet.
+2. Sons fabriqués par Web Audio (oscillateurs, bruit filtré, enveloppes) : aucun fichier audio. Le contexte n'est créé qu'après un premier geste du joueur.
+3. Options : case « Sons » (cochée), volume bas/moyen/haut, case « Animations réduites ». Gardés dans la sauvegarde ; valeur inconnue ou ancienne sauvegarde : valeur d'origine (son actif, volume moyen, animations pleines).
+4. L'auteur d'un coup bondit vers le camp adverse (`data-frappe`), la cible touchée tremble (`data-touche`), la cible d'un soin brille (`data-soigne`), un héros qui tombe s'effondre et un monstre vaincu s'efface (`data-chute`). `transform` et `opacity`, plus un `box-shadow` pour l'éclat du soin (repeinture sans effet sur la mise en page) : la mise en page ne bouge pas.
+5. Chaque animation dure moins que la scène de son événement (`DUREES`) et suit la vitesse rapide (`--vitesse`, 0,4 en rapide, comme le rapport 2,5 des scènes).
+6. « Animations réduites » (`data-animation="reduite"` sur la racine du combat) coupe les animations comme `prefers-reduced-motion`. Les sons n'en dépendent pas.
+7. Le son et le mouvement n'apportent aucune information : texte de la scène, journal et `aria-label` sont inchangés.
+8. « Passer », la sortie du combat, du tutoriel et de la campagne coupent le son en cours. Rien n'est joué au rechargement ni pour un événement passé : seule `avancer`, qui dépile la file d'une action, joue.
+9. Combat libre, tutoriel, campagne et mode meneur : mêmes sons. Hors combat : muet (sauf l'essai du volume dans Options).
+10. Français et anglais complets (`menu.options.sons.*`). Les copies `tests/langue-*.reference.json` ne changent pas : les nouveaux attributs ne sont écrits que quand ils servent (`data-soigne`, `data-chute`, `data-animation`, `data-rapide`).
+11. Le moteur ne change pas : mêmes combats pour la même graine, mêmes sauvegardes de partie.
+
+Cas limites : navigateur sans Web Audio (rien, sans erreur), contexte suspendu (repris par `resume`), au plus 3 voix à la fois (la plus ancienne se tait), événement sans auteur ni cible (personne n'est animé), réaction automatique à plusieurs événements (un son par événement, dans l'ordre de la scène), vitesse rapide (sons deux fois plus courts), combat enregistré avant ce ticket (sons et animations par défaut). Hors périmètre : musique, sons de l'accueil et de la campagne, voix, animations des cartes, fichiers du joueur.
+
+### Conception
+- `src/ui/sons.ts` : `sonDe(événement, partie)` pure ; `jouer(son, volume, rapide)` crée l'`AudioContext` au premier appel après `autoriser()` (appelé sur `pointerdown`, `keydown`, `touchstart`) ; `couper()` ; au plus `VOIX_MAX` = 3 voix. Chaque son est une « recette » : notes (forme d'onde, glissando, retard, durée) et bruit filtré, avec une enveloppe courte.
+- `src/ui/stockage.ts` : `Reglages.sons`, `volume`, `animations`.
+- `src/ui/main.ts` : `avancer` joue `sonDe(e, suite.partie)` une fois par événement ; actions `sons`, `volume` (avec un son d'essai) et `animations`.
+- `src/ui/accueil.ts`, `textes-menu.ts` : section « Son et animations » d'Options (cases et boutons `aria-pressed`).
+- `src/ui/combat.ts`, `style.css` : attributs `data-soigne`, `data-chute`, `data-animation`, `data-rapide` ; `@keyframes` bond, tremblement, éclat, chute, disparition, durées en `calc(… * var(--vitesse))`.
+- Animations réduites : l'auteur d'un coup reste agrandi, sans mouvement, comme repère fixe. Le bouton de vitesse du combat dit « Vitesse normale » ou « Vitesse rapide », pour ne pas se confondre avec ce réglage.
+- Tests : `tests/habillage.test.ts` (sons de chaque événement, faux `AudioContext`, plafond de voix, réglages, Options FR et EN, attributs du combat, durées sous `DUREES`, câblage de `main.ts`).
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
