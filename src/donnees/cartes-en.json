@@ -334,7 +334,11 @@
   "eclair-brume": "Bolt in the Mist",
   "eclat-faille": "Flash into the Breach",
   "souffle-braise": "Breath on the Embers",
-  "chant-consacre": "Consecrated Chant"
+  "chant-consacre": "Consecrated Chant",
+  "secours-breche": "Aid in the Breach",
+  "priere-breche": "Prayer in the Breach",
+  "ecran-braise": "Ember Screen",
+  "souffle-apaisant": "Soothing Breath"
  },
  "textes": {
   "frappe-lourde": "Two-handed melee attack, stronger than the basic attack.",
@@ -582,6 +586,10 @@
   "eclair-brume": "Spell attack. If it hits a target another hero has covered in spores, extra lightning damage dice (2d6 at level 3, more later), and that hero draws a card.",
   "eclat-faille": "Spell attack. If it hits, it relays the breach opened by another hero: a third hero’s finishing card doubles its extra dice, and the first two draw.",
   "souffle-braise": "Spell attack. If it hits, it relays the blaze lit by another hero: a third hero’s finishing card doubles its extra dice, and the first two draw.",
-  "chant-consacre": "Spell attack. If it hits, it relays the holy mark placed by another hero: a third hero’s finishing card doubles its extra dice, and the first two draw."
+  "chant-consacre": "Spell attack. If it hits, it relays the holy mark placed by another hero: a third hero’s finishing card doubles its extra dice, and the first two draw.",
+  "secours-breche": "Heals an ally for HP equal to your level. If another hero opened a breach on an enemy: 2d6 more (more later), and that hero draws a card.",
+  "priere-breche": "Heals an ally for HP equal to your level. If another hero opened a breach on an enemy: 2d6 more (more later), and that hero draws a card.",
+  "ecran-braise": "Gain temporary HP equal to your level. If another hero set an enemy ablaze: 2d6 more (more later), and that hero draws a card.",
+  "souffle-apaisant": "Heals an ally for HP equal to your level. If another hero put a holy mark on an enemy: 2d6 more (more later), and that hero draws a card."
  }
 }

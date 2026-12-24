@@ -276,15 +276,16 @@ function bonusTotal(h: Heros, a: Attaque, melee: boolean): number {
 }
 
 /** Chiffres d'une carte pour ce héros, sans parler d'une cible : ni avantage, ni résistance, ni dégâts sous condition. */
-export function mesures(heros: Heros, base: Carte, emplacement?: number) {
+export function mesures(heros: Heros, base: Carte, emplacement?: number, partie?: Pick<Partie, 'heros' | 'monstres'>) {
   const h = tenant(heros, base)
   const carte = carteDe(h, base, emplacement)
+  const soutien = partie ? bonusSoutien(partie, h, carte) : undefined
   const { attaque: a, sauvegarde: s, auto, soin } = carte
   return {
     ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: a.nombre, degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0))), type: typeArme(h, a) } }),
     ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.floor(s.des), type: s.degats, moitie: s.moitie } }),
     ...(auto && { auto: { degats: Math.floor(auto.des), type: auto.degats } }),
-    ...(soin && { soin: pvRendus(h, carte) }),
+    ...(soin && { soin: pvRendus(h, carte), ...(soutien && { combo: soutien.des }) }),
     ...(carte.reaction?.reduction && { epargne: pvEpargnes(h, carte.reaction) }),
   }
 }
@@ -327,6 +328,37 @@ export function bonusCombo(p: Pick<Partie, 'heros'>, h: Heros, carte: Carte, cib
   const auteur = p.heros.find((x) => x.id === amorce.auteur)
   if (!auteur || !debout(auteur)) return 0
   return relayeurDe(p, h, cible) ? k.des * 2 : k.des
+}
+
+/**
+ * Part en dés (valeur moyenne, arrondie à l'inférieur) d'une carte de soutien, et ennemi dont elle consomme l'amorce :
+ * le premier ennemi debout qui porte l'amorce de son combo, posée par un autre héros encore debout que `h`.
+ * `carte` est la carte déjà adaptée au niveau (`carteDe`).
+ */
+export function bonusSoutien(p: Pick<Partie, 'heros' | 'monstres'>, h: Heros, carte: Carte): { des: number; monstre: Monstre } | undefined {
+  const k = carte.soutien ? carte.conclusion : undefined
+  if (!k) return undefined
+  const monstre = p.monstres.find((m) => {
+    const a = m.etats.amorce
+    const auteur = a?.auteur && a.auteur !== h.id ? p.heros.find((x) => x.id === a.auteur) : undefined
+    return debout(m) && !!a?.combo && combosDe(k).includes(a.combo) && !!auteur && debout(auteur)
+  })
+  return monstre && { des: Math.floor(k.des), monstre }
+}
+
+/**
+ * Une carte de soutien jouée avec une amorce adverse à profiter : l'amorce disparaît, son auteur pioche, le journal le dit.
+ * Renvoie les PV en plus (0 sans amorce).
+ */
+function soutenir(p: Partie, h: Heros, carte: Carte): number {
+  const s = bonusSoutien(p, h, carte)
+  if (!s) return 0
+  const auteur = p.heros.find((x) => x.id === s.monstre.etats.amorce!.auteur)!
+  const pleine = auteur.main.length >= MAIN_MAX
+  delete s.monstre.etats.amorce
+  piocher(p, auteur, 1)
+  noter(p, { genre: 'info', auteur: h.id, cible: s.monstre.id, ...msg(pleine ? 'journal.combo.soutien.plein' : 'journal.combo.soutien', { c: C(h), k: K(carte), c2: C(auteur), n: Math.round(s.des / 3.5) }) })
+  return s.des
 }
 
 /** Héros qui a relayé l'amorce de la cible, s'il est encore debout et n'est pas celui qui conclut. */
@@ -1118,7 +1150,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
   }
   if (carte.purge) for (const e of carte.purge) delete (carte.cible === 'soi' ? h : herosDe(p, cible!)!).etats[e]
   if (carte.soin?.temporaire) {
-    h.temporaires = Math.max(h.temporaires, pvRendus(h, carte))
+    h.temporaires = Math.max(h.temporaires, pvRendus(h, carte) + soutenir(p, h, carte))
     noter(p, { genre: 'info', cible: h.id, ...msg('journal.temporaires.a', { c: C(h), n: h.temporaires }) })
   } else if (carte.soin?.partage) {
     let reserve = pvRendus(h, carte)
@@ -1134,7 +1166,8 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
       x.aide = (x.aide ?? 0) + gain
     }
     const soignes = carte.soin.plusBlesse ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax).slice(0, 1) : carte.soin.tous ? p.heros.filter((x) => !x.mort && x.pv < x.pvMax) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]
-    for (const x of soignes) soigner(p, x, pvRendus(h, carte))
+    const soutien = soutenir(p, h, carte)
+    for (const x of soignes) soigner(p, x, pvRendus(h, carte) + soutien)
     if (carte.retour && debout(h) && h.pv < h.pvMax && soignes.some((x) => x !== h)) soigner(p, h, carte.retour)
   }
   if (carte.effets) for (const x of carte.effetsTous ? p.heros.filter(debout) : [carte.cible === 'soi' ? h : herosDe(p, cible!)!]) {

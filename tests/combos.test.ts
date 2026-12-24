@@ -1,6 +1,6 @@
 // Cartes combinées : une amorce d'un héros, une conclusion d'un autre.
 import { describe, expect, it } from 'vitest'
-import { CARTES, comboDe, paquetDe } from '../src/moteur/cartes'
+import { CARTES, comboDe, paquetDe, paquetsDuGroupe } from '../src/moteur/cartes'
 import { CARTES_CLASSES } from '../src/moteur/cartes-classes'
 import { agir, apercu, bonusCombo, carteDe, MAIN_MAX, nomEtat, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
@@ -206,7 +206,7 @@ describe('cas particuliers', () => {
   })
   it('un groupe sans ces classes ne reçoit aucune carte nouvelle', () => {
     const nouvelles = CARTES_CLASSES.filter((c) => c.conclusion || c.attaque?.surTouche?.some((e) => e.etat === 'amorce')).map((c) => c.id)
-    expect(nouvelles).toHaveLength(12)
+    expect(nouvelles).toHaveLength(16)
     // Un groupe sans paire (ni guerrier avec barbare ou roublard, etc.) joue comme avant : aucune carte combinée dans la pioche.
     const combinees = (classes: Classe[]) => nouvellePartie(classes.map((c) => nouvelleFiche(c, 20)), ['ogre'], 1).heros.map((h) => [...h.main, ...h.pioche].filter((c) => nouvelles.includes(c.carte)).length)
     expect(combinees(['barbare', 'paladin', 'rodeur', 'moine', 'druide'])).toEqual([0, 0, 0, 0, 0])
@@ -214,13 +214,13 @@ describe('cas particuliers', () => {
   it('une carte combinée n’est dans la pioche que si un autre héros a l’autre moitié du combo', () => {
     const combinees = (classes: Classe[], niveau = 3) => nouvellePartie(classes.map((c) => nouvelleFiche(c, niveau)), ['ogre'], 1).heros
       .map((h) => [...new Set([...h.main, ...h.pioche].map((c) => c.carte).filter((id) => comboDe(CARTES[id])))])
-    // Le groupe de départ a une paire : la Brèche du guerrier et l'Estocade du roublard.
-    expect(combinees(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([['breche'], ['estocade'], [], []])
+    // Le groupe de départ a une paire : la Brèche du guerrier et l'Estocade du roublard, et le soutien du clerc pour la faille.
+    expect(combinees(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([['breche'], ['estocade'], ['priere-breche'], []])
     expect(combinees(['guerrier', 'barbare', 'roublard'])).toEqual([['breche'], ['coup-breche'], ['estocade']])
-    expect(combinees(['moine', 'roublard', 'clerc'])).toEqual([['paume-desequilibrante'], ['estocade'], []])
+    expect(combinees(['moine', 'roublard', 'clerc'])).toEqual([['souffle-apaisant', 'paume-desequilibrante'], ['estocade'], ['marque-sacree']])
     expect(combinees(['moine', 'barbare'])).toEqual([[], []])
     expect(combinees(['barbare', 'paladin', 'rodeur'], 20)).toEqual([[], [], []])
-    expect(combinees(['guerrier', 'barbare', 'clerc'])).toEqual([['breche'], ['coup-breche'], []])
+    expect(combinees(['guerrier', 'barbare', 'clerc'])).toEqual([['breche'], ['coup-breche'], ['priere-breche']])
   })
   it('les cartes à ouverture existantes restent telles quelles', () => {
     expect(CARTES['ouverture'].attaque?.surTouche?.some((e) => e.etat === 'amorce') ?? false).toBe(false)
@@ -240,7 +240,7 @@ describe('joueur automatique', () => {
     for (let g = 1; g <= 20; g++) {
       const p = derouler(g)
       expect(['victoire', 'defaite']).toContain(p.phase)
-      combos += p.journal.filter((e) => e.texte.startsWith('Combo !')).length
+      combos += p.journal.filter((e) => e.texte.startsWith('Combo')).length
     }
     expect(combos).toBeGreaterThan(0)
   })
@@ -395,7 +395,7 @@ describe('six autres classes', () => {
       let p = nouvellePartie(classes.map((c) => nouvelleFiche(c, 4)), ['troll', 'troll', 'ogre', 'ogre'], g)
       for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p) as Action)
       expect(['victoire', 'defaite']).toContain(p.phase)
-      combos += p.journal.filter((e) => e.texte.startsWith('Combo !')).length
+      combos += p.journal.filter((e) => e.texte.startsWith('Combo')).length
     }
     expect(combos).toBeGreaterThan(0)
   })
@@ -776,6 +776,220 @@ describe('combos à trois', () => {
       const vieille = JSON.parse(JSON.stringify(neuve())) as Partie
       vieille.monstres[0].etats.amorce = { jusqua: vieille.manche, auteur: 'guerrier', combo: 'faille' }
       expect(() => suite(vieille)).not.toThrow()
+    })
+  })
+})
+
+describe('conclusions de soutien', () => {
+  const SOUTIENS = [
+    { carte: 'secours-breche', classe: 'paladin', combo: 'faille', auteur: 'guerrier', temporaire: false },
+    { carte: 'priere-breche', classe: 'clerc', combo: 'faille', auteur: 'guerrier', temporaire: false },
+    { carte: 'ecran-braise', classe: 'rodeur', combo: 'brasier', auteur: 'magicien', temporaire: true },
+    { carte: 'souffle-apaisant', classe: 'moine', combo: 'sacre', auteur: 'clerc', temporaire: false },
+  ] as const
+  type Soutien = (typeof SOUTIENS)[number]
+  /** Groupe d'un soutien, de l'auteur de son amorce et d'un allié blessé (le guerrier pour le groupe du magicien, le magicien sinon). */
+  const groupeDe = (s: Soutien, niveau = 3) => {
+    const blesse = s.auteur === 'magicien' ? 'guerrier' : 'magicien'
+    const p = partie([s.auteur, s.classe, blesse] as Classe[], niveau)
+    heros(p, blesse).pv = 100
+    return { p, blesse }
+  }
+  /** Joue la carte de soutien sur l'allié `cible` (rien pour les PV temporaires). */
+  function soutenir(p: Partie, id: string, carte: string, cible?: string): Partie {
+    heros(p, id).main = [...heros(p, id).main, { uid: `t-${carte}`, carte }]
+    return agir(p, { type: 'carte', heros: id, uid: `t-${carte}`, ...(cible && { cible }) })
+  }
+  const soutien = (s: Soutien, p: Partie, blesse: string) => soutenir(p, s.classe, s.carte, s.temporaire ? undefined : blesse)
+  const gain = (s: Soutien, p: Partie, blesse: string) => (s.temporaire ? heros(p, s.classe).temporaires : heros(p, blesse).pv - 100)
+  const journalSoutien = (p: Partie) => p.journal.filter((e) => e.texte.startsWith('Combo de soutien'))
+
+  it('quatre cartes de soutien de niveau 3, une copie, en action bonus, une par combo (la faille en a deux)', () => {
+    for (const s of SOUTIENS) {
+      const c = CARTES[s.carte]
+      expect(c, s.carte).toMatchObject({ classe: s.classe, niveau: 3, copies: 1, type: 'bonus', soutien: true, conclusion: { combo: s.combo } })
+      expect(c.attaque).toBeUndefined()
+      expect(comboDe(c)).toEqual({ combos: [s.combo], role: 'conclusion' })
+      expect(c.texte.length, s.carte).toBeLessThanOrEqual(170)
+      expect(texteCarte(c, 'en').length, s.carte).toBeLessThanOrEqual(170)
+    }
+    expect(new Set(CARTES_CLASSES.map((c) => c.id)).size).toBe(CARTES_CLASSES.length)
+    expect(new Set(CARTES_CLASSES.map((c) => c.nom)).size).toBe(CARTES_CLASSES.length)
+  })
+
+  describe.each(SOUTIENS)('$carte', (s) => {
+    it('sans amorce : soin ou protection de base, rien ne change, personne ne pioche', () => {
+      const { p, blesse } = groupeDe(s)
+      const avant = heros(p, s.auteur).main.length
+      const q = soutien(s, p, blesse)
+      expect(gain(s, q, blesse)).toBe(3)
+      expect(heros(q, s.auteur).main).toHaveLength(avant)
+      expect(journalSoutien(q)).toHaveLength(0)
+    })
+    it('avec l’amorce du bon combo posée par un autre héros : +2d6, l’amorce disparaît, l’auteur pioche, le journal le dit', () => {
+      const { p, blesse } = groupeDe(s)
+      amorcer(p, s.combo, s.auteur)
+      const avant = heros(p, s.auteur).main.length
+      const q = soutien(s, p, blesse)
+      expect(gain(s, q, blesse)).toBe(3 + 7)
+      expect(q.monstres[0].etats.amorce).toBeUndefined()
+      expect(heros(q, s.auteur).main).toHaveLength(avant + 1)
+      expect(journalSoutien(q).some((e) => e.texte.startsWith('Combo de soutien !') && e.texte.includes('2 dés') && e.texte.includes(heros(q, s.auteur).nom))).toBe(true)
+    })
+    it('l’amorce d’un autre combo, la sienne, ou un auteur à terre ou mort : effet de base, l’amorce reste', () => {
+      const autre: Combo = s.combo === 'faille' ? 'brasier' : 'faille'
+      const cas: [Combo, string, string][] = [[autre, s.auteur, 'debout'], [s.combo, s.classe, 'debout'], [s.combo, s.auteur, 'terre'], [s.combo, s.auteur, 'mort']]
+      for (const [combo, auteur, etat] of cas) {
+        const { p, blesse } = groupeDe(s)
+        amorcer(p, combo, auteur)
+        if (etat !== 'debout') Object.assign(heros(p, s.auteur), { pv: 0, mort: etat === 'mort' })
+        const avant = heros(p, s.auteur).main.length
+        const q = soutien(s, p, blesse)
+        expect(gain(s, q, blesse), `${combo} ${auteur} ${etat}`).toBe(3)
+        expect(q.monstres[0].etats.amorce, `${combo} ${auteur} ${etat}`).toMatchObject({ combo, auteur })
+        expect(heros(q, s.auteur).main).toHaveLength(avant)
+      }
+    })
+    it('main pleine de l’auteur : le bonus compte, le journal dit « main pleine »', () => {
+      const { p, blesse } = groupeDe(s)
+      amorcer(p, s.combo, s.auteur)
+      heros(p, s.auteur).main = Array.from({ length: MAIN_MAX }, (_, i) => ({ uid: `x${i}`, carte: 'breche' }))
+      const q = soutien(s, p, blesse)
+      expect(gain(s, q, blesse)).toBe(3 + 7)
+      expect(heros(q, s.auteur).main).toHaveLength(MAIN_MAX)
+      expect(journalSoutien(q).some((e) => e.texte.includes('main pleine'))).toBe(true)
+    })
+    it('ennemi amorcé vaincu avant le soutien : pas de bonus', () => {
+      const { p, blesse } = groupeDe(s)
+      amorcer(p, s.combo, s.auteur)
+      p.monstres[0].pv = 0
+      expect(gain(s, soutien(s, p, blesse), blesse)).toBe(3)
+    })
+    it('croît aux niveaux 5, 11 et 17 ; le soin de base ne double pas', () => {
+      for (const [niveau, des] of [[3, 7], [5, 14], [11, 21], [17, 28]]) {
+        const { p, blesse } = groupeDe(s, niveau)
+        expect(carteDe(heros(p, s.classe), CARTES[s.carte]).soin!.des, `niveau ${niveau}`).toBe(0)
+        amorcer(p, s.combo, s.auteur)
+        expect(gain(s, soutien(s, p, blesse), blesse), `niveau ${niveau}`).toBe(niveau + des)
+      }
+    })
+    it('l’aperçu de la carte compte la part en plus quand elle s’appliquerait', () => {
+      const { p } = groupeDe(s)
+      const h = heros(p, s.classe)
+      h.main = [{ uid: 'b', carte: s.carte }]
+      expect(bulle(`carte|${h.id}|b`, vue(p, h.id, 'fr', 'b'), reglages('fr'))).not.toContain('combo')
+      amorcer(p, s.combo, s.auteur)
+      expect(bulle(`carte|${h.id}|b`, vue(p, h.id, 'fr', 'b'), reglages('fr'))).toContain('combo : +2d6')
+      expect(bulle(`carte|${h.id}|b`, vue(p, h.id, 'en', 'b'), reglages('en'))).toContain('combo: +2d6')
+    })
+  })
+
+  it('une seule amorce par carte : la deuxième carte de soutien du même combo n’a plus de bonus', () => {
+    const p = partie(['guerrier', 'paladin', 'clerc', 'magicien'])
+    heros(p, 'magicien').pv = 100
+    amorcer(p, 'faille', 'guerrier')
+    const a = soutenir(p, 'paladin', 'secours-breche', 'magicien')
+    expect(heros(a, 'magicien').pv).toBe(110)
+    const b = soutenir(a, 'clerc', 'priere-breche', 'magicien')
+    expect(heros(b, 'magicien').pv).toBe(113)
+    expect(journalSoutien(b)).toHaveLength(1)
+  })
+  it('une amorce consommée par une conclusion d’attaque ne sert plus au soutien, et inversement', () => {
+    const p = partie(['guerrier', 'barbare', 'paladin', 'magicien'])
+    heros(p, 'magicien').pv = 100
+    amorcer(p, 'faille', 'guerrier')
+    const q = soutenir(jouer(p, 'barbare', 'coup-breche', 15), 'paladin', 'secours-breche', 'magicien')
+    expect(heros(q, 'magicien').pv).toBe(103)
+    const r = partie(['guerrier', 'barbare', 'paladin', 'magicien'])
+    heros(r, 'magicien').pv = 100
+    amorcer(r, 'faille', 'guerrier')
+    const sansAmorce = jouer(partie(['guerrier', 'barbare']), 'barbare', 'coup-breche', 15)
+    const apres = jouer(soutenir(r, 'paladin', 'secours-breche', 'magicien'), 'barbare', 'coup-breche', 15)
+    expect(perdu(apres)).toBe(perdu(sansAmorce))
+  })
+  it('deux ennemis amorcés : on prend le premier qui convient, l’autre garde son amorce', () => {
+    const p = partie(['guerrier', 'paladin', 'magicien'], 3, 1, ['ogre', 'ogre'])
+    heros(p, 'magicien').pv = 100
+    for (const m of p.monstres) m.etats.amorce = { jusqua: p.manche, auteur: 'guerrier', combo: 'faille' }
+    const q = soutenir(p, 'paladin', 'secours-breche', 'magicien')
+    expect(q.monstres[0].etats.amorce).toBeUndefined()
+    expect(q.monstres[1].etats.amorce).toBeDefined()
+    // Une amorce du joueur lui-même est sautée.
+    const r = partie(['guerrier', 'paladin', 'magicien'], 3, 1, ['ogre', 'ogre'])
+    heros(r, 'magicien').pv = 100
+    r.monstres[0].etats.amorce = { jusqua: r.manche, auteur: 'paladin', combo: 'faille' }
+    r.monstres[1].etats.amorce = { jusqua: r.manche, auteur: 'guerrier', combo: 'faille' }
+    const s = soutenir(r, 'paladin', 'secours-breche', 'magicien')
+    expect(s.monstres[0].etats.amorce).toBeDefined()
+    expect(s.monstres[1].etats.amorce).toBeUndefined()
+  })
+  it('soin d’un héros à terre : il se relève, le bonus compte', () => {
+    const p = partie(['guerrier', 'paladin', 'magicien'])
+    heros(p, 'magicien').pv = 0
+    amorcer(p, 'faille', 'guerrier')
+    expect(heros(soutenir(p, 'paladin', 'secours-breche', 'magicien'), 'magicien').pv).toBe(10)
+  })
+  it('soin refusé à PV pleins malgré l’amorce : rien n’est consommé', () => {
+    const p = partie(['guerrier', 'paladin', 'magicien'])
+    amorcer(p, 'faille', 'guerrier')
+    expect(() => soutenir(p, 'paladin', 'secours-breche', 'magicien')).toThrow()
+    expect(p.monstres[0].etats.amorce).toBeDefined()
+    expect(journalSoutien(p)).toHaveLength(0)
+  })
+  it('la carte n’entre dans la pioche que si un autre héros a l’amorce de son combo', () => {
+    const de = (classes: Classe[]) => paquetsDuGroupe(classes.map((c) => nouvelleFiche(c, 3))).map((x) => x.filter((c) => c.soutien).map((c) => c.id))
+    expect(de(['paladin', 'magicien', 'barbare'])).toEqual([[], [], []])
+    expect(de(['paladin', 'guerrier'])).toEqual([['secours-breche'], []])
+    expect(de(['rodeur', 'magicien'])).toEqual([['ecran-braise'], []])
+    expect(de(['moine', 'clerc'])).toEqual([['souffle-apaisant'], []])
+    expect(de(['guerrier', 'roublard', 'clerc', 'magicien'])).toEqual([[], [], ['priere-breche'], []])
+    expect(de(['paladin', 'clerc'])).toEqual([[], []])
+  })
+  it('l’IA joue un soutien sur plusieurs graines avec un groupe qui forme la paire', () => {
+    let soutiens = 0
+    for (let g = 1; g <= 12; g++) {
+      let p = nouvellePartie((['guerrier', 'paladin', 'magicien', 'barbare'] as Classe[]).map((c) => nouvelleFiche(c, 3)), ['ogre', 'ogre'], g)
+      for (const h of p.heros) Object.assign(h, { pv: 400, pvMax: 400, main: [] })
+      for (const m of p.monstres) Object.assign(m, { pv: 900, pvMax: 900, intention: null })
+      heros(p, 'magicien').pv = 100
+      heros(p, 'guerrier').main = [{ uid: 'a', carte: 'breche' }]
+      heros(p, 'paladin').main = [{ uid: 's', carte: 'secours-breche' }]
+      for (let i = 0; i < 8 && p.phase === 'heros' && p.manche === 1; i++) p = agir(p, choisir(p) as Action)
+      soutiens += journalSoutien(p).length
+    }
+    expect(soutiens).toBeGreaterThan(5)
+  })
+
+  describe('textes et rejeu', () => {
+    it('noms et textes français et anglais, sans français dans l’anglais', () => {
+      const FRANCAIS = /[àâäçéèêëîïôöùûüœ]|\b(le|la|les|une?|des|du|de|et|ou|sur|avec|dans|pour|qui|est|ne|pas|soigne|héros)\b/i
+      const noms: Record<string, [string, string]> = { 'secours-breche': ['Secours dans la brèche', 'Aid in the Breach'], 'priere-breche': ['Prière dans la brèche', 'Prayer in the Breach'], 'ecran-braise': ['Écran de braise', 'Ember Screen'], 'souffle-apaisant': ['Souffle apaisant', 'Soothing Breath'] }
+      for (const [id, [fr, en]] of Object.entries(noms)) {
+        expect(nomCarte(CARTES[id], 'fr')).toBe(fr)
+        expect(nomCarte(CARTES[id], 'en')).toBe(en)
+        expect(nomCarte(CARTES[id], 'en')).not.toMatch(FRANCAIS)
+        expect(texteCarte(CARTES[id], 'en')).not.toMatch(FRANCAIS)
+        expect(texteCarte(CARTES[id], 'en')).toMatch(/draws a card/)
+      }
+    })
+    it('le journal en anglais et les règles en bref', () => {
+      const p = partie(['guerrier', 'paladin', 'magicien'])
+      heros(p, 'magicien').pv = 100
+      amorcer(p, 'faille', 'guerrier')
+      const q = soutenir(p, 'paladin', 'secours-breche', 'magicien')
+      expect(texteEvenement(journalSoutien(q)[0], q, 'en')).toMatch(/^Support combo! .* plays .*2 extra dice, and .* draws a card\.$/)
+      for (const nom of ['Secours dans la brèche', 'Prière dans la brèche', 'Écran de braise', 'Souffle apaisant']) expect(vueRegles('fr')).toContain(nom)
+      for (const nom of ['Aid in the Breach', 'Prayer in the Breach', 'Ember Screen', 'Soothing Breath']) expect(vueRegles('en')).toContain(nom)
+    })
+    it('rejeu, graine et sauvegarde donnent la même suite', () => {
+      const suite = (p0: Partie) => {
+        let p = p0
+        for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p) as Action)
+        return JSON.stringify([p.journal.map((e) => e.texte), p.phase, p.manche])
+      }
+      const neuve = () => nouvellePartie((['guerrier', 'paladin', 'rodeur', 'magicien'] as Classe[]).map((c) => nouvelleFiche(c, 6)), ['troll', 'ogre'], 7)
+      expect(suite(neuve())).toBe(suite(neuve()))
+      expect(suite(JSON.parse(JSON.stringify(neuve())) as Partie)).toBe(suite(neuve()))
     })
   })
 })

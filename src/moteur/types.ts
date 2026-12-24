@@ -187,6 +187,8 @@ export interface Carte {
   conclusion?: { combo: Combo | Combo[]; des: number }
   /** Carte de relais : si elle touche l'amorce de ce combo posée par un autre héros, l'amorce est relayée (la conclusion d'un troisième héros vaut le double). */
   relais?: { combo: Combo }
+  /** Conclusion de soutien : carte de soin ou de PV temporaires, sans attaque. La part en dés de `conclusion.des` s'y ajoute si un autre héros a laissé l'amorce du combo sur un ennemi. */
+  soutien?: true
   /** La part de dés double au niveau 5, triple au niveau 11, quadruple au niveau 17. */
   croissance?: boolean
   /** Avec `croissance` : ce sont les attaques qui se multiplient, pas les dés. */

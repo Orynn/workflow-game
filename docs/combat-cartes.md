@@ -528,7 +528,7 @@ Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde 
 
 **Hypothèses.** Le relais n'a pas de dés en plus. « Double » est plus simple qu'un troisième palier de dés. Un héros peut avoir un relais et une carte d'un autre combo (le clerc a aussi « Marque sacrée »). Un seul maillon de relais, même à quatre. Une amorce déjà relayée n'est jamais relayée de nouveau, même si son relayeur est tombé depuis : elle vaut alors un combo à deux.
 
-**Hors périmètre.** Relais pour les six combos de #82, chaînes à quatre héros, deux relais dans une chaîne, conclusions de soutien (soin, protection), bouton « jouer le combo ».
+**Hors périmètre.** Relais pour les six combos de #82, chaînes à quatre héros, deux relais dans une chaîne, bouton « jouer le combo ».
 
 **Conception.**
 - `types.ts` : `EtatActif.relais?: string` (identifiant du relayeur) et `Carte.relais?: { combo }`.
@@ -540,6 +540,36 @@ Un groupe de trois ou quatre héros ne gagnait rien de plus quand tout le monde 
 **Équilibre mesuré** (`npm run equilibrage 250 … 8,14,20 extrême embuscade,pont,dragon`, avant = jeu sans relais). Joué en action, le relais faisait perdre environ 3 points de victoires, quels que soient ses dégâts (2d8 à 4d8), la prime de l'IA ou une pioche en plus : il coûtait l'action d'un lanceur de sorts, qui a mieux à faire. En action bonus, le groupe de départ perd 1 point en moyenne et magicien-druide-rôdeur-clerc reste au même niveau (69,4 contre 69,8 %).
 
 **Tests** : `tests/combos.test.ts`, bloc « combos à trois ». Copies de référence refaites : `langue-cartes.reference.json` et `langue-cartes-noms.reference.json` (fiches des clercs, druides et bardes : la carte de relais s'y affiche), `langue-journal.reference.json` (les combats de groupes qui forment un combo à trois changent de pioche, donc de tirages). `tests/langue-journal.test.ts` : lignes pour les cinq nouvelles clés.
+
+#### Conclusions de soutien (ticket #88)
+Les combos servaient seulement à frapper plus fort. Un héros de soutien (clerc, paladin, rôdeur, moine) ne « conclut » pas par une attaque : il joue un soin ou une protection, plus fort si un ennemi porte l'amorce de son combo, posée par un autre héros. Les combos d'attaque (deux et trois héros) et les autres règles ne changent pas.
+
+| Combo | Amorce (inchangée) | Carte de soutien (niveau 3, 1 copie, action bonus) | Effet de base |
+|---|---|---|---|
+| `faille` | guerrier, Brèche | paladin, **Secours dans la brèche** (`secours-breche`) | soin d'un allié |
+| `faille` | guerrier, Brèche | clerc, **Prière dans la brèche** (`priere-breche`) | soin d'un allié |
+| `brasier` | magicien, Embrasement | rôdeur, **Écran de braise** (`ecran-braise`) | PV temporaires, pour soi |
+| `sacre` | clerc, Marque sacrée | moine, **Souffle apaisant** (`souffle-apaisant`) | soin d'un allié |
+
+**Critères d'acceptation.**
+1. Une carte de soutien est une carte normale (`soutien: true`, champ `conclusion: { combo, des }`, pas d'`attaque`) qui vise un allié, ou le héros pour les PV temporaires. Elle se joue en **action bonus** (en action, elle prendrait la place d'un meilleur sort). Son effet de base est son niveau en PV (`soin: { des: 0, plus: 'niveau' }`) : `croissance` ne fait donc grandir que la part du combo, pas le soin de base.
+2. La part du combo vaut 2d6 au niveau 3 (7), puis croît aux niveaux 5, 11 et 17 comme `croissance` (14, 21, 28), arrondie à l'inférieur.
+3. Le bonus s'applique si au moins un ennemi debout porte l'amorce du combo de la carte, posée par un **autre** héros encore debout que celui qui joue. Plusieurs ennemis amorcés : le premier, dans l'ordre des monstres, qui remplit ces conditions. Le choix de la cible du soin est libre.
+4. Quand il s'applique : l'amorce disparaît, l'auteur de l'amorce pioche une carte (main de 7 au plus, journal « main pleine » sinon), le journal dit « Combo de soutien ! … ».
+5. Sans amorce, avec l'amorce d'un autre combo, avec la sienne, ou avec un auteur à terre ou mort : effet de base seulement, l'amorce reste.
+6. Une seule amorce est consommée par carte jouée. Une amorce déjà consommée (conclusion d'attaque ou autre soutien) ne sert plus.
+7. L'infobulle de la carte annonce le soin ou les PV temporaires avec « combo : +2d6 » quand le bonus s'appliquerait (`mesures` reçoit la partie et renvoie `combo`).
+8. Une carte de soutien n'entre dans la pioche que si un autre héros du groupe a l'amorce de son combo (`comboDe` la range dans le rôle `conclusion`, donc `paquetsDuGroupe` n'a pas changé). Un groupe sans cette paire joue comme avant.
+9. L'IA ajoute la prime d'amorce (4) à la valeur d'un soutien quand le bonus s'appliquerait (`primeSoutien`).
+10. Textes en français et en anglais (cartes de 170 signes au plus, journal, règles en bref). Rejeu, graine et sauvegarde donnent la même suite.
+
+**Cas limites.** Soin d'un héros à terre : il se relève, le bonus compte. Héros à PV pleins : le soin reste refusé, rien n'est consommé. Main pleine de l'auteur : bonus donné, pas de pioche. Auteur tué entre-temps, ennemi amorcé vaincu avant le soutien, amorce remplacée par un autre combo : pas de bonus. Un soutien ne profite pas du relais du ticket #85 (pas de doublement). Un héros peut avoir une conclusion d'attaque et un soutien du même combo : le premier joué consomme l'amorce.
+
+**Conception.** `combat.ts` : `bonusSoutien(p, h, carte)` (pure, renvoie `{ des, monstre }`) et `soutenir` (consomme l'amorce, fait piocher, écrit le journal), appelée dans la partie « soin » de `jouer` (soin d'un allié et PV temporaires) ; `mesures` expose `combo`. `ia.ts` : `primeSoutien`. `messages.ts` / `textes-journal.ts` : `journal.combo.soutien` et `journal.combo.soutien.plein`. `cartes-classes.ts` et `cartes-en.json` : quatre cartes. Le groupe de départ (guerrier, roublard, clerc, magicien) a ainsi un soutien : la Prière dans la brèche du clerc, avec le même effet que le Secours du paladin.
+
+**Équilibre mesuré** (`npm run equilibrage 250 … 8,14,20 extrême embuscade,pont,dragon`, moyenne des 9 cas, avant → après) : groupe de départ 48,1 → 48,8 % ; guerrier-paladin-magicien-rôdeur 39,6 → 38,8 %. Aucune baisse de plus de 2 points. Le moine n'est pas dans ces groupes : sa carte n'a pas été mesurée seule (elle ne s'active qu'avec une marque sacrée du clerc).
+
+**Tests** : `tests/combos.test.ts`, bloc « conclusions de soutien ». Trois tests existants du même fichier suivent les nouvelles cartes (16 cartes combinées au lieu de 12, la Prière dans le paquet du clerc de départ, un combo « soutien » compte pour l'IA). Copies de référence refaites : `langue-cartes.reference.json`, `langue-cartes-noms.reference.json`, `langue-combattants.reference.json` (règles en bref) et `langue-journal.reference.json` (paquets changés, donc tirages) ; `tests/langue-journal.test.ts` : lignes pour les deux nouvelles clés.
 
 ### À 0 PV
 Le héros est inconscient et tire une carte du destin au début de chaque manche : 10 ou plus, un succès ; moins, un échec. Trois succès : stable. Trois échecs : mort. Un 20 le relève avec 1 PV, un 1 compte double. Un soin le relève ; il dispose alors de ses actions pour la manche. Défaite quand plus aucun héros n'est debout face à un ennemi encore là ; si le dernier ennemi emporte le dernier héros dans son explosion, le combat est gagné.

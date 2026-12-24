@@ -85,7 +85,7 @@ const alerteDe = (m: Message | null, p: Partie, l: Langue) => (m ? texteMessage(
 const etatsDe = (p: Partie, c: Heros | Monstre, l: Langue = 'fr') => (Object.keys(c.etats) as Etat[]).map((e): [string, string] => [t(l, 'bulle.heros.etat', { nom: majuscule(nomEtatDe(c, e, l)) }), expliquerEtat(p, c, e, l)])
 
 function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l: Langue): Bulle {
-  const m = mesures(h, c, niveau)
+  const m = mesures(h, c, niveau, p)
   const element = (x: TypeDegats | undefined) => (x && x !== 'arme' ? ` (${l === 'fr' ? DEGATS[x] : DEGATS_EN[x]})` : '')
   const cout = emplacementUtilise(h, c, niveau)
   const portee = c.portee === 'melee' ? 'melee' : c.portee === 'souple' ? 'souple' : c.portee === 'distance' ? 'distance' : ''
@@ -99,7 +99,7 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
       ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
       ...(m.sauvegarde ? [ligne('bulle.carte.sauvegarde', t(l, 'bulle.carte.sauvegarde.valeur', { carac: nomCarac(m.sauvegarde.carac, l), dd: m.sauvegarde.dd, suite: m.sauvegarde.degats ? t(l, 'bulle.carte.ratee', { degats: m.sauvegarde.degats, type: element(m.sauvegarde.type), moitie: m.sauvegarde.moitie ? t(l, 'bulle.carte.moitie') : '' }) : '' }))] : []),
       ...(m.auto ? [ligne('bulle.carte.auto', `${m.auto.degats}${element(m.auto.type)}`)] : []),
-      ...(m.soin ? [ligne(c.soin!.temporaire ? 'bulle.carte.pvTemp' : c.soin!.partage ? 'bulle.carte.pvPartage' : 'bulle.carte.soin', m.soin >= 999 ? t(l, 'bulle.carte.tous') : t(l, 'bulle.carte.pv', { n: m.soin }))] : []),
+      ...(m.soin ? [ligne(c.soin!.temporaire ? 'bulle.carte.pvTemp' : c.soin!.partage ? 'bulle.carte.pvPartage' : 'bulle.carte.soin', m.soin >= 999 ? t(l, 'bulle.carte.tous') : `${t(l, 'bulle.carte.pv', { n: m.soin })}${m.combo ? ` (${t(l, 'combat.chances.combo', { n: Math.round(m.combo / 3.5) })})` : ''}`)] : []),
       ...(m.epargne ? [ligne('bulle.carte.evite', t(l, 'bulle.carte.evite.valeur', { n: m.epargne }))] : []),
       ...(c.type === 'reaction' ? [t(l, 'bulle.carte.reaction')] : []),
       ...(c.concentration ? [t(l, 'bulle.carte.concentration', { suite: h.concentration && h.concentration !== c.id ? t(l, 'bulle.carte.metFin', { carte: nomCarteMarque(CARTES[h.concentration], l) }) : '' })] : []),
