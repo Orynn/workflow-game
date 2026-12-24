@@ -8,6 +8,7 @@ import { motifRefus, motifRefusCarte, nouvellePartie, texteFrancais } from '../s
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { A, C, E, formater, GABARITS, K, MOTS, marquesDe, msg, R, W, Z } from '../src/moteur/messages'
 import { baseDe, CARTES } from '../src/moteur/cartes'
+import { PROFILS } from '../src/moteur/monstres'
 import type { Evenement, Message, Partie } from '../src/moteur/types'
 import { vueCombat, vuePupitre, type VueCombat } from '../src/ui/combat'
 import { vueJournal } from '../src/ui/dialogues'
@@ -60,6 +61,9 @@ describe('2. tables des messages', () => {
     // La zone mobile compose sa clé : camp puis rang.
     expect(source).toContain('`journal.zone.passe.${bouge.camp}.${bouge.vers}`')
     for (const camp of ['heros', 'monstres']) for (const rang of ['avant', 'arriere']) utilisees.add(`journal.zone.passe.${camp}.${rang}`)
+    // Le début d'une phase compose sa clé : `journal.phase.` puis l'identifiant de la phase (une par phase des profils).
+    expect(source).toContain('`journal.phase.${f.id}`')
+    for (const pr of Object.values(PROFILS)) for (const f of pr.phases ?? []) utilisees.add(`journal.phase.${f.id}`)
     expect([...utilisees].filter((k) => !cles.includes(k)), 'clé utilisée mais absente de la table').toEqual([])
     expect(cles.filter((k) => !utilisees.has(k)), 'clé de la table jamais utilisée').toEqual([])
   })
@@ -162,6 +166,9 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.zone.passe.monstres.arriere', { z: Z('braises') }, 'Rang de braises : la zone passe à l’arrière des monstres.', 'Embers rank: the zone moves to the monsters’ back.'],
     ['journal.releve', { c: C(h) }, 'Brunehaut se relève et perd son déplacement.', 'Brunhild gets up and loses their movement.'],
     ['journal.regenere', { c: C(ogre), n: 10 }, 'Ogre régénère 10 PV.', 'Ogre regenerates 10 HP.'],
+    ['journal.phase.furie', { c: C(ogre) }, 'Ogre entre en furie.', 'Ogre flies into a fury.'],
+    ['journal.phase.phylactere', { c: C(ogre) }, 'Ogre puise dans son phylactère.', 'Ogre draws on its phylactery.'],
+    ['journal.phase.brume', { c: C(ogre) }, 'Ogre prend sa forme de brume.', 'Ogre takes its mist form.'],
     ['journal.mourant.releve', { c: C(h) }, 'Brunehaut se relève avec 1 PV.', 'Brunhild gets up with 1 HP.'],
     ['journal.mourant.meurt', { c: C(h) }, 'Brunehaut meurt.', 'Brunhild dies.'],
     ['journal.mourant.stable', { c: C(h) }, 'Brunehaut est stable.', 'Brunhild is stable.'],

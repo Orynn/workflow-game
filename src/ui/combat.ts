@@ -1,10 +1,10 @@
 import { baseDe, CARTES } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, pourcentDe, signe } from './html'
-import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomTraduit } from './noms'
+import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomPhase, nomTraduit } from './noms'
 import { attrLang, nb, t, type Cle, type Langue } from './textes'
 import { texteCarte, texteCarteMarque, texteTraduit } from './textes-cartes'
 import { texteEvenement, texteMessage, texteRefus } from './textes-journal'
@@ -117,7 +117,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const pct = (x: number) => pourcentDe(l, x)
     bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
-    const a = profilDe(c).attaques[c.intention.attaque]
+    const a = attaquesDe(c)[c.intention.attaque]
     const h = cibleReelle(p, c)
     const coups = profilDe(c).legendaire?.coups
     const mode = modeIntention(p, c)
@@ -130,9 +130,13 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
-  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
+  // Phase en cours d'un boss : la dernière commencée, comptée à partir de 2 (la phase 1 est le début du combat).
+  const phase = heros ? undefined : phasesCommencees(c).at(-1)
+  const etiquettePhase = phase ? t(l, 'monstre.phase.etiquette', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
+  const ariaPhase = phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
+  return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}" aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${icone(pv === 0 ? 'death-skull' : nomIcone)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong><span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -212,6 +216,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(parade ? [t(l, bouclier ? 'monstre.part.parade.bouclier' : 'monstre.part.parade.melee', { n: parade })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
+    ...(pr.phases ?? []).map((f, i) => t(l, 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100) })),
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...types('monstre.part.immunise', immunites), ...types('monstre.part.resiste', resistances), ...types('monstre.part.vulnerable', vulnerabilites),
   ]
@@ -242,7 +247,7 @@ export function vueReaction(v: VueCombat): string {
     const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
     return !vues.has(k) && vues.add(k)
   })
-  const a = profilDe(m).attaques[x.coup.attaque]
+  const a = attaquesDe(m)[x.coup.attaque]
   const monstre = esc(nomCombattant(m, langue))
   let annonce = ''
   if (x.sort) {
@@ -286,7 +291,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2${l}>${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${pr.attaques.map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}</div>`
+    return `<div class="scene examen"><h2${l}>${esc(nomCombattant(m, langue))}</h2><p${l}>${descriptionDe(pr, langue)}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(detailAttaque(a, pr, langue), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}</div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : 'depart'

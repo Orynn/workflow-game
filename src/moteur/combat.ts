@@ -50,6 +50,10 @@ export function texteFrancais(p: Pick<Partie, 'heros' | 'monstres'>, m: Message)
 
 export const debout = (c: Combattant) => c.pv > 0
 export const profilDe = (m: Monstre) => PROFILS[m.profil]
+/** Phases déjà commencées d'un monstre, dans l'ordre. */
+export const phasesCommencees = (m: Monstre) => profilDe(m).phases?.slice(0, m.phase ?? 0) ?? []
+/** Attaques d'un monstre : celles du profil, puis celles de ses phases commencées. Les numéros d'attaque ne bougent donc jamais. */
+export const attaquesDe = (m: Monstre) => (m.phase ? [...profilDe(m).attaques, ...phasesCommencees(m).flatMap((f) => f.attaques ?? [])] : profilDe(m).attaques)
 /** Caractéristique des sorts et du DD : le paladin, le rôdeur et le moine en ont une autre que celle de leurs armes. */
 const magieDe = (h: Heros) => h.magie ?? INFOS[h.classe].magie ?? h.attaque
 /** Caractéristique imposée par un sort d'espèce ou de don. */
@@ -86,7 +90,7 @@ const inspiration = (h: Heros) => Math.floor(h.niveau >= 15 ? 6.5 : h.niveau >= 
 const fureur = (niveau: number) => (niveau >= 16 ? 4 : niveau >= 9 ? 3 : 2)
 /** Encore dans le combat : ni à terre à 0 PV, ni banni. */
 const present = (c: Combattant) => debout(c) && !c.etats.banni
-export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0)
+export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + ('profil' in c ? phasesCommencees(c as Monstre).reduce((s, f) => s + (f.ca ?? 0), 0) : 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0)
 
 /** CA d'une cible contre une attaque : avec le couvert de son rang si l'attaque est un tir ou un sort à cible unique (`vise`). */
 export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActuelle(c) + bonusCouvert(p, c, vise)
@@ -483,7 +487,7 @@ export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
   if (carte.cible === 'ennemi') {
     // Un banni revient dès qu'il est le dernier ennemi : le sort serait perdu.
     if (bannit(carte) && p.monstres.filter(present).length < 2) return []
-    if (carte.special === 'defi') return p.monstres.filter((m) => debout(m) && m.intention && m.intention.cible !== h.id && (profilDe(m).attaques[m.intention.attaque].type === 'distance' || h.rang === 'avant' || enMelee(p.heros).includes(h))).map((m) => m.id)
+    if (carte.special === 'defi') return p.monstres.filter((m) => debout(m) && m.intention && m.intention.cible !== h.id && (attaquesDe(m)[m.intention.attaque].type === 'distance' || h.rang === 'avant' || enMelee(p.heros).includes(h))).map((m) => m.id)
     if (estMelee(h, carte)) return h.rang === 'avant' ? enMelee(p.monstres).filter((m) => vise(carte, m)).map((m) => m.id) : []
     return p.monstres.filter((m) => present(m) && vise(carte, m) && !(marques(carte) && m.etats.marque && m.etats.marque.auteur !== h.id)).map((m) => m.id)
   }
@@ -497,7 +501,7 @@ export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
 }
 
 /** Attaques encore possibles contre le groupe. */
-const menaces = (p: Partie) => p.monstres.filter(debout).flatMap((m) => profilDe(m).attaques)
+const menaces = (p: Partie) => p.monstres.filter(debout).flatMap((m) => attaquesDe(m))
 /** Une protection contre la magie ou les charmes ne sert que si un ennemi s'en sert. */
 function protectionInutile(p: Partie, carte: Carte): Message | null {
   const etats = [...(carte.effets ?? []), ...(carte.impose ?? [])].map((e) => e.etat)
@@ -742,8 +746,28 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     }
     // Bénédiction du Ténébreux : un ennemi qui tombe donne des PV temporaires à l'occultiste.
     for (const h of p.heros) if (h.classe === 'occultiste' && h.niveau >= 3 && debout(h)) h.temporaires = Math.max(h.temporaires, Math.max(1, h.mods[h.attaque] + h.niveau))
-  }
+  } else entrerEnPhase(p, m)
   return montant
+}
+
+/**
+ * Commence chaque phase que les PV du monstre viennent de franchir, dans l'ordre. Le seuil se compare aux PV après le coup,
+ * avant les PV rendus : un coup qui passe deux seuils les ouvre tous les deux. Une phase ne revient jamais.
+ */
+function entrerEnPhase(p: Partie, m: Monstre) {
+  const phases = profilDe(m).phases
+  if (!phases) return
+  const pv = m.pv
+  while ((m.phase ?? 0) < phases.length && pv <= phases[m.phase ?? 0].sous * m.pvMax) {
+    const f = phases[m.phase ?? 0]
+    m.phase = (m.phase ?? 0) + 1
+    noter(p, { genre: 'info', cible: m.id, ...msg(`journal.phase.${f.id}`, { c: C(m) }) })
+    const gain = Math.min(Math.floor((f.soin ?? 0) * m.pvMax), m.pvMax - m.pv)
+    if (gain > 0) {
+      m.pv += gain
+      noter(p, { genre: 'soin', cible: m.id, montant: gain, ...msg('journal.soin', { c: C(m), n: gain }) })
+    }
+  }
 }
 
 function blesserHeros(p: Partie, h: Heros, montant: number) {
@@ -1058,7 +1082,7 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
 }
 
 function annoncer(p: Partie, m: Monstre) {
-  const attaques = profilDe(m).attaques
+  const attaques = attaquesDe(m)
   m.epuisees = m.epuisees.filter((i) => alea(p) >= (attaques[i].recharge ?? 1))
   delete m.touche
   m.intention = null
@@ -1095,14 +1119,14 @@ function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
 /** Avantage ou désavantage actuel d'un monstre contre sa cible annoncée. */
 export function modeIntention(p: Partie, m: Monstre): Mode {
   const h = m.intention && herosDe(p, m.intention.cible)
-  const a = m.intention && profilDe(m).attaques[m.intention.attaque]
+  const a = m.intention && attaquesDe(m)[m.intention.attaque]
   return h && a && (a.type === 'melee' || a.type === 'distance') ? contexteMonstre(p, m, a, h).mode : 0
 }
 
 /** Cible que le monstre frappera vraiment, si la cible annoncée n'est plus atteignable. */
 export function cibleReelle(p: Partie, m: Monstre): Heros | undefined {
   if (!m.intention) return undefined
-  const a = profilDe(m).attaques[m.intention.attaque]
+  const a = attaquesDe(m)[m.intention.attaque]
   const possibles = visables(p, auContact(a))
   return possibles.find((h) => h.id === m.intention!.cible) ?? possibles[0]
 }
@@ -1153,7 +1177,7 @@ function optionsReaction(p: Partie, m: Monstre, a: AttaqueMonstre, cible: Heros,
 function conclureCoup(p: Partie, x: Attente) {
   const m = monstreDe(p, x.coup.monstre)!
   const h = herosDe(p, x.cible)!
-  const a = profilDe(m).attaques[x.coup.attaque]
+  const a = attaquesDe(m)[x.coup.attaque]
   blesserHeros(p, h, x.degats)
   if (!x.coup.opportunite && (x.resultat === 'touche' || x.resultat === 'critique')) m.touche = h.id
   if (x.degats > 0 && (x.resultat === 'touche' || x.resultat === 'critique')) infliger(p, h, a)
@@ -1213,7 +1237,7 @@ function annulerSort(p: Partie, m: Monstre) {
 
 /** Un monstre dominé ou confus frappe un des siens. */
 function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre) {
-  const a = prevue.type === 'soutien' || prevue.des + prevue.plus <= 0 ? profilDe(m).attaques[0] : prevue
+  const a = prevue.type === 'soutien' || prevue.des + prevue.plus <= 0 ? attaquesDe(m)[0] : prevue
   const autre = plusBlesse(p.monstres.filter((x) => present(x) && x !== m))
   if (!autre) return
   noter(p, { genre: 'info', auteur: m.id, cible: autre.id, ...msg('journal.coup.part', { c: C(m), a: A(m, a), c2: C(autre) }) })
@@ -1231,7 +1255,7 @@ function derouler(p: Partie, opportunite: boolean) {
       if (coup.dernier) finTourMonstre(p, m)
       continue
     }
-    const a = profilDe(m).attaques[coup.attaque]
+    const a = attaquesDe(m)[coup.attaque]
     const egare = m.etats.confus && !coup.opportunite && !coup.passe ? alea(p) : 1
     const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7)
     if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && !coup.premier && !coup.opportunite)) {
@@ -1330,8 +1354,8 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
   if (r.ca) {
     const m = monstreDe(p, x.coup.monstre)!
     const cible = herosDe(p, x.cible)!
-    resultat = resultatPour(x.naturel, x.total, caContre(p, cible, profilDe(m).attaques[x.coup.attaque].type === 'distance') + (r.ca as number))
-    degats = degatsMonstre(m, cible, profilDe(m).attaques[x.coup.attaque], resultat, x.avantage)
+    resultat = resultatPour(x.naturel, x.total, caContre(p, cible, attaquesDe(m)[x.coup.attaque].type === 'distance') + (r.ca as number))
+    degats = degatsMonstre(m, cible, attaquesDe(m)[x.coup.attaque], resultat, x.avantage)
   }
   if (r.moitie) degats = Math.floor(degats / 2)
   if (r.reduction) {
@@ -1352,7 +1376,7 @@ function contrer(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>, 
     retirer(p, h, enJeu.uid, carte)
     noter(p, { genre: 'info', auteur: h.id, cible: m.id, ...msg(a.auto ? 'journal.reaction.auto' : 'journal.reaction', { c: C(h), k: K(carte) }) })
     echoue = carte.reaction!.contresort !== 'sauvegarde' || !(volonte(p, m) || sauver(p, m, 'con', ddSorts(tenant(h, carte)), K(carte), true))
-    if (echoue) noter(p, { genre: 'info', cible: m.id, ...msg('journal.sort.echoue', { a: A(m, profilDe(m).attaques[x.coup.attaque]), c: C(m) }) })
+    if (echoue) noter(p, { genre: 'info', cible: m.id, ...msg('journal.sort.echoue', { a: A(m, attaquesDe(m)[x.coup.attaque]), c: C(m) }) })
   }
   if (echoue) annulerSort(p, m)
   else p.file.unshift({ ...x.coup, passe: true })
@@ -1443,7 +1467,7 @@ function declencherPiege(p: Partie, h: Heros) {
 function deplacerMonstre(p: Partie, m: Monstre): boolean {
   const rang = terrainDe(p).piegeMonstres
   if (!rang || !present(m) || agitPas(m) || m.rang === rang) return false
-  const veut = rang === 'avant' ? profilDe(m).attaques.some(auContact) : m.pv <= m.pvMax / 2
+  const veut = rang === 'avant' ? attaquesDe(m).some(auContact) : m.pv <= m.pvMax / 2
   if (!veut) return false
   m.rang = rang
   noter(p, { genre: 'info', auteur: m.id, ...msg(rang === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
@@ -1547,7 +1571,7 @@ function debutManche(p: Partie) {
     }
     m.opportunite = true
     m.pare = false
-    const { regeneration } = profilDe(m)
+    const regeneration = Math.max(profilDe(m).regeneration ?? 0, ...phasesCommencees(m).map((f) => f.regeneration ?? 0))
     if (debout(m) && regeneration && !m.brule && m.pv < m.pvMax) {
       const gain = Math.min(regeneration, m.pvMax - m.pv)
       m.pv += gain
@@ -1625,8 +1649,8 @@ export function agir(avant: Partie, a: Action): Partie {
   }
   if (a.type === 'fin') {
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
-      const { attaques, legendaire } = profilDe(m)
-      const n = attaques[m.intention!.attaque].nombre
+      const { legendaire } = profilDe(m)
+      const n = attaquesDe(m)[m.intention!.attaque].nombre
       const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
       return Array.from({ length: n }, (_, i) => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1, opportunite: false })).concat(legendes)
     })
@@ -1650,7 +1674,7 @@ export function agir(avant: Partie, a: Action): Partie {
     const m = recule && debout(h) && !possede(h, 'voyage') ? menace(p) : undefined
     if (m) {
       m.opportunite = false
-      p.file = [{ monstre: m.id, attaque: profilDe(m).attaques.findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]
+      p.file = [{ monstre: m.id, attaque: attaquesDe(m).findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]
       derouler(p, true)
     }
   } else {
@@ -1674,7 +1698,7 @@ export function agir(avant: Partie, a: Action): Partie {
 }
 
 /** Monstre qui frapperait un héros quittant l'avant. */
-export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && profilDe(m).attaques.some((x) => x.type === 'melee'))
+export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
 
 /** Reporte PV et emplacements restants sur les fiches. */
 export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {

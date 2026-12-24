@@ -1,5 +1,5 @@
 import { baseDe, CARTES } from './cartes'
-import { accepteEffort, apercu, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
+import { accepteEffort, apercu, attaquesDe, carteDe, ciblesDeZone, ciblesPossibles, debout, enMelee, MAIN_MAX, niveauxPossibles, profilDe, refus, refusCarte } from './combat'
 import { INFOS } from './classes'
 import type { Action, Carte, Heros, Partie } from './types'
 
@@ -11,7 +11,7 @@ function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?:
   return cibles.reduce((s, x) => {
     const a = apercu(p, h, carte, x, 0, emplacement)
     const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
-    const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, ...profilDe(x).attaques.slice(0, 1).map((y) => y.nombre * (y.des + y.plus) * 0.8)) * a.touche : 0
+    const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, ...attaquesDe(x).slice(0, 1).map((y) => y.nombre * (y.des + y.plus) * 0.8)) * a.touche : 0
     return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0)
   }, 0) - (emplacement || carte.emplacement) * 1.5
 }
