@@ -32,14 +32,10 @@ describe('chances de toucher : langue', () => {
     const h = premier('en', multi)
     expect(h).toContain('<small lang="en">3 attacks</small>')
     expect(premier('fr', multi)).toContain('<small>3 attaques</small>')
-    // La suite diffère de la première : avantage sur la première seulement (« en position », une fois).
-    const suite = base({ classe: 'magicien', niveau: 5, carte: CARTE_MULTI, regler: (p) => { p.heros[0].etats.avantage = { jusqua: null } as never } })
-    const r = chances('en', suite)[0]
-    const fr = chances('fr', suite)[0]
-    if (fr.includes('après la première')) {
-      expect(r).toMatch(/<small lang="en">3 attacks, \d+% after the first<\/small>/)
-      expect(fr).toMatch(/3 attaques, \d+ % après la première/)
-    } else expect(r).toContain('<small lang="en">3 attacks</small>')
+    // « cible exposée » ne vaut que pour la première attaque : la suite diffère.
+    const suite = base({ classe: 'magicien', niveau: 5, carte: CARTE_MULTI, cible: ['vise'] })
+    expect(chances('en', suite)[0]).toMatch(/<small lang="en">3 attacks, \d+% after the first<\/small>/)
+    expect(chances('fr', suite)[0]).toMatch(/<small>3 attaques, \d+ % après la première<\/small>/)
   })
 
   it('2. « 1 attack » n’apparaît jamais : une seule attaque, pas de ligne', () => {
