@@ -497,6 +497,8 @@ export interface Attente {
 }
 
 export interface Partie {
+  /** Présent dès les phases qui invoquent (ticket #76) : les phases de la liche comptent celle de l'invocation. Absent d'un combat enregistré avant. */
+  invocations?: true
   graine: number
   /** Couvert de chaque rang. Absent dans les combats enregistrés avant le terrain : tout y est à découvert. */
   terrain?: Terrain

@@ -1646,7 +1646,7 @@ const gardes = (f: Pick<Fiche, 'classe' | 'niveau'>): Heros['etats'] => ((f.clas
 export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: number, terrain: Terrain = {}): Partie {
   if (!fiches.some((f) => f.pv > 0)) throw new Error('Aucun héros en état de combattre.')
   if (!monstres.length) throw new Error('Aucun monstre dans la rencontre.')
-  const p: Partie = { graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
+  const p: Partie = { invocations: true, graine: graine | 0, terrain: structuredClone(terrain), manche: 0, phase: 'heros', heros: [], monstres: [], destin: { heros: [], monstres: [] }, file: [], attente: null, journal: [] }
   p.heros = fiches.filter((f) => f.pv > 0).map((f) => {
     let n = 0
     const equipement = equipementDe(f)
@@ -1734,7 +1734,7 @@ export function agir(avant: Partie, a: Action): Partie {
 }
 
 /** Monstre qui frapperait un héros quittant l'avant. */
-export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
+export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.arrivee !== p.manche && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
 
 /** Reporte PV et emplacements restants sur les fiches. */
 export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {

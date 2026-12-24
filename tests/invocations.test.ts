@@ -1,6 +1,7 @@
 // Ticket #76 : une phase de boss invoque des monstres (liche et seigneur momie).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { agir, debout, nouvellePartie, texteFrancais } from '../src/moteur/combat'
+import { agir, attaquesDe, caActuelle, debout, menace, nouvellePartie, texteFrancais } from '../src/moteur/combat'
+import { charger } from '../src/ui/stockage'
 import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
@@ -126,6 +127,27 @@ describe('3. ils n’agissent pas à la manche d’arrivée', () => {
     // Arrivés à la manche 1, ils annoncent dès le début de la manche 2.
     expect(q.manche).toBe(2)
     expect(q.monstres[1].intention).not.toBeNull()
+  })
+  it('invoqué pendant le tour d’un héros (coup de carte) : pas d’intention, puis une intention à la manche suivante', () => {
+    let trouve: Partie | undefined
+    for (let graine = 1; graine <= 30 && !trouve; graine++) {
+      const p = partie(['liche'], {}, graine)
+      p.monstres[0].pv = seuil('liche') + 1
+      const q = agir(p, { type: 'base', heros: p.heros[0].id, cible: 'm0' })
+      if (q.monstres.length > 1) trouve = q
+    }
+    expect(trouve, 'aucune graine ne touche la liche').toBeDefined()
+    expect(trouve!.manche).toBe(1)
+    expect(renforts(trouve!).map((m) => [m.arrivee, m.intention])).toEqual([[1, null], [1, null]])
+    expect(finDeManche(trouve!).monstres.slice(1).every((m) => m.intention !== null)).toBe(true)
+  })
+  it('un renfort ne frappe pas en attaque d’opportunité à la manche où il arrive', () => {
+    const p = partie(['momie'])
+    expect(menace(p)).toBe(p.monstres[0])
+    p.monstres[0].arrivee = p.manche
+    expect(menace(p)).toBeUndefined()
+    p.monstres[0].arrivee = p.manche - 1
+    expect(menace(p)).toBe(p.monstres[0])
   })
   it('un renfort sans intention n’est jamais joué', () => {
     const q = finDeManche(lichePrete())
@@ -303,6 +325,24 @@ describe('9. rejeu, graine, sauvegarde', () => {
     const q = finDeManche(vieux)
     expect(q.manche).toBe(2)
     expect(q.monstres).toHaveLength(2)
+  })
+  it('une sauvegarde d’avant, avec une liche déjà en phylactère (phase 1), garde ses effets et n’invoque pas après coup', () => {
+    const p = partie(['liche'])
+    // Ce que l'ancien code enregistrait : phase 1 = le phylactère, sans le marqueur `invocations`.
+    p.monstres[0].phase = 1
+    p.monstres[0].pv = 100
+    const { invocations: _, ...ancienne } = p
+    const stockage = JSON.stringify({ partie: ancienne })
+    vi.stubGlobal('localStorage', { getItem: () => stockage, setItem: () => {} })
+    const lue = charger().partie!
+    expect(lue.monstres[0].phase).toBe(2)
+    expect(caActuelle(lue.monstres[0])).toBe(22)
+    expect(attaquesDe(lue.monstres[0]).at(-1)!.nom).toBe('Terreur')
+    // Relue une seconde fois (la partie enregistrée porte le marqueur) : rien ne bouge.
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ partie: lue }), setItem: () => {} })
+    expect(charger().partie!.monstres[0].phase).toBe(2)
+    ronger(lue, 0, 1)
+    expect(finDeManche(lue).monstres).toHaveLength(1)
   })
   it('une sauvegarde en cours de partie avec des renforts continue', () => {
     let p = finDeManche(lichePrete())

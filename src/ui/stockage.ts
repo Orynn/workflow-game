@@ -85,6 +85,12 @@ export function charger(): Reglages {
     m.brule ??= false
     m.usages ??= {}
   }
+  // Ni, avant les phases qui invoquent, de phase d'invocation pour la liche : sa phase 1 d'alors (le phylactère) est devenue la 2e.
+  // Une liche déjà sous 35 % est donc aussi passée sous 65 % : on la compte, sans rien invoquer après coup.
+  if (lu.partie && typeof lu.partie === 'object' && !lu.partie.invocations) {
+    if (Array.isArray(lu.partie.monstres)) for (const m of lu.partie.monstres) if (m.profil === 'liche' && (m.phase ?? 0) >= 1) m.phase = m.phase! + 1
+    lu.partie.invocations = true
+  }
   const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
   return {
     fiches,
