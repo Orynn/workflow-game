@@ -34,6 +34,10 @@ Demande du propriétaire.
 Demande du propriétaire.
 - [x] **Images des personnages et des monstres** : un portrait par héros et une image par type de monstre, cadrés et réduits sur l'appareil, rangés à part de la sauvegarde (ticket #109).
 
+## Menu d'accueil
+Demande du propriétaire.
+- [x] **Menu d'accueil** : un écran de départ clair, avec une entrée par activité (Continuer, Campagne, Combat libre, Tutoriel, Mes héros, Règles, Options) et un écran par entrée (ticket #113).
+
 ## Pour une table de jeu
 - [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.

@@ -2,13 +2,19 @@ import { REGLES } from '../moteur/campagne'
 import { PROFILS } from '../moteur/monstres'
 import { groupeAdmis, plageDe, RECITS, type Recit } from '../moteur/recits'
 import type { Fiche } from '../moteur/types'
+import { blocGroupe, coque, groupePret } from './accueil'
 import { esc, visage } from './html'
 import { nomMonstre } from './noms'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
-/** La section « Campagne » de l'accueil : la campagne en cours, ou les histoires au choix. `pret` : les héros du groupe choisi qui peuvent combattre. */
-export function carteCampagne(r: Reglages, pret: Fiche[]): string {
+/** L'écran « Campagne » : le groupe (tant qu'aucune campagne n'est en cours), puis la campagne en cours ou les histoires au choix. */
+export function vueCampagnes(r: Reglages): string {
+  return coque(r, 'menu.campagnes', 'campagne.intro', `${r.campagne ? '' : blocGroupe(r, false)}${carteCampagne(r, groupePret(r), true)}`)
+}
+
+/** La carte « Campagne » : la campagne en cours, ou les histoires au choix. `pret` : les héros du groupe choisi qui peuvent combattre. `ecran` : elle est dans son écran, qui a déjà le titre, la phrase d'introduction et l'alerte du groupe. */
+export function carteCampagne(r: Reglages, pret: Fiche[], ecran = false): string {
   const l = r.langue
   const c = r.campagne
   const partants = pret.slice(0, REGLES.groupeMax)
@@ -28,10 +34,10 @@ export function carteCampagne(r: Reglages, pret: Fiche[]): string {
        <button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button></div>`
     : `<h3>${t(l, 'recit.choix')}</h3><ul class="chemins">${RECITS.map(histoire).join('')}
       <li class="chemin" data-recit="libre"><h4>${t(l, 'recit.libre.nom')}</h4><p>${t(l, 'recit.libre.texte')}</p>${partir('libre', t(l, 'campagne.partir.nom', { n: partants.length }), partants.length > 0)}</li></ul>`
-  return `<section class="campagne-carte" aria-labelledby="t-campagne">
-    <h2 id="t-campagne">${t(l, 'campagne.titre')}</h2>
-    <p>${t(l, 'campagne.intro')}</p>
-    ${!c && !partants.length ? `<p class="alerte">${t(l, 'campagne.partir.vide')}</p>` : ''}
+  return `<section class="campagne-carte"${ecran ? '' : ' aria-labelledby="t-campagne"'}>
+    ${ecran ? '' : `<h2 id="t-campagne">${t(l, 'campagne.titre')}</h2>`}
+    ${ecran ? '' : `<p>${t(l, 'campagne.intro')}</p>`}
+    ${!ecran && !c && !partants.length ?`<p class="alerte">${t(l, 'campagne.partir.vide')}</p>` : ''}
     ${corps}
   </section>`
 }

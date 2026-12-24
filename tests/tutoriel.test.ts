@@ -8,12 +8,12 @@ import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { actionPourPasser, admise, BASE_TUTORIEL, cartePourEffort, devant, fichesTutoriel, LECONS, montre, MONSTRES_TUTORIEL, partieTutoriel, sortDuTutoriel, type EtatTuto, cleDeAction } from '../src/moteur/tutoriel'
 import type { Action, Partie } from '../src/moteur/types'
-import { vueAccueil } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { vueCombat, type VueCombat } from '../src/ui/combat'
 import { vueRegles } from '../src/ui/regles'
 import { charger, sauver } from '../src/ui/stockage'
 import { dictionnaire, LANGUES, t, type Cle } from '../src/ui/textes'
-import { boutonsBulle, cleTexte, consigne, toucheDe, vueFinTutoriel, vuePropose } from '../src/ui/tutoriel'
+import { boutonsBulle, cleTexte, consigne, toucheDe, vueFinTutoriel } from '../src/ui/tutoriel'
 
 let contenu: string | null = null
 beforeEach(() => {
@@ -327,30 +327,26 @@ describe('5. la bulle et le contour', () => {
   })
 })
 
-describe('6. l’accueil et les règles', () => {
-  it('l’accueil propose « Apprendre à jouer » et « Non merci » à un nouveau joueur, sans bouton discret', () => {
+describe('6. le menu et les règles', () => {
+  it('le menu met le tutoriel en avant, en premier, pour un nouveau joueur', () => {
     const html = vueAccueil(charger())
-    expect(html).toContain('Apprendre à jouer')
-    expect(html).toContain('Non merci')
-    expect(html).not.toContain('data-cle="tutoriel"')
-    expect(html.indexOf('tuto-propose')).toBeLessThan(html.indexOf('t-groupe'))
+    expect(html).toContain('data-a="tuto-lancer" data-cle="menu-tutoriel"')
+    expect(html).toContain('class="entree principal" data-a="tuto-lancer"')
+    expect(html).toContain('Nouveau ici ?')
+    expect(html).not.toContain('Non merci')
   })
-  it('après un refus, la proposition disparaît pour de bon, et un bouton « Tutoriel » reste', () => {
+  it('une fois la proposition passée, « Tutoriel » reste une entrée du menu, sans être mise en avant', () => {
     const r = charger()
     r.tutoriel.propose = false
     sauver(r)
     const html = vueAccueil(charger())
-    expect(html).not.toContain('Non merci')
-    expect(html).toContain('data-a="tuto-lancer" data-cle="tutoriel"')
+    expect(html).toContain('data-a="tuto-lancer" data-cle="menu-tutoriel"')
+    expect(html).not.toContain('class="entree principal" data-a="tuto-lancer"')
   })
-  it('les règles en bref ont le bouton « Tutoriel » depuis l’accueil, pas pendant un combat', () => {
+  it('les règles en bref ont le bouton « Tutoriel » hors combat, pas pendant un combat', () => {
     expect(vueRegles('fr', true)).toContain('data-a="tuto-lancer"')
     expect(vueRegles('en', true)).toContain('Tutorial')
     expect(vueRegles('fr')).not.toContain('tuto-lancer')
-  })
-  it('la proposition est dans les deux langues', () => {
-    expect(vuePropose('en')).toContain('Learn to play')
-    expect(vuePropose('en')).toContain('No thanks')
   })
   it('l’écran de fin mène aux cartes combinées, à la campagne, au personnage, au meneur, puis au premier combat', () => {
     const html = vueFinTutoriel('fr')

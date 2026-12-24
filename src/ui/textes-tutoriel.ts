@@ -17,10 +17,6 @@ export const FR_TUTORIEL = {
   'tutoriel.touche.cible': '← → puis Entrée',
   'tutoriel.touche.tab': 'Entrée',
 
-  'tutoriel.propose.titre': 'Nouveau ici ?',
-  'tutoriel.propose.texte': 'Un petit combat guidé t’explique les règles en cinq minutes environ.',
-  'tutoriel.propose.oui': 'Apprendre à jouer',
-  'tutoriel.propose.non': 'Non merci',
   'tutoriel.bouton': 'Tutoriel',
 
   'tutoriel.heros': 'Passe à {nom} : appuie sur son nom, en bas.',
@@ -54,7 +50,7 @@ export const FR_TUTORIEL = {
   'tutoriel.fin.meneur': 'Le mode meneur : une personne joue les monstres à la place de l’ordinateur.',
   'tutoriel.fin.meneur.bouton': 'Voir le mode meneur',
   'tutoriel.fin.lancer': 'Lancer mon premier combat',
-  'tutoriel.fin.accueil': 'Retour à l’accueil',
+  'tutoriel.fin.accueil': 'Retour au menu',
 }
 
 export const EN_TUTORIEL: Record<keyof typeof FR_TUTORIEL, string> = {
@@ -71,10 +67,6 @@ export const EN_TUTORIEL: Record<keyof typeof FR_TUTORIEL, string> = {
   'tutoriel.touche.cible': '← → then Enter',
   'tutoriel.touche.tab': 'Enter',
 
-  'tutoriel.propose.titre': 'New here?',
-  'tutoriel.propose.texte': 'A short guided combat teaches you the rules in about five minutes.',
-  'tutoriel.propose.oui': 'Learn to play',
-  'tutoriel.propose.non': 'No thanks',
   'tutoriel.bouton': 'Tutorial',
 
   'tutoriel.heros': 'Switch to {nom}: press the name, at the bottom.',
@@ -108,5 +100,5 @@ export const EN_TUTORIEL: Record<keyof typeof FR_TUTORIEL, string> = {
   'tutoriel.fin.meneur': 'Game master mode: a person plays the monsters instead of the computer.',
   'tutoriel.fin.meneur.bouton': 'See game master mode',
   'tutoriel.fin.lancer': 'Start my first combat',
-  'tutoriel.fin.accueil': 'Back to the home page',
+  'tutoriel.fin.accueil': 'Back to the menu',
 }

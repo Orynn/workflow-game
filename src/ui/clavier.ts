@@ -18,7 +18,8 @@ export interface Touche {
 export interface Contexte {
   /** La case « Raccourcis à une touche » est cochée. */
   actives: boolean
-  ecran: 'accueil' | 'campagne' | 'combat'
+  /** `menu` : le menu d'accueil ; `ecran` : un autre écran hors combat (Combat libre, Mes héros, Règles, Options, fin du tutoriel). */
+  ecran: 'menu' | 'ecran' | 'campagne' | 'combat'
   /** Un dialogue est ouvert : il garde ses touches. */
   dialogue: boolean
   /** Le focus est dans un champ de saisie ou une liste. */
@@ -43,7 +44,7 @@ export interface Contexte {
 export type Commande =
   | { c: 'carte' | 'option' | 'meneur-attaque' | 'meneur-cible'; n: number }
   | { c: 'carte-fleche' | 'cible-fleche' | 'niveau' | 'groupe' | 'heros'; sens: 1 | -1 }
-  | { c: 'rendre' | 'esquiver' | 'mouvement' | 'fouiller' | 'laisser' | 'auto' | 'fin' | 'passer' | 'vitesse' | 'journal' | 'regles' | 'srd' | 'bulle' | 'aide' }
+  | { c: 'rendre' | 'menu' | 'esquiver' | 'mouvement' | 'fouiller' | 'laisser' | 'auto' | 'fin' | 'passer' | 'vitesse' | 'journal' | 'regles' | 'srd' | 'bulle' | 'aide' }
 
 export type IdCommande = Commande['c']
 
@@ -111,7 +112,7 @@ export const RACCOURCIS: Raccourci[] = [
   { touches: '← →', cmds: ['carte-fleche', 'cible-fleche', 'groupe'], texte: 'clavier.fleches' },
   { touches: '↑ ↓', cmds: ['niveau'], texte: 'clavier.niveau' },
   { touches: 'Entrée', cmds: [], texte: 'clavier.entree' },
-  { touches: 'Échap', cmds: ['rendre'], texte: 'clavier.echap' },
+  { touches: 'Échap', cmds: ['rendre', 'menu'], texte: 'clavier.echap' },
   { cmds: ['heros'], texte: 'clavier.heros' },
   { boutons: ['esquive'], cmds: ['esquiver'], texte: 'clavier.esquiver' },
   { boutons: ['rang'], cmds: ['mouvement'], texte: 'clavier.mouvement' },
@@ -177,7 +178,9 @@ export function commandeClavier(touche: Touche, x: Contexte): Commande | null {
     return x.carte && x.cibles ? { c: 'cible-fleche', sens } : { c: 'carte-fleche', sens }
   }
   if (key === 'Escape') {
-    if (!combat || x.animation) return null
+    // Hors combat, Échap ramène au menu (une fenêtre ouverte s'est déjà fermée : `x.dialogue` coupe plus haut).
+    if (!combat) return x.ecran === 'menu' ? null : { c: 'menu' }
+    if (x.animation) return null
     return x.meneur === 'cible' || (x.meneur === 'aucun' && x.phase === 'heros' && x.carte) ? { c: 'rendre' } : null
   }
   if (!x.actives || touche.repeat) return null

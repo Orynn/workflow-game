@@ -12,7 +12,8 @@ import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { groupePret, monstresChoisis, terrainChoisi, vueAccueil, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
@@ -40,13 +41,15 @@ const r = charger()
 reglerTouches(r.touches)
 
 let vue: VueCombat | null = null
-/** L'écran de la campagne remplace l'accueil tant qu'il est ouvert ; il est enregistré, donc recharger la page redonne le même écran. */
+/** L'écran de la campagne remplace les autres écrans tant qu'il est ouvert ; il est enregistré, donc recharger la page redonne le même écran. */
 const ecran = {
   get campagne() { return r.ecranCampagne },
   set campagne(v: boolean) { r.ecranCampagne = v && !!r.campagne },
 }
+/** L'écran hors combat montré quand ni la campagne, ni le tutoriel, ni un combat n'est ouvert. En mémoire seulement : le jeu s'ouvre sur le menu. */
+let ecranHors: Ecran = 'menu'
 
-/** Un seul choix de langue pour tout le jeu : l'accueil et le SRD le partagent, et il est enregistré. */
+/** Un seul choix de langue pour tout le jeu : le menu, les écrans et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
   r.langue = recherche.langue = l
   // Le SRD ouvert depuis le combat change la langue : la barre du haut la suit au prochain affichage.
@@ -108,6 +111,25 @@ function focusDeDepart(): HTMLElement | null {
   return null
 }
 
+/**
+ * Le seul passage d'un écran hors combat à un autre : affiche, remonte en haut et place le focus.
+ * Le focus va sur `cle`, sinon (retour au menu) sur l'entrée d'où l'on vient, sinon sur le premier élément utile du nouvel écran.
+ */
+function allerA(cible: Ecran, cle?: string) {
+  if (vue) return
+  const venu = r.tutoriel.etape === LECONS.length ? 'tutoriel' : ecran.campagne ? entreeDe('campagne') : entreeDe(ecranHors)
+  // L'écran de fin du tutoriel passe avant tout autre : on le ferme en le quittant.
+  if (r.tutoriel.etape === LECONS.length) r.tutoriel = { ...r.tutoriel, etape: null, partie: null }
+  ecranHors = cible
+  ecran.campagne = false
+  sauver(r)
+  afficher()
+  window.scrollTo(0, 0)
+  const present = (c: string) => racine.querySelector<HTMLElement>(`[data-cle="${CSS.escape(c)}"]:not(:disabled)`)
+  const retour = cible === 'menu' && venu ? present(cleEntree(venu)) : null
+  poserFocus((cle && present(cle)) || retour || present(cleDepart(cible, r)) || racine.querySelector<HTMLElement>('main h1'))
+}
+
 /** Hauteur du panneau fixe du bas (le pupitre, ou la scène sur petit écran) : le focus ne doit pas passer dessous. */
 function majPupitre() {
   const bas = racine.querySelector<HTMLElement>('.pupitre')
@@ -134,9 +156,9 @@ function afficher() {
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
-  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueAccueil(r)
+  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r)
   document.title = t(r.langue, 'accueil.titre')
-  // Le combat reste en français : la langue de la page suit le choix seulement sur l'accueil et l'écran de la campagne.
+  // Le combat reste en français : la langue de la page suit le choix partout ailleurs (menu, écrans, campagne).
   document.documentElement.lang = vue ? 'fr' : r.langue
   document.documentElement.dataset.raccourcis = r.raccourcis ? 'oui' : 'non'
   const main = racine.querySelector('.main')
@@ -296,12 +318,14 @@ function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
 function majCampagne(c: Campagne | null, titre = true) {
   r.campagne = c
   ecran.campagne = !!c
+  // Plus de campagne (finie, abandonnée) : retour au menu.
+  if (!c) return allerA(RETOURS.campagne)
   sauver(r)
   afficher()
   const h = titre ? racine.querySelector<HTMLElement>('main.campagne section:last-of-type h2') : null
   if (titre) window.scrollTo(0, 0)
   if (h) poserFocus(h)
-  // Le bouton qui avait le focus a disparu ou s'est éteint (dernier repos, retour à l'accueil) : le focus passe au titre de la page.
+  // Le bouton qui avait le focus a disparu ou s'est éteint (dernier repos) : le focus passe au titre de la page.
   if (!racine.contains(document.activeElement) || (document.activeElement as HTMLButtonElement).disabled) poserFocus(racine.querySelector<HTMLElement>('h1'))
 }
 
@@ -358,28 +382,23 @@ function passerTuto() {
   if (a) faire(a)
 }
 
-/** Ferme le tutoriel, sans rien perdre d'autre : il ne revient pas proposé de lui-même. */
-function quitterTuto(focus = true) {
+/** Ferme le tutoriel, sans rien perdre d'autre : il ne revient pas proposé de lui-même. On arrive sur `vers` (le menu, où le focus revient sur « Tutoriel »). */
+function quitterTuto(vers: Ecran = RETOURS.tutoriel, cle?: string) {
   clearTimeout(minuteur)
   suite = null
   vue = null
   r.tutoriel = { propose: false, etape: null, partie: null }
-  sauver(r)
-  afficher()
-  window.scrollTo(0, 0)
-  if (focus) poserFocus(racine.querySelector<HTMLElement>('main h1'))
+  allerA(vers, cle ?? (vers === 'menu' ? cleEntree('tutoriel') : undefined))
 }
 
+/** Fin d'un combat libre (ou combat abandonné) : on revient à « Combat libre ». */
 function quitter() {
   if (vue?.tutoriel) return quitterTuto()
   clearTimeout(minuteur)
   suite = null
   vue = null
   r.partie = null
-  sauver(r)
-  afficher()
-  window.scrollTo(0, 0)
-  poserFocus(racine.querySelector<HTMLElement>('main h1'))
+  allerA(RETOURS.combatLibre)
 }
 
 // ---------- Dialogues ----------
@@ -414,7 +433,7 @@ function toucherFigure(id: string) {
 }
 
 const commandes: Record<string, (d: DOMStringMap) => void> = {
-  // Accueil
+  // Combat libre, groupe, héros
   groupe: ({ id }) => {
     if (r.groupe.includes(id!)) r.groupe = r.groupe.filter((x) => x !== id)
     else if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, id!]
@@ -446,11 +465,10 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (r.campagne!.moment === 'combat' && !r.partie) lancerCombatCampagne()
     else majCampagne(r.campagne)
   },
-  'campagne-accueil': () => {
-    ecran.campagne = false
-    sauver(r)
-    afficher()
-    window.scrollTo(0, 0)
+  /** Le bouton « Menu » : la campagne est gardée. */
+  menu: () => allerA('menu'),
+  aller: ({ id }) => {
+    if (id && ['menu', 'campagnes', 'libre', 'heros', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
   },
   'campagne-chemin': ({ id }) => {
     const c = choisirChemin(r.campagne!, Number(id))
@@ -559,11 +577,6 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   regles: () => montrer(vueRegles(r.langue, !vue)),
   // Le tutoriel : son combat est à part, et le joueur peut le quitter à tout moment.
   'tuto-lancer': () => lancerTuto(),
-  'tuto-refuser': () => {
-    r.tutoriel.propose = false
-    sauver(r)
-    afficher()
-  },
   'tuto-suivant': () => {
     if (!enLecon() || !LECONS[r.tutoriel.etape!].lire) return
     r.tutoriel.etape = r.tutoriel.etape! + 1
@@ -589,16 +602,15 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     window.scrollTo(0, 0)
     poserFocus(racine.querySelector<HTMLElement>('#titre-tuto-fin'))
   },
+  /** Chaque sujet de l'écran de fin mène à l'écran qui le traite, et au bouton qui compte. */
   'tuto-vers': ({ id }) => {
-    quitterTuto(false)
-    const cible = racine.querySelector<HTMLElement>({ campagne: '#t-campagne', creer: '[data-cle="creer"]', importer: '[data-cle="importer"]', meneur: '[data-cle="meneur"]' }[id!] ?? 'main h1')
-    poserFocus(cible ?? racine.querySelector<HTMLElement>('main h1'))
-    cible?.scrollIntoView({ block: 'center' })
+    const [ecranVoulu, cle] = ({ campagne: ['campagnes', undefined], creer: ['heros', 'creer'], importer: ['heros', 'importer'], meneur: ['libre', 'meneur'] } as Record<string, [Ecran, string | undefined]>)[id!] ?? ['menu', undefined]
+    quitterTuto(ecranVoulu, cle)
+    document.querySelector<HTMLElement>(`[data-cle="${CSS.escape(cle ?? '')}"]`)?.scrollIntoView({ block: 'center' })
   },
   'tuto-lancer-combat': () => {
-    quitterTuto(false)
+    quitterTuto(groupePret(r).length ? 'libre' : 'menu')
     if (groupePret(r).length) directes.lancer({})
-    else poserFocus(racine.querySelector<HTMLElement>('main h1'))
   },
   raccourcis: () => montrer(vueRaccourcis(r.langue, r.raccourcis)),
   'touche-changer': ({ id }) => attendreTouche(id as ActionTouche),
@@ -1093,7 +1105,7 @@ document.addEventListener('submit', (e) => {
   dialogue.close()
 })
 
-// Déposer un PDF sur la page d'accueil l'importe aussi.
+// Déposer un PDF sur n'importe quel écran hors combat l'importe aussi.
 document.addEventListener('dragover', (e) => { if (!vue) e.preventDefault() })
 document.addEventListener('drop', (e) => {
   if (vue) return
@@ -1117,7 +1129,7 @@ racine.addEventListener('focusin', survol)
 // ---------- Clavier ----------
 
 /** Groupes de choix où les flèches vont d'un choix à l'autre, en plus de Tab. */
-const GROUPES_ACCUEIL = '.tarots, .rencontres, .segments, .langues, .chemins, .butin, .porteurs, .repos, .actions, .lectures'
+const GROUPES_ACCUEIL = '.entrees, .tarots, .rencontres, .segments, .langues, .chemins, .butin, .porteurs, .repos, .actions, .lectures'
 /** En combat : les attaques et les cibles du meneur, et les jetons (un seul arrêt de Tab). */
 const GROUPES_COMBAT = '.meneur-attaques, .meneur-cibles, .jetons'
 const CHAMPS = 'textarea, select, [contenteditable=""], [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'
@@ -1130,7 +1142,7 @@ function contexte(): Contexte {
   const groupes = vue ? GROUPES_COMBAT : GROUPES_ACCUEIL
   return {
     actives: r.raccourcis,
-    ecran: vue ? 'combat' : !!r.campagne && ecran.campagne ? 'campagne' : 'accueil',
+    ecran: vue ? 'combat' : r.tutoriel.etape === LECONS.length ? 'ecran' : !!r.campagne && ecran.campagne ? 'campagne' : ecranHors === 'menu' ? 'menu' : 'ecran',
     dialogue: dialogue.open,
     champ: !!actif?.matches(CHAMPS),
     animation,
@@ -1270,6 +1282,7 @@ function lancerRaccourci(cmd: Commande): boolean {
       suivant?.click()
       return !!suivant
     }
+    case 'menu': return !vue && (executer('menu'), true)
     case 'rendre': {
       if (!vue) return false
       if (vue.meneur != null && vue.partie.attenteMeneur?.length) {
@@ -1346,6 +1359,8 @@ try {
       afficher()
       // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
       if (vue) poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
+      // Sans partie en cours, le jeu s'ouvre sur le menu : le focus est sur sa première entrée (Entrée suffit pour continuer).
+      else if (r.tutoriel.etape !== LECONS.length && !(r.campagne && ecran.campagne)) allerA('menu')
     }
   }
 } catch {

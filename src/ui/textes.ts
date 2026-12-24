@@ -13,6 +13,7 @@
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
 import { EN_IMAGES, FR_IMAGES } from './textes-images'
+import { EN_MENU, FR_MENU } from './textes-menu'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
 
@@ -327,7 +328,7 @@ const FR = {
   'regles.manche.titre': 'Une manche',
   'regles.manche.texte1': 'Les monstres annoncent leurs coups. Vous jouez vos héros dans l’ordre que vous voulez, puis vous finissez la manche et les monstres agissent. Chaque héros a une action, une action bonus, un déplacement et une réaction. Il pioche 2 cartes par manche, 7 en main au maximum. S’il reste une action à un héros, le jeu demande confirmation avant de finir la manche.',
   'regles.meneur.titre': 'Mode meneur',
-  'regles.meneur.texte1': 'Si la case « Un meneur joue les monstres » est cochée à l’accueil, une personne choisit l’attaque et la cible de chaque monstre au début de la manche, avant les héros. Les coups restent annoncés sous les figures. « Laisser l’ordinateur choisir » ou « Choisir pour tous » fait comme sans meneur. Les attaques d’opportunité, les coups légendaires et les pièges restent automatiques.',
+  'regles.meneur.texte1': 'Si la case « Un meneur joue les monstres » est cochée dans « Combat libre », une personne choisit l’attaque et la cible de chaque monstre au début de la manche, avant les héros. Les coups restent annoncés sous les figures. « Laisser l’ordinateur choisir » ou « Choisir pour tous » fait comme sans meneur. Les attaques d’opportunité, les coups légendaires et les pièges restent automatiques.',
   'meneur.case': 'Un meneur joue les monstres',
   'meneur.aide': 'Une personne choisit l’attaque et la cible de chaque monstre au début de la manche. Les autres jouent les héros.',
   'meneur.titre': 'Le meneur choisit : {nom}',
@@ -349,10 +350,10 @@ const FR = {
   'clavier.case': 'Raccourcis à une touche',
   'clavier.consigne': 'Pour changer une touche, choisissez-la dans la liste, puis appuyez sur la nouvelle. Tab, Entrée, Échap et les flèches marchent toujours. Aucun raccourci ne marche dans un champ de saisie ni avec Ctrl, Alt ou Cmd.',
   'clavier.numero': 'Combat : prendre la carte n (0 : la dixième) ; pendant une réaction, l’option n ; pour le meneur, l’attaque n, puis la cible n',
-  'clavier.fleches': 'Carte précédente ou suivante ; carte prise : cible précédente ou suivante. Hors combat : choix précédent ou suivant dans un groupe',
+  'clavier.fleches': 'Carte précédente ou suivante ; carte prise : cible précédente ou suivante. Hors combat : choix précédent ou suivant dans un groupe, entrée précédente ou suivante dans le menu',
   'clavier.niveau': 'Niveau du sort, quand la carte prise le permet',
   'clavier.entree': 'Valider ce qui est désigné',
-  'clavier.echap': 'Rendre la carte ; mode meneur : revenir au choix de l’attaque',
+  'clavier.echap': 'Rendre la carte ; mode meneur : revenir au choix de l’attaque. Hors combat : revenir au menu (une fenêtre ouverte se ferme d’abord)',
   'clavier.heros': 'Héros suivant (Maj+{touche} : précédent)',
   'clavier.esquiver': 'Esquiver',
   'clavier.mouvement': 'Avancer ou reculer',
@@ -761,6 +762,7 @@ const FR = {
   ...FR_RECITS,
   ...FR_TUTORIEL,
   ...FR_IMAGES,
+  ...FR_MENU,
 } as const
 
 export type Cle = keyof typeof FR
@@ -1069,7 +1071,7 @@ const EN: Record<Cle, string> = {
   'regles.manche.titre': 'A round',
   'regles.manche.texte1': 'The monsters announce their attacks. You play your heroes in any order you like, then you end the round and the monsters act. Each hero has an action, a bonus action, a move and a reaction. A hero draws 2 cards per round, with a maximum of 7 in hand. If a hero still has an action left, the game asks you to confirm before ending the round.',
   'regles.meneur.titre': 'Game master mode',
-  'regles.meneur.texte1': 'If “A game master plays the monsters” is ticked on the start screen, one person chooses the attack and the target of each monster at the start of the round, before the heroes. The attacks are still announced under the figures. “Let the computer choose” or “Choose for all” works as it does without a game master. Opportunity attacks, legendary blows and traps stay automatic.',
+  'regles.meneur.texte1': 'If “A game master plays the monsters” is ticked in “Free combat”, one person chooses the attack and the target of each monster at the start of the round, before the heroes. The attacks are still announced under the figures. “Let the computer choose” or “Choose for all” works as it does without a game master. Opportunity attacks, legendary blows and traps stay automatic.',
   'meneur.case': 'A game master plays the monsters',
   'meneur.aide': 'One person chooses the attack and the target of each monster at the start of the round. The others play the heroes.',
   'meneur.titre': 'The game master chooses: {nom}',
@@ -1091,10 +1093,10 @@ const EN: Record<Cle, string> = {
   'clavier.case': 'One-key shortcuts',
   'clavier.consigne': 'To change a key, choose it in the list, then press the new one. Tab, Enter, Escape and the arrow keys always work. No shortcut works in a text field or with Ctrl, Alt or Cmd.',
   'clavier.numero': 'Combat: take card n (0: the tenth); during a reaction, option n; for the game master, attack n, then target n',
-  'clavier.fleches': 'Previous or next card; with a card taken: previous or next target. Outside combat: previous or next choice in a group',
+  'clavier.fleches': 'Previous or next card; with a card taken: previous or next target. Outside combat: previous or next choice in a group, previous or next entry in the menu',
   'clavier.niveau': 'Spell level, when the card taken allows it',
   'clavier.entree': 'Confirm what is selected',
-  'clavier.echap': 'Give the card back; game master mode: back to the choice of attack',
+  'clavier.echap': 'Give the card back; game master mode: back to the choice of attack. Outside combat: back to the menu (an open window closes first)',
   'clavier.heros': 'Next hero (Shift+{touche}: previous)',
   'clavier.esquiver': 'Dodge',
   'clavier.mouvement': 'Move forward or back',
@@ -1503,6 +1505,7 @@ const EN: Record<Cle, string> = {
   ...EN_RECITS,
   ...EN_TUTORIEL,
   ...EN_IMAGES,
+  ...EN_MENU,
 }
 
 /** Nom et texte de chaque version des rencontres prêtes, par `<id>-<niveau de départ>`. Le français vient des données du jeu. */

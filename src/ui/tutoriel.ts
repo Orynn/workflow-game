@@ -1,4 +1,4 @@
-// Le tutoriel à l'écran : la consigne de la bulle, la proposition de l'accueil et l'écran de fin.
+// Le tutoriel à l'écran : la consigne de la bulle et l'écran de fin. Son entrée est dans le menu (`menu.ts`).
 // La partie, les leçons et leurs conditions sont dans `src/moteur/tutoriel.ts` ; le branchement sur la page est dans `main.ts`.
 import { baseDe, CARTES } from '../moteur/cartes'
 import { BASE_TUTORIEL as BASE, LECONS, montre, sortDuTutoriel, type EtatTuto } from '../moteur/tutoriel'
@@ -65,13 +65,7 @@ export function boutonsBulle(c: Consigne, l: Langue): string {
 
 export const teteBulle = (c: Consigne, l: Langue) => `<strong>${t(l, 'tutoriel.nom')}</strong><span>${t(l, 'tutoriel.etape', { n: c.n, total: c.total })}</span>`
 
-/** La proposition du haut de l'accueil, tant que le joueur n'a ni joué ni refusé. */
-export const vuePropose = (l: Langue) => `<section class="tuto-propose" aria-labelledby="t-tuto">
-    <div><h2 id="t-tuto">${t(l, 'tutoriel.propose.titre')}</h2><p>${t(l, 'tutoriel.propose.texte')}</p></div>
-    <div class="actions"><button class="principal" data-a="tuto-lancer" data-cle="tuto-lancer">${t(l, 'tutoriel.propose.oui')}</button><button class="secondaire" data-a="tuto-refuser" data-cle="tuto-refuser">${t(l, 'tutoriel.propose.non')}</button></div>
-  </section>`
-
-/** Le bouton discret, une fois la proposition passée. */
+/** Le bouton du tutoriel, dans les règles en bref. Le menu le propose aussi, comme une entrée. */
 export const boutonTutoriel = (l: Langue, classe = 'secondaire') => `<button class="${classe}" data-a="tuto-lancer" data-cle="tutoriel">${t(l, 'tutoriel.bouton')}</button>`
 
 /** L'écran de fin : ce qu'il reste à découvrir, avec un bouton vers chaque sujet, puis le premier vrai combat. */

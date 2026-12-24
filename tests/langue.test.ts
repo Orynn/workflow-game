@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOMS_TYPES, RENCONTRES } from '../src/moteur/monstres'
 import { COUVERTS, ZONES } from '../src/moteur/terrain'
-import { rencontreTraduite, TRANCHES, vueAccueil } from '../src/ui/accueil'
+import { rencontreTraduite, TRANCHES } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire, nb, RENCONTRES_EN, t, type Cle } from '../src/ui/textes'
 
@@ -51,8 +52,10 @@ describe('choix de la langue', () => {
     expect(vueAccueil(reglages('en', 'crypte'))).toContain('everyone is in the open')
   })
   it('marque la langue de l’accueil pour les lecteurs d’écran', () => {
-    expect(vueAccueil(reglages('en'))).toContain('<main class="accueil" lang="en">')
-    expect(vueAccueil(reglages('fr'))).toContain('<main class="accueil" lang="fr">')
+    expect(vueAccueil(reglages('en'))).toContain('<main class="accueil menu" lang="en">')
+    expect(vueAccueil(reglages('en'))).toContain('<main class="accueil ecran" lang="en">')
+    expect(vueAccueil(reglages('fr'))).toContain('<main class="accueil menu" lang="fr">')
+    expect(vueAccueil(reglages('fr'))).toContain('<main class="accueil ecran" lang="fr">')
   })
   it('garde l’attribution française mot pour mot en français', () => {
     expect(vueAccueil(charger())).toContain('Cette œuvre inclut du matériel issu du System Reference Document 5.2.1')

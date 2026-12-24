@@ -4,7 +4,7 @@ import { agir, choixDuMeneur, cibleReelle, motifRefus, nouvellePartie, refus } f
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { PROFILS } from '../src/moteur/monstres'
 import type { Action, Partie } from '../src/moteur/types'
-import { vueAccueil } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { vueCombat, vueMeneur, type VueCombat } from '../src/ui/combat'
 import { bulle } from '../src/ui/bulles'
 import { vueRegles } from '../src/ui/regles'

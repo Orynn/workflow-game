@@ -437,10 +437,6 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 [data-tuto] { outline: 4px solid #ffd166; outline-offset: 3px; box-shadow: 0 0 0 8px #ffd16655; scroll-margin-top: calc(var(--tuto, 0px) + 12px) }
 /* Cachés sur petit écran, les jetons se montrent pour la leçon qui en parle. */
 @media (max-width: 700px) { .jetons[data-tuto] { display: flex; flex: 1 0 100% } }
-.tuto-propose { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: #0d4d3f; border-block: 3px solid var(--accent) }
-.tuto-propose h2 { font-size: 30px }
-.tuto-propose p { max-width: 56ch }
-.tuto-propose .actions { margin-top: 0 }
 .tuto-fin .decouvrir { display: grid; gap: 18px }
 .tuto-fin .decouvrir p { max-width: 62ch }
 .tuto-fin .decouvrir .actions { justify-content: flex-start; margin-top: 6px }
@@ -450,7 +446,41 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   #tuto #tuto-texte { font-size: 15px; line-height: 1.25 }
   #tuto .tuto-tete strong { font-size: 17px }
   #tuto :is(.principal, .secondaire, .lien) { min-height: 32px; padding: 2px 10px; font-size: 15px }
-  .tuto-propose .actions { width: 100% }
+}
+
+/* Menu d'accueil et écrans par activité : « Menu » et la langue sur une ligne, puis une liste d'entrées larges et lisibles au doigt. */
+.barre-menu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; width: 100% }
+.titre .barre-menu .langues { justify-self: auto }
+.entrees { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 760px }
+.entree { display: grid; gap: 2px; width: 100%; min-width: 0; min-height: 64px; padding: 10px 18px; text-align: start; background: var(--table); box-shadow: inset 0 0 0 2px var(--doux); overflow-wrap: anywhere }
+.entree:hover:enabled { background: #ffffff1c }
+.entree strong { font: 600 26px/1.15 var(--titre) }
+.entree span { font-size: 17px; line-height: 1.3 }
+.entree.principal { background: var(--accent); color: #06281f; box-shadow: none }
+.entree.principal:hover:enabled { background: #8debd1 }
+.menu nav { padding-block: 8px 28px }
+.lectures-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px }
+.lectures-liste p { max-width: 62ch; margin-top: 6px }
+.ecran .alerte { margin-top: 12px }
+/* La carte d'un héros choisi remonte de 4 px : le texte du dessus garde sa place. */
+.aide-groupe { margin-bottom: 18px }
+.ecran section > h2 { margin-bottom: 12px }
+.ecran section > p + .lectures { margin-top: 12px }
+@media (max-width: 700px) {
+  .menu .titre, .ecran .titre { padding-block: 14px; gap: 8px }
+  .menu .titre h1, .ecran .titre h1 { font-size: 40px }
+  .menu .titre p { font-size: 16px }
+  .menu nav { padding-block: 4px 20px }
+  .entree { padding: 8px 14px }
+  .entree strong { font-size: 23px }
+  .entree span { font-size: 16px }
+  .entrees { gap: 10px }
+  /* Choisir son groupe ne doit pas repousser la suite de quatre écrans : deux cartes par ligne. */
+  .tarots.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px }
+  .compact .face { height: 100%; padding: 8px; align-content: start }
+  .compact .vignette { height: 84px; padding: 10px; margin-bottom: 4px }
+  .compact strong { font-size: 22px }
+  .compact .face > span { font-size: 15px; line-height: 1.25 }
 }
 
 /* Images du joueur : à la place d'une icône, même place et même taille ; sans image, rien ne change. */
