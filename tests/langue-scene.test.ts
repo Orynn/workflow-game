@@ -87,7 +87,7 @@ describe('scène du combat : langue', () => {
   })
   it('9. clés combat.scene.* dans les deux langues, mêmes marques', () => {
     const c = CLES.filter((x) => x.startsWith('combat.scene.'))
-    expect(c).toHaveLength(13)
+    expect(c).toHaveLength(14)
     for (const k of c) expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))
     expect(marques(dictionnaire('en')['combat.scene.calcul'])).toEqual(['{carte}', '{bonus}', '{contre}', '{signe}', '{total}'].sort())
   })

@@ -17,13 +17,15 @@ export interface Reglages {
   difficulte: Difficulte
   libre: string[]
   rapide: boolean
+  /** Prochain combat libre : un meneur joue les monstres. */
+  meneur: boolean
   /** Langue du texte du SRD. */
   langue: 'fr' | 'en'
   /** Héros dont les réactions se jouent toutes seules. */
   auto: string[]
   partie: Partie | null
   /** Fiches et monstres au début du combat en cours, pour le rejouer. */
-  depart: { fiches: Fiche[]; monstres: string[]; /** Absent avant le terrain : aucun couvert. */ terrain?: Terrain } | null
+  depart: { fiches: Fiche[]; monstres: string[]; /** Absent avant le terrain : aucun couvert. */ terrain?: Terrain; /** Absent : pas de meneur. */ meneur?: true } | null
   /** La campagne en cours, sur des copies des fiches. Absente d'une sauvegarde d'avant le mode campagne. */
   campagne: Campagne | null
   /** L'écran de la campagne est ouvert à la place de l'accueil. */
@@ -56,6 +58,12 @@ export function lireTerrain(lu: unknown): Terrain {
   const piegeMonstres = (lu as Terrain | null | undefined)?.piegeMonstres
   if (piegeMonstres === 'avant' || piegeMonstres === 'arriere') t.piegeMonstres = piegeMonstres
   return t
+}
+
+/** Départ du combat relu ; `meneur` n'est gardé que s'il vaut `true`. */
+function lireDepart(d: NonNullable<Reglages['depart']>): NonNullable<Reglages['depart']> {
+  const { meneur, ...reste } = d
+  return { ...reste, fiches: lireFiches(d.fiches), ...(d.terrain && { terrain: lireTerrain(d.terrain) }), ...(meneur === true && { meneur: true as const }) }
 }
 
 /** Relit la sauvegarde du navigateur ; tout champ absent ou abîmé reprend sa valeur par défaut. */
@@ -96,6 +104,19 @@ export function charger(): Reglages {
     if (Array.isArray(lu.partie.monstres)) for (const m of lu.partie.monstres) if (m.profil === 'liche' && (m.phase ?? 0) >= 1) m.phase = m.phase! + 1
     lu.partie.invocations = true
   }
+  // Le mode meneur : sans lui, ou avec une liste d'attente abîmée, le combat se joue comme avant.
+  if (lu.partie && typeof lu.partie === 'object') {
+    const q = lu.partie
+    const lue: unknown = q.attenteMeneur
+    delete q.attenteMeneur
+    if (q.meneur !== true) delete q.meneur
+    else if (lue !== undefined) {
+      // Seuls attendent un monstre debout qui n'a pas encore choisi. Une liste illisible se refait avec tous ceux-là : sinon ils resteraient muets.
+      const attendent = (Array.isArray(q.monstres) ? q.monstres : []).filter((m) => m.pv > 0 && !m.intention).map((m) => m.id)
+      const attente = Array.isArray(lue) ? attendent.filter((id) => lue.includes(id)) : attendent
+      if (attente.length) q.attenteMeneur = attente
+    }
+  }
   // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
   const campagne = lireCampagne(lu.campagne)
   const libre = Array.isArray(lu.libre) ? lu.libre.filter((m) => typeof m === 'string' && Object.hasOwn(PROFILS, m)).slice(0, MONSTRES_MAX) : []
@@ -106,10 +127,11 @@ export function charger(): Reglages {
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     rapide: lu.rapide === true,
+    meneur: lu.meneur === true,
     langue: lu.langue === 'en' ? 'en' : 'fr',
     auto: ids(lu.auto),
     partie: lu.partie && lu.partie.heros?.length > 0 && lu.partie.monstres?.length > 0 ? lu.partie : null,
-    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? { ...lu.depart, fiches: lireFiches(lu.depart.fiches), ...(lu.depart.terrain && { terrain: lireTerrain(lu.depart.terrain) }) } : null,
+    depart: lu.depart && Array.isArray(lu.depart.fiches) && Array.isArray(lu.depart.monstres) ? lireDepart(lu.depart) : null,
     campagne,
     ecranCampagne: !!campagne && lu.ecranCampagne === true,
   }

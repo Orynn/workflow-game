@@ -189,6 +189,7 @@ function bulleAide(nom: string, v: VueCombat, l: Langue): Bulle | null {
     case 'effort': return { titre: t(l, 'bulle.aide.effort.titre'), lignes: [t(l, 'bulle.aide.effort.texte', { n: EFFORT, max: EFFORT_MAX })] }
     case 'avant': return { titre: t(l, 'bulle.aide.avant.titre'), lignes: [t(l, 'bulle.aide.avant.texte')] }
     case 'arriere': return { titre: t(l, 'bulle.aide.arriere.titre'), lignes: [t(l, 'bulle.aide.arriere.texte')] }
+    case 'meneur': return { titre: t(l, 'bulle.aide.meneur.titre'), lignes: [t(l, 'bulle.aide.meneur.texte')] }
     case 'vitesse': return { titre: t(l, 'bulle.aide.vitesse.titre'), lignes: [t(l, 'bulle.aide.vitesse.texte')] }
   }
   return null

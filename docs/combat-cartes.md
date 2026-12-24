@@ -777,6 +777,32 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Équilibre : `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières (repos dès qu'un héros passe sous la moitié de ses PV, chemin « modérée » seulement puis « élevée » seulement). Mesure faite avec 100 campagnes par ligne, groupe de départ guerrier, roublard, clerc, magicien : chemin « modérée », 62 % de campagnes gagnées au niveau 1, 65 % au niveau 3, 72 % au niveau 5, 90 % au niveau 10 ; chemin « élevée », 12 %, 7 %, 19 % et 54 %.
 - Tests : `tests/campagne.test.ts`, un ou plusieurs par critère et par cas limite.
 
+## Mode meneur
+
+Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les héros, autour d'un seul écran.
+
+**Cadrage.**
+1. Case « Un meneur joue les monstres » à l'accueil, décochée au départ, retenue pour le prochain combat libre (`Reglages.meneur`). Décochée, rien ne change : même suite de combat pour la même graine.
+2. `Partie.meneur` (`true` si le mode est choisi) et `Partie.attenteMeneur` (monstres qui n'ont pas encore choisi). Au début de chaque manche y est inscrit chaque monstre présent, capable d'agir, qui n'est pas un renfort arrivé cette manche-là et qui a au moins une attaque possible. Il n'a alors pas d'intention.
+3. Tant que la liste n'est pas vide, toute action des héros est refusée : « Le meneur n'a pas encore choisi. »
+4. Action `{ type: 'meneur', monstre, attaque, cible? }` : fixe l'intention et retire le monstre de la liste. Refusée, sans rien changer, si le monstre n'est pas dans la liste, si l'attaque n'est pas possible (usée, rechargée, sort sous silence, soin sans blessé) ou si la cible n'est pas atteignable (mêlée sur l'avant, distance sur tous, sanctuaire comme pour l'ordinateur).
+5. Action `{ type: 'meneur', monstre, auto: true }` : le jeu choisit comme avant, avec le même hasard. Un soin n'a pas de cible ; un souffle de zone vise un héros, dont le rang est touché.
+6. Liste vide : le combat continue comme avant (intentions visibles, « Cri de défi », report de cible, résolution à « Fin de manche »).
+7. Le bandeau montre un monstre à la fois : nom, PV, une ligne par attaque (nom, dégâts, avantage ou désavantage connu), puis les cibles. « Laisser l'ordinateur choisir » et « Choisir pour tous ». Clavier, doigt, 360 px, titre pour le lecteur d'écran, focus sur le bouton suivant.
+8. Sauvegarde : un combat enregistré en plein choix se rouvre à cette étape ; un combat d'avant, sans ces champs, se joue comme avant. `Reglages.depart.meneur` garde le choix : « Rejouer ce combat » relance en mode meneur.
+9. Français et anglais complets. Le journal ne dit rien de plus : les figures montrent l'intention choisie.
+
+**Hypothèses.** Le meneur choisit au début de la manche, avant les héros, et rien n'est caché. Les attaques d'opportunité, les coups légendaires et les déplacements dus aux pièges restent automatiques. Le mode ne s'applique pas à la campagne. Un monstre confus ou dominé est choisi par le meneur, puis ses effets jouent comme avant. Un monstre étourdi, paralysé ou qui ne peut pas agir n'est jamais inscrit. Un soutien garde un héros visable comme cible de forme, que la résolution ignore.
+
+**Hors périmètre.** Campagne avec meneur, intentions cachées, choix pendant ou après les héros, déplacement des monstres, édition des monstres, plusieurs meneurs, réseau.
+
+**Conception.**
+- `src/moteur/types.ts` : `Partie.meneur?: true`, `Partie.attenteMeneur?: string[]`, action `meneur`. La phase reste `'heros'`.
+- `src/moteur/combat.ts` : `preparer` (recharge, efface l'intention) et `choisirPourLui` (tirage de l'ordinateur) remplacent `annoncer`, qui les enchaîne. `choixDuMeneur(p, m)` donne les attaques que `utile` accepte avec leurs cibles ; `modeContre` donne l'avantage connu. `debutManche` ne fait que `preparer` en mode meneur, puis remplit la liste une fois tous les monstres passés. `motifRefus` refuse les actions des héros tant que la liste n'est pas vide et vérifie l'action `meneur` ; `agir` l'applique et supprime la clé quand la liste est vide. Aucun message de journal ; quatre refus `refus.meneur.*`.
+- `src/ui/combat.ts` : `vueMeneur` rend le bandeau ; le pupitre des héros est grisé (`inert`) tant qu'il est là. L'attaque choisie attend sa cible dans `VueCombat.meneur`, pas dans la partie. `src/ui/main.ts` : commandes `meneur`, `meneur-attaque`, `meneur-cible`, `meneur-auto`, `meneur-tous`, et `nouvellePartie(…, meneur)`. `src/ui/stockage.ts` : lecture prudente de `meneur`, `attenteMeneur` et `depart.meneur`.
+- Seule nuance avec l'ordinateur : en mode meneur, toutes les recharges se tirent avant les choix, et non monstre par monstre. Pour des monstres sans attaque à recharge, « Choisir pour tous » donne exactement la même partie (testé, journal compris).
+- Tests : `tests/meneur.test.ts`.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.

@@ -158,6 +158,7 @@ export function vueAccueil(r: Reglages): string {
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
       <p class="terrain-accueil" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
+      <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
     </div>
     ${pret.length ? '' : `<p class="alerte">${t(l, 'groupe.alerte')}</p>`}

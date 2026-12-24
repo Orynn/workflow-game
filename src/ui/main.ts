@@ -3,7 +3,7 @@ import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'
 import { appliquerReflexes } from '../moteur/reflexes'
-import { agir, carteDe, ciblesDeZone, debout, motifRefus, motifRefusCarte, nouvellePartie, reporter } from '../moteur/combat'
+import { agir, carteDe, choixDuMeneur, ciblesDeZone, debout, motifRefus, motifRefusCarte, nouvellePartie, reporter } from '../moteur/combat'
 import { msg } from '../moteur/messages'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
@@ -117,7 +117,7 @@ function poursuivre(resolue: Partie) {
     const avant = vue.partie.monstres
     vue.partie = { ...vue.partie, monstres: partie.monstres.map((m) => { const x = avant.find((y) => y.id === m.id); return x ? { ...x, nom: m.nom } : m }) }
   }
-  Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
+  Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null, meneur: null })
   r.partie = partie
   // En campagne, les fiches de l'accueil ne bougent pas : la campagne reporte l'issue quand le joueur continue.
   if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches)
@@ -126,16 +126,18 @@ function poursuivre(resolue: Partie) {
 }
 
 /** `terrain` : celui de la rencontre prête, ou celui du combat qu'on rejoue. Absent : tiré au hasard, y compris aucun couvert. */
-function demarrer(monstres: string[], terrain?: Terrain) {
+function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
   const graine = crypto.getRandomValues(new Int32Array(1))[0]
   const lieu = terrain ?? terrainAuHasard({ graine })
-  const partie = nouvellePartie(groupePret(r), monstres, graine, lieu)
-  r.depart = { fiches: r.fiches, monstres, terrain: lieu }
+  const partie = nouvellePartie(groupePret(r), monstres, graine, lieu, meneur)
+  r.depart = { fiches: r.fiches, monstres, terrain: lieu, ...(meneur && { meneur: true as const }) }
   r.partie = partie
   sauver(r)
   vue = ouvrir(partie)
   afficher()
   window.scrollTo(0, 0)
+  // Le bouton « Lancer » a disparu avec l'accueil : le focus va au bandeau du meneur, s'il y en a un.
+  focaliser('#titre-meneur')
 }
 
 // ---------- Campagne ----------
@@ -222,6 +224,7 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   },
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
+  meneur: () => { r.meneur = !r.meneur },
   difficulte: ({ id }) => { r.difficulte = id as Difficulte },
   plus: ({ id }) => { r.libre = [...r.libre, id!] },
   'tous-monstres': () => { filtre.tout = true },
@@ -324,7 +327,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (!r.depart) return quitter()
     const avant = new Map(r.depart.fiches.map((f) => [f.id, f]))
     r.fiches = r.fiches.map((f) => avant.get(f.id) ?? f)
-    demarrer(r.depart.monstres, r.depart.terrain ?? {})
+    demarrer(r.depart.monstres, r.depart.terrain ?? {}, r.depart.meneur === true)
   },
   quitter: () => { dialogue.close(); if (!vue?.campagne) quitter() },
   abandonner: () => {
@@ -456,8 +459,47 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     dialogue.close()
     faire({ type: 'fin' })
   },
+  'meneur-attaque': ({ id }) => {
+    if (!vue || suite) return
+    const m = monstreDuMeneur()
+    const attaque = Number(id)
+    const choix = m && choixDuMeneur(vue.partie, m).find((o) => o.attaque === attaque)
+    if (!m || !choix) return
+    // Un soutien n'a pas de cible : l'attaque suffit.
+    if (!choix.cibles.length) return meneurFaire({ type: 'meneur', monstre: m.id, attaque })
+    vue.meneur = attaque
+    afficher()
+    focaliser('[data-a="meneur-cible"]')
+  },
+  'meneur-cible': ({ id }) => {
+    const m = monstreDuMeneur()
+    if (vue && !suite && m && vue.meneur != null) meneurFaire({ type: 'meneur', monstre: m.id, attaque: vue.meneur, cible: id })
+  },
+  'meneur-auto': () => {
+    const m = monstreDuMeneur()
+    if (vue && !suite && m) meneurFaire({ type: 'meneur', monstre: m.id, auto: true })
+  },
+  'meneur-tous': () => {
+    if (!vue || suite || !vue.partie.attenteMeneur) return
+    let partie = vue.partie
+    for (const monstre of partie.attenteMeneur!) partie = agir(partie, { type: 'meneur', monstre, auto: true })
+    poursuivre(partie)
+    focaliser('[data-cle="fin"]')
+  },
   reagir: ({ id, uid }) => faire({ type: 'reagir', heros: id!, uid: uid! }),
   laisser: () => faire({ type: 'laisser' }),
+}
+
+/** Monstre dont le meneur choisit en ce moment : le premier de la liste d'attente. */
+const monstreDuMeneur = () => vue?.partie.monstres.find((m) => m.id === vue!.partie.attenteMeneur?.[0])
+
+/** Met le focus sur le premier bouton qui correspond : le bouton cliqué a disparu avec le choix. */
+const focaliser = (sel: string) => racine.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true })
+
+/** Un choix du meneur ; le focus passe au monstre suivant, ou au bouton de fin de manche quand tout est choisi. */
+function meneurFaire(a: Action) {
+  faire(a)
+  focaliser('[data-a="meneur-attaque"], [data-cle="fin"]')
 }
 
 function toucherActif(id: string) {
@@ -762,7 +804,11 @@ try {
   if (r.partie) vue = ouvrir(r.partie)
   // Une campagne dont le combat devait commencer, mais dont la page a été fermée avant : on le lance.
   if (!vue && r.campagne?.moment === 'combat') lancerCombatCampagne()
-  else afficher()
+  else {
+    afficher()
+    // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
+    if (vue) focaliser('#titre-meneur')
+  }
 } catch {
   // Une sauvegarde abîmée ou d'une ancienne version peut ne plus être lisible.
   vue = null

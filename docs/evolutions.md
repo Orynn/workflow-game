@@ -22,7 +22,7 @@ Demande du propriétaire, à faire avant tous les autres points restants.
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin. Livré (ticket #98).
 
 ## Pour une table de jeu
-- [ ] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur. Un cadrage et une conception sont déjà écrits dans le ticket #100 : les reprendre.
+- [x] **Mode meneur** : une personne joue les monstres à la place de l'ordinateur (ticket #100).
 - [ ] **Éditeur de cartes et de monstres**, pour le contenu maison.
 
 ## L'envie de rejouer
