@@ -1019,6 +1019,7 @@ Ticket #120. Sur la fiche d'un héros, le joueur met de côté quelques cartes d
 - `src/ui/fiche.ts` : `vuePaquet` (deux `<details class="sorts">`, cases `retiree` cochées = gardées et `prise`), `etatPaquet` (fonction pure : quelles cases sont grisées et pourquoi) et `majPaquet` (met à jour cases et compteur au clic, comme `#compte-sorts`). Si on reprend une carte mise de côté alors qu'il y a trop de cartes prises, la dernière prise est rendue : le joueur ne reste jamais bloqué. `src/ui/main.ts` : `ficheSaisie` lit les cases (pas `FormData` : une case grisée n'y est pas) et efface le choix si la classe change.
 - Textes : `fiche.paquet.*`, noms et textes de cartes par `nomCarteMarque` et `texteCarteMarque`. Classes CSS : `sorts` et `sort` réutilisées.
 - Tests : `tests/paquet-perso.test.ts`.
+- **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : mettre de côté, prendre, atteindre les trois limites, reprendre une carte, changer de niveau et de classe, enregistrer, recharger, puis vérifier le paquet en combat.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
