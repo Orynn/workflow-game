@@ -1,4 +1,4 @@
-import { CARTES, parcheminLisible } from './cartes'
+import { CARTES, cartesPrenables, cartesRetirables, PAQUET_PLANCHER, paquetDe, parcheminLisible, PERSO_MAX, tailleDuPaquet } from './cartes'
 import { CLASSES, emplacementsMax, INFOS, lanceur, sortMaximal, sortsMax } from './classes'
 import { ARMES, ARMURES, lamePossible, LAMES } from './armes'
 import { OBJETS, objetsValides } from './objets'
@@ -72,6 +72,8 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const objets = objetsValides(f.objets, magie)
   const cartesPlus = [...new Set(Array.isArray(f.cartesPlus) ? f.cartesPlus : [])].filter((id) => !!connu(id, CARTES) && !CARTES[id].id.startsWith('base-') && !CARTES[id].maison && CARTES[id].copies > 0).slice(0, CARTES_PLUS_MAX)
   const cartesMaison = [...new Set(Array.isArray(f.cartesMaison) ? f.cartesMaison : [])].filter((id) => typeof id === 'string' && Object.hasOwn(CARTES, id) && CARTES[id].maison).slice(0, CARTES_MAISON_PAR_HEROS)
+  const sorts = lanceur(f.classe) && Array.isArray(f.sorts) ? sortsValides(f.sorts, f.classe, niveau) : undefined
+  const { cartesRetirees, cartesPrises } = choixPaquet(f, { classe: f.classe, niveau, sorts, espece: connu(f.espece, ESPECES), historique: connu(f.historique, HISTORIQUES), dons, arme, lame: magie, objets, cartesPlus, cartesMaison })
   return {
     id: typeof f.id === 'string' && /^[a-z0-9-]{1,40}$/.test(f.id) ? f.id : f.classe,
     classe: f.classe,
@@ -83,7 +85,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], BORNES.modMin, BORNES.modMax, base.mods[c])])) as Mods,
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
     emplacements: max.map((m, i) => borne(f.emplacements?.[i], 0, m, m)),
-    ...(lanceur(f.classe) && Array.isArray(f.sorts) && { sorts: sortsValides(f.sorts, f.classe, niveau) }),
+    ...(sorts && { sorts }),
     ...(connu(f.espece, ESPECES) && { espece: f.espece }),
     ...(connu(f.historique, HISTORIQUES) && { historique: f.historique }),
     ...(dons.length && { dons }),
@@ -94,7 +96,25 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     ...(objets.length && { objets }),
     ...(cartesPlus.length && { cartesPlus }),
     ...(cartesMaison.length && { cartesMaison }),
+    ...(cartesRetirees.length && { cartesRetirees }),
+    ...(cartesPrises.length && { cartesPrises }),
   }
+}
+
+/**
+ * Cartes de classe mises de côté et cartes prises à leur place, relues avec prudence : ids connus de la liste de la classe,
+ * sans doublon, 3 mises de côté au plus, jamais plus de prises que de mises de côté, jamais un paquet sous `PAQUET_PLANCHER` cartes.
+ * `reste` : le reste de la fiche, déjà ramené dans les bornes.
+ */
+function choixPaquet(f: Partial<Fiche>, reste: Parameters<typeof paquetDe>[0]): { cartesRetirees: string[]; cartesPrises: string[] } {
+  const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v : [])].filter((x): x is string => typeof x === 'string')
+  const retirables = new Set(cartesRetirables(reste).map((c) => c.id))
+  let retirees = ids(f.cartesRetirees).filter((id) => retirables.has(id)).slice(0, PERSO_MAX)
+  // Un retrait qui ferait tomber le paquet sous le plancher est écarté, en commençant par le dernier. Une carte prise le remplit déjà.
+  const prenables = (r: string[]) => new Set(cartesPrenables({ ...reste, cartesRetirees: r }).map((c) => c.id))
+  const valides = (r: string[]) => ids(f.cartesPrises).filter((id) => prenables(r).has(id)).slice(0, r.length)
+  while (retirees.length && tailleDuPaquet({ ...reste, cartesRetirees: retirees, cartesPrises: valides(retirees) }) < PAQUET_PLANCHER) retirees = retirees.slice(0, -1)
+  return { cartesRetirees: retirees, cartesPrises: valides(retirees) }
 }
 
 /**

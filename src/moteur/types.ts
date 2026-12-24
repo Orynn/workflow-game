@@ -274,6 +274,10 @@ export interface Fiche {
   cartesPlus?: string[]
   /** Cartes maison cochées sur la fiche (4 au plus), par identifiant de carte. Une copie de chacune entre dans le paquet. */
   cartesMaison?: string[]
+  /** Cartes de classe mises de côté (3 au plus), par identifiant : elles sortent du paquet avec toutes leurs copies. */
+  cartesRetirees?: string[]
+  /** Cartes de la même classe, à venir, prises à leur place (au plus autant que de cartes mises de côté). Une copie de chacune. */
+  cartesPrises?: string[]
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */

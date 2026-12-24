@@ -45,7 +45,7 @@ Demande du propriétaire.
   - Livré (ticket #117) : les cartes maison (attaque, soin, sauvegarde), à cocher sur la fiche d'un héros (écran « Mes cartes »).
 
 ## L'envie de rejouer
-- [ ] **Personnalisation du paquet** de chaque héros.
+- [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
 - [ ] **Habillage** : animations et sons.
 
 ## À décider par le propriétaire avant tout ticket

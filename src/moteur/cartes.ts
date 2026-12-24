@@ -138,17 +138,32 @@ export const parcheminLisible = (classe: Classe, id: string): boolean => {
   return !srd || accessible(classe, 20, CARTES[carteDuSort(srd)!])
 }
 
-type PourPaquet = Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets' | 'cartesPlus' | 'cartesMaison'>
+type PourPaquet = Pick<Fiche, 'classe' | 'niveau' | 'sorts' | 'espece' | 'historique' | 'dons' | 'arme' | 'lame' | 'objets' | 'cartesPlus' | 'cartesMaison' | 'cartesRetirees' | 'cartesPrises'>
 
-/** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets, puis les cartes gagnées en campagne qui n'y sont pas déjà (une copie de chacune). */
+/** Paquet complet d'une fiche : classe, sorts, espèce, dons, arme et objets, puis les cartes prises sur la fiche, puis les cartes gagnées en campagne qui n'y sont pas déjà (une copie de chacune). */
 export const paquetDe = (f: PourPaquet): Carte[] => {
-  const base = [...cartesDe(f.classe, f.niveau, f.sorts), ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
+  // Les cartes de classe mises de côté partent avec toutes leurs copies (jamais un sort, une carte combinée ni l'attaque de base).
+  const retirees = new Set(f.cartesRetirees)
+  const classe = cartesDe(f.classe, f.niveau, f.sorts).filter((c) => !retirees.has(c.id) || c.srd || comboDe(c))
+  const base = [...classe, ...origineDe(f, CARTES, BASES[f.classe].srd), ...cartesArme(f).map((id) => CARTES[id]), ...cartesPortees({ ...f, objets: f.objets?.filter((id) => parcheminLisible(f.classe, id)) }, CARTES)]
   const pris = new Set(base.map((c) => c.id))
+  const prises = (f.cartesPrises ?? []).filter((id) => Object.hasOwn(CARTES, id) && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: 1 }))
   const gagnees = (f.cartesPlus ?? []).filter((id) => Object.hasOwn(CARTES, id) && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: 1 }))
   // Les cartes maison cochées viennent en dernier : une copie de chacune, sans doublon, un identifiant inconnu est ignoré.
   const maison = (f.cartesMaison ?? []).filter((id) => CARTES[id]?.maison && !pris.has(id) && pris.add(id)).map((id) => ({ ...CARTES[id], copies: 1 }))
-  return [...base, ...gagnees, ...maison]
+  return [...base, ...prises, ...gagnees, ...maison]
 }
+
+/** Cartes de classe qu'un héros peut mettre de côté : au plus 3. */
+export const PERSO_MAX = 3
+/** Un paquet ne tombe jamais sous ce nombre de cartes (copies comprises). */
+export const PAQUET_PLANCHER = 10
+
+/** Nombre de cartes du paquet, copies comprises. */
+export const tailleDuPaquet = (f: PourPaquet): number => paquetDe(f).reduce((s, c) => s + c.copies, 0)
+
+/** Cartes de classe qu'on peut mettre de côté : ni sort, ni carte combinée, ni attaque de base (une carte déjà mise de côté y reste, pour la reprendre). */
+export const cartesRetirables = (f: PourPaquet): Carte[] => cartesDe(f.classe, f.niveau, f.sorts).filter((c) => !c.srd && !comboDe(c) && c.classe === f.classe)
 
 /** Avance maximale, en niveaux, des cartes de classe proposées à un héros qui ne lance pas de sorts. */
 export const AVANCE_MAX = 10
@@ -163,6 +178,13 @@ export function cartesCandidates(f: Fiche): Carte[] {
   const libre = (c: Carte) => !ids.has(c.id) && !comboDe(c)
   if (INFOS[f.classe].progression) return sortsDeClasse(f.classe, f.niveau).filter(libre)
   return liste.filter((c) => c.classe === f.classe && libre(c) && c.copies > 0 && c.niveau > f.niveau && c.niveau <= f.niveau + AVANCE_MAX && (c.fin ?? 20) >= c.niveau)
+}
+
+/** Cartes de sa classe qu'un héros peut prendre à la place de celles mises de côté : à venir dans 1 à `AVANCE_MAX` niveaux, sans sort ni carte combinée, pas déjà au paquet. */
+export function cartesPrenables(f: PourPaquet): Carte[] {
+  const ids = new Set(paquetDe({ ...f, cartesPrises: [] }).map((c) => c.id))
+  // `liste` ne marque pas les sorts : c'est `CARTES` qui porte leur nom du SRD.
+  return liste.filter((c) => c.classe === f.classe && !CARTES[c.id].srd && !comboDe(c) && c.copies > 0 && !ids.has(c.id) && c.niveau > f.niveau && c.niveau <= f.niveau + AVANCE_MAX && (c.fin ?? 20) >= c.niveau).map((c) => CARTES[c.id])
 }
 
 /** Jusqu'à `n` cartes différentes à proposer à un héros, tirées avec la graine (moins s'il y en a moins, aucune s'il n'y en a pas). */

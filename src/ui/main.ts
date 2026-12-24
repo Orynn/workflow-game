@@ -12,7 +12,7 @@ import { terrainAuHasard, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
+import { majPaquet, groupePret, monstresChoisis, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, type OptionsFiche } from './accueil'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
@@ -1155,6 +1155,12 @@ function ficheSaisie(form: HTMLFormElement): Fiche {
     mods: Object.fromEntries(CARACS.map((c) => [c, nombre(reste[c])])) as never,
     arme: reste.arme, lame: reste.lame, armure: reste.armure, bouclier: reste.bouclier === 'oui', objets: donnees.getAll('objet') as string[],
     espece: reste.espece, historique: reste.historique, dons: donnees.getAll('don') as string[], cartesMaison: donnees.getAll('carteMaison') as string[],
+    // Changer la classe efface le choix du paquet ; changer le niveau garde ce qui reste valable (`normaliser` écarte le reste).
+    // Les cases grisées ne sont pas dans `FormData` : on lit les cases elles-mêmes.
+    ...(classe === avant.classe && {
+      cartesRetirees: [...form.querySelectorAll<HTMLInputElement>('input[name=retiree]')].filter((c) => !c.checked).map((c) => c.value),
+      cartesPrises: [...form.querySelectorAll<HTMLInputElement>('input[name=prise]')].filter((c) => c.checked).map((c) => c.value),
+    }),
     sorts: classe === avant.classe && !suivis ? (memes ? sorts : [...sorts, ...enAttente]) : undefined,
     emplacements: memes ? avant.emplacements.map((_, i) => nombre(reste[`e${i + 1}`])) : undefined,
   })
@@ -1189,6 +1195,7 @@ dialogue.addEventListener('change', (e) => {
     for (const c of cases) c.disabled = !c.checked && pris >= CARTES_MAISON_PAR_HEROS
     return
   }
+  if (champ.name === 'retiree' || champ.name === 'prise') return majPaquet(dialogue, r.langue, champ)
   if (champ.name === 'don') {
     const siens = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=don]')]
     champ.closest('details')!.querySelector('summary small')!.textContent = t(r.langue, 'fiche.sur', { n: siens.filter((c) => c.checked).length, total: siens.length })

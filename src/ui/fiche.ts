@@ -2,11 +2,11 @@
 // En anglais, les noms viennent du SRD ; les descriptions de règles (sorts, objets, armes, espèces, dons) sont recomposées ou lues dans les tables anglaises.
 import { BORNES, CARACS, CLASSES, emplacementsMax, INFOS, maitrise, NIVEAU_MAX } from '../moteur/fiches'
 import { DONS, donsDe, ESPECES, HISTORIQUES, NIVEAU_EPIQUE } from '../moteur/origines'
-import { CARTES, paquetDe, parcheminLisible, sortsConseilles, sortsDeClasse } from '../moteur/cartes'
+import { CARTES, cartesPrenables, cartesRetirables, PAQUET_PLANCHER, paquetDe, parcheminLisible, PERSO_MAX, sortsConseilles, sortsDeClasse, tailleDuPaquet } from '../moteur/cartes'
 import { lanceur, sortsMax } from '../moteur/classes'
 import { ARMES, ARMURES, caArmure, DEUX_MAINS, lamePossible, LAMES } from '../moteur/armes'
 import { GENRES, harmonies, HARMONIES_MAX, OBJETS, placeDe, type Genre } from '../moteur/objets'
-import type { Fiche, Message } from '../moteur/types'
+import type { Carte, Fiche, Message } from '../moteur/types'
 import type { Controle, Lecture } from '../import/feuille'
 import { balisesFr, esc, signe } from './html'
 import { nb, t, type Cle, type Langue } from './textes'
@@ -41,6 +41,64 @@ function vueSorts(f: Fiche, l: Langue): string {
       const sorts = tous.filter((c) => c.emplacement === n)
       return `<details class="sorts"><summary>${n ? t(l, 'fiche.sorts.niveau', { n }) : t(l, 'fiche.sorts.mineurs')} <small>${t(l, 'fiche.sorts.nombre', { n: sorts.filter((c) => pris.has(c.id)).length, total: sorts.length })}</small></summary>${sorts.map((c) => `<label class="sort"><input type="checkbox" name="sort" value="${c.id}" ${pris.has(c.id) ? 'checked' : pris.size >= max ? 'disabled' : ''}><span><strong>${balisesFr(esc(nomCarteMarque(c, l)), l)}</strong><small>${balisesFr(esc(texteCarteMarque(c, l)), l)}${c.concentration ? t(l, 'fiche.sorts.concentration') : ''}</small></span></label>`).join('')}</details>`
     }).join('')}`
+}
+
+/**
+ * Ce que la limite interdit dans le paquet du héros. `base` : cartes du paquet sans aucun choix ; `copies` : copies des cartes de classe ;
+ * `retirees` et `prises` : ce qui est choisi. Les cases grisées sont celles qui ferait dépasser une limite, et `raisons` dit pourquoi.
+ */
+export function etatPaquet(base: number, copies: Record<string, number>, retirees: string[], prises: string[]) {
+  const taille = base - retirees.reduce((s, id) => s + (copies[id] ?? 0), 0) + prises.length
+  const maxAtteint = retirees.length >= PERSO_MAX
+  const echangeAtteint = prises.length >= retirees.length
+  /** Retirer cette carte (encore gardée) : trop de cartes de côté, ou un paquet sous le plancher. */
+  const retraitBloque = (id: string) => maxAtteint || taille - (copies[id] ?? 0) < PAQUET_PLANCHER
+  /** Décocher une carte prise : le paquet descendrait sous le plancher. */
+  const priseBloquee = (cochee: boolean) => (cochee ? taille - 1 < PAQUET_PLANCHER : echangeAtteint)
+  const raisons: Cle[] = []
+  if (maxAtteint) raisons.push('fiche.paquet.max')
+  if (priseBloquee(true) && prises.length || Object.keys(copies).some((id) => !retirees.includes(id) && taille - copies[id] < PAQUET_PLANCHER)) raisons.push('fiche.paquet.plancher')
+  if (echangeAtteint) raisons.push('fiche.paquet.echange')
+  return { taille, retraitBloque, priseBloquee, raisons }
+}
+
+/** Phrase du compteur : l'état du paquet, puis les raisons des cases grisées. */
+const phrasePaquet = (l: Langue, e: ReturnType<typeof etatPaquet>, retirees: number, prises: number) =>
+  [t(l, 'fiche.paquet.compte', { retirees, max: PERSO_MAX, prises, taille: e.taille }), ...e.raisons.map((k) => t(l, k, { min: PAQUET_PLANCHER }))].join(' ')
+
+/** Remet à jour les cases et le compteur du paquet après un clic. Redonner une carte mise de côté libère une prise si elle en avait pris trop. */
+export function majPaquet(racine: ParentNode, l: Langue, clic?: HTMLInputElement): void {
+  const zone = racine.querySelector<HTMLElement>('#paquet-perso')
+  if (!zone) return
+  const retiree = [...zone.querySelectorAll<HTMLInputElement>('input[name=retiree]')]
+  const prise = [...zone.querySelectorAll<HTMLInputElement>('input[name=prise]')]
+  const copies = Object.fromEntries(retiree.map((c) => [c.value, Number(c.dataset.copies)]))
+  const lesRetirees = () => retiree.filter((c) => !c.checked).map((c) => c.value)
+  const cochees = () => prise.filter((c) => c.checked)
+  // Une carte reprise : s'il y a plus de prises que de cartes de côté, la dernière prise est rendue.
+  if (clic?.name === 'retiree' && clic.checked) for (const c of cochees().slice(lesRetirees().length)) c.checked = false
+  const e = etatPaquet(Number(zone.dataset.base), copies, lesRetirees(), cochees().map((c) => c.value))
+  for (const c of retiree) c.disabled = c.checked && e.retraitBloque(c.value)
+  for (const c of prise) c.disabled = e.priseBloquee(c.checked)
+  zone.querySelector('#compte-paquet')!.textContent = phrasePaquet(l, e, lesRetirees().length, cochees().length)
+  const nombres = zone.querySelectorAll('summary small')
+  for (const [k, cases] of [retiree, prise].entries()) nombres[k].textContent = t(l, 'fiche.paquet.nombre', { n: cases.filter((c) => c.checked).length, total: cases.length })
+}
+
+/** Paquet du héros : cartes de classe à mettre de côté (cases cochées = gardées) et cartes de la classe, à venir, à prendre à leur place. */
+function vuePaquet(f: Fiche, l: Langue): string {
+  const retirables = cartesRetirables(f)
+  const prenables = cartesPrenables(f)
+  const retirees = new Set(f.cartesRetirees)
+  const prises = new Set(f.cartesPrises)
+  const copies = Object.fromEntries(retirables.map((c) => [c.id, c.copies]))
+  const base = tailleDuPaquet({ ...f, cartesRetirees: [], cartesPrises: [] })
+  const e = etatPaquet(base, copies, [...retirees], [...prises])
+  const carte = (nom: 'retiree' | 'prise', c: Carte, coche: boolean, grise: boolean) => `<label class="sort"><input type="checkbox" name="${nom}" value="${esc(c.id)}" data-copies="${c.copies}" ${coche ? 'checked' : ''} ${grise ? 'disabled' : ''}><span><strong>${balisesFr(esc(nomCarteMarque(c, l)), l)}</strong><small>${balisesFr(esc(texteCarteMarque(c, l)), l)}${nom === 'retiree' && c.copies > 1 ? t(l, 'fiche.paquet.copies', { n: c.copies }) : ''}${nom === 'prise' ? t(l, 'fiche.paquet.niveau', { n: c.niveau }) : ''}</small></span></label>`
+  const pli = (titre: Cle, vide: Cle, cartes: Carte[], nombre: number, ligne: (c: Carte) => string) => `<details class="sorts"><summary>${t(l, titre)} <small>${t(l, 'fiche.paquet.nombre', { n: nombre, total: cartes.length })}</small></summary>${cartes.length ? cartes.map(ligne).join('') : `<p>${t(l, vide)}</p>`}</details>`
+  return `<div id="paquet-perso" data-base="${base}"><h3>${t(l, 'fiche.paquet.titre')}</h3><p>${t(l, 'fiche.paquet.aide')}</p><p id="compte-paquet" role="status" aria-live="polite">${phrasePaquet(l, e, retirees.size, prises.size)}</p>
+    ${pli('fiche.paquet.classe', 'fiche.paquet.videClasse', retirables, retirables.filter((c) => !retirees.has(c.id)).length, (c) => carte('retiree', c, !retirees.has(c.id), !retirees.has(c.id) && e.retraitBloque(c.id)))}
+    ${pli('fiche.paquet.autres', 'fiche.paquet.videAutres', prenables, prenables.filter((c) => prises.has(c.id)).length, (c) => carte('prise', c, prises.has(c.id), e.priseBloquee(prises.has(c.id))))}</div>`
 }
 
 /** Arme, armure et objets. Un bonus de CA ou de caractéristique modifie la fiche quand l'objet y entre. */
@@ -120,7 +178,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
     ${vueEquipement(f, l)}
     ${lanceur(f.classe) ? `<h3>${t(l, 'fiche.emplacements')}</h3>
     <div class="champs">${max.map((m, k) => (m ? champ(`e${k + 1}`, t(l, 'fiche.emplacement', { n: k + 1, max: m }), f.emplacements[k], 0, m) : '')).join('')}</div>` : ''}
-    ${lanceur(f.classe) ? vueSorts(f, l) : ''}${vueCartesFiche(f, l)}
+    ${lanceur(f.classe) ? vueSorts(f, l) : ''}${vuePaquet(f, l)}${vueCartesFiche(f, l)}
     <h3>${t(l, 'fiche.modifs')}</h3>
     <div class="champs">${CARACS.map((c) => champ(c, carac(c), f.mods[c], BORNES.modMin, BORNES.modMax)).join('')}</div>
     <p>${t(l, 'fiche.resume', { bonus: signe(f.mods[f.attaque] + maitrise(f.niveau)), carac: carac(f.attaque), maitrise: signe(maitrise(f.niveau)) })}${i.magie ? t(l, lanceur(f.classe) ? 'fiche.sortsAvec' : 'fiche.ddAvec', { carac: carac(i.magie) }) : ''}.${f.niveau >= 3 ? t(l, 'fiche.sousClasse', { nom: nomSousClasse(f.classe, l) }) : ''}${t(l, 'fiche.paquet', { n: paquet.reduce((s, c) => s + c.copies, 0), classe: nomClasse(f.classe, l).toLowerCase(), niveau: f.niveau })}</p>
