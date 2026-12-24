@@ -166,7 +166,7 @@ describe('cadre des cartes du combat : langue', () => {
       expect(c).not.toMatch(/Une fois par combat|Concentration\.(?!<\/span>)/)
       expect(c).toContain('<span class="ruban"><span lang="en">')
       // Le nom français n'est jamais marqué anglais.
-      expect(li).toMatch(/<strong lang="en">[^<]*<\/strong>/)
+      expect(li).toMatch(/<strong lang="en">(?:[^<]|<wbr>)*<\/strong>/)
       expect(li).toMatch(/<span class="vignette"/)
     }
     // Aucune infobulle de carte n'a de mot français hors nom, texte et alerte du moteur.

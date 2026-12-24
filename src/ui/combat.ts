@@ -306,12 +306,15 @@ function carteHtml(v: VueCombat, h: Heros, uid: string, c: Carte, langue: Langue
   const offre = uid !== BASE && !choisie && selection && accepteEffort(selection)
   const cout = !c.emplacement ? '' : c.maintien && h.concentration === c.id ? t(langue, 'carte.cout.encours') : t(langue, 'carte.cout.sort', { n: c.emplacement })
   // Le nom et le texte de la carte suivent la langue ; leurs suffixes sont chacun dans leur `<span lang="en">`.
+  // « Blindness/Deafness » est trop long pour une carte étroite : l'anglais peut passer à la ligne après la barre.
+  const nom = esc(nomCarteMarque(c, langue))
+  const nomCoupable = balisesFr(langue === 'en' ? nom.replaceAll('/', '/<wbr>') : nom, langue)
   const suffixe = (cle: Cle) => (langue === 'fr' ? ` ${t(langue, cle)}` : ` <span${l}>${t(langue, cle)}</span>`)
   return `<li class="carte ${h.classe}" data-choisie="${choisie}" data-effort="${sacrifiee}" data-bloquee="${!!refus}">
     <button class="face" data-a="carte" data-uid="${uid}" data-cle="carte-${uid}" data-bulle="carte|${h.id}|${uid}" aria-pressed="${choisie}" ${refus ? `data-refus="${esc(refus)}"` : ''}>
       <span class="ruban"><span${l}>${typeCarte(typeDe(h, c), langue)}</span><span${l}>${cout}</span></span>
       <span class="vignette"${longueurCarte(c, langue) > SEUIL_COURT[langue] ? ' data-court' : ''}>${icone(c.icone)}</span>
-      <strong${l}>${balisesFr(esc(nomCarteMarque(c, langue)), langue)}</strong>
+      <strong${l}>${nomCoupable}</strong>
       <span class="texte"${l}>${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.concentration ? suffixe('carte.concentration') : ''}${c.unique ? suffixe('carte.unique') : ''}</span>
     </button>
     ${choisie && c.cible !== 'ennemi' && c.cible !== 'allie' ? `<button class="pose principal" data-a="jouer" data-cle="jouer"${l}>${t(langue, 'combat.pupitre.jouer')}</button>` : ''}
