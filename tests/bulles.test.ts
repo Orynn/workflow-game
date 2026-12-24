@@ -4,7 +4,7 @@ import { agir, apercu, mesures, NOMS_ETATS, nouvellePartie } from '../src/moteur
 import { CLASSES, nouvelleFiche } from '../src/moteur/fiches'
 import { MONSTRES } from '../src/moteur/monstres'
 import type { Classe, Etat, Partie } from '../src/moteur/types'
-import { vueAccueil } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { bulle, expliquerEtat } from '../src/ui/bulles'
 import { vueCombat, type VueCombat } from '../src/ui/combat'
 import type { Reglages } from '../src/ui/stockage'

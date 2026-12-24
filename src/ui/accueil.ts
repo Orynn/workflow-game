@@ -7,10 +7,8 @@ import { ATTRIBUTION, ATTRIBUTION_EN, esc, visage } from './html'
 import { boutonImage } from './zone-image'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
 import { ariaRaccourci as aks } from './clavier'
-import { carteCampagne } from './campagne-carte'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
 import type { Reglages } from './stockage'
-import { boutonTutoriel, vuePropose } from './tutoriel'
 
 export { vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
@@ -96,7 +94,7 @@ const fatigue = (f: Fiche) => {
   return f.pv < f.pvMax || f.emplacements.some((n, i) => n < max[i])
 }
 
-function heros(r: Reglages, f: Fiche) {
+function heros(r: Reglages, f: Fiche, modifier: boolean) {
   const i = INFOS[f.classe]
   const l = r.langue
   const pris = r.groupe.includes(f.id)
@@ -110,7 +108,7 @@ function heros(r: Reglages, f: Fiche) {
       <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${lanceur(f.classe) ? `, ${nb(l, total, 'groupe.sorts')}` : ''}</span>
       <span class="choix">${t(l, f.pv === 0 ? 'groupe.horsCombat' : pris ? 'groupe.dedans' : complet ? 'groupe.complet' : 'groupe.camp')}</span>
     </button>
-    <button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">${t(l, 'groupe.modifier')}</button>
+    ${modifier ? `<button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">${t(l, 'groupe.modifier')}</button>` : ''}
   </li>`
 }
 
@@ -129,27 +127,73 @@ export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { n
   return l === 'fr' ? palier : (RENCONTRES_EN[`${id}-${palier.depuis}`] ?? palier)
 }
 
-export function vueAccueil(r: Reglages): string {
+/** Le haut commun des écrans : « Menu » à gauche et la langue à droite, toujours sur la même ligne. */
+export const barreMenu = (l: Langue, texte: Cle = 'menu.bouton', nom: Cle = 'menu.bouton.nom') =>
+  `<div class="barre"><button class="secondaire" data-a="menu" data-cle="menu" aria-label="${esc(t(l, nom))}">${t(l, texte)}</button>${choixLangue(l)}</div>`
+
+/** L'attribution du SRD : lisible depuis le menu et depuis chaque écran. */
+export const pied = (l: Langue) => `<footer><p>${t(l, 'mentions.texte', { attribution: l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION })}</p></footer>`
+
+/** Un écran hors combat : « Menu », le titre, une phrase, puis son contenu. */
+export function coque(r: Reglages, titre: Cle, intro: Cle | null, corps: string): string {
+  const l = r.langue
+  return `<main class="accueil ecran" lang="${l}">
+  <header class="titre">
+    ${barreMenu(l)}
+    <h1>${t(l, titre)}</h1>
+    ${intro ? `<p>${t(l, intro)}</p>` : ''}
+  </header>
+  ${corps}
+  ${pied(l)}
+  </main>`
+}
+
+/**
+ * Le groupe : le même partout. `gerer` (écran « Mes héros ») ajoute l'import, la création, le repos et la fiche de chaque héros ;
+ * ailleurs, on choisit seulement qui part, et sans héros prêt un bouton mène à « Mes héros ».
+ */
+export function blocGroupe(r: Reglages, gerer: boolean): string {
+  const l = r.langue
+  const pret = groupePret(r)
+  const repos = gerer && r.fiches.some(fatigue) ? `<button class="secondaire" data-a="repos" data-cle="repos">${t(l, 'groupe.repos')}</button>` : ''
+  const vers = `<button class="${pret.length ? 'lien' : 'secondaire'}" data-a="aller" data-id="heros" data-cle="aller-heros">${t(l, 'menu.groupe.gerer')}</button>`
+  return `<section aria-labelledby="t-groupe">
+    <div class="entete"><h2 id="t-groupe">${t(l, 'groupe.titre')}</h2>${repos}${gerer ? '' : vers}</div>
+    ${gerer
+      ? `<div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">${t(l, 'groupe.importer')}</button><button class="secondaire" data-a="creer" data-cle="creer">${t(l, 'groupe.creer')}</button>
+      <p>${t(l, 'groupe.aide')}</p></div>`
+      : `<p>${t(l, 'menu.groupe.choix')}</p>`}
+    <ul class="tarots">${r.fiches.map((f) => heros(r, f, gerer)).join('')}</ul>
+    ${!gerer && !pret.length ? `<p class="alerte">${t(l, 'groupe.alerte')} ${t(l, 'menu.groupe.vide')}</p>` : ''}
+  </section>`
+}
+
+/** « Mes héros » : importer, créer, modifier, image, repos. */
+export const vueHeros = (r: Reglages): string => coque(r, 'menu.heros', 'menu.heros.intro', blocGroupe(r, true))
+
+/** « Règles » : les règles du jeu et le SRD. */
+export function vueLectures(r: Reglages): string {
+  const l = r.langue
+  const ligne = (a: string, nom: Cle, texte: Cle) => `<li><button class="secondaire" data-a="${a}" data-cle="${a}"${aks(a)}>${t(l, nom)}</button><p>${t(l, texte)}</p></li>`
+  return coque(r, 'menu.lectures', 'menu.lectures.intro', `<ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul>`)
+}
+
+/** « Options » : la langue et les raccourcis. */
+export function vueOptions(r: Reglages): string {
+  const l = r.langue
+  return coque(r, 'menu.options', 'menu.options.intro', `<section aria-labelledby="t-langue"><h2 id="t-langue">${t(l, 'menu.options.langue')}</h2>${choixLangue(l)}</section>
+    <section aria-labelledby="t-touches"><h2 id="t-touches">${t(l, 'menu.options.raccourcis')}</h2><p>${t(l, 'menu.options.raccourcis.texte')}</p>
+    <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>`)
+}
+
+/** « Combat libre » : le groupe, la rencontre, le mode meneur et le bouton de départ. */
+export function vueCombatLibre(r: Reglages): string {
   const l = r.langue
   const pret = groupePret(r)
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
   const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
-  return `<main class="accueil" lang="${l}">
-  <header class="titre">
-    ${choixLangue(l)}
-    <h1>${t(l, 'accueil.titre')}</h1>
-    <p>${t(l, 'accueil.consigne')}</p>
-    <div class="lectures"><button class="secondaire" data-a="regles" data-cle="regles"${aks('regles')}>${t(l, 'accueil.regles')}</button><button class="secondaire" data-a="srd" data-cle="srd"${aks('srd')}>${t(l, 'accueil.srd')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button>${r.tutoriel.propose ? '' : boutonTutoriel(l)}</div>
-  </header>
-  ${r.tutoriel.propose ? vuePropose(l) : ''}
-  <section aria-labelledby="t-groupe">
-    <div class="entete"><h2 id="t-groupe">${t(l, 'groupe.titre')}</h2>${r.fiches.some(fatigue) ? `<button class="secondaire" data-a="repos" data-cle="repos">${t(l, 'groupe.repos')}</button>` : ''}</div>
-    <div class="ajouts"><button class="principal" data-a="importer" data-cle="importer">${t(l, 'groupe.importer')}</button><button class="secondaire" data-a="creer" data-cle="creer">${t(l, 'groupe.creer')}</button>
-      <p>${t(l, 'groupe.aide')}</p></div>
-    <ul class="tarots">${r.fiches.map((f) => heros(r, f)).join('')}</ul>
-  </section>
-  ${carteCampagne(r, pret)}
+  return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
@@ -165,9 +209,6 @@ export function vueAccueil(r: Reglages): string {
       <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
     </div>
-    ${pret.length ? '' : `<p class="alerte">${t(l, 'groupe.alerte')}</p>`}
-  </section>
-  <footer><p>${t(l, 'mentions.texte', { attribution: l === 'en' ? `<span lang="en">${ATTRIBUTION_EN}</span>` : ATTRIBUTION })}</p></footer>
-  </main>`
+  </section>`)
 }
 

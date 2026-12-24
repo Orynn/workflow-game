@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { garderHeros, type Campagne } from '../src/moteur/campagne'
 import { nouvelleFiche } from '../src/moteur/fiches'
-import { vueAccueil } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { vueFiche } from '../src/ui/fiche'
 import { imageDe, visage } from '../src/ui/html'
 import {

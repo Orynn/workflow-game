@@ -782,7 +782,7 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les héros, autour d'un seul écran.
 
 **Cadrage.**
-1. Case « Un meneur joue les monstres » à l'accueil, décochée au départ, retenue pour le prochain combat libre (`Reglages.meneur`). Décochée, rien ne change : même suite de combat pour la même graine.
+1. Case « Un meneur joue les monstres » dans « Combat libre » (près du bouton de départ), décochée au départ, retenue pour le prochain combat libre (`Reglages.meneur`). Décochée, rien ne change : même suite de combat pour la même graine.
 2. `Partie.meneur` (`true` si le mode est choisi) et `Partie.attenteMeneur` (monstres qui n'ont pas encore choisi). Au début de chaque manche y est inscrit chaque monstre présent, capable d'agir, qui n'est pas un renfort arrivé cette manche-là et qui a au moins une attaque possible. Il n'a alors pas d'intention.
 3. Tant que la liste n'est pas vide, toute action des héros est refusée : « Le meneur n'a pas encore choisi. »
 4. Action `{ type: 'meneur', monstre, attaque, cible? }` : fixe l'intention et retire le monstre de la liste. Refusée, sans rien changer, si le monstre n'est pas dans la liste, si l'attaque n'est pas possible (usée, rechargée, sort sous silence, soin sans blessé) ou si la cible n'est pas atteignable (mêlée sur l'avant, distance sur tous, sanctuaire comme pour l'ordinateur).
@@ -842,7 +842,7 @@ Hors périmètre : manette.
 Ticket #106. Demande du propriétaire : quelqu'un qui n'a jamais ouvert le jeu, et qui ne connaît pas les règles compatibles 5E, doit comprendre comment jouer en faisant un petit combat guidé, en cinq minutes environ.
 
 **Cadrage.** Neuf critères :
-1. Accès : à l'accueil, en haut, « Apprendre à jouer » et « Non merci » tant que le joueur n'a ni joué ni refusé. Ensuite un bouton discret « Tutoriel » reste à l'accueil et dans les règles en bref (ouvertes depuis l'accueil). Une sauvegarde qui contient déjà un combat, un départ de combat, une campagne ou des fiches modifiées (ajoutées, retirées ou changées) compte comme « a déjà joué ».
+1. Accès : l'entrée « Tutoriel » du menu d'accueil (voir « Menu d'accueil »), mise en avant et placée en premier tant que le joueur n'a ni joué ni refusé ; ensuite elle reste dans la liste, sans être mise en avant, et dans les règles en bref (ouvertes hors combat). Il n'y a plus de bandeau « Apprendre à jouer / Non merci » (ticket #113). Une sauvegarde qui contient déjà un combat, un départ de combat, une campagne ou des fiches modifiées (ajoutées, retirées ou changées) compte comme « a déjà joué ».
 2. Combat guidé sur le vrai moteur : deux héros d'exemple de niveau 3 (guerrier et magicien), deux gobelins, graine et terrain fixes, donc toujours le même déroulé. Les fiches, le groupe, la campagne, les réactions automatiques et le combat enregistré du joueur ne changent jamais.
 3. Dix leçons, une idée chacune, deux phrases courtes au plus : le plateau ; ce que les monstres annoncent ; prendre une carte, choisir une cible, jouer ; le destin (touché, effleuré, critique) ; action, action bonus, déplacement et réaction ; changer de héros, lancer un sort et dépenser un emplacement ; avancer ou reculer ; finir la manche, puis réagir à un coup ; sacrifier une carte pour l'effort ; finir le combat seul, avec un indice à la demande.
 4. À la fin, un écran court : cartes combinées (vers les règles), campagne, création ou import d'un personnage, mode meneur, chacun avec un bouton qui y mène, puis « Lancer mon premier combat ».
@@ -896,6 +896,36 @@ Hors périmètre : images fournies avec le jeu, image lue dans le PDF importé, 
 
 **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : JPEG de téléphone tourné, PNG transparent, GIF animé, WebP, SVG, HEIC, fichier abîmé, fichier de plus de 20 Mo ; cadrage à la souris et au clavier ; rechargement ; campagne entière et héros gardés ; suppression d'un héros ; navigateur sans IndexedDB. Corrigés : `Échap` sur l'aperçu fermait toute la fiche ; le focus se perdait en fermant une fenêtre quand la page avait été refaite dessous (`montrer` retient maintenant le bouton qui l'a ouverte) ; le portrait était coupé au ras des yeux sur les cartes de l'accueil (il est maintenant entier, sur la couleur de la classe). Pas essayés : le doigt sur un vrai téléphone, un stockage plein, un lecteur d'écran.
 
+## Menu d'accueil
+
+Ticket #113 (demande du propriétaire). Avant, tout tenait sur un seul écran : héros, campagne, rencontres, terrain, meneur, règles. Le jeu s'ouvre maintenant sur un menu, et chaque activité a son écran. Dans les autres sections de ce document, « l'accueil » désigne ce menu et ses écrans : ce que faisait l'ancien accueil se retrouve dans l'un d'eux. La préparation du ticket (cadrage et conception) est reprise avec **une correction** : elle plaçait la case « meneur » aussi dans « Campagne », mais le mode meneur ne s'applique pas à la campagne (« Mode meneur », hypothèses et hors périmètre) et ajouter cette règle serait une règle nouvelle, hors périmètre ; la case est donc seulement dans « Combat libre ». Le reste est repris tel quel (images du joueur livrées par #109, tutoriel indépendant de l'ancien accueil, vérifiés dans le code).
+
+**Cadrage.**
+1. Le menu est le premier écran : le titre du jeu, puis une seule liste d'entrées, une ligne d'explication sous chacune. **Continuer** (seulement pendant une campagne ; dit l'histoire et l'étape, « Le dernier col, étape 3 sur 8 » ; c'est l'entrée mise en avant), **Campagne**, **Combat libre**, **Tutoriel** (mis en avant, et placé en premier, pour un nouveau joueur, à la place de l'ancien bandeau), **Mes héros** (importer, créer, modifier, image, repos), **Règles** (règles en bref et SRD), **Options** (langue, raccourcis).
+2. Un écran par entrée, avec un titre et un bouton « Menu » toujours au même endroit : en haut à gauche, sur la même ligne que le choix de la langue, avant le titre. Rien de ce que faisait l'ancien accueil ne disparaît.
+3. Le choix du groupe est dans « Combat libre » et dans « Campagne » (sauf pendant une campagne), sans passer par « Mes héros ». C'est le même groupe (`Reglages.groupe`) et la même fonction d'affichage partout. Sans héros prêt, l'écran le dit et un bouton mène à « Mes héros ». L'import, la création, le repos et la fiche d'un héros restent dans « Mes héros ».
+4. Le mode meneur : la case et son explication sont dans « Combat libre », près du bouton de départ (voir la correction plus haut).
+5. Un combat, une campagne ou un tutoriel interrompus reprennent au rechargement comme avant. Sans partie en cours, le jeu s'ouvre sur le menu, et le focus est sur sa première entrée.
+6. Retours : fin d'un combat libre → « Combat libre » ; quitter la campagne (« Menu », abandon, fin) → menu ; fin ou sortie du tutoriel → menu.
+7. Le bouton retour du navigateur est hors périmètre : le jeu ne l'utilise pas et il ne casse rien.
+8. Clavier : à l'ouverture d'un écran, le focus va sur le premier élément utile ; haut et bas passent d'une entrée à l'autre dans le menu ; `Échap` ramène au menu depuis un écran (une fenêtre ouverte se ferme d'abord) ; de retour au menu, le focus est sur l'entrée d'où l'on vient. Les raccourcis existants marchent encore et la liste `?` dit ce qui vaut ici.
+9. À 360 px, le menu tient sans défilement horizontal ; à 360 × 740, le titre et les premières entrées se voient d'emblée. Cibles d'au moins 44 px.
+10. Même habillage (couleurs, polices, cartes), pas d'animation ; `prefers-reduced-motion` est déjà respecté partout.
+11. La langue se change depuis le menu en un geste (« Français / English » au-dessus de la liste) et dans « Options ».
+12. L'attribution du SRD est lisible en bas du menu et de chaque écran.
+13. Textes en français et en anglais (`src/ui/textes-menu.ts`).
+
+Hors périmètre : musique, sons, sauvegardes multiples, comptes, éditeur de monstres (le ticket #102 ajoutera son entrée), nouvelles règles.
+
+**Conception.**
+- `src/ui/menu.ts` : `entrees(r)` (fonction pure : la liste, ses textes dans la langue et l'entrée mise en avant), `vueMenu(r)`, `vueEcran(ecran, r)`, `cleDepart(ecran, r)` (le `data-cle` du premier élément utile), `entreeDe` et `cleEntree` (le focus de retour), `RETOURS` (où l'on arrive à la fin d'une partie).
+- `src/ui/accueil.ts` est découpé : `vueCombatLibre`, `vueHeros`, `vueLectures`, `vueOptions`, et les morceaux partagés `coque` (le haut d'un écran : « Menu », langue, titre), `barreMenu`, `pied` (l'attribution) et `blocGroupe(r, gerer)` (le groupe : le même partout). `src/ui/campagne-carte.ts` : `vueCampagnes(r)`, l'écran « Campagne », autour de `carteCampagne`. L'écran de la campagne en cours (`campagne.ts`) a le même bandeau « Menu » / langue.
+- `src/ui/main.ts` : un seul état d'écran hors combat, `ecranHors` (`menu`, `campagnes`, `libre`, `heros`, `lectures`, `options`), en mémoire seulement : rien de nouveau n'est enregistré, donc une ancienne sauvegarde s'ouvre sans perte. `Reglages.ecranCampagne` dit toujours si la campagne en cours est affichée. Un seul passage, `allerA(ecran)`, affiche, remonte en haut et place le focus. Commandes : `menu` (le bouton « Menu » et `Échap`), `aller` (une entrée du menu ou le lien « Gérer mes héros »).
+- `src/ui/clavier.ts` : `Contexte.ecran` vaut `menu`, `ecran` (un autre écran hors combat), `campagne` ou `combat` ; la commande `menu` répond à `Échap` hors combat, sauf dans le menu. Aucune touche n'est écrite en dur dans les écrans : les boutons passent par `ariaRaccourci` et `toucheAffichee`. Les flèches du menu passent par le groupe `.entrees`.
+- Le tutoriel ne dépend plus de l'accueil : son entrée est dans le menu, et l'écran de fin envoie vers « Campagne », « Mes héros » (créer, importer) ou « Combat libre » (meneur).
+- Tests : `tests/menu.test.ts` (entrées selon l'état, actions retrouvées dans chaque écran, groupe partagé, retours, focus de départ et de retour, textes dans les deux langues, ancienne sauvegarde) ; `tests/tous-ecrans.ts` rend le menu et tous les écrans ensemble pour les anciens tests de l'accueil.
+- **À essayer à la main** (il n'y a pas de navigateur dans la course) : le défilement et le focus au clavier de chaque écran, `Échap` et les flèches dans le menu, le rendu à 360 × 740 et à 1280 px, le retour du focus sur l'entrée d'où l'on vient, le rechargement en plein combat, en campagne et en tutoriel.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.
@@ -939,6 +969,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/import/` : `pdf.ts` extrait les champs du PDF avec pdf.js, `feuille.ts` les traduit en fiche avec son compte rendu, `equipement.ts` y trouve armes et objets, `srd.ts` compare les noms et valeurs aux données de `src/donnees/srd.json`.
 - `src/ui/` : affichage HTML, qui ne fait que lire l'état et envoyer des actions. `bulles.ts` : un élément marqué `data-bulle` a une infobulle. `textes.ts` : les textes de l'interface dans chaque langue.
 - `src/ui/clavier.ts` : les raccourcis clavier (voir « Jouer au clavier »).
+- `src/ui/menu.ts` : le menu d'accueil et le choix de l'écran hors combat (voir « Menu d'accueil »). `src/ui/accueil.ts` : les écrans « Combat libre », « Mes héros », « Règles » et « Options ».
 - `src/ui/images.ts`, `cadrage.ts`, `zone-image.ts` : les images du joueur, rangées dans IndexedDB (voir « Images du joueur »).
 - `src/moteur/tutoriel.ts` et `src/ui/tutoriel.ts` : le tutoriel (voir « Tutoriel »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.

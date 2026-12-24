@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
-import { groupePret, monstresChoisis, vueAccueil, vueFiche } from '../src/ui/accueil'
+import { groupePret, monstresChoisis, vueFiche } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { vueCombat, vueFinManche } from '../src/ui/combat'
 import { charger, sauver } from '../src/ui/stockage'
 

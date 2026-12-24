@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import type { Partie } from '../src/moteur/types'
-import { vueAccueil } from '../src/ui/accueil'
+import { vueAccueil } from './tous-ecrans'
 import { ACTIONS_TOUCHES, ariaRaccourci, changerTouche, convient, lireTouches, reglerTouches, toucheAffichee, TOUCHES_ORIGINE, chiffreDe, commandeClavier, numeroDe, RACCOURCIS, vueRaccourcis, type ActionTouche, type Contexte, type IdCommande, type Touche, nomTouches } from '../src/ui/clavier'
 import { vueCombat, vueMeneur, type VueCombat } from '../src/ui/combat'
 import { vueRegles } from '../src/ui/regles'
@@ -137,7 +137,7 @@ describe('3. aucun raccourci ne gêne', () => {
     for (const t of [chiffre(1), touche('e'), touche('r'), touche('?'), touche('h'), touche('i'), touche(' ')]) expect(cmd(t, { ...coupe, animation: true }), t.key).toBeNull()
     expect(cmd(touche('ArrowRight'), coupe)).toEqual({ c: 'carte-fleche', sens: 1 })
     expect(cmd(touche('Escape'), { ...coupe, carte: true })).toEqual({ c: 'rendre' })
-    expect(cmd(touche('ArrowDown'), { ...coupe, groupe: true, ecran: 'accueil' })).toEqual({ c: 'groupe', sens: 1 })
+    expect(cmd(touche('ArrowDown'), { ...coupe, groupe: true, ecran: 'menu' })).toEqual({ c: 'groupe', sens: 1 })
   })
   it('pendant l’animation, les chiffres et les actions du héros n’agissent pas', () => {
     const anim = ctx({ animation: true })
@@ -155,7 +155,7 @@ describe('3. aucun raccourci ne gêne', () => {
 })
 
 describe('4. hors combat', () => {
-  const accueil = ctx({ ecran: 'accueil' })
+  const accueil = ctx({ ecran: 'ecran' })
   it('?, R et S marchent aussi', () => {
     expect(cmd(touche('?'), accueil)).toEqual({ c: 'aide' })
     expect(cmd(touche('r'), accueil)).toEqual({ c: 'regles' })
@@ -165,7 +165,16 @@ describe('4. hors combat', () => {
   it('les touches du combat ne font rien', () => {
     for (const t of [chiffre(1), touche('e'), touche('v'), touche('j'), touche('t'), touche('h')]) expect(cmd(t, accueil), t.key).toBeNull()
     expect(cmd(touche('ArrowRight'), accueil)).toBeNull()
-    expect(cmd(touche('Escape'), accueil)).toBeNull()
+    // Échap ramène au menu depuis un autre écran ; sur le menu même, il ne fait rien.
+    expect(cmd(touche('Escape'), accueil)).toEqual({ c: 'menu' })
+    expect(cmd(touche('Escape'), ctx({ ecran: 'campagne' }))).toEqual({ c: 'menu' })
+    expect(cmd(touche('Escape'), ctx({ ecran: 'menu' }))).toBeNull()
+    expect(cmd(touche('Escape'), { ...accueil, dialogue: true })).toBeNull()
+    expect(cmd(touche('Escape'), { ...accueil, champ: true })).toBeNull()
+    expect(cmd(touche('Escape'), { ...accueil, actives: false })).toEqual({ c: 'menu' })
+  })
+  it('dans le menu, haut et bas passent d’une entrée à l’autre', () => {
+    for (const [k, sens] of [['ArrowUp', -1], ['ArrowDown', 1]] as const) expect(cmd(touche(k), { ...ctx({ ecran: 'menu' }), groupe: true }), k).toEqual({ c: 'groupe', sens })
   })
   it('les flèches vont d’un choix à l’autre dans un groupe', () => {
     for (const [k, sens] of [['ArrowLeft', -1], ['ArrowRight', 1], ['ArrowUp', -1], ['ArrowDown', 1]] as const) expect(cmd(touche(k), { ...accueil, groupe: true }), k).toEqual({ c: 'groupe', sens })
@@ -178,7 +187,7 @@ describe('5. la table est la seule source', () => {
     const touches: Touche[] = [...'abcdefghijklmnopqrstuvwxyz?! '].map((k) => touche(k)), flechesEtAutres = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Escape', 'Enter', 'Tab'].map((k) => touche(k))
     const chiffres = Array.from({ length: 10 }, (_, n) => chiffre(n))
     const contextes: Contexte[] = []
-    for (const ecran of ['accueil', 'combat'] as const) for (const phase of ['heros', 'reaction', 'fin'] as const) for (const meneur of ['aucun', 'attaque', 'cible'] as const)
+    for (const ecran of ['menu', 'ecran', 'combat'] as const) for (const phase of ['heros', 'reaction', 'fin'] as const) for (const meneur of ['aucun', 'attaque', 'cible'] as const)
       for (const animation of [false, true]) for (const carte of [false, true]) for (const groupe of [false, true]) contextes.push(ctx({ ecran, phase, meneur, animation, carte, groupe, cibles: carte, niveaux: carte }))
     const vus = new Set<IdCommande>()
     for (const x of contextes) for (const t of [...touches, ...flechesEtAutres, ...chiffres]) { const c = commandeClavier(t, x); if (c) vus.add(c.c) }
