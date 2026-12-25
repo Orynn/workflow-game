@@ -127,6 +127,82 @@ export function validerMonstre(def: DefMonstre, autres: DefMonstre[]): Erreur[] 
   return e
 }
 
+/**
+ * Le nom d'une copie : « <nom> <suffixe> », coupé pour tenir dans `BORNES.nomMax`, puis suivi de « 2 », « 3 »… tant qu'un nom de `pris` est le même
+ * (sans tenir compte des accents ni des majuscules). C'est le nom qui est coupé, jamais le suffixe ni le numéro.
+ */
+export function nomCopie(nom: string, suffixe: string, pris: string[]): string {
+  const base = nom.trim()
+  const dejaPris = new Set(pris.map(sansAccents))
+  for (let n = 1; ; n++) {
+    const fin = n === 1 ? ` ${suffixe}` : ` ${suffixe} ${n}`
+    const candidat = `${base.slice(0, Math.max(0, BORNES.nomMax - fin.length)).trimEnd()}${fin}`.trim()
+    if (!dejaPris.has(sansAccents(candidat))) return candidat
+  }
+}
+
+/** Copie d'un monstre maison : tous les champs, un identifiant libre et un nom libre. Rien n'est enregistré. */
+export function copierMonstre(def: DefMonstre, autres: DefMonstre[], suffixe: string): DefMonstre {
+  return { ...structuredClone(def), id: nouvelIdentifiant(autres), nom: nomCopie(def.nom, suffixe, autres.map((a) => a.nom)) }
+}
+
+/** Les clés des capacités d'un monstre du SRD que la copie laisse de côté (`maison.copie.laisse.<clé>`). */
+export type Laisse = 'etat' | 'recharge' | 'fois' | 'phases' | 'legendaire' | 'invocation' | 'trait' | 'attaques' | 'soutien'
+
+/** Ce que l'on dit à l'écran, dans cet ordre. */
+export const ORDRE_LAISSE: Laisse[] = ['etat', 'recharge', 'fois', 'phases', 'legendaire', 'invocation', 'trait', 'attaques', 'soutien']
+
+const borner = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x))
+
+/** Ce que l'on lit à l'écran pour un monstre du SRD : son nom, sa description et le nom de chaque attaque, dans la langue choisie. */
+export interface TextesAffiches { nom: string; description: string; attaques: string[]; suffixe: string }
+
+/**
+ * Un monstre du SRD devient un monstre maison de départ. La copie est un point de départ : elle ne rejoue pas toute la mécanique du SRD.
+ * Les attaques copiables (mêlée, distance, souffle avec sauvegarde) sont reprises dans l'ordre, 3 au plus.
+ * Renvoie `null` quand il ne reste aucune attaque ; `laisse` dit ce qui n'a pas été repris.
+ */
+export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], textes: TextesAffiches): { def: DefMonstre; laisse: Laisse[] } | null {
+  const laisse = new Set<Laisse>()
+  const copiables: [AttaqueMonstre, string][] = []
+  profil.attaques.forEach((a, i) => {
+    if (a.type === 'soutien' || (a.type === 'souffle' && !a.sauvegarde)) laisse.add('soutien')
+    else copiables.push([a, textes.attaques[i] ?? a.nom])
+  })
+  if (copiables.length > BORNES.attaquesMax) laisse.add('attaques')
+  const attaques = copiables.slice(0, BORNES.attaquesMax)
+  if (!attaques.length) return null
+  for (const [a] of attaques) {
+    if (a.surTouche) laisse.add('etat')
+    if (a.recharge) laisse.add('recharge')
+    if (a.fois) laisse.add('fois')
+  }
+  if (profil.phases?.length) laisse.add('phases')
+  if (profil.phases?.some((f) => f.invoque)) laisse.add('invocation')
+  if (profil.legendaire) laisse.add('legendaire')
+  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.parade || profil.bouclier || profil.fureur || profil.epines || profil.explosion || profil.immunitesEtats.length) laisse.add('trait')
+
+  const immunites = [...new Set(profil.immunites)]
+  const resistances = [...new Set(profil.resistances ?? [])].filter((d) => !immunites.includes(d))
+  const vulnerabilites = [...new Set(profil.vulnerabilites)].filter((d) => !immunites.includes(d) && !resistances.includes(d))
+  const mods = CARACS_MAISON.map((k) => profil.sauvegardes[k])
+  const def: DefMonstre = {
+    id: nouvelIdentifiant(autres), nom: nomCopie(textes.nom, textes.suffixe, autres.map((a) => a.nom)), type: profil.type,
+    icone: (ICONES_MAISON as readonly string[]).includes(profil.icone) ? profil.icone : ICONES_MAISON[0],
+    ca: borner(Math.round(profil.ca), BORNES.caMin, BORNES.caMax), pv: borner(Math.round(profil.pv), BORNES.pvMin, BORNES.pvMax), rang: profil.rang, fp: profil.fp,
+    description: textes.description.slice(0, BORNES.descriptionMax),
+    sauvegardes: borner(Math.round(mods.reduce((t, x) => t + x, 0) / mods.length), 0, BORNES.sauvegardeMax),
+    attaques: attaques.map(([a, nom]): DefAttaque => ({
+      nom: nom.trim().slice(0, BORNES.attaqueNomMax).trim() || a.nom.slice(0, BORNES.attaqueNomMax), genre: a.type as GenreAttaque,
+      coups: borner(Math.round(a.nombre), BORNES.coupsMin, BORNES.coupsMax), bonus: a.type === 'souffle' ? 0 : borner(Math.round(a.bonus), BORNES.toucheMin, BORNES.toucheMax),
+      degats: borner(Math.floor(a.des + a.plus), BORNES.degatsMin, BORNES.degatsMax), type: a.element?.degats ?? 'arme',
+      ...(a.type === 'souffle' && { sauvegarde: { carac: a.sauvegarde!.carac, dd: borner(Math.round(a.sauvegarde!.dd), BORNES.ddMin, BORNES.ddMax) }, ...(a.seul && { seul: true }), ...(a.toutOuRien && { toutOuRien: true }) }),
+    })),
+    resistances, vulnerabilites, immunites,
+  }
+  return { def, laisse: ORDRE_LAISSE.filter((k) => laisse.has(k)) }
+}
+
 /** Phrase de repli quand le joueur n'écrit pas de description. */
 export const descriptionDeRepli = (def: Pick<DefMonstre, 'type' | 'fp'>) => `${NOMS_TYPES[def.type]} de puissance ${def.fp}.`
 

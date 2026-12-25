@@ -962,7 +962,7 @@ Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et le
   9. Jamais dans la campagne, les rencontres prêtes ni le lecteur de SRD.
   10. Français et anglais complets ; le nom, les noms d'attaque et la description saisis restent tels quels dans les deux langues, sans `lang="fr"`. Les références `tests/langue-*.reference.json` ne changent pas.
   11. Sans monstre maison, rien ne change.
-- **Hypothèses.** Dégâts moyens par coup (le jeu ne lance pas de dés de dégâts). Pas d'export ni d'import, pas de copie d'un monstre du SRD. Modifier un monstre change aussi « Rejouer ce combat » ; le supprimer efface ce départ. Le FP sert au calcul de difficulté, sans règle d'équilibre.
+- **Hypothèses.** Dégâts moyens par coup (le jeu ne lance pas de dés de dégâts). Pas d'export ni d'import (la copie d'un monstre : voir « Copie » ci-dessous). Modifier un monstre change aussi « Rejouer ce combat » ; le supprimer efface ce départ. Le FP sert au calcul de difficulté, sans règle d'équilibre.
 - **Hors périmètre.** Éditeur de cartes, partage, traductions saisies, états infligés, phases, boss, campagne.
 
 ### Conception
@@ -1009,6 +1009,34 @@ Ticket #117. Le joueur invente ses cartes, les garde dans son navigateur et les 
 ### Tests
 `tests/cartes-maison.test.ts` : `carteDe` des trois modèles, bornes, nom pris (casse, accents), valeurs vides, `lireCartesMaison`, `paquetDe` avec et sans carte maison (identique sans), limite de 4, combats entiers (attaque qui touche ou rate, immunité, mêlée depuis l'arrière, soin plafonné, sauvegarde moitié ou rien, carte unique), même graine sans carte, sauvegarde aller-retour, `partie` et `depart` écartés, refus en cours de combat, campagne, lecteur de SRD, écran, fiche, éditeur en français et en anglais, `aria-invalid`, clés des deux langues. `tests/menu.test.ts` compte la nouvelle entrée.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais) : créer les trois modèles, corriger un formulaire faux, modifier, cocher quatre cartes sur une fiche, jouer un soin et une attaque, recharger en combat, partir en campagne sans elles, supprimer ; saisie avec `<` et `&` montrée telle quelle partout. Le menu, devenu long, tient de nouveau sans défiler sur un écran de 1280 × 800 : titre et explication sont sur une ligne.
+
+## Copie dans les éditeurs
+
+Ticket #131. Le joueur part d'un monstre (du SRD ou à lui) ou d'une carte maison, le copie, et change deux ou trois choses. Cadrage et conception préparés pendant le ticket #129, vérifiés contre le code : `nouvelIdentifiant`, `sansAccents`, `BORNES.total`, `ouvrirMonstre`, `vueEditeurMonstre` et l'éditeur de carte avaient la forme décrite, `carte-creer` ouvre bien le formulaire en mode « nouveau », aucun bouton « Copier » n'existait, et `des + plus` est bien arrondi à l'inférieur par `degatsSelon`. Corrections : les fonctions pures prennent le suffixe de langue en paramètre (`copierMonstre(def, autres, suffixe)`, `copierCarte(def, autres, suffixe)`) ; `defDepuisProfil(profil, autres, textes)` reçoit le nom, la description et les noms d'attaque affichés, et renvoie `laisse` sous forme de clés ordonnées (`Laisse`) ; le nom d'une copie est coupé avant le suffixe et le numéro.
+
+### Cadrage
+1. « Mes monstres » : « Copier » sur chaque monstre maison. « Combat libre » : « Copier en monstre maison » sur chaque monstre, du SRD comme maison. « Mes cartes » : « Copier » sur chaque carte. Chaque bouton a un `aria-label` qui cite le nom.
+2. Copier ouvre le formulaire de « Créer », en mode « nouveau » ; rien n'est enregistré avant « Enregistrer » (`Échap` et « Annuler » ne laissent rien).
+3. Nom proposé « <nom> (copie) » / « <nom> (copy) » (nom affiché pour le SRD), coupé à 40 caractères, puis « 2 », « 3 »… tant qu'il est pris (sans accents ni majuscules).
+4. Monstre ou carte maison : tous les champs, nouvel identifiant, aucune image.
+5. Monstre du SRD : type, rang, puissance, CA, PV (bornés à 1 à 1000), résistances, vulnérabilités, immunités ; sauvegardes = moyenne arrondie des six modificateurs entre 0 et 10 ; icône gardée si elle est dans les 14, sinon la première ; description dans la langue choisie.
+6. Attaques du SRD : mêlée, distance et souffle avec sauvegarde, 3 au plus dans l'ordre ; coups, bonus (−5 à +20), dégâts `floor(des + plus)` (0 à 200), type de l'élément ou `arme`, et pour un souffle sauvegarde, « un seul héros » et « tout ou rien ».
+7. Ce qui est laissé de côté est dit par une phrase `role="status"` au-dessus du formulaire (états infligés, recharge, usages limités, phases, légendaire, invocations, traits et protections, attaques en trop, soutien ou souffle sans sauvegarde). Sans perte, pas de phrase.
+8. Un monstre du SRD sans attaque copiable est refusé avec une raison lisible ; rien ne s'ouvre.
+9. 30 monstres (ou 30 cartes) maison : copier est refusé avec le message de « Créer ».
+10. Un monstre du combat en cours peut être copié. La copie passe `validerMonstre` / `validerCarte` comme toute saisie.
+11. Un monstre copié se joue comme un monstre maison ; jamais en campagne ni dans les rencontres prêtes.
+12. Français et anglais complets ; `tests/langue-*.reference.json` inchangés. Clavier, doigt, 360 px.
+- **Hypothèses.** La copie est un point de départ, pas un clone fidèle du SRD. Un monstre du SRD n'a pas d'image à copier. Copier une carte du SRD est hors périmètre (niveaux, emplacements et états ne tiennent pas dans l'éditeur). Les protections propres à un monstre (régénération, parade, épines, immunités aux états…) sont dites sous « traits et protections particulières ».
+- **Hors périmètre.** Copier une carte du SRD ou un héros, copier en série, états infligés, phases, boss, recharge et usages limités dans l'éditeur, copier l'image, lien avec l'export de fichier.
+
+### Conception
+- `src/moteur/monstres-maison.ts` (pur) : `nomCopie(nom, suffixe, pris)`, `copierMonstre`, `defDepuisProfil` (`null` s'il ne reste aucune attaque), `ORDRE_LAISSE`. `src/moteur/cartes-maison.ts` : `copierCarte`.
+- `src/ui/main.ts` : commandes `monstre-copier` (cherche l'id dans `r.monstresMaison`, sinon dans `PROFILS`) et `carte-copier`. Elles vérifient la limite, appellent les fonctions pures, puis ouvrent le formulaire en mode « nouveau ». `editeurMonstre.avis` garde la phrase des capacités laissées quand le formulaire se redessine (ajout d'attaque, changement de genre) ; `monstre-creer` et `monstre-modifier` la vident. Les textes du SRD passent par `nomMonstre`, `descriptionDe` et `nomAttaque`, donc la copie suit la langue.
+- `src/ui/monstres-maison.ts`, `src/ui/accueil.ts`, `src/ui/cartes-maison.ts` : bouton `lien` ; `vueEditeurMonstre(def, erreurs, l, nouveau, avis)` écrit la phrase. Textes : `maison.copier*`, `maison.copie.*` (`textes-maison.ts`) et `carteMaison.copier.nom`, `carteMaison.copie.suffixe` (`textes-carte-maison.ts`). Pas de nouvelle dépendance, pas de CSS nouveau (les boutons `lien` passent à la ligne dans `.boutons-maison`, qui a `flex-wrap`), pas d'équilibrage à relancer.
+
+### Tests
+`tests/copie-maison.test.ts` : `nomCopie` (suffixe, 40 caractères, accents et majuscules, numérotation), `copierMonstre` et `copierCarte`, `defDepuisProfil` (ogre, goule, dragonnet à souffle, soutien seul refusé, soutien parmi d'autres, plus de 3 attaques, valeurs hors bornes, langue, icône inconnue), la copie de **tous** les monstres du SRD passe `validerMonstre` en français et en anglais, combat joué avec un monstre copié, boutons des trois écrans avec leur `aria-label` dans les deux langues, phrase `role="status"` des capacités laissées.
 
 ## Sauvegarde dans un fichier
 

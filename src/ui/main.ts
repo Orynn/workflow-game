@@ -26,12 +26,12 @@ import { brancher, bulle } from './bulles'
 import { changerTouche, commandeClavier, listeRaccourcis, nomAction, reglerTouches, toucheAffichee, vueRaccourcis, type ActionTouche, type Commande, type Contexte, type Touche } from './clavier'
 import { esc } from './html'
 import { retirer, traiter } from './cadrage'
-import { BORNES, attaqueVide, enregistrerMonstresMaison, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
+import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_CARTES, carteVide, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
+import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
-import { nomMonstre } from './noms'
+import { descriptionDe, nomAttaque, nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
@@ -496,13 +496,25 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   // Les monstres maison : créer, modifier, supprimer, et les attaques du formulaire.
   'monstre-creer': () => {
     if (r.monstresMaison.length >= BORNES.total) return montrerMessage('maison.complet', { max: BORNES.total })
-    ouvrirMonstre(monstreVide(nouvelIdentifiant(r.monstresMaison)), [], true)
+    ouvrirMonstre(monstreVide(nouvelIdentifiant(r.monstresMaison)), [], true, [])
+  },
+  /** Copier un monstre maison, ou un monstre du SRD (« Combat libre ») : le formulaire s'ouvre en mode « nouveau », rien n'est enregistré avant « Enregistrer ». */
+  'monstre-copier': ({ id }) => {
+    if (r.monstresMaison.length >= BORNES.total) return montrerMessage('maison.complet', { max: BORNES.total })
+    const suffixe = t(r.langue, 'maison.copie.suffixe')
+    const maison = r.monstresMaison.find((m) => m.id === id)
+    if (maison) return ouvrirMonstre(copierMonstre(maison, r.monstresMaison, suffixe), [], true, [])
+    const profil = id ? PROFILS[id] : undefined
+    if (!profil) return
+    const copie = defDepuisProfil(profil, r.monstresMaison, { nom: nomMonstre(profil, r.langue), description: descriptionDe(profil, r.langue), attaques: profil.attaques.map((a) => nomAttaque(a, profil, r.langue)), suffixe })
+    if (!copie) return montrerMessage('maison.copie.refus')
+    ouvrirMonstre(copie.def, [], true, copie.laisse)
   },
   'monstre-modifier': ({ id }) => {
     const def = r.monstresMaison.find((m) => m.id === id)
     if (!def) return
     if (monstreUtilise(def.id)) return montrerMessage('maison.utilise')
-    ouvrirMonstre(structuredClone(def), [], false)
+    ouvrirMonstre(structuredClone(def), [], false, [])
   },
   'monstre-supprimer': ({ id }) => {
     const def = r.monstresMaison.find((m) => m.id === id)
@@ -529,6 +541,12 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'carte-creer': () => {
     if (r.cartesMaison.length >= BORNES_CARTES.total) return montrerMessageCarte('carteMaison.complet', { max: BORNES_CARTES.total })
     ouvrirCarte(carteVide(nouvelIdCarte(r.cartesMaison)), [], true)
+  },
+  'carte-copier': ({ id }) => {
+    if (r.cartesMaison.length >= BORNES_CARTES.total) return montrerMessageCarte('carteMaison.complet', { max: BORNES_CARTES.total })
+    const def = r.cartesMaison.find((c) => c.id === id)
+    if (!def) return
+    ouvrirCarte(copierCarte(def, r.cartesMaison, t(r.langue, 'carteMaison.copie.suffixe')), [], true)
   },
   'carte-modifier': ({ id }) => {
     const def = r.cartesMaison.find((c) => c.id === id)
@@ -986,20 +1004,22 @@ function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts
 // ---------- Monstres maison ----------
 
 /** Le formulaire de monstre ouvert : l'identifiant et l'état « pas encore enregistré ». */
-let editeurMonstre: { id: string; nouveau: boolean } | null = null
+let editeurMonstre: { id: string; nouveau: boolean; avis: Laisse[] } | null = null
 
 /** Un monstre du combat en cours ne peut être ni modifié ni supprimé. */
 const monstreUtilise = (id: string) => utiliseParPartie(r.partie, id)
 
-function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise', valeurs: Record<string, number> = {}) {
+function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise' | 'maison.copie.refus', valeurs: Record<string, number> = {}) {
   editeurMonstre = null
   montrer(`<h2 id="titre-dialogue">${t(r.langue, 'maison.creer')}</h2><p role="status">${t(r.langue, cleTexte, valeurs)}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
 }
 
-function ouvrirMonstre(def: DefMonstre, erreurs: Erreur[], nouveau: boolean) {
-  editeurMonstre = { id: def.id, nouveau }
+/** `avis` : ce qu'une copie a laissé de côté ; sans lui, le formulaire garde celui qu'il avait (il se redessine à chaque changement d'attaque). */
+function ouvrirMonstre(def: DefMonstre, erreurs: Erreur[], nouveau: boolean, avis?: Laisse[]) {
+  const garde = avis ?? editeurMonstre?.avis ?? []
+  editeurMonstre = { id: def.id, nouveau, avis: garde }
   ouverte = null
-  montrer(vueEditeurMonstre(def, erreurs, r.langue, nouveau))
+  montrer(vueEditeurMonstre(def, erreurs, r.langue, nouveau, garde))
 }
 
 /** Ce que le formulaire ouvert contient. */

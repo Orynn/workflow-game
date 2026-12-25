@@ -1,6 +1,6 @@
 // L'écran « Mes monstres » et le formulaire de l'éditeur, dans la langue choisie.
 // Le nom, les noms d'attaque et la description saisis par le joueur sont écrits tels quels : jamais traduits, jamais marqués comme français.
-import { BORNES, CARACS_MAISON, FP_XP, GENRES_ATTAQUE, ICONES_MAISON, TYPES_DEGATS, TYPES_MONSTRE, attaqueVide, type DefAttaque, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
+import { BORNES, CARACS_MAISON, FP_XP, GENRES_ATTAQUE, ICONES_MAISON, TYPES_DEGATS, TYPES_MONSTRE, attaqueVide, type DefAttaque, type DefMonstre, type Erreur, type Laisse } from '../moteur/monstres-maison'
 import { PROFILS } from '../moteur/monstres'
 import type { Carac, Rang, TypeDegats } from '../moteur/types'
 import { coque } from './accueil'
@@ -19,7 +19,7 @@ function ligne(r: Reglages, id: string): string {
   const l = r.langue
   const nom = nomMonstre(m, l)
   return `<li data-bulle="profil|${m.id}">${visage('monstre', m.id, m.icone)}<span><strong>${esc(nom)}</strong> <small class="mention-maison">${t(l, 'maison.mention')}</small><small>${t(l, 'libre.profil', { fp: m.fp, pv: m.pv, ca: m.ca })}</small></span>
-    <div class="boutons-maison">${boutonImage('monstre', m.id, nom, l)}<button type="button" class="lien" data-a="monstre-modifier" data-id="${m.id}" data-cle="monstre-modifier-${m.id}" aria-label="${esc(t(l, 'maison.modifier.nom', { nom }))}">${t(l, 'maison.modifier')}</button><button type="button" class="lien" data-a="monstre-supprimer" data-id="${m.id}" data-cle="monstre-supprimer-${m.id}" aria-label="${esc(t(l, 'maison.supprimer.nom', { nom }))}">${t(l, 'maison.supprimer')}</button></div></li>`
+    <div class="boutons-maison">${boutonImage('monstre', m.id, nom, l)}<button type="button" class="lien" data-a="monstre-modifier" data-id="${m.id}" data-cle="monstre-modifier-${m.id}" aria-label="${esc(t(l, 'maison.modifier.nom', { nom }))}">${t(l, 'maison.modifier')}</button><button type="button" class="lien" data-a="monstre-copier" data-id="${m.id}" data-cle="monstre-copier-${m.id}" aria-label="${esc(t(l, 'maison.copier.nom', { nom }))}">${t(l, 'maison.copier')}</button><button type="button" class="lien" data-a="monstre-supprimer" data-id="${m.id}" data-cle="monstre-supprimer-${m.id}" aria-label="${esc(t(l, 'maison.supprimer.nom', { nom }))}">${t(l, 'maison.supprimer')}</button></div></li>`
 }
 
 /** « Mes monstres » : la liste, la création, la modification, l'image, la suppression. */
@@ -40,7 +40,7 @@ const nombre = (n: number) => (Number.isFinite(n) ? String(n) : '')
  * Le formulaire de l'éditeur. `erreurs` : celles de `validerMonstre` (vide à l'ouverture) ; chaque champ faux a `aria-invalid` et un message lié par `aria-describedby`.
  * `nouveau` : monstre pas encore enregistré.
  */
-export function vueEditeurMonstre(def: DefMonstre, erreurs: Erreur[], l: Langue, nouveau = false): string {
+export function vueEditeurMonstre(def: DefMonstre, erreurs: Erreur[], l: Langue, nouveau = false, avis: Laisse[] = []): string {
   const faux = (champ: string) => erreurs.find((e) => e.champ === champ)
   const idDe = (champ: string) => `m-${champ.replace('.', '-')}`
   const attr = (champ: string) => (faux(champ) ? ` aria-invalid="true" aria-describedby="err-${idDe(champ)}"` : '')
@@ -81,6 +81,7 @@ export function vueEditeurMonstre(def: DefMonstre, erreurs: Erreur[], l: Langue,
 
   return `<form id="form-monstre" class="editeur-monstre" novalidate data-id="${esc(def.id)}" data-nouveau="${nouveau}" lang="${l}">
     <h2 id="titre-dialogue">${nouveau ? t(l, 'maison.titre.nouveau') : esc(t(l, 'maison.titre.modifier', { nom: def.nom.trim() || def.id }))}</h2>
+    ${avis.length ? `<p role="status" class="aide-groupe" id="copie-laisse">${t(l, 'maison.copie.laisse.titre')} ${avis.map((k) => t(l, cle(`maison.copie.laisse.${k}`))).join(', ')}.</p>` : ''}
     <p>${t(l, 'maison.aide')}</p>
     ${erreurs.length ? `<p class="alerte" role="alert" id="erreurs-monstre" tabindex="-1">${t(l, 'maison.erreurs')}</p>` : ''}
     <div class="champs">
