@@ -8,7 +8,10 @@ import { boutonImage } from './zone-image'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
 import { ariaRaccourci as aks } from './clavier'
 import { nomClasse, nomHeros, nomMonstre } from './noms'
-import type { Reglages } from './stockage'
+import { FICHES_MAX, type Reglages } from './stockage'
+import { BORNES as BORNES_CARTES } from '../moteur/cartes-maison'
+import { BORNES as BORNES_MONSTRES } from '../moteur/monstres-maison'
+import type { Bilan, Raison } from '../moteur/partage'
 
 export { majPaquet, vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
@@ -180,12 +183,37 @@ export function vueLectures(r: Reglages): string {
   return coque(r, 'menu.lectures', 'menu.lectures.intro', `<section aria-label="${esc(t(l, 'menu.lectures'))}"><ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul></section>`)
 }
 
-/** « Options » : la langue, les raccourcis, les sons et les animations. */
-export function vueOptions(r: Reglages): string {
+/** Le dernier résultat de la sauvegarde dans un fichier : un export, un import, un fichier refusé ou un export non enregistré. */
+export type EtatFichier = { exporte: { heros: number; cartes: number; monstres: number } } | { bilan: Bilan } | { raison: Raison } | { echec: true }
+
+const nombres = (l: Langue, x: { heros: number; cartes: number; monstres: number }) =>
+  [nb(l, x.heros, 'fichier.heros'), nb(l, x.cartes, 'fichier.cartes'), nb(l, x.monstres, 'fichier.monstres')].join(', ')
+
+/** Les phrases du résultat, une par ligne. */
+export function phrasesFichier(l: Langue, e: EtatFichier): string[] {
+  if ('exporte' in e) return [t(l, 'fichier.exporte', { liste: nombres(l, e.exporte) })]
+  if ('echec' in e) return [t(l, 'fichier.echec')]
+  if ('raison' in e) return [t(l, `fichier.refus.${e.raison}`)]
+  const b = e.bilan
+  return [
+    t(l, 'fichier.ajoute', { liste: nombres(l, b) }),
+    ...(b.herosLaisses ? [t(l, 'fichier.laisses.heros', { n: b.herosLaisses, max: FICHES_MAX })] : []),
+    ...(b.cartesLaissees ? [t(l, 'fichier.laisses.cartes', { n: b.cartesLaissees, max: BORNES_CARTES.total })] : []),
+    ...(b.monstresLaisses ? [t(l, 'fichier.laisses.monstres', { n: b.monstresLaisses, max: BORNES_MONSTRES.total })] : []),
+    ...(b.nomsPris ? [t(l, 'fichier.laisses.noms', { n: b.nomsPris })] : []),
+  ]
+}
+
+/** « Options » : la langue, les raccourcis, la sauvegarde dans un fichier, les sons et les animations. */
+export function vueOptions(r: Reglages, fichier?: EtatFichier): string {
   const l = r.langue
+  const phrases = fichier ? phrasesFichier(l, fichier).map((p) => `<p>${esc(p)}</p>`).join('') : ''
   return coque(r, 'menu.options', 'menu.options.intro', `<section aria-labelledby="t-langue"><h2 id="t-langue">${t(l, 'menu.options.langue')}</h2>${choixLangue(l)}</section>
     <section aria-labelledby="t-touches"><h2 id="t-touches">${t(l, 'menu.options.raccourcis')}</h2><p>${t(l, 'menu.options.raccourcis.texte')}</p>
     <div class="lectures"><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div></section>
+    <section aria-labelledby="t-fichier"><h2 id="t-fichier">${t(l, 'menu.options.fichier')}</h2><p>${t(l, 'menu.options.fichier.texte')}</p>
+    <div class="lectures"><button class="secondaire" data-a="exporter-fichier" data-cle="exporter-fichier">${t(l, 'menu.options.fichier.exporter')}</button><button class="secondaire" data-a="importer-fichier" data-cle="importer-fichier">${t(l, 'menu.options.fichier.importer')}</button></div>
+    <div class="etat-fichier" role="status" aria-live="polite" data-cle="etat-fichier">${phrases}</div></section>
     <section aria-labelledby="t-sons"><h2 id="t-sons">${t(l, 'menu.options.sons')}</h2><p>${t(l, 'menu.options.sons.texte')}</p>
     <div class="reglages-son"><label><input type="checkbox" data-a="sons" data-cle="sons" ${r.sons ? 'checked' : ''}> ${t(l, 'menu.options.sons.case')}</label>
     <div class="volume"><span id="t-volume">${t(l, 'menu.options.sons.volume')}</span><div class="segments" role="group" aria-labelledby="t-volume">${([1, 2, 3] as const).map((n) => `<button data-a="volume" data-id="${n}" data-cle="volume-${n}" aria-pressed="${r.volume === n}">${t(l, `menu.options.sons.volume.${n}`)}</button>`).join('')}</div></div>

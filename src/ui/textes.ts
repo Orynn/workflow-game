@@ -16,6 +16,7 @@ import { EN_IMAGES, FR_IMAGES } from './textes-images'
 import { EN_MAISON, FR_MAISON } from './textes-maison'
 import { EN_CARTE_MAISON, FR_CARTE_MAISON } from './textes-carte-maison'
 import { EN_MENU, FR_MENU } from './textes-menu'
+import { EN_PARTAGE, FR_PARTAGE } from './textes-partage'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
 
@@ -778,6 +779,7 @@ const FR = {
   ...FR_TUTORIEL,
   ...FR_IMAGES,
   ...FR_MENU,
+  ...FR_PARTAGE,
   ...FR_MAISON,
   ...FR_CARTE_MAISON,
 } as const
@@ -1536,6 +1538,7 @@ const EN: Record<Cle, string> = {
   ...EN_TUTORIEL,
   ...EN_IMAGES,
   ...EN_MENU,
+  ...EN_PARTAGE,
   ...EN_MAISON,
   ...EN_CARTE_MAISON,
 }
