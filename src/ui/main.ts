@@ -754,7 +754,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
   },
   importer: () => { if (placeLibre()) choixFichier.click() },
-  'exporter-fichier': () => exporterFichier(),
+  'exporter-fichier': () => void exporterFichier(),
   'importer-fichier': () => choixPartage.click(),
   supprimer: ({ id }) => {
     const f = r.fiches.find((x) => x.id === id)!
@@ -1099,6 +1099,8 @@ let etatFichier: EtatFichier | undefined
 
 /** Montre le résultat dans la zone `role="status"` : elle est remplie après l'affichage, pour que les lecteurs d'écran l'annoncent. */
 function annoncerFichier(e: EtatFichier) {
+  // Le joueur a pu quitter « Options » pendant la lecture ou l'enregistrement.
+  if (vue || ecran.campagne || ecranHors !== 'options') return
   etatFichier = undefined
   afficher()
   const zone = racine.querySelector<HTMLElement>('[data-cle="etat-fichier"]')
@@ -1108,18 +1110,36 @@ function annoncerFichier(e: EtatFichier) {
 
 const deuxChiffres = (n: number) => String(n).padStart(2, '0')
 
-function exporterFichier() {
+/** Une page affichée dans claude.ai ne peut pas télécharger seule : l'hôte y offre `downloads`. Ailleurs, `claude` n'existe pas. */
+interface Telechargements { save(f: { filename: string; data: string }): Promise<unknown> }
+const hote = (window as { claude?: { use?: (nom: string) => Promise<unknown> } }).claude
+// Demandé dès l'ouverture : la réponse est prête au moment du clic.
+let telechargements: Telechargements | null = null
+void hote?.use?.('downloads').then((d) => { telechargements = d as Telechargements | null }, () => {})
+
+async function exporterFichier() {
   const contenu = exporter(r)
   const jour = new Date()
   const nom = `lames-et-destin-${jour.getFullYear()}-${deuxChiffres(jour.getMonth() + 1)}-${deuxChiffres(jour.getDate())}.json`
-  const url = URL.createObjectURL(new Blob([JSON.stringify(contenu, null, 2)], { type: 'application/json' }))
+  const texte = JSON.stringify(contenu, null, 2)
+  if (telechargements) {
+    try {
+      await telechargements.save({ filename: nom, data: texte })
+    } catch {
+      return annoncerFichier({ echec: true })
+    }
+  } else telecharger(nom, texte)
+  annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length } })
+}
+
+function telecharger(nom: string, texte: string) {
+  const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }))
   const lien = Object.assign(document.createElement('a'), { href: url, download: nom, hidden: true })
   document.body.append(lien)
   lien.click()
   lien.remove()
   // Certains navigateurs ont besoin d'un instant pour démarrer le téléchargement avant que l'adresse soit libérée.
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length } })
 }
 
 const choixPartage = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true })

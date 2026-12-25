@@ -166,12 +166,20 @@ describe('fusionner : aller-retour et nouveaux identifiants', () => {
     const deux = fusion(un.reglages, p)
     expect(deux.bilan).toEqual({ heros: 1, cartes: 0, monstres: 0, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 2 })
     expect(deux.reglages.fiches).toHaveLength(2)
-    expect(deux.reglages.fiches[1].cartesMaison).toBeUndefined()
+    // La carte est déjà là, identique : le second héros la garde aussi.
+    expect(deux.reglages.fiches[1].cartesMaison).toEqual([un.reglages.cartesMaison[0].id])
     expect(deux.reglages.cartesMaison).toHaveLength(1)
   })
 })
 
 describe('fusionner : noms et limites', () => {
+  it('même nom mais carte différente : le héros importé ne prend pas celle qui est déjà là', () => {
+    const f = heros('h', ['maison-carte-1'])
+    const p = lire(exporter({ ...vide(), fiches: [f], cartesMaison: [carte(1, 'Coup')] }))
+    const { reglages } = fusion({ ...vide(), cartesMaison: [{ ...carte(1, 'Coup'), description: 'Une autre' }] }, p)
+    expect(reglages.fiches[0].cartesMaison).toBeUndefined()
+    expect(reglages.cartesMaison).toHaveLength(1)
+  })
   it('un nom déjà pris (sans accents ni majuscules) n’est pas repris, et la carte quitte la liste du héros', () => {
     const actuel: Creations = { fiches: [], cartesMaison: [carte(1, 'Éclair')], monstresMaison: [monstre(1, 'Éléphant')] }
     const f = heros('h', ['maison-carte-1', 'maison-carte-2'])

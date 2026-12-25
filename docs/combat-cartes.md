@@ -1020,7 +1020,7 @@ Le joueur veut garder ses héros, ses cartes maison et ses monstres maison dans 
 2. Exporter télécharge `lames-et-destin-AAAA-MM-JJ.json` (date locale) : `jeu: "lames-et-destin"`, `version: 1`, `fiches`, `cartesMaison`, `monstresMaison`. L'écran dit combien de héros, de cartes et de monstres sont partis.
 3. Importer ajoute, sans rien supprimer ni remplacer. Chaque héros, carte et monstre reçoit un nouvel identifiant libre ; les cartes maison des héros importés suivent.
 4. Les limites restent vraies (24 héros, 30 cartes, 30 monstres) : le reste est laissé de côté et compté.
-5. Une carte ou un monstre dont le nom est déjà pris (sans accents ni majuscules) n'est pas repris ; la carte quitte la liste du héros qui la portait ; l'écran le compte.
+5. Une carte ou un monstre dont le nom est déjà pris (sans accents ni majuscules) n'est pas repris ; l'écran le compte. Si la carte déjà là est identique, le héros importé la garde dans sa liste ; sinon, elle quitte sa liste.
 6. Tout est relu avec `normaliser`, `lireCartesMaison` et `lireMonstresMaison` : une valeur abîmée est écartée.
 7. Un fichier refusé ne change rien et dit pourquoi : pas du JSON, pas du jeu, version plus récente, plus de 2 Mo, rien à reprendre.
 8. Après l'import, tout est enregistré et visible dans « Mes héros », « Mes cartes », « Mes monstres » et « Combat libre ».

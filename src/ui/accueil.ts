@@ -183,8 +183,8 @@ export function vueLectures(r: Reglages): string {
   return coque(r, 'menu.lectures', 'menu.lectures.intro', `<section aria-label="${esc(t(l, 'menu.lectures'))}"><ul class="lectures-liste">${ligne('regles', 'accueil.regles', 'menu.lectures.regles')}${ligne('srd', 'accueil.srd', 'menu.lectures.srd')}</ul></section>`)
 }
 
-/** Le dernier résultat de la sauvegarde dans un fichier : un export, un import, ou un fichier refusé. */
-export type EtatFichier = { exporte: { heros: number; cartes: number; monstres: number } } | { bilan: Bilan } | { raison: Raison }
+/** Le dernier résultat de la sauvegarde dans un fichier : un export, un import, un fichier refusé ou un export non enregistré. */
+export type EtatFichier = { exporte: { heros: number; cartes: number; monstres: number } } | { bilan: Bilan } | { raison: Raison } | { echec: true }
 
 const nombres = (l: Langue, x: { heros: number; cartes: number; monstres: number }) =>
   [nb(l, x.heros, 'fichier.heros'), nb(l, x.cartes, 'fichier.cartes'), nb(l, x.monstres, 'fichier.monstres')].join(', ')
@@ -192,6 +192,7 @@ const nombres = (l: Langue, x: { heros: number; cartes: number; monstres: number
 /** Les phrases du résultat, une par ligne. */
 export function phrasesFichier(l: Langue, e: EtatFichier): string[] {
   if ('exporte' in e) return [t(l, 'fichier.exporte', { liste: nombres(l, e.exporte) })]
+  if ('echec' in e) return [t(l, 'fichier.echec')]
   if ('raison' in e) return [t(l, `fichier.refus.${e.raison}`)]
   const b = e.bilan
   return [

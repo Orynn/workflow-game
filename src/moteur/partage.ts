@@ -74,6 +74,12 @@ export function lirePartage(texte: string): { ok: true; partage: Partage } | { o
   return { ok: true, partage: { jeu: JEU, version: VERSION, fiches, cartesMaison, monstresMaison } }
 }
 
+/** Deux cartes au contenu identique, sans regarder leur identifiant ni l'ordre des champs. */
+function memeCarte(a: DefCarte, b: DefCarte): boolean {
+  const contenu = (c: DefCarte) => JSON.stringify(Object.entries({ ...c, id: '' }).sort(([x], [y]) => (x < y ? -1 : 1)))
+  return contenu(a) === contenu(b)
+}
+
 /**
  * Ajoute le contenu du fichier à la sauvegarde, sans rien supprimer ni remplacer. Chaque héros, carte et monstre reçoit un nouvel identifiant ;
  * les cartes maison des héros suivent. Les limites du jeu restent vraies, et un nom déjà pris (sans accents ni majuscules) n'est pas repris.
@@ -95,15 +101,20 @@ export function fusionner(actuel: Creations, partage: Partage, nouvelId: () => s
   }
 
   const cartes = [...actuel.cartesMaison]
-  const nomsCartes = new Set(cartes.map((c) => sansAccents(c.nom)))
+  const parNom = new Map(cartes.map((c) => [sansAccents(c.nom), c]))
   const table = new Map<string, string>()
   for (const c of partage.cartesMaison) {
-    if (nomsCartes.has(sansAccents(c.nom))) bilan.nomsPris++
-    else if (cartes.length >= BORNES_CARTES.total) bilan.cartesLaissees++
+    const prise = parNom.get(sansAccents(c.nom))
+    if (prise) {
+      bilan.nomsPris++
+      // La même carte, déjà là : le héros importé garde la sienne. Une autre carte du même nom ne la remplace pas.
+      if (memeCarte(prise, c)) table.set(c.id, prise.id)
+    } else if (cartes.length >= BORNES_CARTES.total) bilan.cartesLaissees++
     else {
-      nomsCartes.add(sansAccents(c.nom))
       const id = nouvelIdCarte(cartes)
-      cartes.push({ ...c, id })
+      const ajoutee = { ...c, id }
+      cartes.push(ajoutee)
+      parNom.set(sansAccents(c.nom), ajoutee)
       table.set(c.id, id)
       bilan.cartes++
     }
