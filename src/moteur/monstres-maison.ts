@@ -176,6 +176,7 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
     if (a.surTouche) laisse.add('etat')
     if (a.recharge) laisse.add('recharge')
     if (a.fois) laisse.add('fois')
+    if (a.siAvantage || a.proche || a.magie) laisse.add('trait')
   }
   if (profil.phases?.length) laisse.add('phases')
   if (profil.phases?.some((f) => f.invoque)) laisse.add('invocation')

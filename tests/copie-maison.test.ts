@@ -137,6 +137,13 @@ describe('copier un monstre du SRD', () => {
     expect(copie('ogre', [pris])!.def.nom).toBe('Ogre (copie) 2')
     expect(copie('ogre', [pris])!.def.id).toBe('maison-2')
   })
+  it('un bonus d’avantage, un souffle au contact ou un sort sont dits « traits »', () => {
+    const base = PROFILS.ogre
+    for (const effet of [{ siAvantage: 3 }, { magie: true }]) {
+      const profil = { ...base, attaques: [{ ...base.attaques[0], ...effet }] }
+      expect(defDepuisProfil(profil, [], textes('ogre'))!.laisse).toEqual(['trait'])
+    }
+  })
   it('une icône hors des 14 de l’éditeur devient la première', () => {
     const profil = { ...PROFILS.ogre, icone: 'inconnue' }
     expect(defDepuisProfil(profil, [], textes('ogre'))!.def.icone).toBe('goblin')
