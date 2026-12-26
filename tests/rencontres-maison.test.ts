@@ -1,0 +1,244 @@
+// Ticket #134 : les rencontres maison, c'est-à-dire la troupe de « Rencontre libre » gardée sous un nom.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { agir, nouvellePartie } from '../src/moteur/combat'
+import { nouvelleFiche } from '../src/moteur/fiches'
+import { choisir } from '../src/moteur/ia'
+import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
+import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
+import { BORNES, lireRencontresMaison, nouvelIdentifiant, resumer, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
+import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueFormulaireRencontre } from '../src/ui/accueil'
+import { charger, sauver, type Reglages } from '../src/ui/stockage'
+import { CLES, dictionnaire } from '../src/ui/textes'
+
+let contenu: string | null = null
+beforeEach(() => {
+  contenu = null
+  vi.stubGlobal('localStorage', { getItem: () => contenu, setItem: (_: string, v: string) => { contenu = v } })
+})
+afterEach(() => {
+  enregistrerMonstresMaison([])
+  filtre.texte = filtre.type = filtre.force = ''
+})
+
+const connu = (id: string) => Object.hasOwn(PROFILS, id)
+const rencontre = (n: number, nom = `Rencontre ${n}`, monstres = ['gobelin']): RencontreMaison => ({ id: `maison-rencontre-${n}`, nom, monstres })
+const ogreMaison = (): DefMonstre => ({ ...monstreVide('maison-1'), nom: 'Ogre (copie)', attaques: [{ ...attaqueVide(), nom: 'Massue', degats: 9 }] })
+/** `charger()` enregistre les monstres de la sauvegarde : on les enregistre après avoir construit les réglages. */
+const reglages = (plus: Partial<Reglages> = {}): Reglages => ({ ...charger(), rencontre: 'libre', ...plus })
+
+describe('validerRencontre', () => {
+  it('accepte un nom et une troupe corrects', () => {
+    expect(validerRencontre('Le pont des gobelins', ['ogre', 'gobelin', 'gobelin'], [])).toBeUndefined()
+  })
+  it('refuse un nom vide ou fait d’espaces', () => {
+    expect(validerRencontre('', ['gobelin'], [])).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.vide' })
+    expect(validerRencontre('   ', ['gobelin'], [])).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.vide' })
+  })
+  it('accepte 40 caractères, refuse 41', () => {
+    expect(validerRencontre('A'.repeat(40), ['gobelin'], [])).toBeUndefined()
+    expect(validerRencontre('A'.repeat(41), ['gobelin'], [])).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.long' })
+  })
+  it('refuse un nom pris, sans tenir compte des accents ni des majuscules', () => {
+    const autres = [rencontre(1, 'Éléphant du Pont')]
+    for (const nom of ['éléphant du pont', 'ELEPHANT DU PONT', ' elephant  du pont ']) expect(validerRencontre(nom, ['gobelin'], autres)).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.pris' })
+    expect(validerRencontre('Éléphant du Gué', ['gobelin'], autres)).toBeUndefined()
+  })
+  it('refuse une troupe vide', () => {
+    expect(validerRencontre('Rien', [], [])).toEqual({ champ: 'troupe', cle: 'rencontreMaison.err.troupe.vide' })
+  })
+  it('refuse la 21e rencontre avec une raison lisible, et accepte la 20e', () => {
+    const dix_neuf = Array.from({ length: 19 }, (_, i) => rencontre(i + 1))
+    expect(validerRencontre('La 20e', ['gobelin'], dix_neuf)).toBeUndefined()
+    const vingt = [...dix_neuf, rencontre(20)]
+    expect(validerRencontre('La 21e', ['gobelin'], vingt)).toEqual({ champ: 'troupe', cle: 'rencontreMaison.err.plein' })
+  })
+})
+
+describe('nouvelIdentifiant', () => {
+  it('prend le premier numéro libre', () => {
+    expect(nouvelIdentifiant([])).toBe('maison-rencontre-1')
+    expect(nouvelIdentifiant([rencontre(1), rencontre(3)])).toBe('maison-rencontre-2')
+  })
+})
+
+describe('lireRencontresMaison', () => {
+  it('une liste qui n’est pas un tableau donne une liste vide', () => {
+    for (const brut of [undefined, null, 'x', 12, {}, { 0: rencontre(1) }]) expect(lireRencontresMaison(brut, connu)).toEqual([])
+  })
+  it('écarte les entrées abîmées et celles sans nom', () => {
+    const brut = [null, 3, 'a', [], { id: 'maison-rencontre-1', monstres: ['gobelin'] }, { nom: '  ', monstres: ['gobelin'] }, { nom: 4, monstres: ['gobelin'] }, { nom: 'Bonne', monstres: 'gobelin' }, rencontre(2, 'Valide')]
+    expect(lireRencontresMaison(brut, connu).map((x) => x.nom)).toEqual(['Valide'])
+  })
+  it('retire les noms en double, sans tenir compte des accents ni des majuscules', () => {
+    const lues = lireRencontresMaison([rencontre(1, 'Pont'), rencontre(2, 'PONT'), rencontre(3, 'pont '), rencontre(4, 'Gué')], connu)
+    expect(lues.map((x) => x.nom)).toEqual(['Pont', 'Gué'])
+  })
+  it('garde 20 rencontres au plus', () => {
+    const lues = lireRencontresMaison(Array.from({ length: 30 }, (_, i) => rencontre(i + 1)), connu)
+    expect(lues).toHaveLength(BORNES.total)
+  })
+  it('ramène la troupe à 8 monstres, dans l’ordre', () => {
+    const troupe = ['gobelin', 'loup', 'ogre', 'gobelin', 'loup', 'ogre', 'gobelin', 'loup', 'ogre', 'ogre']
+    expect(lireRencontresMaison([rencontre(1, 'Foule', troupe)], connu)[0].monstres).toEqual(troupe.slice(0, MONSTRES_MAX))
+  })
+  it('retire les identifiants inconnus ; une rencontre sans aucun monstre connu est écartée', () => {
+    const lues = lireRencontresMaison([rencontre(1, 'Mêlée', ['gobelin', 'zzz', 4 as unknown as string, 'ogre']), rencontre(2, 'Fantômes', ['zzz', 'maison-9']), rencontre(3, 'Vide', [])], connu)
+    expect(lues).toEqual([{ id: 'maison-rencontre-1', nom: 'Mêlée', monstres: ['gobelin', 'ogre'] }])
+  })
+  it('donne un identifiant neuf à une entrée sans identifiant valide ou en double', () => {
+    const lues = lireRencontresMaison([{ nom: 'A', monstres: ['gobelin'] }, { id: 'maison-rencontre-1', nom: 'B', monstres: ['gobelin'] }, { id: 'maison-rencontre-1', nom: 'C', monstres: ['gobelin'] }], connu)
+    expect(new Set(lues.map((x) => x.id)).size).toBe(3)
+    expect(lues.every((x) => /^maison-rencontre-\d+$/.test(x.id))).toBe(true)
+  })
+  it('coupe un nom trop long à 40 caractères et ne touche pas à `<`, `&` ni aux guillemets', () => {
+    expect(lireRencontresMaison([rencontre(1, 'B'.repeat(60))], connu)[0].nom).toHaveLength(40)
+    expect(lireRencontresMaison([rencontre(2, '<b>"R&D"</b>')], connu)[0].nom).toBe('<b>"R&D"</b>')
+  })
+})
+
+describe('resumer', () => {
+  it('compte par identifiant, dans l’ordre de première apparition', () => {
+    expect(resumer(['gobelin', 'ogre', 'gobelin', 'loup', 'ogre', 'gobelin'])).toEqual([{ id: 'gobelin', n: 3 }, { id: 'ogre', n: 2 }, { id: 'loup', n: 1 }])
+    expect(resumer([])).toEqual([])
+  })
+  it('« 1 × Ogre, 2 × Gobelin » dans la langue choisie', () => {
+    expect(resumeTroupe(['ogre', 'gobelin', 'gobelin'], 'fr')).toBe('1 × Ogre, 2 × Gobelin')
+    expect(resumeTroupe(['ogre', 'gobelin', 'gobelin'], 'en')).toBe('1 × Ogre, 2 × Goblin')
+  })
+})
+
+describe('la sauvegarde', () => {
+  it('une ancienne sauvegarde, sans la clé, s’ouvre avec une liste vide', () => {
+    contenu = JSON.stringify({ libre: ['gobelin', 'ogre'], rencontre: 'libre' })
+    const r = charger()
+    expect(r.rencontresMaison).toEqual([])
+    expect(r.libre).toEqual(['gobelin', 'ogre'])
+  })
+  it('une sauvegarde sans rien donne la liste vide', () => {
+    expect(charger().rencontresMaison).toEqual([])
+  })
+  it('aller-retour : ce qui est enregistré se relit tel quel', () => {
+    const r = reglages({ rencontresMaison: [rencontre(1, 'Le pont des gobelins', ['ogre', 'gobelin', 'gobelin']), rencontre(2, 'Loups', ['loup', 'loup'])] })
+    sauver(r)
+    expect(charger().rencontresMaison).toEqual(r.rencontresMaison)
+  })
+  it('une liste abîmée dans la sauvegarde est relue avec prudence', () => {
+    contenu = JSON.stringify({ rencontresMaison: 'pas une liste' })
+    expect(charger().rencontresMaison).toEqual([])
+    contenu = JSON.stringify({ rencontresMaison: [null, { nom: 'Ok', monstres: ['gobelin', 'inconnu'] }, { monstres: ['gobelin'] }] })
+    expect(charger().rencontresMaison).toEqual([{ id: 'maison-rencontre-1', nom: 'Ok', monstres: ['gobelin'] }])
+  })
+  it('une rencontre qui cite un monstre maison le retrouve à la relecture', () => {
+    contenu = JSON.stringify({ monstresMaison: [ogreMaison()], rencontresMaison: [rencontre(1, 'Avec copie', ['maison-1', 'gobelin'])] })
+    expect(charger().rencontresMaison[0].monstres).toEqual(['maison-1', 'gobelin'])
+  })
+  it('un monstre maison supprimé sort de la rencontre ; une rencontre vidée disparaît', () => {
+    contenu = JSON.stringify({ monstresMaison: [ogreMaison()], rencontresMaison: [rencontre(1, 'Mixte', ['maison-1', 'gobelin']), rencontre(2, 'Seul', ['maison-1'])] })
+    const r = charger()
+    expect(rencontresVisibles(r)).toHaveLength(2)
+    enregistrerMonstresMaison([])
+    expect(rencontresVisibles(r)).toEqual([{ id: 'maison-rencontre-1', nom: 'Mixte', monstres: ['gobelin'] }])
+    expect(vueCombatLibre(r)).not.toContain('Seul')
+  })
+})
+
+describe('à l’écran, en français et en anglais', () => {
+  it('sans rencontre : la phrase claire et le bouton, sous « Créer un monstre »', () => {
+    const fr = vueCombatLibre(reglages({ langue: 'fr' }))
+    expect(fr).toContain('Mes rencontres')
+    expect(fr).toContain('Aucune rencontre enregistrée')
+    expect(fr).toMatch(/data-a="rencontre-enregistrer"[^>]*>Enregistrer cette rencontre</)
+    expect(fr.indexOf('monstre-creer-libre')).toBeLessThan(fr.indexOf('Mes rencontres'))
+    expect(fr).not.toContain('data-a="rencontre-charger"')
+    const en = vueCombatLibre(reglages({ langue: 'en' }))
+    expect(en).toContain('My encounters')
+    expect(en).toContain('No saved encounter yet')
+    expect(en).toMatch(/data-a="rencontre-enregistrer"[^>]*>Save this encounter</)
+  })
+  it('les rencontres prêtes n’ont pas le bouton ni la zone', () => {
+    const v = vueCombatLibre(reglages({ rencontre: 'embuscade', rencontresMaison: [rencontre(1, 'Pont', ['ogre'])] }))
+    expect(v).not.toContain('rencontre-enregistrer')
+    expect(v).not.toContain('Mes rencontres')
+  })
+  it('le bouton est grisé quand la troupe est vide, et dit pourquoi', () => {
+    const v = vueCombatLibre(reglages({ libre: [] }))
+    expect(v).toMatch(/<button[^>]*data-a="rencontre-enregistrer"[^>]*disabled aria-describedby="rencontre-raison"/)
+    expect(v).toContain('id="rencontre-raison"')
+    expect(vueCombatLibre(reglages({ libre: ['gobelin'] }))).not.toMatch(/data-a="rencontre-enregistrer"[^>]*disabled/)
+  })
+  it('une ligne : le nom, le résumé et deux boutons dont l’aria-label cite le nom', () => {
+    const r = [rencontre(1, 'Le pont des gobelins', ['ogre', 'gobelin', 'gobelin'])]
+    const fr = vueCombatLibre(reglages({ rencontresMaison: r, langue: 'fr' }))
+    expect(fr).toContain('<strong>Le pont des gobelins</strong>')
+    expect(fr).toContain('1 × Ogre, 2 × Gobelin')
+    expect(fr).toMatch(/data-a="rencontre-charger" data-id="maison-rencontre-1"[^>]*aria-label="Charger la rencontre Le pont des gobelins">Charger</)
+    expect(fr).toMatch(/data-a="rencontre-supprimer" data-id="maison-rencontre-1"[^>]*aria-label="Supprimer la rencontre Le pont des gobelins">Supprimer</)
+    const en = vueCombatLibre(reglages({ rencontresMaison: r, langue: 'en' }))
+    expect(en).toContain('<strong>Le pont des gobelins</strong>')
+    expect(en).toContain('1 × Ogre, 2 × Goblin')
+    expect(en).toMatch(/aria-label="Load the encounter Le pont des gobelins">Load</)
+    expect(en).toMatch(/aria-label="Delete the encounter Le pont des gobelins">Delete</)
+  })
+  it('un nom avec `<`, `&` et guillemets est montré tel quel, jamais interprété', () => {
+    const nom = '<img src=x onerror=alert(1)> & "g"'
+    const v = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1, nom)] }))
+    expect(v).not.toContain('<img src=x')
+    expect(v).toContain('&#60;img src=x onerror=alert(1)&#62; &#38; &#34;g&#34;')
+    // Le nom entre dans l'aria-label sans casser l'attribut.
+    expect(v).toMatch(/aria-label="Charger la rencontre &#60;img src=x onerror=alert\(1\)&#62; &#38; &#34;g&#34;">Charger</)
+  })
+  it('un monstre maison est nommé tel quel dans le résumé, dans les deux langues', () => {
+    const def = ogreMaison()
+    const r = reglages({ monstresMaison: [def], rencontresMaison: [rencontre(1, 'Copie', ['maison-1', 'maison-1'])], langue: 'fr' })
+    enregistrerMonstresMaison([def])
+    expect(vueCombatLibre(r)).toContain('2 × Ogre (copie)')
+    expect(vueCombatLibre({ ...r, langue: 'en' })).toContain('2 × Ogre (copie)')
+  })
+  it('« Camp plein » à 20 rencontres : bouton grisé avec la raison', () => {
+    const vingt = Array.from({ length: 20 }, (_, i) => rencontre(i + 1))
+    const v = vueCombatLibre(reglages({ rencontresMaison: vingt, langue: 'fr' }))
+    expect(v).toContain('Camp plein')
+    expect(v).toMatch(/data-a="rencontre-enregistrer"[^>]*disabled aria-describedby="rencontre-etat"/)
+    expect(vueCombatLibre(reglages({ rencontresMaison: vingt, langue: 'en' }))).toContain('Camp full')
+  })
+  it('la boîte : un seul champ, le nom ; l’erreur est liée au champ', () => {
+    const v = vueFormulaireRencontre('', ['ogre', 'gobelin'], undefined, 'fr')
+    expect(v).toContain('id="form-rencontre"')
+    expect(v.match(/<input /g)).toHaveLength(1)
+    expect(v).not.toContain('aria-invalid')
+    expect(v).not.toMatch(/lang="fr"[^>]*>[^<]*<h2[^>]*>[^<]*<\/h2>\s*<p[^>]*lang=/)
+    const faux = vueFormulaireRencontre('Pont', ['ogre'], { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }, 'en')
+    expect(faux).toMatch(/<input id="r-nom"[^>]*value="Pont" autocomplete="off" aria-invalid="true" aria-describedby="err-r-nom"/)
+    expect(faux).toContain('id="err-r-nom"')
+    expect(faux).toContain('already has this name')
+  })
+  it('la boîte écrit le nom saisi échappé', () => {
+    const v = vueFormulaireRencontre('"><script>x</script>', ['ogre'], undefined, 'fr')
+    expect(v).not.toContain('<script>')
+    expect(v).toContain('value="&#34;&#62;&#60;script&#62;x&#60;/script&#62;"')
+  })
+})
+
+describe('les textes', () => {
+  it('chaque clé existe en français et en anglais', () => {
+    const cles = CLES.filter((k) => k.startsWith('rencontreMaison.'))
+    expect(cles.length).toBeGreaterThan(20)
+    for (const k of cles) {
+      expect(dictionnaire('fr')[k], k).toBeTruthy()
+      expect(dictionnaire('en')[k], k).toBeTruthy()
+    }
+  })
+})
+
+describe('un combat avec une troupe chargée', () => {
+  it('se joue jusqu’au bout, avec le même résultat pour la même graine', () => {
+    const troupe = lireRencontresMaison([rencontre(1, 'Pont', ['ogre', 'gobelin', 'gobelin'])], connu)[0].monstres
+    const jouer = () => {
+      let p = nouvellePartie([nouvelleFiche('guerrier', 3), nouvelleFiche('clerc', 3)], troupe, 7)
+      for (let i = 0; (p.phase === 'heros' || p.phase === 'reaction') && i < 3000; i++) p = agir(p, choisir(p))
+      return p
+    }
+    expect(['victoire', 'defaite']).toContain(jouer().phase)
+    expect(JSON.stringify(jouer())).toBe(JSON.stringify(jouer()))
+  })
+})

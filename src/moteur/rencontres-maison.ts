@@ -1,0 +1,75 @@
+// Les rencontres maison : une troupe de « Rencontre libre » gardée sous un nom, dans le navigateur du joueur.
+// Une rencontre est une simple liste d'identifiants de monstres, comme `Reglages.libre` : le terrain n'est pas gardé.
+import { MONSTRES_MAX } from './monstres'
+import { sansAccents } from './monstres-maison'
+
+export interface RencontreMaison {
+  /** `maison-rencontre-<n>`. */
+  id: string
+  nom: string
+  /** De 1 à `MONSTRES_MAX` identifiants, dans l'ordre, doublons compris. */
+  monstres: string[]
+}
+
+export const BORNES = {
+  nomMax: 40,
+  /** Nombre de rencontres gardées. */
+  total: 20,
+}
+
+/** Le champ faux (`nom` ou `troupe`) et la clé du message qui le dit. */
+export interface ErreurRencontre { champ: 'nom' | 'troupe'; cle: 'rencontreMaison.err.nom.vide' | 'rencontreMaison.err.nom.long' | 'rencontreMaison.err.nom.pris' | 'rencontreMaison.err.troupe.vide' | 'rencontreMaison.err.plein' }
+
+const numeroDe = (id: string) => Number(/^maison-rencontre-(\d+)$/.exec(id)?.[1] ?? NaN)
+
+/** Premier numéro libre : `maison-rencontre-<n>`. */
+export function nouvelIdentifiant(defs: RencontreMaison[]): string {
+  const pris = new Set(defs.map((d) => numeroDe(d.id)))
+  let n = 1
+  while (pris.has(n)) n++
+  return `maison-rencontre-${n}`
+}
+
+/**
+ * Vérifie un nom et une troupe avant l'enregistrement ; renvoie la première erreur, ou rien.
+ * `autres` : les rencontres déjà enregistrées. Le nom est unique sans tenir compte des accents ni des majuscules.
+ */
+export function validerRencontre(nom: string, monstres: string[], autres: RencontreMaison[]): ErreurRencontre | undefined {
+  if (autres.length >= BORNES.total) return { champ: 'troupe', cle: 'rencontreMaison.err.plein' }
+  if (!monstres.length) return { champ: 'troupe', cle: 'rencontreMaison.err.troupe.vide' }
+  const propre = typeof nom === 'string' ? nom.trim() : ''
+  if (!propre) return { champ: 'nom', cle: 'rencontreMaison.err.nom.vide' }
+  if (propre.length > BORNES.nomMax) return { champ: 'nom', cle: 'rencontreMaison.err.nom.long' }
+  if (autres.some((a) => sansAccents(a.nom) === sansAccents(propre))) return { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }
+  return undefined
+}
+
+/**
+ * Relit les rencontres d'une sauvegarde, avec prudence : une entrée abîmée est écartée, un nom déjà pris est retiré, la troupe est ramenée à
+ * `MONSTRES_MAX` monstres, un identifiant de monstre inconnu (`connu` dit faux) est retiré, une rencontre sans monstre est écartée, et au plus `BORNES.total` sont gardées.
+ */
+export function lireRencontresMaison(brut: unknown, connu: (id: string) => boolean): RencontreMaison[] {
+  const lues: RencontreMaison[] = []
+  const ids = new Set<string>()
+  const noms = new Set<string>()
+  for (const x of Array.isArray(brut) ? brut : []) {
+    if (lues.length >= BORNES.total) break
+    if (!x || typeof x !== 'object') continue
+    const m = x as Record<string, unknown>
+    const nom = typeof m.nom === 'string' ? m.nom.trim().slice(0, BORNES.nomMax).trim() : ''
+    const monstres = (Array.isArray(m.monstres) ? m.monstres : []).filter((id): id is string => typeof id === 'string' && connu(id)).slice(0, MONSTRES_MAX)
+    if (!nom || !monstres.length || noms.has(sansAccents(nom))) continue
+    const id = typeof m.id === 'string' && Number.isInteger(numeroDe(m.id)) && numeroDe(m.id) > 0 && !ids.has(m.id) ? m.id : nouvelIdentifiant(lues)
+    ids.add(id)
+    noms.add(sansAccents(nom))
+    lues.push({ id, nom, monstres })
+  }
+  return lues
+}
+
+/** La troupe en groupes : un identifiant et son nombre, dans l'ordre de première apparition. */
+export function resumer(monstres: string[]): { id: string; n: number }[] {
+  const compte = new Map<string, number>()
+  for (const id of monstres) compte.set(id, (compte.get(id) ?? 0) + 1)
+  return [...compte].map(([id, n]) => ({ id, n }))
+}

@@ -12,6 +12,7 @@ import { FICHES_MAX, type Reglages } from './stockage'
 import { BORNES as BORNES_CARTES } from '../moteur/cartes-maison'
 import { BORNES as BORNES_MONSTRES } from '../moteur/monstres-maison'
 import type { Bilan, Raison } from '../moteur/partage'
+import { BORNES as RENCONTRES_BORNES, lireRencontresMaison, resumer, type ErreurRencontre, type RencontreMaison } from '../moteur/rencontres-maison'
 
 export { majPaquet, vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
@@ -85,10 +86,54 @@ export function vueTrouves(r: Reglages): string {
 
 const choixFiltre = (nom: 'type' | 'force', titre: string, liste: [string, string][], l: Langue) => `<label>${titre}<select data-filtre="${nom}" data-cle="filtre-${nom}"><option value="">${t(l, 'libre.toutes')}</option>${liste.map(([v, texte]) => `<option value="${esc(v)}" ${filtre[nom] === v ? 'selected' : ''}>${texte}</option>`).join('')}</select></label>`
 
+/** Les rencontres enregistrées dont tous les monstres existent encore : un monstre maison supprimé en sort, une troupe vidée disparaît. */
+export const rencontresVisibles = (r: Reglages): RencontreMaison[] => lireRencontresMaison(r.rencontresMaison, (id) => Object.hasOwn(PROFILS, id))
+
+/** « 1 × Ogre, 2 × Gobelin » : les noms viennent de la langue choisie, jamais de la sauvegarde. */
+export const resumeTroupe = (monstres: string[], l: Langue): string =>
+  resumer(monstres).map(({ id, n }) => t(l, 'rencontreMaison.resume', { n, nom: nomMonstre(PROFILS[id], l) })).join(', ')
+
+/** « Mes rencontres » : la liste, la phrase claire quand elle est vide, et « Enregistrer cette rencontre ». */
+function vueRencontresMaison(r: Reglages): string {
+  const l = r.langue
+  const gardees = rencontresVisibles(r)
+  const plein = gardees.length >= RENCONTRES_BORNES.total
+  const sansTroupe = !r.libre.length
+  const raison = plein ? 'rencontre-etat' : sansTroupe ? 'rencontre-raison' : ''
+  const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
+  const ligne = (x: RencontreMaison) => {
+    const nom = esc(x.nom)
+    return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small></span>
+      <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
+  }
+  return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
+    <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button></div>
+    <p class="aide-groupe" ${plein ? 'id="rencontre-etat" ' : ''}role="status">${etat}</p>
+    ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}
+    ${gardees.length ? `<ul class="compteurs liste-maison liste-rencontres">${gardees.map(ligne).join('')}</ul>` : ''}
+  </section>`
+}
+
+/**
+ * La boîte « Enregistrer cette rencontre » : un seul champ, le nom. `erreur` : celle de `validerRencontre` (aucune à l'ouverture).
+ * Le nom est écrit tel quel (échappé), sans `lang`.
+ */
+export function vueFormulaireRencontre(nom: string, monstres: string[], erreur: ErreurRencontre | undefined, l: Langue): string {
+  const surNom = erreur?.champ === 'nom'
+  return `<form id="form-rencontre" novalidate lang="${l}">
+    <h2 id="titre-dialogue">${t(l, 'rencontreMaison.titre.nouveau')}</h2>
+    <p>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(monstres, l) }))}</p>
+    ${erreur && !surNom ? `<p class="alerte" role="alert" id="erreur-rencontre" tabindex="-1">${t(l, erreur.cle)}</p>` : ''}
+    <div class="champ-boite"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div>
+    <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.valider')}</button></div>
+  </form>`
+}
+
 function rencontreLibre(r: Reglages): string {
   const l = r.langue
   const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
   return `<div class="ajouts"><button class="secondaire" data-a="monstre-creer" data-cle="monstre-creer-libre">${t(l, 'maison.creer')}</button></div>
+    ${vueRencontresMaison(r)}
     <div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
       ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
