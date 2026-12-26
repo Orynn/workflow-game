@@ -563,3 +563,113 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .reglages-son label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
 .reglages-son input { width: 24px; height: 24px; flex: none }
 .volume { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }
+
+/* ---------- Téléphone ----------
+   Au doigt : pas de zoom au double toucher, pas de menu du navigateur sur un appui long (il montre l'infobulle), pas de rechargement en tirant la page. */
+html { overscroll-behavior-y: none }
+dialog { overscroll-behavior: contain }
+button, label, summary, select { touch-action: manipulation }
+[data-bulle] { -webkit-touch-callout: none }
+@media (hover: none) { [data-bulle] { user-select: none; -webkit-user-select: none } }
+.fermer-examen { display: none }
+
+@media (max-width: 700px) {
+  /* Combat : les deux paquets côte à côte et les outils sur une ligne laissent la place au plateau. */
+  .barre-haut { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 6px 10px 0 }
+  .pioche { font-size: 14px; line-height: 1.2; align-content: space-between }
+  .crans { gap: 1px }
+  .crans i { height: 7px }
+  .outils { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; margin-inline: -6px }
+  .outils .lien { flex: none; font-size: 16px }
+  .plateau { gap: 8px }
+  .nom-rang { font-size: 14px; line-height: 1.2 }
+  .figure { grid-template-columns: 48px 1fr; gap: 0 14px; padding: 4px 6px }
+  .figure .dessin { width: 48px; height: 48px; padding: 6px }
+  .annonce, .chances { font-size: 14px; line-height: 1.15 }
+  /* Le dessin au-dessus du mot : les quatre actions tiennent sur une ligne, à côté de « Finir la manche ». */
+  .boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: auto }
+  .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 52px; font-size: 13px; line-height: 1.05; text-align: center }
+  .boutons svg { width: 18px; height: 18px }
+  .fin { width: 92px; min-height: 52px; padding: 4px 6px }
+  .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
+  /* La description d'un monstre passe devant la main, avec son bouton pour la fermer. */
+  .combat .scene.examen { position: fixed; inset: auto 0 0; z-index: 3; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; border-top: 4px solid var(--doux); padding: 14px 16px; align-content: start; box-shadow: 0 -8px 24px #000a }
+  .fermer-examen { display: block; justify-self: stretch }
+  .carte-destin { width: 78px; height: 104px; font-size: 56px }
+  .scene h2 { font-size: 30px }
+  .combat:not([data-phase=heros]) .scene { min-height: 262px }
+  .combat:not([data-phase=heros]) .plateau { padding-bottom: 280px }
+
+  /* Listes et formulaires */
+  .tarots:not(.compact) .tarot .face { grid-template-columns: 96px 1fr; justify-items: start; text-align: start; column-gap: 14px; align-content: center }
+  .tarots:not(.compact) .tarot .vignette { grid-row: 1 / span 6; height: 110px; margin: 0; padding: 12px }
+  .editeur-monstre .champs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .editeur-monstre .champs > :is(label, .champ-boite):first-child { grid-column: 1 / -1 }
+  .editeur-monstre .actions button { flex: 1 1 0 }
+  dialog:has(form, .srd, .regles) { width: 100%; max-width: 100%; max-height: 100dvh; margin-block: auto 0; border-radius: 16px 16px 0 0 }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  /* Le meneur choisit : la main des héros, inactive, lui laisse la place. */
+  .combat:has(> .meneur) > div:last-child { display: none }
+  /* « Lancer le combat » reste sous le pouce pendant qu'on choisit l'ennemi. */
+  .depart { display: contents }
+  .depart .principal { position: sticky; bottom: 10px; z-index: 1; box-shadow: 0 0 0 6px var(--table) }
+}
+/* Les boutons d'un long formulaire restent visibles en bas. */
+@media (max-width: 700px), (max-height: 500px) {
+  dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-index: 1; background: var(--os); margin: 12px -22px -22px; padding: 10px 22px 14px; border-top: 1px solid #0003 }
+  dialog form > .actions button, dialog > .actions button { flex: 1 1 auto; padding-inline: 10px }
+}
+/* Pendant le cadrage d'une image, seuls ses propres boutons comptent. */
+:is(form, dialog):has(.cadrage) > .actions { display: none }
+/* Une carte à sacrifier ou à jouer : le bouton passe sous le nom, qui reste lisible. */
+@media (max-width: 1240px) and (max-height: 1000px), (max-width: 700px) {
+  .carte:has(.pose) .vignette { display: none }
+  .pose { top: auto; bottom: 6px }
+}
+
+/* Téléphone couché : le plateau à gauche, la main ou la scène à droite, chacun avec son défilement. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .menu .titre, .ecran .titre, .campagne .titre { padding-block: 10px; gap: 4px }
+  .menu .titre h1, .ecran .titre h1, .campagne .titre h1 { font-size: 34px }
+  .titre p { font-size: 16px }
+  .combat { --cote: clamp(300px, 46vw, 420px); display: grid; grid-template-columns: minmax(0, 1fr) var(--cote); grid-template-rows: auto minmax(0, 1fr); min-height: 0; height: calc(100dvh - var(--tuto, 0px)) }
+  .barre-haut { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 4px 10px 0; grid-area: 1 / 1 }
+  .pioche { font-size: 13px; line-height: 1.15; align-content: space-between }
+  .crans { width: 100%; gap: 1px }
+  .crans i { height: 6px }
+  .outils { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; margin-inline: -6px }
+  .outils .lien { flex: none; font-size: 15px; min-height: 40px }
+  .plateau { grid-area: 2 / 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; gap: 6px }
+  .combat:not([data-phase=heros]) .plateau { padding-bottom: 10px }
+  .figure { width: calc(50% - 2px); flex: none; grid-template-columns: 44px 1fr; gap: 0 14px; padding: 4px 6px }
+  .figure .dessin { width: 44px; height: 44px; padding: 6px }
+  .annonce, .chances { font-size: 14px; line-height: 1.15 }
+  .combat > div:last-child { grid-area: 1 / 2 / -1 / 2; position: static; overflow-y: auto; background: var(--fond) }
+  .pupitre { min-height: 100%; align-content: start; border-top: 0; border-inline-start: 5px solid var(--teinte); padding: 6px 8px }
+  .commandes { gap: 6px }
+  .heros-onglets { width: 100%; flex-wrap: nowrap }
+  .heros-onglets button { flex: 1; padding: 3px 6px; font-size: 15px }
+  .heros-onglets small { font-size: 13px }
+  .jetons, .boutons small { display: none }
+  .boutons { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+  .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 50px; font-size: 13px; line-height: 1.05; text-align: center }
+  .boutons svg { width: 18px; height: 18px }
+  .fin { width: 88px; min-height: 50px; padding: 4px 6px; line-height: 1.1 }
+  .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
+  .combat > .meneur { grid-area: 1 / 2 / -1 / 2; z-index: 2; margin: 0; border-radius: 0; overflow-y: auto; align-content: start; padding: 8px 12px }
+  .meneur h2 { font-size: 24px }
+  .combat .scene:is(.examen, .fin), .combat:not([data-phase=heros]) .scene { position: fixed; inset: var(--tuto, 0px) 0 0 auto; width: var(--cote); z-index: 3; min-height: 0; max-height: none; overflow-y: auto; border-radius: 0; background: #1c0610; border-top: 0; border-inline-start: 5px solid var(--teinte); padding: 10px 12px; align-content: safe center }
+  .fermer-examen { display: block; justify-self: stretch }
+  .carte-destin { width: 72px; height: 96px; font-size: 52px }
+  .scene h2 { font-size: 28px }
+  .scene .manche { font-size: 24px }
+  .combat :is(button, [tabindex]) { scroll-margin-bottom: 8px }
+  dialog { max-height: calc(100dvh - 8px); padding-block: 14px }
+  dialog form > .actions, dialog > .actions { bottom: -14px; margin-bottom: -14px; padding-block: 6px 8px }
+  .srd .tete { top: -14px; margin-top: -14px }
+  .cadrage { grid-template-columns: 150px 1fr; column-gap: 16px }
+  .cadrage > * { grid-column: 2 }
+  .cadrage > .actions { position: sticky; bottom: -22px; z-index: 1; background: var(--os); padding-block: 8px }
+  .cadrage-apercu { grid-area: 1 / 1 / span 5 / 1; width: 150px }
+}

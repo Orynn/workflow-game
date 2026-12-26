@@ -244,6 +244,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
 
 const DELAI = 250
 const MARGE = 8
+const APPUI_LONG = 450
 
 /** Branche les infobulles sur la page. La fonction rendue est à appeler quand la page est redessinée. */
 export function brancher(racine: HTMLElement, contenu: (cle: string) => string | null): () => void {
@@ -297,9 +298,39 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
   }
   const taire = () => { muette = cle || muette; fermer() }
 
-  // Au doigt, toucher agit déjà : pas d'infobulle qui resterait collée.
+  // Au doigt, toucher agit déjà : l'infobulle vient d'un appui long, et le toucher suivant la ferme.
+  let appui = 0
+  let point = { x: 0, y: 0 }
+  /** L'appui long a montré une infobulle : le clic qui suit le doigt levé ne joue pas. */
+  let avaler = false
+  racine.addEventListener('pointerdown', (e) => {
+    clearTimeout(appui)
+    avaler = false
+    if (e.pointerType !== 'touch') return
+    const el = (e.target as Element).closest<HTMLElement>('[data-bulle]')
+    if (!el) return
+    point = { x: e.clientX, y: e.clientY }
+    appui = window.setTimeout(() => {
+      if (!el.isConnected) return
+      fermer()
+      muette = ''
+      ancre = el
+      cle = el.dataset.bulle!
+      montrer()
+      avaler = !boite.hidden
+    }, APPUI_LONG)
+  })
+  racine.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - point.x, e.clientY - point.y) > 10) clearTimeout(appui) })
+  for (const fin of ['pointerup', 'pointercancel']) document.addEventListener(fin, () => clearTimeout(appui))
+  racine.addEventListener('contextmenu', (e) => { if (avaler) e.preventDefault() })
+  document.addEventListener('click', (e) => {
+    if (!avaler) return
+    avaler = false
+    e.preventDefault()
+    e.stopPropagation()
+  }, true)
   racine.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') viser(e, DELAI) })
-  racine.addEventListener('pointerleave', () => { muette = ''; fermer() })
+  racine.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { muette = ''; fermer() } })
   racine.addEventListener('focusin', (e) => { if ((e.target as Element).matches(':focus-visible')) viser(e, DELAI) })
   racine.addEventListener('focusout', fermer)
   // Touche I : l'infobulle de l'élément désigné (et de ses parents) se montre ou se cache tout de suite.

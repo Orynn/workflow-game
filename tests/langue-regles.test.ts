@@ -14,13 +14,13 @@ describe('règles en bref : langue', () => {
   it('critère 1 : l’anglais n’a plus de français (titre, 13 titres de section, paragraphes, bouton)', () => {
     expect(en).toContain('<h2 id="titre-dialogue">Rules in brief</h2>')
     expect(en).toContain('>Close</button>')
-    expect(titres(en)).toEqual(['A round', 'Game master mode', 'Fate replaces the die', 'Hit rolls', 'Sacrificing cards', 'Reactions', 'Front and back', 'Cover', 'Hazard zone', 'Hidden trap', 'Spells', 'Legendary monsters', 'Bosses with several phases', 'Combined cards', 'At 0 HP', 'Campaign', 'Playing with the keyboard'])
+    expect(titres(en)).toEqual(['A round', 'Game master mode', 'Fate replaces the die', 'Hit rolls', 'Sacrificing cards', 'Reactions', 'Front and back', 'Cover', 'Hazard zone', 'Hidden trap', 'Spells', 'Legendary monsters', 'Bosses with several phases', 'Combined cards', 'At 0 HP', 'Campaign', 'Playing by touch', 'Playing with the keyboard'])
     for (const mot of ['Règles', 'manche', 'héros', 'Fermer', 'Couvert', 'Une ', 'Piège']) expect(en).not.toContain(mot)
     expect(en).not.toMatch(/\brangs?\b/)
   })
   it('critère 2 : le français garde son texte (titres et extraits de chaque paragraphe)', () => {
     expect(fr).toContain('<h2 id="titre-dialogue">Règles en bref</h2>')
-    expect(titres(fr)).toEqual(['Une manche', 'Mode meneur', 'Le destin remplace le dé', 'Toucher', 'Sacrifier des cartes', 'Réactions', 'Avant et arrière', 'Couvert', 'Zone dangereuse', 'Piège caché', 'Sorts', 'Monstres légendaires', 'Boss en plusieurs phases', 'Cartes combinées', 'À 0 PV', 'Campagne', 'Jouer au clavier'])
+    expect(titres(fr)).toEqual(['Une manche', 'Mode meneur', 'Le destin remplace le dé', 'Toucher', 'Sacrifier des cartes', 'Réactions', 'Avant et arrière', 'Couvert', 'Zone dangereuse', 'Piège caché', 'Sorts', 'Monstres légendaires', 'Boss en plusieurs phases', 'Cartes combinées', 'À 0 PV', 'Campagne', 'Jouer au doigt', 'Jouer au clavier'])
     for (const x of [
       '<p>Les monstres annoncent leurs coups. Vous jouez vos héros',
       'le jeu demande confirmation avant de finir la manche.</p>',
@@ -43,8 +43,8 @@ describe('règles en bref : langue', () => {
     ]) expect(fr).toContain(x)
   })
   it('critère 3 : mêmes sections, même ordre, mêmes nombres', () => {
-    expect(compte(en, /<h3>/g)).toBe(17)
-    expect(compte(fr, /<h3>/g)).toBe(17)
+    expect(compte(en, /<h3>/g)).toBe(18)
+    expect(compte(fr, /<h3>/g)).toBe(18)
     expect(compte(en, /<p>/g)).toBe(compte(fr, /<p>/g))
     expect(compte(en, /<strong>/g)).toBe(compte(fr, /<strong>/g))
     const nombres = (s: string) => sansBalises(s).replace(/\s+%/g, '%').match(/\d+(?:d\d+)?/g)?.join(' ')
@@ -72,7 +72,7 @@ describe('règles en bref : langue', () => {
   })
   it('critère 7 : les clés regles.* existent dans les deux dictionnaires, avec les mêmes marques', () => {
     const regles = CLES.filter((c) => c.startsWith('regles.'))
-    expect(regles.length).toBe(2 + 13 + 17 + 1 + 1 + 2 + 3 + 2 + 2)
+    expect(regles.length).toBe(2 + 13 + 17 + 1 + 1 + 2 + 3 + 2 + 2 + 2)
     for (const c of regles) {
       expect(dictionnaire('en')[c as Cle], c).toBeTruthy()
       expect(marques(dictionnaire('en')[c as Cle]), c).toEqual(marques(dictionnaire('fr')[c as Cle]))

@@ -1125,6 +1125,20 @@ Cas limites : navigateur sans Web Audio (rien, sans erreur), contexte suspendu (
 - Animations réduites : l'auteur d'un coup reste agrandi, sans mouvement, comme repère fixe. Le bouton de vitesse du combat dit « Vitesse normale » ou « Vitesse rapide », pour ne pas se confondre avec ce réglage.
 - Tests : `tests/habillage.test.ts` (sons de chaque événement, faux `AudioContext`, plafond de voix, réglages, Options FR et EN, attributs du combat, durées sous `DUREES`, câblage de `main.ts`).
 
+## Jouer sur téléphone
+Portrait (700 px de large au plus) et paysage (500 px de haut au plus). Presque tout est dans la section « Téléphone » de `style.css`.
+1. Portrait : les deux paquets côte à côte, les outils sur une ligne, les quatre actions et « Finir la manche » sur une ligne.
+2. Paysage : le plateau à gauche, la main, la scène, la réaction ou le meneur à droite ; chaque colonne défile seule.
+3. Prendre une carte amène ses cibles dans la partie visible, et chaque coup amène sa cible (`amener`, dans `main.ts`). Rien ne bouge si elles y sont déjà, ni au clavier, ni pendant une leçon du tutoriel.
+4. Toucher un monstre ouvre sa description dans un panneau, avec « Fermer ».
+5. Un appui long (450 ms) montre l'infobulle sans jouer l'élément ; le toucher suivant la ferme (`bulles.ts`).
+6. Le bouton « retour » ferme la fenêtre, remonte d'un article du SRD, rend la carte, propose de quitter le combat, puis revient au menu (`majRetour`, dans `main.ts` : une seule entrée d'historique, posée quand il y a quelque chose à fermer).
+7. Fenêtres : les boutons d'un formulaire restent en bas de l'écran, et un champ de texte ne prend pas le focus tout seul, pour ne pas ouvrir le clavier du téléphone.
+8. Cadrage d'une image : un doigt déplace, deux doigts zooment ; les boutons de la fiche sont cachés pendant le cadrage.
+9. « Lancer le combat » reste visible pendant qu'on choisit l'ennemi.
+
+Tests : `tests/telephone.test.ts`.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.

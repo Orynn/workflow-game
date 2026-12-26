@@ -161,6 +161,8 @@ function afficher() {
   const actif = document.activeElement
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
+  // Téléphone couché : le plateau défile dans sa colonne.
+  const hautPlateau = racine.querySelector('.plateau')?.scrollTop ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
   racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier)
@@ -170,6 +172,8 @@ function afficher() {
   document.documentElement.dataset.raccourcis = r.raccourcis ? 'oui' : 'non'
   const main = racine.querySelector('.main')
   if (main) main.scrollLeft = defilement
+  const plateau = racine.querySelector('.plateau')
+  if (plateau) plateau.scrollTop = hautPlateau
   majPupitre()
   if (retrouve) {
     // Pendant une animation, le pupitre est inerte : son bouton existe encore mais ne peut plus recevoir le focus.
@@ -179,7 +183,69 @@ function afficher() {
   majTuto()
   suivreBulle()
   programmerMenage()
+  majRetour()
 }
+
+/** Au doigt, sur un petit écran : amène ces figures dans la partie visible du plateau, au-dessus du panneau du bas. Rien ne bouge si elles y sont déjà. */
+function amener(sel: string) {
+  if (dernierClavier || !petitEcran.matches || enLecon()) return
+  const figures = tous(sel)
+  if (!figures.length) return
+  const plateau = racine.querySelector<HTMLElement>('.plateau')!
+  const colonne = getComputedStyle(plateau).overflowY === 'auto'
+  const zone = plateau.getBoundingClientRect()
+  const haut = colonne ? zone.top : 0
+  const bas = colonne ? zone.bottom : innerHeight - parseFloat(racine.style.getPropertyValue('--pupitre') || '0')
+  const cadres = figures.map((f) => f.getBoundingClientRect())
+  const premier = Math.min(...cadres.map((x) => x.top)) - 8
+  const dernier = Math.max(...cadres.map((x) => x.bottom)) + 8
+  if (premier >= haut && dernier <= bas) return
+  // Tout tient : le plus petit déplacement. Sinon, la première en haut.
+  const ecart = dernier - premier > bas - haut || premier < haut ? premier - haut : dernier - bas
+  const doux = r.animations && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ;(colonne ? plateau : window).scrollBy({ top: ecart, behavior: doux ? 'smooth' : 'auto' })
+}
+const petitEcran = matchMedia('(max-width: 1240px)')
+
+// ---------- Bouton « retour » du téléphone ----------
+
+/** Une entrée d'historique est posée tant qu'il y a quelque chose à fermer : « retour » ferme la fenêtre ou l'écran, au lieu de quitter le jeu. */
+let garde = false
+/** Un retour demandé par le jeu lui-même, pour enlever cette entrée. */
+let retourInterne = false
+
+function majRetour() {
+  const besoin = dialogue.open || !!vue || ecran.campagne || r.tutoriel.etape === LECONS.length || ecranHors !== 'menu'
+  if (besoin === garde || retourInterne) return
+  try {
+    if (besoin) history.pushState({ jeu: true }, '')
+    else {
+      retourInterne = true
+      history.back()
+    }
+    garde = besoin
+  } catch { retourInterne = false /* une page intégrée peut refuser l'historique : le jeu garde ses boutons */ }
+}
+
+addEventListener('popstate', () => {
+  if (retourInterne) {
+    retourInterne = false
+    return majRetour()
+  }
+  if (!garde) return
+  garde = false
+  if (dialogue.open) {
+    if (dialogue.querySelector('[data-a="srd-retour"]')) executer('srd-retour')
+    else dialogue.close()
+  } else if (vue) {
+    if (vue.partie.phase === 'victoire' || vue.partie.phase === 'defaite') racine.querySelector<HTMLElement>('[data-cle="quitter-fin"]')?.click()
+    else if (vue.examine) executer('figure', { id: vue.examine })
+    else if (vue.choisie) lancerRaccourci({ c: 'rendre' })
+    else if (vue.tutoriel) executer('tuto-quitter')
+    else executer('abandonner')
+  } else executer('menu')
+  majRetour()
+})
 
 /** Met la bulle du tutoriel à jour : sa consigne, l'élément entouré, et (au clavier) le focus sur l'élément utile. */
 function majTuto() {
@@ -256,6 +322,7 @@ function avancer() {
   // Un son par événement, jamais pour un événement déjà passé ni au rechargement : seule la file d'une action passe ici.
   if (r.sons) jouer(sonDe(e, suite.partie), r.volume, vue.rapide)
   afficher()
+  if (e.cible) amener(`.figure[data-id="${CSS.escape(e.cible)}"]`)
   minuteur = window.setTimeout(avancer, (DUREES[e.genre] ?? 700) / (vue.rapide ? 2.5 : 1))
 }
 
@@ -422,8 +489,14 @@ function montrer(html: string) {
   if (!dialogue.open) ouvreur = racine.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.cle : undefined
   dialogue.innerHTML = html
   if (!dialogue.open) dialogue.showModal()
+  // Au doigt, un champ de texte qui prend le focus ouvrirait le clavier du téléphone sur la moitié de l'écran.
+  if (auDoigt && document.activeElement?.matches('input:not([type=checkbox], [type=radio], [type=file]), textarea')) poserFocus(dialogue.querySelector<HTMLElement>('h2'))
   dialogue.scrollTop = 0
+  majRetour()
 }
+dialogue.addEventListener('close', () => majRetour())
+/** Le dernier geste vient d'un doigt. */
+let auDoigt = false
 
 // ---------- Commandes ----------
 
@@ -441,7 +514,9 @@ function toucherFigure(id: string) {
   else if (carte) v.message = msg('refus.cible.figure')
   else v.examine = v.examine === id ? null : id
   afficher()
-  racine.querySelector('.examen')?.scrollIntoView({ block: 'nearest' })
+  // Sur téléphone, la description est un panneau fixe : la page ne bouge pas.
+  const examen = racine.querySelector('.examen')
+  if (examen && getComputedStyle(examen).position !== 'fixed') examen.scrollIntoView({ block: 'nearest' })
 }
 
 const commandes: Record<string, (d: DOMStringMap) => void> = {
@@ -825,6 +900,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     // Au clavier, une carte prise met le focus sur sa première cible, ou sur le bouton qui la joue ; dans le tutoriel, sur ce que la leçon montre.
     if (dernierClavier && v.choisie) poserFocus((enLecon() ? racine.querySelector<HTMLElement>('[data-tuto]') : null) ?? racine.querySelector<HTMLElement>('.figure[data-cible="true"]') ?? racine.querySelector<HTMLElement>('[data-a="jouer"]'))
+    if (v.choisie) amener('.figure[data-cible="true"]')
   },
   effort: ({ uid }) => {
     const v = vue!
@@ -1662,10 +1738,11 @@ function lancerRaccourci(cmd: Commande): boolean {
 
 document.addEventListener('keydown', (e) => {
   dernierClavier = true
+  auDoigt = false
   const cmd = commandeClavier({ key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey, repeat: e.repeat }, contexte())
   if (cmd && lancerRaccourci(cmd)) e.preventDefault()
 })
-document.addEventListener('pointerdown', () => { dernierClavier = false }, true)
+document.addEventListener('pointerdown', (e) => { dernierClavier = false; auDoigt = e.pointerType === 'touch' }, true)
 
 /** Un tutoriel en cours reprend à sa leçon. Une sauvegarde abîmée ou d'une ancienne version le ferme, sans rien perdre d'autre. */
 function reprendreTuto(): boolean {
