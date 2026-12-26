@@ -9,7 +9,7 @@ import { lireRencontresMaison, type RencontreMaison } from '../moteur/rencontres
 import { equipementDe } from '../moteur/objets'
 import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
-import { lireTerrain, type Terrain } from '../moteur/terrain'
+import { lireTerrain, lireTerrainLibre, type Terrain, type TerrainLibre } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
 
 export { lireTerrain }
@@ -23,6 +23,8 @@ export interface Reglages {
   rencontre: string
   difficulte: Difficulte
   libre: string[]
+  /** Terrain de « Combat libre » : au hasard (au départ) ou réglé par le joueur. Absent d'une ancienne sauvegarde : au hasard. */
+  terrainLibre: TerrainLibre
   /** Les monstres inventés par le joueur (30 au plus) : le jeu les met dans `PROFILS` à la lecture et à chaque changement. */
   monstresMaison: DefMonstre[]
   /** Les troupes de « Rencontre libre » gardées sous un nom (20 au plus). Absent d'une ancienne sauvegarde : liste vide. */
@@ -111,6 +113,7 @@ export function charger(): Reglages {
     rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
+    terrainLibre: lireTerrainLibre(lu.terrainLibre),
     monstresMaison,
     rencontresMaison,
     cartesMaison,

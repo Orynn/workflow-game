@@ -9,7 +9,7 @@ import { autoriser, couper, jouer, sonDe } from './sons'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
 import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
-import { terrainAuHasard, type Terrain } from '../moteur/terrain'
+import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
@@ -529,6 +529,7 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
   repos: () => { r.fiches = r.fiches.map(reposLong) },
   rencontre: ({ id }) => { r.rencontre = id! },
   meneur: () => { r.meneur = !r.meneur },
+  'terrain-mode': ({ id }) => { r.terrainLibre = { ...r.terrainLibre, mode: id === 'choisi' ? 'choisi' : 'hasard' } },
   'meneur-campagne': () => { r.meneurCampagne = !r.meneurCampagne },
   sons: () => {
     r.sons = !r.sons
@@ -1047,6 +1048,27 @@ racine.addEventListener('input', (e) => {
   filtre[nom] = champ.value
   filtre.tout = false
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
+})
+
+/** Terrain de « Combat libre » : un menu ou la case change le terrain réglé ; le focus revient sur ce menu (par son `data-cle`). */
+racine.addEventListener('change', (e) => {
+  const champ = e.target as HTMLInputElement | HTMLSelectElement
+  const nom = champ.dataset.terrain
+  if (!nom) return
+  const { terrain } = r.terrainLibre
+  const zone = lieuDeZone(terrain)
+  let suite: Terrain = terrain
+  if (nom.startsWith('couvert-')) {
+    const [, camp, rang] = nom.split('-') as [string, Camp, Rang]
+    suite = reglerTerrain(terrain, { camp, rang, couvert: champ.value || undefined })
+  } else {
+    const [camp, rang] = nom === 'rang' ? champ.value.split('-') as [Camp, Rang] : zone ? [zone.camp, zone.rang] : [undefined, undefined]
+    const mobile = nom === 'mobile' ? (champ as HTMLInputElement).checked : terrain.dangerMobile === true
+    suite = reglerZone(terrain, { id: nom === 'zone' ? champ.value || undefined : zone?.id, camp, rang, mobile })
+  }
+  r.terrainLibre = { ...r.terrainLibre, terrain: suite }
+  sauver(r)
+  afficher()
 })
 
 /** Pendant une leçon, une commande hors leçon est refusée gentiment, avec un rappel dans la bulle ; infobulles, journal, règles et SRD restent ouverts. */

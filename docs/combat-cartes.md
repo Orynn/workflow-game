@@ -201,6 +201,29 @@ Ticket #13 : un rang des monstres peut cacher une fosse, invisible pour le joueu
 
 **Conception.** `Terrain.piegeMonstres?: Rang`, mêmes règles de copie que `piege`. `terrain.ts` : tirage en dernier dans `terrainAuHasard`. `combat.ts` : `deplacerMonstre`, appelée pour chaque monstre juste avant `annoncer` dans `debutManche`, qui décide du déplacement, efface le piège, note au journal et blesse via `blesserMonstre` ; la fin du combat est vérifiée ensuite. `lireTerrain` relit `piegeMonstres`. Paragraphe dans les règles en bref. Tests : `tests/piege-monstres.test.ts`.
 
+### Terrain choisi en Combat libre
+Ticket #141 : le joueur pose lui-même le couvert et la zone, ou laisse le hasard.
+
+**Besoin reformulé.** En « Combat libre », la troupe se compose à la main mais le terrain était tiré au sort. Le joueur peut maintenant choisir « Je choisis » et régler le terrain, ou rester sur « Au hasard » comme avant.
+
+**Critères d'acceptation.**
+1. Seulement en « Combat libre », sous la troupe : « Terrain », deux boutons exclusifs (`aria-pressed`), « Au hasard » (par défaut) et « Je choisis ». Les rencontres prêtes n'ont pas ce choix.
+2. « Je choisis » montre quatre menus « Couvert » (avant et arrière du groupe et des monstres ; aucun, muret, rochers, arbres, tonneaux), un menu « Zone dangereuse » (aucune, feu, braises, ronces), un menu « Rang de la zone » grisé sans zone, et la case « La zone change de rang à chaque manche ».
+3. Au lancement, le terrain de la partie est exactement celui réglé : aucun tirage, aucun piège. « Aucun partout » est permis.
+4. « Au hasard » ne change rien : une graine garde son terrain.
+5. La phrase du terrain de l'accueil décrit le terrain choisi, dans la langue choisie, ou « tout le monde est à découvert ».
+6. Le choix est gardé dans `Reglages.terrainLibre` ; une ancienne sauvegarde s'ouvre en « Au hasard ».
+7. « Rejouer ce combat » garde le terrain réglé (`Reglages.depart.terrain`). Charger une rencontre maison ne change pas le terrain réglé.
+8. Changer un menu ne perd ni la troupe, ni les filtres, ni le groupe, ni le mode meneur, ni un combat en cours ; le focus reste sur le menu changé.
+9. Français et anglais complets ; les menus passent à la ligne à 360 px. Les références de langue ne changent pas.
+10. Un réglage abîmé est relu avec prudence (`lireTerrainLibre`).
+
+**Hypothèses.** Un couvert par rang et une seule zone, comme le moteur. Le piège caché n'est pas réglable (un piège choisi serait connu) : un terrain choisi n'a aucun piège. Une zone sans rang va à l'avant des monstres. Retirer la zone ignore la case « mobile ». Pas d'équilibrage : le terrain choisi n'entre pas dans `npm run equilibrage`.
+
+**Hors périmètre.** Garder le terrain dans une rencontre maison, un fichier ou la campagne ; choisir un piège ; plusieurs zones ; nouveaux couverts ou zones ; terrain des rencontres prêtes.
+
+**Conception.** `terrain.ts` : `TerrainLibre` (`mode`, `terrain`), `terrainLibreParDefaut`, `lireTerrainLibre` (mode inconnu → hasard, sans piège ni `dangerMobile` sans zone), fonctions pures `reglerTerrain`, `reglerZone` et `lieuDeZone`. `stockage.ts` : `Reglages.terrainLibre`. `accueil.ts` : `terrainChoisi` rend le terrain réglé en mode « choisi » (sinon `null`, donc tirage), `vueTerrainLibre` dessine boutons et menus (`data-terrain`, `data-cle`). `main.ts` : commande `terrain-mode` et écouteur `change` qui règle, sauve et redessine ; le focus revient par `data-cle`. Les noms viennent des clés `combat.couvert.nom.*` et `combat.zone.nom.*`. Tests : `tests/terrain-libre.test.ts`.
+
 ### Magie
 Un sort de zone touche, selon la carte, la cible et deux voisins du même rang, quatre cibles, tout un rang ou tous les ennemis.
 

@@ -113,6 +113,13 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .zone { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed #e5593c; border-radius: 999px; font-size: 14px; color: #ff8a6b; cursor: help }
 .rang[data-danger="true"] > div { box-shadow: inset 0 -10px 18px -12px #e5593c }
 .terrain-accueil { margin: 6px 0 0; color: var(--doux) }
+.terrain-libre { margin: 8px 0 }
+.terrain-libre h3 { margin: 0 0 6px; font-size: 1rem }
+.terrain-menus { margin-top: 8px }
+.terrain-menus label { flex: 1 1 200px; min-width: 0 }
+.terrain-menus .case-terrain { display: flex; align-items: center; gap: 8px; min-height: 44px }
+.terrain-menus .case-terrain input { width: 24px; height: 24px; flex: none; min-height: 0 }
+@media (max-width: 480px) { .terrain-menus label { flex-basis: 100% } }
 .figure { width: 180px; flex: 0 1 180px; display: grid; grid-template-columns: 58px 1fr; gap: 0 14px; padding: 6px; text-align: start; line-height: 1.2; border-radius: 12px; transition: transform .15s, background .15s; align-items: start }
 .figure:hover { background: #ffffff14 }
 .figure .dessin { position: relative; width: 58px; height: 58px; border-radius: 50% 50% 10px 10px; padding: 7px; background: var(--teinte); color: var(--os); box-shadow: 0 4px 0 #16040b }
