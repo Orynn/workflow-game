@@ -1,8 +1,8 @@
 import { emplacementsMax, GROUPE_MAX, INFOS } from '../moteur/fiches'
 import { composer, difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
-import { decrireTerrain, type Terrain } from '../moteur/terrain'
+import { COUVERTS, decrireTerrain, lieuDeZone, ZONES, type Camp, type Terrain } from '../moteur/terrain'
 import { lanceur } from '../moteur/classes'
-import type { Fiche, ProfilMonstre } from '../moteur/types'
+import type { Fiche, ProfilMonstre, Rang } from '../moteur/types'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc, visage } from './html'
 import { boutonImage } from './zone-image'
 import { LANGUES, NOM_LANGUE, nb, RENCONTRES_EN, t, type Cle, type Langue } from './textes'
@@ -27,9 +27,31 @@ export const niveauxDuGroupe = (r: Reglages) => {
 export const monstresChoisis = (r: Reglages): string[] =>
   r.rencontre === 'libre' ? r.libre : composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
 
-/** Terrain de la rencontre prête choisie, ou `null` en rencontre libre : il est alors tiré au sort au lancement. Une rencontre prête sans couvert donne un terrain vide. */
+/** Terrain de la rencontre prête choisie ; en rencontre libre, celui que le joueur a réglé, ou `null` (tiré au sort au lancement). Une rencontre prête sans couvert donne un terrain vide. */
 export const terrainChoisi = (r: Reglages): Terrain | null =>
-  r.rencontre === 'libre' ? null : (RENCONTRES.find((x) => x.id === r.rencontre)?.terrain ?? {})
+  r.rencontre === 'libre' ? (r.terrainLibre.mode === 'choisi' ? r.terrainLibre.terrain : null) : (RENCONTRES.find((x) => x.id === r.rencontre)?.terrain ?? {})
+
+const RANGS_LIBRES: [Camp, Rang][] = [['heros', 'avant'], ['heros', 'arriere'], ['monstres', 'avant'], ['monstres', 'arriere']]
+
+/** « Terrain » de « Combat libre » : au hasard ou choisi, puis les menus (les valeurs réglées sont gardées même en mode « Au hasard »). */
+export function vueTerrainLibre(r: Reglages): string {
+  const l = r.langue
+  const { mode, terrain } = r.terrainLibre
+  const zone = lieuDeZone(terrain)
+  const menu = (nom: string, titre: string, aucun: Cle, valeurs: string[], pref: string, actuel: string | undefined) =>
+    `<label>${titre}<select data-terrain="${nom}" data-cle="terrain-${nom}"><option value="">${t(l, aucun)}</option>${valeurs.map((v) => `<option value="${v}" ${actuel === v ? 'selected' : ''}>${t(l, `${pref}${v}` as Cle)}</option>`).join('')}</select></label>`
+  const choix = (['hasard', 'choisi'] as const).map((m) => `<button data-a="terrain-mode" data-id="${m}" data-cle="terrain-mode-${m}" aria-pressed="${mode === m}">${t(l, `terrainLibre.${m}` as Cle)}</button>`).join('')
+  const rang = (camp: Camp, ra: Rang) => `${camp}-${ra}`
+  const vise = zone ? rang(zone.camp, zone.rang) : 'monstres-avant'
+  return `<div class="terrain-libre"><h3 id="t-terrain-libre">${t(l, 'terrainLibre.titre')}</h3>
+    <div class="segments" role="group" aria-labelledby="t-terrain-libre">${choix}</div>
+    ${mode === 'choisi' ? `<div class="filtres terrain-menus">
+      ${RANGS_LIBRES.map(([camp, ra]) => menu(`couvert-${rang(camp, ra)}`, t(l, 'terrainLibre.couvert', { rang: t(l, `terrainLibre.${camp}.${ra}` as Cle) }), 'terrainLibre.aucun', Object.keys(COUVERTS), 'combat.couvert.nom.', terrain[camp]?.[ra])).join('')}
+      ${menu('zone', t(l, 'terrainLibre.zone'), 'terrainLibre.aucune', Object.keys(ZONES), 'combat.zone.nom.', zone?.id)}
+      <label>${t(l, 'terrainLibre.rang')}<select data-terrain="rang" data-cle="terrain-rang" ${zone ? '' : 'disabled'}>${RANGS_LIBRES.map(([camp, ra]) => `<option value="${rang(camp, ra)}" ${vise === rang(camp, ra) ? 'selected' : ''}>${t(l, `terrainLibre.${camp}.${ra}` as Cle)}</option>`).join('')}</select></label>
+      <label class="case-terrain"><input type="checkbox" data-terrain="mobile" data-cle="terrain-mobile" ${terrain.dangerMobile ? 'checked' : ''} ${zone ? '' : 'disabled'}> ${t(l, 'terrainLibre.mobile')}</label>
+    </div>` : ''}</div>`
+}
 
 /** Le terrain en une phrase. Le français vient du moteur ; l'autre langue est composée ici avec les mêmes éléments. */
 function decrireTerrainTraduit(terrain: Terrain, l: Langue): string {
@@ -286,6 +308,7 @@ export function vueCombatLibre(r: Reglages): string {
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
+      ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
       <p class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
       <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
       <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>

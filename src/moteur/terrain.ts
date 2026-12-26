@@ -106,6 +106,51 @@ export function lireTerrain(lu: unknown): Terrain {
   return t
 }
 
+/** Terrain de « Combat libre » : tiré au sort au lancement (`hasard`) ou posé par le joueur (`choisi`, sans piège caché). */
+export interface TerrainLibre { mode: 'hasard' | 'choisi'; terrain: Terrain }
+
+export const terrainLibreParDefaut = (): TerrainLibre => ({ mode: 'hasard', terrain: {} })
+
+/** Terrain réglé relu : comme `lireTerrain`, sans piège (un piège choisi ne serait plus caché) et sans `dangerMobile` s'il n'y a pas de zone. Un mode inconnu devient `hasard`. */
+export function lireTerrainLibre(brut: unknown): TerrainLibre {
+  const b = brut && typeof brut === 'object' ? brut as Partial<TerrainLibre> : {}
+  const terrain = lireTerrain(b.terrain)
+  delete terrain.piege
+  delete terrain.piegeMonstres
+  return { mode: b.mode === 'choisi' ? 'choisi' : 'hasard', terrain }
+}
+
+/** Terrain avec un autre couvert (ou aucun, si `couvert` est absent) sur un rang. Ne change pas le terrain reçu. */
+export function reglerTerrain(terrain: Terrain, { camp, rang, couvert }: { camp: Camp; rang: Rang; couvert?: string }): Terrain {
+  const suite: Terrain = { ...terrain }
+  const rangs = { ...terrain[camp] }
+  if (couvert && Object.hasOwn(COUVERTS, couvert)) rangs[rang] = couvert
+  else delete rangs[rang]
+  if (Object.keys(rangs).length) suite[camp] = rangs
+  else delete suite[camp]
+  return suite
+}
+
+/** Terrain avec cette seule zone (ou aucune, si `id` est absent), fixe ou mobile. Une zone sans rang va à l'avant des monstres. Ne change pas le terrain reçu. */
+export function reglerZone(terrain: Terrain, { id, camp = 'monstres', rang = 'avant', mobile = false }: { id?: string; camp?: Camp; rang?: Rang; mobile?: boolean }): Terrain {
+  const suite: Terrain = { ...terrain }
+  delete suite.danger
+  delete suite.dangerMobile
+  if (!id || !Object.hasOwn(ZONES, id)) return suite
+  suite.danger = { [camp]: { [rang]: id } }
+  if (mobile) suite.dangerMobile = true
+  return suite
+}
+
+/** Zone d'un terrain avec son camp et son rang, s'il y en a une. */
+export function lieuDeZone(terrain: Terrain): { id: string; camp: Camp; rang: Rang } | undefined {
+  for (const camp of ['heros', 'monstres'] as const) for (const rang of ['avant', 'arriere'] as const) {
+    const id = terrain.danger?.[camp]?.[rang]
+    if (id) return { id, camp, rang }
+  }
+  return undefined
+}
+
 const ou = (rang: Rang, camp: Camp) => `${rang === 'avant' ? 'à l’avant' : 'à l’arrière'} ${camp === 'heros' ? 'du groupe' : 'des monstres'}`
 
 /** Le terrain en une phrase, pour l'accueil. */
