@@ -640,7 +640,7 @@ button, label, summary, select { touch-action: manipulation }
   .crans i { height: 6px }
   .outils { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; margin-inline: -6px }
   .outils .lien { flex: none; font-size: 15px; min-height: 40px }
-  .plateau { grid-area: 2 / 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; gap: 6px }
+  .plateau { grid-area: 2 / 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; grid-auto-rows: max-content; gap: 6px }
   .combat:not([data-phase=heros]) .plateau { padding-bottom: 10px }
   .figure { width: calc(50% - 2px); flex: none; grid-template-columns: 44px 1fr; gap: 0 14px; padding: 4px 6px }
   .figure .dessin { width: 44px; height: 44px; padding: 6px }
@@ -670,6 +670,11 @@ button, label, summary, select { touch-action: manipulation }
   .srd .tete { top: -14px; margin-top: -14px }
   .cadrage { grid-template-columns: 150px 1fr; column-gap: 16px }
   .cadrage > * { grid-column: 2 }
-  .cadrage > .actions { position: sticky; bottom: -22px; z-index: 1; background: var(--os); padding-block: 8px }
+  .cadrage h3, .cadrage > .actions { margin-block: 0 }
+  .cadrage > p { font-size: 15px; line-height: 1.3; margin: 0 }
+  /* La bulle du tutoriel : le texte à gauche, les boutons à droite. */
+  #tuto { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding-block: 4px }
+  #tuto > * { grid-column: 1 }
+  #tuto > .tuto-actions { grid-area: 1 / 2 / span 3 / 2; flex-direction: column; align-items: stretch; align-self: center }
   .cadrage-apercu { grid-area: 1 / 1 / span 5 / 1; width: 150px }
 }
