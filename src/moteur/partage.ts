@@ -170,7 +170,7 @@ export function fusionner(actuel: Creations, partage: Partage, nouvelId: () => s
       continue
     }
     nomsRencontres.add(sansAccents(x.nom))
-    rencontres.push({ id: nouvelIdRencontre(rencontres), nom: x.nom, monstres: troupe })
+    rencontres.push({ id: nouvelIdRencontre(rencontres), nom: x.nom, monstres: troupe, ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) })
     bilan.rencontres++
   }
   return { reglages: { fiches, cartesMaison: cartes, monstresMaison: monstres, rencontresMaison: rencontres }, bilan }

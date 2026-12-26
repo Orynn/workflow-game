@@ -1076,7 +1076,7 @@ Ticket #134. Le joueur compose une troupe dans « Combat libre », l'enregistre 
 8. « Supprimer » demande confirmation ; la troupe affichée ne change pas.
 9. Stockage : `Reglages.rencontresMaison`, relu avec prudence (entrée abîmée écartée, noms en double retirés, 20 au plus, 8 monstres, identifiant inconnu retiré, rencontre vidée écartée).
 10. Un monstre maison supprimé sort des rencontres ; une rencontre vidée disparaît. Modifier un monstre maison (même identifiant) change aussi les rencontres qui le citent.
-11. Le terrain n'est pas gardé : il est tiré au hasard, comme avant.
+11. Le terrain n'était pas gardé à l'origine ; depuis le ticket #143 il l'est (voir « Le terrain des rencontres maison »).
 12. Sans rencontre enregistrée, rien ne change ; une ancienne sauvegarde s'ouvre sans perte.
 13. Français et anglais complets ; le nom saisi reste tel quel, sans `lang="fr"` ; `tests/langue-*.reference.json` inchangés. Clavier, doigt, 360 px.
 - **Hypothèses.** Une rencontre est une liste d'identifiants, comme `Reglages.libre`. Pas de renommage, pas de remplacement : un nom pris est refusé. Les noms du SRD sont rendus à l'affichage, jamais enregistrés.
@@ -1119,6 +1119,14 @@ Cas limites : sauvegarde de départ ; camp plein ; fichier sans carte ni monstre
 - `src/moteur/partage.ts` (pur, sans navigateur) : `exporter`, `lirePartage` et `fusionner`. `lirePartage` passe chaque fiche de classe connue par `normaliser`, en mettant de côté ses cartes maison (le fichier n'est pas encore enregistré) ; `fusionner(actuel, partage, nouvelId, fichesMax)` traite les monstres, puis les cartes (table ancien identifiant → nouveau), enregistre les cartes fusionnées, puis relit les fiches avec `normaliser` (nouvel identifiant, cartes suivies, inconnues retirées). `FICHES_MAX` est passé en paramètre : le moteur ne dépend pas de l'interface. Une carte ou un monstre en double de nom dans le fichier est écarté à la lecture, comme dans la sauvegarde du navigateur.
 - `src/ui/main.ts` : commandes `exporter-fichier` (`Blob`, lien `a[download]` temporaire, `URL.revokeObjectURL`) et `importer-fichier` (un `input type="file"` caché ; `file.text()`, `lirePartage`, `fusionner`, enregistrement, `sauver`). Le dernier résultat est une variable d'écran (`etatFichier`), jamais enregistrée ; la zone `role="status"` est remplie après l'affichage pour être annoncée.
 - `src/ui/accueil.ts` : section de `vueOptions` et `phrasesFichier` ; `src/ui/textes-partage.ts` : les textes dans les deux langues. Pas de nouvelle dépendance ; aucune règle de combat ne change.
+
+### Le terrain des rencontres maison (ticket #143)
+Préparation vérifiée contre le code (`TerrainLibre`, `lireTerrainLibre`, `terrainChoisi`, `textTerrain`, `decrireTerrainTraduit`, `editeurRencontre`, `rencontre-charger`, `fusionner` : noms et formes conformes) : reprise telle quelle. Seul ajustement : le français et l'anglais passent par une fonction exportée `phraseTerrain(terrain, langue)`.
+
+- Le terrain suit la troupe : « Enregistrer cette rencontre » garde le terrain en mode « Je choisis » (même vide, `{}`), et rien en mode « Au hasard » (tiré à chaque combat). Le piège caché n'est jamais gardé. La boîte dit « Terrain : … » ou « tiré au hasard à chaque combat », figé à l'ouverture comme la troupe ; chaque ligne qui a un terrain l'ajoute en une phrase.
+- « Charger » règle aussi `terrainLibre` : avec terrain → « Je choisis » et ses valeurs ; sans terrain → « Au hasard » (valeurs déjà réglées gardées). Le groupe, le meneur, la rencontre prête, les filtres et un combat en cours ne changent pas.
+- Stockage : `RencontreMaison.terrain?` relu par `lireTerrainLibre` (absent ou abîmé : pas de clé ; piège et `dangerMobile` sans zone retirés). Fichier : même clé `terrain`, `version` 1 ; `fusionner` la copie telle quelle.
+- Code : `terrainDeRencontre` (`rencontres-maison.ts`), `phraseTerrain` (`accueil.ts`), clés `rencontreMaison.terrain` et `.terrain.hasard`. Tests : `tests/rencontres-maison.test.ts` et `tests/partage.test.ts`, blocs « ticket #143 ».
 
 ### Les rencontres maison dans le fichier (ticket #137)
 Cadrage et conception préparés pendant le ticket #134, vérifiés contre le code : `RencontreMaison`, `BORNES` (20), `lireRencontresMaison(brut, connu)`, `nouvelIdentifiant`, `Reglages.rencontresMaison`, `fusionner`, `Bilan`, `memeCarte`, `nombres` et `phrasesFichier` ont gardé leur forme ; la doc ne disait rien des rencontres dans le fichier. Seule correction : le réseau (`src/reseau/poste.ts`, `salle.ts`) construit aussi des `Creations` et leur donne `rencontresMaison: []`.

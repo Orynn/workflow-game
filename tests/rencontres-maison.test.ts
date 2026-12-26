@@ -1,11 +1,12 @@
 // Ticket #134 : les rencontres maison, c'est-à-dire la troupe de « Rencontre libre » gardée sous un nom.
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agir, nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
-import { BORNES, lireRencontresMaison, nouvelIdentifiant, resumer, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
+import { BORNES, lireRencontresMaison, nouvelIdentifiant, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
 import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueFormulaireRencontre } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
@@ -202,7 +203,7 @@ describe('à l’écran, en français et en anglais', () => {
     expect(vueCombatLibre(reglages({ rencontresMaison: vingt, langue: 'en' }))).toContain('Camp full')
   })
   it('la boîte : un seul champ, le nom ; l’erreur est liée au champ', () => {
-    const v = vueFormulaireRencontre('', ['ogre', 'gobelin'], undefined, 'fr')
+    const v = vueFormulaireRencontre('', ['ogre', 'gobelin'], undefined, undefined, 'fr')
     expect(v).toContain('id="form-rencontre"')
     expect(v.match(/<input /g)).toHaveLength(1)
     expect(v).not.toContain('aria-invalid')
@@ -210,13 +211,13 @@ describe('à l’écran, en français et en anglais', () => {
     expect(v).toContain('class="editeur-monstre"')
     expect(v).toMatch(/<div class="champs"><div class="champ-boite large"><label for="r-nom">/)
     expect(v).not.toMatch(/lang="fr"[^>]*>[^<]*<h2[^>]*>[^<]*<\/h2>\s*<p[^>]*lang=/)
-    const faux = vueFormulaireRencontre('Pont', ['ogre'], { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }, 'en')
+    const faux = vueFormulaireRencontre('Pont', ['ogre'], undefined, { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }, 'en')
     expect(faux).toMatch(/<input id="r-nom"[^>]*value="Pont" autocomplete="off" aria-invalid="true" aria-describedby="err-r-nom"/)
     expect(faux).toContain('id="err-r-nom"')
     expect(faux).toContain('already has this name')
   })
   it('la boîte écrit le nom saisi échappé', () => {
-    const v = vueFormulaireRencontre('"><script>x</script>', ['ogre'], undefined, 'fr')
+    const v = vueFormulaireRencontre('"><script>x</script>', ['ogre'], undefined, undefined, 'fr')
     expect(v).not.toContain('<script>')
     expect(v).toContain('value="&#34;&#62;&#60;script&#62;x&#60;/script&#62;"')
   })
@@ -243,5 +244,47 @@ describe('un combat avec une troupe chargée', () => {
     }
     expect(['victoire', 'defaite']).toContain(jouer().phase)
     expect(JSON.stringify(jouer())).toBe(JSON.stringify(jouer()))
+  })
+})
+
+describe('le terrain d’une rencontre (ticket #143)', () => {
+  const tonneaux = { monstres: { arriere: 'tonneaux' } }
+  const feu = { danger: { monstres: { avant: 'feu' } }, dangerMobile: true as const }
+  const lire = (terrain: unknown) => lireRencontresMaison([{ id: 'maison-rencontre-1', nom: 'A', monstres: ['gobelin'], terrain }], connu)[0]
+
+  it('terrainDeRencontre : le terrain en « Je choisis », rien en « Au hasard »', () => {
+    expect(terrainDeRencontre({ mode: 'choisi', terrain: tonneaux })).toEqual(tonneaux)
+    expect(terrainDeRencontre({ mode: 'choisi', terrain: {} })).toEqual({})
+    expect(terrainDeRencontre({ mode: 'hasard', terrain: tonneaux })).toBeUndefined()
+  })
+  it('lecture : sans clé, abîmé, piège retiré, `{}` gardé', () => {
+    expect(lire(undefined)).not.toHaveProperty('terrain')
+    for (const faux of [null, 'x', 3, [], true]) expect(lire(faux)).not.toHaveProperty('terrain')
+    expect(lire({})?.terrain).toEqual({})
+    expect(lire({ ...tonneaux, piege: 'avant', piegeMonstres: 'arriere', inconnu: 1 })?.terrain).toEqual(tonneaux)
+    expect(lire({ dangerMobile: true })?.terrain).toEqual({})
+    expect(lire(feu)?.terrain).toEqual(feu)
+  })
+  it('boîte et ligne : la phrase du terrain en français et en anglais', () => {
+    expect(vueFormulaireRencontre('', ['ogre'], tonneaux, undefined, 'fr')).toContain('Terrain : ')
+    expect(vueFormulaireRencontre('', ['ogre'], tonneaux, undefined, 'fr')).not.toContain('n’est pas gardé')
+    expect(vueFormulaireRencontre('', ['ogre'], undefined, undefined, 'fr')).toContain('tiré au hasard à chaque combat')
+    expect(vueFormulaireRencontre('', ['ogre'], {}, undefined, 'en')).toContain('Terrain: ')
+    expect(vueFormulaireRencontre('', ['ogre'], undefined, undefined, 'en')).toContain('drawn at random')
+    const avec = { ...rencontre(1, 'Embuscade'), terrain: tonneaux }
+    expect(vueCombatLibre(reglages({ rencontresMaison: [avec], langue: 'fr' }))).toContain('class="terrain-rencontre"')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], langue: 'fr' }))).not.toContain('class="terrain-rencontre"')
+  })
+  it('la sauvegarde garde le terrain, et une ancienne sauvegarde s’ouvre sans', () => {
+    sauver(reglages({ rencontresMaison: [{ ...rencontre(1), terrain: feu }, rencontre(2)] }))
+    const lu = charger().rencontresMaison
+    expect(lu[0].terrain).toEqual(feu)
+    expect(lu[1]).not.toHaveProperty('terrain')
+  })
+  it('le code enregistre et charge le terrain', () => {
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    expect(main).toContain('terrainDeRencontre(r.terrainLibre)')
+    expect(main).toContain("{ mode: 'choisi', terrain: structuredClone(choisie.terrain) }")
+    expect(main).toContain("{ ...r.terrainLibre, mode: 'hasard' }")
   })
 })

@@ -1,7 +1,8 @@
 // Les rencontres maison : une troupe de « Rencontre libre » gardée sous un nom, dans le navigateur du joueur.
-// Une rencontre est une simple liste d'identifiants de monstres, comme `Reglages.libre` : le terrain n'est pas gardé.
+// Une rencontre est une liste d'identifiants de monstres, comme `Reglages.libre`, et facultativement le terrain réglé (mode « Je choisis »).
 import { MONSTRES_MAX } from './monstres'
 import { sansAccents } from './monstres-maison'
+import { lireTerrainLibre, type Terrain, type TerrainLibre } from './terrain'
 
 export interface RencontreMaison {
   /** `maison-rencontre-<n>`. */
@@ -9,7 +10,12 @@ export interface RencontreMaison {
   nom: string
   /** De 1 à `MONSTRES_MAX` identifiants, dans l'ordre, doublons compris. */
   monstres: string[]
+  /** Le terrain réglé, sans piège. Absent : tiré au hasard à chaque combat. `{}` : tout le monde à découvert. */
+  terrain?: Terrain
 }
+
+/** Le terrain à garder pour un réglage de « Combat libre » : celui du mode « Je choisis » (copié), rien en mode « Au hasard ». */
+export const terrainDeRencontre = (libre: TerrainLibre): Terrain | undefined => (libre.mode === 'choisi' ? structuredClone(libre.terrain) : undefined)
 
 export const BORNES = {
   nomMax: 40,
@@ -46,7 +52,7 @@ export function validerRencontre(nom: string, monstres: string[], autres: Rencon
 
 /**
  * Relit les rencontres d'une sauvegarde, avec prudence : une entrée abîmée est écartée, un nom déjà pris est retiré, la troupe est ramenée à
- * `MONSTRES_MAX` monstres, un identifiant de monstre inconnu (`connu` dit faux) est retiré, une rencontre sans monstre est écartée, et au plus `BORNES.total` sont gardées.
+ * `MONSTRES_MAX` monstres, le terrain est relu par `lireTerrainLibre` (sans piège ; absent ou abîmé : pas de terrain), un identifiant de monstre inconnu (`connu` dit faux) est retiré, une rencontre sans monstre est écartée, et au plus `BORNES.total` sont gardées.
  */
 export function lireRencontresMaison(brut: unknown, connu: (id: string) => boolean): RencontreMaison[] {
   const lues: RencontreMaison[] = []
@@ -62,7 +68,8 @@ export function lireRencontresMaison(brut: unknown, connu: (id: string) => boole
     const id = typeof m.id === 'string' && Number.isInteger(numeroDe(m.id)) && numeroDe(m.id) > 0 && !ids.has(m.id) ? m.id : nouvelIdentifiant(lues)
     ids.add(id)
     noms.add(sansAccents(nom))
-    lues.push({ id, nom, monstres })
+    const terrain = m.terrain && typeof m.terrain === 'object' && !Array.isArray(m.terrain) ? lireTerrainLibre({ mode: 'choisi', terrain: m.terrain }).terrain : undefined
+    lues.push(terrain ? { id, nom, monstres, terrain } : { id, nom, monstres })
   }
   return lues
 }

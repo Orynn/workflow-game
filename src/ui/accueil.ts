@@ -65,10 +65,12 @@ function decrireTerrainTraduit(terrain: Terrain, l: Langue): string {
   return [c.length && t(l, 'terrain.couvert', { liste: c.join(', ') }), z.length && t(l, 'terrain.zone', { mobile: mobile ? t(l, 'terrain.mobile') : '', liste: z.join(', '), change: mobile ? t(l, 'terrain.change') : '' })].filter(Boolean).join(' ')
 }
 
+/** La phrase d'un terrain donné, dans la langue choisie (« tout le monde à découvert » s'il est vide). */
+export const phraseTerrain = (terrain: Terrain, l: Langue): string => (l === 'fr' ? decrireTerrain(terrain) : decrireTerrainTraduit(terrain, l)) || t(l, 'terrain.nu')
+
 const textTerrain = (r: Reglages) => {
   const terrain = terrainChoisi(r)
-  if (!terrain) return t(r.langue, 'terrain.hasard')
-  return (r.langue === 'fr' ? decrireTerrain(terrain) : decrireTerrainTraduit(terrain, r.langue)) || t(r.langue, 'terrain.nu')
+  return terrain ? phraseTerrain(terrain, r.langue) : t(r.langue, 'terrain.hasard')
 }
 
 /** Les monstres du plus faible au plus fort. Lue à chaque affichage : les monstres maison changent pendant la partie. */
@@ -125,7 +127,7 @@ function vueRencontresMaison(r: Reglages): string {
   const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
   const ligne = (x: RencontreMaison) => {
     const nom = esc(x.nom)
-    return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small></span>
+    return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(t(l, 'rencontreMaison.terrain', { texte: phraseTerrain(x.terrain, l) }))}</small>` : ''}</span>
       <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
@@ -140,11 +142,12 @@ function vueRencontresMaison(r: Reglages): string {
  * La boîte « Enregistrer cette rencontre » : un seul champ, le nom. `erreur` : celle de `validerRencontre` (aucune à l'ouverture).
  * Le nom est écrit tel quel (échappé), sans `lang`.
  */
-export function vueFormulaireRencontre(nom: string, monstres: string[], erreur: ErreurRencontre | undefined, l: Langue): string {
+export function vueFormulaireRencontre(nom: string, monstres: string[], terrain: Terrain | undefined, erreur: ErreurRencontre | undefined, l: Langue): string {
   const surNom = erreur?.champ === 'nom'
   return `<form id="form-rencontre" class="editeur-monstre" novalidate lang="${l}">
     <h2 id="titre-dialogue">${t(l, 'rencontreMaison.titre.nouveau')}</h2>
     <p>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(monstres, l) }))}</p>
+    <p class="terrain-rencontre">${esc(terrain ? t(l, 'rencontreMaison.terrain', { texte: phraseTerrain(terrain, l) }) : t(l, 'rencontreMaison.terrain.hasard'))}</p>
     ${erreur && !surNom ? `<p class="alerte" role="alert" id="erreur-rencontre" tabindex="-1">${t(l, erreur.cle)}</p>` : ''}
     <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
     <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.valider')}</button></div>
