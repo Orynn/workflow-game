@@ -269,7 +269,11 @@ describe('le terrain d’une rencontre (ticket #143)', () => {
     expect(vueFormulaireRencontre('', ['ogre'], tonneaux, undefined, 'fr')).toContain('Terrain : ')
     expect(vueFormulaireRencontre('', ['ogre'], tonneaux, undefined, 'fr')).not.toContain('n’est pas gardé')
     expect(vueFormulaireRencontre('', ['ogre'], undefined, undefined, 'fr')).toContain('tiré au hasard à chaque combat')
-    expect(vueFormulaireRencontre('', ['ogre'], {}, undefined, 'en')).toContain('Terrain: ')
+    expect(vueFormulaireRencontre('', ['ogre'], {}, undefined, 'en')).toContain('Terrain: everyone is in the open.')
+    expect(vueFormulaireRencontre('', ['ogre'], {}, undefined, 'en')).not.toContain('Terrain: Terrain')
+    expect(vueFormulaireRencontre('', ['ogre'], {}, undefined, 'fr')).not.toContain('Terrain : Terrain')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [{ ...rencontre(1), terrain: {} }], langue: 'fr' }))).not.toContain('Terrain : Terrain')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [{ ...rencontre(1), terrain: {} }], langue: 'fr' }))).toContain('Terrain : tout le monde est à découvert.')
     expect(vueFormulaireRencontre('', ['ogre'], undefined, undefined, 'en')).toContain('drawn at random')
     const avec = { ...rencontre(1, 'Embuscade'), terrain: tonneaux }
     expect(vueCombatLibre(reglages({ rencontresMaison: [avec], langue: 'fr' }))).toContain('class="terrain-rencontre"')

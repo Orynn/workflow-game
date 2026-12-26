@@ -68,6 +68,12 @@ function decrireTerrainTraduit(terrain: Terrain, l: Langue): string {
 /** La phrase d'un terrain donné, dans la langue choisie (« tout le monde à découvert » s'il est vide). */
 export const phraseTerrain = (terrain: Terrain, l: Langue): string => (l === 'fr' ? decrireTerrain(terrain) : decrireTerrainTraduit(terrain, l)) || t(l, 'terrain.nu')
 
+/** « Terrain : … » pour une rencontre enregistrée ; un terrain vide a déjà son « Terrain : » dans `terrain.nu`. */
+const terrainDeLaRencontre = (terrain: Terrain, l: Langue): string => {
+  const phrase = phraseTerrain(terrain, l)
+  return phrase === t(l, 'terrain.nu') ? phrase : t(l, 'rencontreMaison.terrain', { texte: phrase })
+}
+
 const textTerrain = (r: Reglages) => {
   const terrain = terrainChoisi(r)
   return terrain ? phraseTerrain(terrain, r.langue) : t(r.langue, 'terrain.hasard')
@@ -127,7 +133,7 @@ function vueRencontresMaison(r: Reglages): string {
   const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
   const ligne = (x: RencontreMaison) => {
     const nom = esc(x.nom)
-    return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(t(l, 'rencontreMaison.terrain', { texte: phraseTerrain(x.terrain, l) }))}</small>` : ''}</span>
+    return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(terrainDeLaRencontre(x.terrain, l))}</small>` : ''}</span>
       <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
@@ -147,7 +153,7 @@ export function vueFormulaireRencontre(nom: string, monstres: string[], terrain:
   return `<form id="form-rencontre" class="editeur-monstre" novalidate lang="${l}">
     <h2 id="titre-dialogue">${t(l, 'rencontreMaison.titre.nouveau')}</h2>
     <p>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(monstres, l) }))}</p>
-    <p class="terrain-rencontre">${esc(terrain ? t(l, 'rencontreMaison.terrain', { texte: phraseTerrain(terrain, l) }) : t(l, 'rencontreMaison.terrain.hasard'))}</p>
+    <p class="terrain-rencontre">${esc(terrain ? terrainDeLaRencontre(terrain, l) : t(l, 'rencontreMaison.terrain.hasard'))}</p>
     ${erreur && !surNom ? `<p class="alerte" role="alert" id="erreur-rencontre" tabindex="-1">${t(l, erreur.cle)}</p>` : ''}
     <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
     <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.valider')}</button></div>
