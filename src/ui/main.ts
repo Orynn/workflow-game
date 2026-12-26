@@ -1290,7 +1290,7 @@ async function exporterFichier() {
       return annoncerFichier({ echec: true })
     }
   } else telecharger(nom, texte)
-  annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length } })
+  annoncerFichier({ exporte: { heros: contenu.fiches.length, cartes: contenu.cartesMaison.length, monstres: contenu.monstresMaison.length, rencontres: contenu.rencontresMaison.length } })
 }
 
 function telecharger(nom: string, texte: string) {
@@ -1327,6 +1327,7 @@ async function importerFichier(fichier: File) {
   r.fiches = reglages.fiches
   r.cartesMaison = reglages.cartesMaison
   r.monstresMaison = reglages.monstresMaison
+  r.rencontresMaison = reglages.rencontresMaison
   enregistrerCartesMaison(r.cartesMaison)
   enregistrerMonstresMaison(r.monstresMaison)
   if (bilan.heros) r.tutoriel.propose = false

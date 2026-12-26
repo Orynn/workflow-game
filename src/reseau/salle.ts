@@ -138,12 +138,12 @@ export class Salle {
     const venus = this.joueurs.filter((j) => j.partage && j.id !== this.meneur)
     if (venus.reduce((s, j) => s + j.partage!.fiches.length, 0) > GROUPE_MAX) return 'trop-de-heros'
     // Les cartes maison de chacun sont réunies, avec de nouveaux identifiants ; les héros aussi, pour que deux joueurs puissent avoir le même.
-    let creations: Parameters<typeof fusionner>[0] = { fiches: [], cartesMaison: [], monstresMaison: (r.monstresMaison ?? []).filter((m) => r.monstres.includes(m.id)) }
+    let creations: Parameters<typeof fusionner>[0] = { fiches: [], cartesMaison: [], monstresMaison: (r.monstresMaison ?? []).filter((m) => r.monstres.includes(m.id)), rencontresMaison: [] }
     const heros: Combat['heros'] = new Map()
     for (const j of venus) {
       let n = 0
       const citees = new Set(j.partage!.fiches.flatMap((f) => f.cartesMaison ?? []))
-      const partage: Partage = { ...j.partage!, monstresMaison: [], cartesMaison: j.partage!.cartesMaison.filter((c) => citees.has(c.id)) }
+      const partage: Partage = { ...j.partage!, monstresMaison: [], rencontresMaison: [], cartesMaison: j.partage!.cartesMaison.filter((c) => citees.has(c.id)) }
       creations = fusionner(creations, partage, () => {
         const fiche = j.partage!.fiches[n++]
         const id = `${j.id}-${n}`

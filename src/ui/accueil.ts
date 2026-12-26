@@ -229,10 +229,11 @@ export function vueLectures(r: Reglages): string {
 }
 
 /** Le dernier résultat de la sauvegarde dans un fichier : un export, un import, un fichier refusé ou un export non enregistré. */
-export type EtatFichier = { exporte: { heros: number; cartes: number; monstres: number } } | { bilan: Bilan } | { raison: Raison } | { echec: true }
+export type EtatFichier = { exporte: { heros: number; cartes: number; monstres: number; rencontres: number } } | { bilan: Bilan } | { raison: Raison } | { echec: true }
 
-const nombres = (l: Langue, x: { heros: number; cartes: number; monstres: number }) =>
-  [nb(l, x.heros, 'fichier.heros'), nb(l, x.cartes, 'fichier.cartes'), nb(l, x.monstres, 'fichier.monstres')].join(', ')
+// Les rencontres ne sont nommées que s'il y en a : un fichier sans rencontre garde les mêmes phrases qu'avant.
+const nombres = (l: Langue, x: { heros: number; cartes: number; monstres: number; rencontres: number }) =>
+  [nb(l, x.heros, 'fichier.heros'), nb(l, x.cartes, 'fichier.cartes'), nb(l, x.monstres, 'fichier.monstres'), ...(x.rencontres ? [nb(l, x.rencontres, 'fichier.rencontres')] : [])].join(', ')
 
 /** Les phrases du résultat, une par ligne. */
 export function phrasesFichier(l: Langue, e: EtatFichier): string[] {
@@ -246,6 +247,7 @@ export function phrasesFichier(l: Langue, e: EtatFichier): string[] {
     ...(b.cartesLaissees ? [t(l, 'fichier.laisses.cartes', { n: b.cartesLaissees, max: BORNES_CARTES.total })] : []),
     ...(b.monstresLaisses ? [t(l, 'fichier.laisses.monstres', { n: b.monstresLaisses, max: BORNES_MONSTRES.total })] : []),
     ...(b.nomsPris ? [t(l, 'fichier.laisses.noms', { n: b.nomsPris })] : []),
+    ...(b.rencontresLaissees ? [t(l, 'fichier.laisses.rencontres', { n: b.rencontresLaissees })] : []),
   ]
 }
 

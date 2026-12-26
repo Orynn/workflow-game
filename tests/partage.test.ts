@@ -6,6 +6,7 @@ import { carteVide, enregistrerCartesMaison, type DefCarte } from '../src/moteur
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
 import { exporter, fusionner, lirePartage, TAILLE_MAX, type Creations, type Partage } from '../src/moteur/partage'
+import type { RencontreMaison } from '../src/moteur/rencontres-maison'
 import type { Fiche } from '../src/moteur/types'
 import { vueOptions } from '../src/ui/accueil'
 import { FICHES_MAX, charger, sauver, type Reglages } from '../src/ui/stockage'
@@ -25,7 +26,8 @@ afterEach(() => {
 
 const carte = (n: number, nom = `Carte ${n}`): DefCarte => ({ ...carteVide(`maison-carte-${n}`), nom })
 const monstre = (n: number, nom = `Monstre ${n}`): DefMonstre => ({ ...monstreVide(`maison-${n}`), nom, attaques: [{ ...attaqueVide(), nom: 'Morsure', degats: 5 }] })
-const vide = (): Creations => ({ fiches: [], cartesMaison: [], monstresMaison: [] })
+const vide = (): Creations => ({ fiches: [], cartesMaison: [], monstresMaison: [], rencontresMaison: [] })
+const rencontre = (n: number, nom: string, monstres: string[]): RencontreMaison => ({ id: `maison-rencontre-${n}`, nom, monstres })
 let compteur = 0
 const nouvelId = () => `p-${++compteur}`
 const fusion = (a: Creations, p: Partage, max = FICHES_MAX) => fusionner(a, p, nouvelId, max)
@@ -48,7 +50,7 @@ describe('exporter', () => {
   it('ne contient que le jeu, la version, les fiches, les cartes et les monstres', () => {
     const r = { ...charger() }
     const p = exporter(r)
-    expect(Object.keys(p).sort()).toEqual(['cartesMaison', 'fiches', 'jeu', 'monstresMaison', 'version'])
+    expect(Object.keys(p).sort()).toEqual(['cartesMaison', 'fiches', 'jeu', 'monstresMaison', 'rencontresMaison', 'version'])
     expect(p.jeu).toBe('lames-et-destin')
     expect(p.version).toBe(1)
     const texte = JSON.stringify(p)
@@ -115,12 +117,12 @@ describe('lirePartage : un fichier édité à la main', () => {
 
 describe('fusionner : aller-retour et nouveaux identifiants', () => {
   it('exporter, relire puis fusionner dans une sauvegarde vide redonne les mêmes éléments, aux identifiants près', () => {
-    const source: Creations = { fiches: [heros('h1', ['maison-carte-2', 'maison-carte-5']), heros('h2', [], 'magicien')], cartesMaison: [carte(2, 'Éclair'), carte(5, 'Coup')], monstresMaison: [monstre(4, 'Ogre')] }
+    const source: Creations = { fiches: [heros('h1', ['maison-carte-2', 'maison-carte-5']), heros('h2', [], 'magicien')], cartesMaison: [carte(2, 'Éclair'), carte(5, 'Coup')], monstresMaison: [monstre(4, 'Ogre')], rencontresMaison: [] }
     enregistrerCartesMaison(source.cartesMaison)
     const texte = JSON.stringify(exporter(source))
     enregistrerCartesMaison([])
     const { reglages, bilan } = fusion(vide(), lire(texte))
-    expect(bilan).toEqual({ heros: 2, cartes: 2, monstres: 1, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 0 })
+    expect(bilan).toEqual({ heros: 2, cartes: 2, monstres: 1, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 0, rencontres: 0, rencontresLaissees: 0 })
     expect(reglages.cartesMaison.map((c) => ({ ...c, id: '' }))).toEqual(source.cartesMaison.map((c) => ({ ...c, id: '' })))
     expect(reglages.monstresMaison.map((m) => ({ ...m, id: '' }))).toEqual(source.monstresMaison.map((m) => ({ ...m, id: '' })))
     expect(reglages.fiches.map((f) => ({ ...f, id: '', cartesMaison: undefined }))).toEqual(source.fiches.map((f) => ({ ...f, id: '', cartesMaison: undefined })))
@@ -132,9 +134,9 @@ describe('fusionner : aller-retour et nouveaux identifiants', () => {
     for (const id of reglages.fiches[0].cartesMaison!) expect(CARTES[id].maison).toBe(true)
   })
   it('ajoute sans rien supprimer ni remplacer, avec des identifiants libres', () => {
-    const actuel: Creations = { fiches: [{ ...nouvelleFiche('clerc'), id: 'a' }], cartesMaison: [carte(1, 'Ancienne'), carte(3, 'Autre')], monstresMaison: [monstre(1, 'Vieux'), monstre(2, 'Loup noir')] }
+    const actuel: Creations = { fiches: [{ ...nouvelleFiche('clerc'), id: 'a' }], cartesMaison: [carte(1, 'Ancienne'), carte(3, 'Autre')], monstresMaison: [monstre(1, 'Vieux'), monstre(2, 'Loup noir')], rencontresMaison: [] }
     enregistrerCartesMaison(actuel.cartesMaison)
-    const fichier = lire({ ...exporter({ fiches: [heros('h', ['maison-carte-1'])], cartesMaison: [carte(1, 'Nouvelle')], monstresMaison: [monstre(1, 'Neuf')] }) })
+    const fichier = lire({ ...exporter({ fiches: [heros('h', ['maison-carte-1'])], cartesMaison: [carte(1, 'Nouvelle')], monstresMaison: [monstre(1, 'Neuf')], rencontresMaison: [] }) })
     const { reglages, bilan } = fusion(actuel, fichier)
     expect(bilan).toMatchObject({ heros: 1, cartes: 1, monstres: 1 })
     expect(reglages.cartesMaison.map((c) => [c.id, c.nom])).toEqual([['maison-carte-1', 'Ancienne'], ['maison-carte-3', 'Autre'], ['maison-carte-2', 'Nouvelle']])
@@ -154,17 +156,17 @@ describe('fusionner : aller-retour et nouveaux identifiants', () => {
     expect(fusion(vide(), sans).reglages.fiches[0].cartesMaison).toBeUndefined()
   })
   it('un identifiant de héros du fichier en double ou déjà pris reçoit tout de même un nouvel identifiant', () => {
-    const actuel: Creations = { fiches: [{ ...nouvelleFiche('guerrier'), id: 'p-100' }], cartesMaison: [], monstresMaison: [] }
+    const actuel: Creations = { fiches: [{ ...nouvelleFiche('guerrier'), id: 'p-100' }], cartesMaison: [], monstresMaison: [], rencontresMaison: [] }
     const f = { ...nouvelleFiche('guerrier'), id: 'p-100' }
     const { reglages } = fusion(actuel, lire({ ...exporter({ ...vide(), fiches: [f, f] }) }), FICHES_MAX)
     expect(new Set(reglages.fiches.map((x) => x.id)).size).toBe(3)
   })
   it('importer deux fois le même fichier : héros en double, cartes et monstres refusés par leur nom', () => {
-    const source: Creations = { fiches: [heros('h', ['maison-carte-1'])], cartesMaison: [carte(1, 'Éclair')], monstresMaison: [monstre(1, 'Ogre')] }
+    const source: Creations = { fiches: [heros('h', ['maison-carte-1'])], cartesMaison: [carte(1, 'Éclair')], monstresMaison: [monstre(1, 'Ogre')], rencontresMaison: [] }
     const p = lire(exporter(source))
     const un = fusion(vide(), p)
     const deux = fusion(un.reglages, p)
-    expect(deux.bilan).toEqual({ heros: 1, cartes: 0, monstres: 0, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 2 })
+    expect(deux.bilan).toEqual({ heros: 1, cartes: 0, monstres: 0, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 2, rencontres: 0, rencontresLaissees: 0 })
     expect(deux.reglages.fiches).toHaveLength(2)
     // La carte est déjà là, identique : le second héros la garde aussi.
     expect(deux.reglages.fiches[1].cartesMaison).toEqual([un.reglages.cartesMaison[0].id])
@@ -181,9 +183,9 @@ describe('fusionner : noms et limites', () => {
     expect(reglages.cartesMaison).toHaveLength(1)
   })
   it('un nom déjà pris (sans accents ni majuscules) n’est pas repris, et la carte quitte la liste du héros', () => {
-    const actuel: Creations = { fiches: [], cartesMaison: [carte(1, 'Éclair')], monstresMaison: [monstre(1, 'Éléphant')] }
+    const actuel: Creations = { fiches: [], cartesMaison: [carte(1, 'Éclair')], monstresMaison: [monstre(1, 'Éléphant')], rencontresMaison: [] }
     const f = heros('h', ['maison-carte-1', 'maison-carte-2'])
-    const p = lire(exporter({ fiches: [f], cartesMaison: [carte(1, 'ECLAIR'), carte(2, 'Coup')], monstresMaison: [monstre(1, 'elephant'), monstre(2, 'Ours')] }))
+    const p = lire(exporter({ fiches: [f], cartesMaison: [carte(1, 'ECLAIR'), carte(2, 'Coup')], monstresMaison: [monstre(1, 'elephant'), monstre(2, 'Ours')], rencontresMaison: [] }))
     const { reglages, bilan } = fusion(actuel, p)
     expect(bilan).toMatchObject({ cartes: 1, monstres: 1, nomsPris: 2 })
     expect(reglages.cartesMaison.map((c) => c.nom)).toEqual(['Éclair', 'Coup'])
@@ -194,7 +196,7 @@ describe('fusionner : noms et limites', () => {
     expect(fusion(vide(), p).reglages.cartesMaison.map((c) => c.nom)).toEqual(['Coup', 'Autre'])
   })
   it('camp plein : les héros en trop sont laissés de côté et comptés', () => {
-    const actuel: Creations = { fiches: Array.from({ length: FICHES_MAX - 1 }, (_, i) => ({ ...nouvelleFiche('guerrier'), id: `a-${i}` })), cartesMaison: [], monstresMaison: [] }
+    const actuel: Creations = { fiches: Array.from({ length: FICHES_MAX - 1 }, (_, i) => ({ ...nouvelleFiche('guerrier'), id: `a-${i}` })), cartesMaison: [], monstresMaison: [], rencontresMaison: [] }
     const f = nouvelleFiche('magicien')
     const { reglages, bilan } = fusion(actuel, lire(exporter({ ...vide(), fiches: [f, f, f] })))
     expect(reglages.fiches).toHaveLength(FICHES_MAX)
@@ -202,8 +204,8 @@ describe('fusionner : noms et limites', () => {
     expect(fusion({ ...actuel, fiches: reglages.fiches }, lire(exporter({ ...vide(), fiches: [f] }))).bilan).toMatchObject({ heros: 0, herosLaisses: 1 })
   })
   it('30 cartes et 30 monstres au plus : le reste est laissé de côté et compté', () => {
-    const actuel: Creations = { fiches: [], cartesMaison: Array.from({ length: 29 }, (_, i) => carte(i + 1, `Ancienne ${i}`)), monstresMaison: Array.from({ length: 30 }, (_, i) => monstre(i + 1, `Vieux ${i}`)) }
-    const p = lire(exporter({ fiches: [], cartesMaison: [carte(1, 'N1'), carte(2, 'N2'), carte(3, 'N3')], monstresMaison: [monstre(1, 'M1'), monstre(2, 'M2')] }))
+    const actuel: Creations = { fiches: [], cartesMaison: Array.from({ length: 29 }, (_, i) => carte(i + 1, `Ancienne ${i}`)), monstresMaison: Array.from({ length: 30 }, (_, i) => monstre(i + 1, `Vieux ${i}`)), rencontresMaison: [] }
+    const p = lire(exporter({ fiches: [], cartesMaison: [carte(1, 'N1'), carte(2, 'N2'), carte(3, 'N3')], monstresMaison: [monstre(1, 'M1'), monstre(2, 'M2')], rencontresMaison: [] }))
     const { reglages, bilan } = fusion(actuel, p)
     expect(reglages.cartesMaison).toHaveLength(30)
     expect(reglages.monstresMaison).toHaveLength(30)
@@ -213,6 +215,128 @@ describe('fusionner : noms et limites', () => {
   it('un fichier de plus de 30 cartes est borné à la lecture, comme la sauvegarde du navigateur', () => {
     const p = lire({ jeu: 'lames-et-destin', version: 1, cartesMaison: Array.from({ length: 40 }, (_, i) => carte(i + 1)) })
     expect(p.cartesMaison).toHaveLength(30)
+  })
+})
+
+describe('les rencontres maison dans le fichier (ticket #137)', () => {
+  const avec = (rencontres: RencontreMaison[], monstres: DefMonstre[] = []): Creations => ({ ...vide(), monstresMaison: monstres, rencontresMaison: rencontres })
+  const boss = () => avec([rencontre(1, 'Le pont des gobelins', ['ogre', 'gobelin', 'gobelin']), rencontre(2, 'Mon boss', ['maison-7', 'gobelin'])], [monstre(7, 'Ogre (copie)')])
+
+  it('le fichier exporté a toujours la clé, vide s’il n’y a rien ; version 1', () => {
+    expect(exporter(vide()).rencontresMaison).toEqual([])
+    expect(JSON.parse(JSON.stringify(exporter(boss()))).version).toBe(1)
+    expect(exporter(boss()).rencontresMaison).toHaveLength(2)
+  })
+  it('un ancien fichier sans la clé, ou avec une clé abîmée, s’importe comme avant', () => {
+    const base = { jeu: 'lames-et-destin', version: 1, fiches: [nouvelleFiche('magicien')] }
+    expect(lire(base).rencontresMaison).toEqual([])
+    for (const faux of [{}, 'x', 3, null, true]) expect(lire({ ...base, rencontresMaison: faux }).rencontresMaison).toEqual([])
+    const { bilan } = fusion(vide(), lire(base))
+    expect(bilan).toMatchObject({ heros: 1, rencontres: 0, rencontresLaissees: 0 })
+  })
+  it('relecture prudente : entrée sans nom, troupe ramenée à 8, identifiant inconnu retiré', () => {
+    const p = lire({ jeu: 'lames-et-destin', version: 1, rencontresMaison: [null, 4, { monstres: ['ogre'] }, rencontre(1, 'Grande', Array(12).fill('gobelin')), rencontre(2, 'Inconnu', ['ogre', 'dragon-inconnu', 'maison-3'])] })
+    expect(p.rencontresMaison.map((x) => [x.nom, x.monstres.length])).toEqual([['Grande', 8], ['Inconnu', 1]])
+  })
+  it('un identifiant maison d’ici n’est pas pris pour un monstre du fichier', () => {
+    enregistrerMonstresMaison([monstre(1, 'Local')])
+    expect(raison(JSON.stringify({ jeu: 'lames-et-destin', version: 1, rencontresMaison: [rencontre(1, 'Fantôme', ['maison-1'])] }))).toBe('vide')
+  })
+  it('un fichier qui ne contient que des rencontres du SRD est accepté', () => {
+    expect(raison(JSON.stringify({ jeu: 'lames-et-destin', version: 1, rencontresMaison: [rencontre(1, 'Loups', ['loup', 'loup'])] }))).toBe('ok')
+    expect(raison(JSON.stringify({ jeu: 'lames-et-destin', version: 1, rencontresMaison: [rencontre(1, 'Rien', ['dragon-inconnu'])] }))).toBe('vide')
+  })
+  it('aller-retour dans une sauvegarde vide : mêmes rencontres, même ordre, « Mon boss » cite le nouveau monstre', () => {
+    const { reglages, bilan } = fusion(vide(), lire(JSON.stringify(exporter(boss()))))
+    expect(bilan).toMatchObject({ monstres: 1, rencontres: 2, rencontresLaissees: 0 })
+    expect(reglages.rencontresMaison.map((x) => [x.id, x.nom, x.monstres])).toEqual([['maison-rencontre-1', 'Le pont des gobelins', ['ogre', 'gobelin', 'gobelin']], ['maison-rencontre-2', 'Mon boss', ['maison-1', 'gobelin']]])
+  })
+  it('le monstre change d’identifiant : la rencontre suit', () => {
+    const actuel = avec([], [monstre(1, 'Vieux'), monstre(2, 'Autre')])
+    const { reglages } = fusion(actuel, lire(exporter(boss())))
+    expect(reglages.monstresMaison.map((m) => m.id)).toEqual(['maison-1', 'maison-2', 'maison-3'])
+    expect(reglages.rencontresMaison[1].monstres).toEqual(['maison-3', 'gobelin'])
+  })
+  it('ajoute après les rencontres existantes, sans rien supprimer, avec de nouveaux identifiants', () => {
+    const actuel = avec([rencontre(1, 'Ancienne', ['loup']), rencontre(3, 'Autre', ['ogre'])])
+    const { reglages, bilan } = fusion(actuel, lire(exporter(boss())))
+    expect(reglages.rencontresMaison.map((x) => [x.id, x.nom])).toEqual([['maison-rencontre-1', 'Ancienne'], ['maison-rencontre-3', 'Autre'], ['maison-rencontre-2', 'Le pont des gobelins'], ['maison-rencontre-4', 'Mon boss']])
+    expect(bilan.rencontres).toBe(2)
+    expect(actuel.rencontresMaison).toHaveLength(2)
+  })
+  it('monstre déjà là et identique : la rencontre cite celui qui est là', () => {
+    // Le monstre d'ici est relu comme le fait la sauvegarde du navigateur.
+    const actuel = avec([], lire(exporter(avec([], [monstre(5, 'Ogre (copie)')]))).monstresMaison)
+    const { reglages, bilan } = fusion(actuel, lire(exporter(boss())))
+    expect(bilan).toMatchObject({ monstres: 0, nomsPris: 1, rencontres: 2 })
+    expect(reglages.rencontresMaison[1].monstres).toEqual(['maison-5', 'gobelin'])
+  })
+  it('monstre de même nom mais différent : retiré de la troupe', () => {
+    const autre = { ...monstre(5, 'Ogre (copie)'), pv: 99 }
+    const { reglages, bilan } = fusion(avec([], [autre]), lire(exporter(boss())))
+    expect(bilan).toMatchObject({ monstres: 0, nomsPris: 1, rencontres: 2 })
+    expect(reglages.rencontresMaison[1].monstres).toEqual(['gobelin'])
+    expect(reglages.monstresMaison).toEqual([autre])
+  })
+  it('liste de 30 monstres pleine : le monstre est retiré de la troupe', () => {
+    const pleins = Array.from({ length: 30 }, (_, i) => monstre(i + 1, `Vieux ${i}`))
+    const { reglages, bilan } = fusion(avec([], pleins), lire(exporter(boss())))
+    expect(bilan).toMatchObject({ monstresLaisses: 1, rencontres: 2 })
+    expect(reglages.rencontresMaison[1].monstres).toEqual(['gobelin'])
+  })
+  it('une rencontre vidée est écartée et comptée', () => {
+    const p = lire(exporter(avec([rencontre(1, 'Que lui', ['maison-7']), rencontre(2, 'Ok', ['loup'])], [monstre(7, 'Ogre (copie)')])))
+    const autre = { ...monstre(5, 'Ogre (copie)'), pv: 99 }
+    const { reglages, bilan } = fusion(avec([], [autre]), p)
+    expect(reglages.rencontresMaison.map((x) => x.nom)).toEqual(['Ok'])
+    expect(bilan).toMatchObject({ rencontres: 1, rencontresLaissees: 1 })
+  })
+  it('un nom déjà pris (casse et accents) est laissé de côté, sans rien remplacer', () => {
+    const actuel = avec([rencontre(1, 'Épreuve', ['loup'])])
+    const p = lire(exporter(avec([rencontre(1, 'EPREUVE', ['ogre']), rencontre(2, 'Neuve', ['ogre'])])))
+    const { reglages, bilan } = fusion(actuel, p)
+    expect(reglages.rencontresMaison.map((x) => [x.nom, x.monstres])).toEqual([['Épreuve', ['loup']], ['Neuve', ['ogre']]])
+    expect(bilan).toMatchObject({ rencontres: 1, rencontresLaissees: 1 })
+  })
+  it('20 rencontres au plus : le reste est laissé de côté et compté', () => {
+    const actuel = avec(Array.from({ length: 19 }, (_, i) => rencontre(i + 1, `R${i}`, ['loup'])))
+    const p = lire(exporter(avec([rencontre(1, 'N1', ['loup']), rencontre(2, 'N2', ['loup']), rencontre(3, 'N3', ['loup'])])))
+    const { reglages, bilan } = fusion(actuel, p)
+    expect(reglages.rencontresMaison).toHaveLength(20)
+    expect(bilan).toMatchObject({ rencontres: 1, rencontresLaissees: 2 })
+    expect(new Set(reglages.rencontresMaison.map((x) => x.id)).size).toBe(20)
+  })
+  it('le même fichier importé deux fois : rien n’est ajouté, tout est compté', () => {
+    const p = lire(exporter(boss()))
+    const un = fusion(vide(), p)
+    const deux = fusion(un.reglages, p)
+    expect(deux.bilan).toMatchObject({ monstres: 0, rencontres: 0, rencontresLaissees: 2 })
+    expect(deux.reglages.rencontresMaison).toEqual(un.reglages.rencontresMaison)
+  })
+  it('une troupe de 8 monstres, doublons compris, garde son ordre ; un nom avec < et & reste tel quel', () => {
+    const troupe = ['ogre', 'gobelin', 'gobelin', 'loup', 'ogre', 'gobelin', 'loup', 'gobelin']
+    const { reglages } = fusion(vide(), lire(exporter(avec([rencontre(1, 'A<b> & c', troupe)]))))
+    expect(reglages.rencontresMaison[0]).toMatchObject({ nom: 'A<b> & c', monstres: troupe })
+  })
+  it('l’écran de résultat : rencontres ajoutées et laissées, en français', () => {
+    const b = { heros: 0, cartes: 0, monstres: 0, rencontres: 2, herosLaisses: 0, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 0, rencontresLaissees: 1 }
+    const h = vueOptions({ ...charger() }, { bilan: b })
+    expect(h).toContain('Ajouté : 0 héros, 0 carte, 0 monstre, 2 rencontres.')
+    expect(h).toContain('Rencontres laissées de côté (liste pleine, nom déjà pris ou monstres absents) : 1.')
+    // Sans rencontre : les mêmes phrases qu'avant.
+    expect(vueOptions({ ...charger() }, { bilan: { ...b, rencontres: 0, rencontresLaissees: 0, heros: 1 } })).toContain('Ajouté : 1 héros, 0 carte, 0 monstre.')
+    expect(vueOptions({ ...charger() }, { bilan: { ...b, rencontres: 0, rencontresLaissees: 0 } })).not.toContain('Rencontres laissées')
+  })
+  it('la phrase d’« Options » dit que le fichier contient les rencontres', () => {
+    expect(vueOptions({ ...charger() })).toContain('vos rencontres maison')
+    expect(vueOptions({ ...charger(), langue: 'en' })).toContain('your custom encounters')
+  })
+  it('main.ts : l’export compte les rencontres et l’import les enregistre sans toucher au groupe ni à `libre`', () => {
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    expect(main).toContain('rencontres: contenu.rencontresMaison.length')
+    expect(main).toContain('r.rencontresMaison = reglages.rencontresMaison')
+    const import_ = main.slice(main.indexOf('async function importerFichier'), main.indexOf('async function importer('))
+    expect(import_).not.toMatch(/r\.libre|r\.depart|r\.groupe/)
   })
 })
 
@@ -230,22 +354,25 @@ describe('l’écran « Options » et les commandes', () => {
     expect(vueAccueil(r())).toContain('data-a="exporter-fichier"')
   })
   it('en anglais, sans mot français', () => {
-    const h = vueOptions(r({ langue: 'en' }), { bilan: { heros: 2, cartes: 1, monstres: 0, herosLaisses: 1, cartesLaissees: 1, monstresLaisses: 1, nomsPris: 3 } })
+    const h = vueOptions(r({ langue: 'en' }), { bilan: { heros: 2, cartes: 1, monstres: 0, herosLaisses: 1, cartesLaissees: 1, monstresLaisses: 1, nomsPris: 3, rencontres: 2, rencontresLaissees: 4 } })
     // Le sélecteur de langue montre « Français » dans sa propre langue : seule la section du fichier est relue.
     const texte = h.slice(h.indexOf('id="t-fichier"'), h.indexOf('id="t-sons"')).replace(/^[^>]*>/, '').replace(/<[^>]*>/g, ' ')
     expect(texte).toContain('Export my heroes and creations')
     expect(texte).toContain('Import a file')
-    expect(texte).toContain('Added: 2 heroes, 1 card, 0 monsters.')
     expect(texte).toContain('already taken: 3')
+    expect(texte).toContain('Added: 2 heroes, 1 card, 0 monsters, 2 encounters.')
+    expect(texte).toContain('Encounters left out (list full, name already taken or monsters missing): 4.')
     expect(texte).not.toMatch(/[àâçéèêëîïôùûœ]|\b(héros|carte|monstre|fichier|importer|exporter|sauvegarde)s?\b/i)
   })
   it('les clés du fichier existent dans les deux langues', () => {
     for (const l of ['fr', 'en'] as const) for (const [cle, valeur] of Object.entries(dictionnaire(l))) if (cle.startsWith('fichier.') || cle.startsWith('menu.options.fichier')) expect(valeur, cle).not.toBe('')
   })
   it('chaque résultat est annoncé dans la zone d’état', () => {
-    expect(vueOptions(r(), { exporte: { heros: 1, cartes: 0, monstres: 2 } })).toContain('Fichier créé : 1 héros, 0 carte, 2 monstres.')
+    expect(vueOptions(r(), { exporte: { heros: 1, cartes: 0, monstres: 2, rencontres: 0 } })).toContain('Fichier créé : 1 héros, 0 carte, 2 monstres.')
+    expect(vueOptions(r(), { exporte: { heros: 1, cartes: 0, monstres: 2, rencontres: 2 } })).toContain('Fichier créé : 1 héros, 0 carte, 2 monstres, 2 rencontres.')
     for (const x of ['taille', 'json', 'jeu', 'version', 'vide'] as const) expect(vueOptions(r(), { raison: x })).toContain('Rien n’a changé.')
-    const b = vueOptions(r(), { bilan: { heros: 0, cartes: 0, monstres: 0, herosLaisses: 2, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 1 } })
+    const b = vueOptions(r(), { bilan: { heros: 0, cartes: 0, monstres: 0, herosLaisses: 2, cartesLaissees: 0, monstresLaisses: 0, nomsPris: 1, rencontres: 0, rencontresLaissees: 3 } })
+    expect(b).toContain('Rencontres laissées de côté (liste pleine, nom déjà pris ou monstres absents) : 3.')
     expect(b).toContain('le camp est plein (24 au plus) : 2')
     expect(b).toContain('leur nom est déjà pris : 1')
   })

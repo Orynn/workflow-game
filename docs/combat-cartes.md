@@ -1057,7 +1057,7 @@ Ticket #134. Le joueur compose une troupe dans « Combat libre », l'enregistre 
 12. Sans rencontre enregistrée, rien ne change ; une ancienne sauvegarde s'ouvre sans perte.
 13. Français et anglais complets ; le nom saisi reste tel quel, sans `lang="fr"` ; `tests/langue-*.reference.json` inchangés. Clavier, doigt, 360 px.
 - **Hypothèses.** Une rencontre est une liste d'identifiants, comme `Reglages.libre`. Pas de renommage, pas de remplacement : un nom pris est refusé. Les noms du SRD sont rendus à l'affichage, jamais enregistrés.
-- **Hors périmètre.** Choisir le terrain, renommer, réordonner, copier une rencontre, les mettre dans le fichier d'export, en campagne, difficulté propre à chaque rencontre.
+- **Hors périmètre.** Choisir le terrain, renommer, réordonner, copier une rencontre, les mettre en campagne, difficulté propre à chaque rencontre. (Le fichier d'export les contient depuis le ticket #137 : voir « Sauvegarde dans un fichier ».)
 
 ### Conception
 - `src/moteur/rencontres-maison.ts` (pur) : `RencontreMaison`, `BORNES` (`nomMax` 40, `total` 20), `validerRencontre(nom, monstres, autres)` (première erreur ou rien), `nouvelIdentifiant` (`maison-rencontre-<n>`), `lireRencontresMaison(brut, connu)`, `resumer`.
@@ -1075,7 +1075,7 @@ Ticket #134. Le joueur compose une troupe dans « Combat libre », l'enregistre 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
 
 ### Cadrage
-Le joueur veut garder ses héros, ses cartes maison et ses monstres maison dans un fichier, et les relire ailleurs ou les donner à un ami.
+Le joueur veut garder ses héros, ses cartes maison et ses monstres maison dans un fichier, et les relire ailleurs ou les donner à un ami. (Depuis le ticket #137, le fichier contient aussi les rencontres maison : voir plus bas. Les critères 1 et 2 ci-dessous parlent des trois premières listes.)
 1. « Options » a une section « Sauvegarde dans un fichier » : « Exporter mes héros et mes créations », « Importer un fichier », et une phrase qui dit ce que le fichier contient (héros, cartes, monstres) et ne contient pas (combat, campagne, réglages, images).
 2. Exporter télécharge `lames-et-destin-AAAA-MM-JJ.json` (date locale) : `jeu: "lames-et-destin"`, `version: 1`, `fiches`, `cartesMaison`, `monstresMaison`. L'écran dit combien de héros, de cartes et de monstres sont partis.
 3. Importer ajoute, sans rien supprimer ni remplacer. Chaque héros, carte et monstre reçoit un nouvel identifiant libre ; les cartes maison des héros importés suivent.
@@ -1097,8 +1097,29 @@ Cas limites : sauvegarde de départ ; camp plein ; fichier sans carte ni monstre
 - `src/ui/main.ts` : commandes `exporter-fichier` (`Blob`, lien `a[download]` temporaire, `URL.revokeObjectURL`) et `importer-fichier` (un `input type="file"` caché ; `file.text()`, `lirePartage`, `fusionner`, enregistrement, `sauver`). Le dernier résultat est une variable d'écran (`etatFichier`), jamais enregistrée ; la zone `role="status"` est remplie après l'affichage pour être annoncée.
 - `src/ui/accueil.ts` : section de `vueOptions` et `phrasesFichier` ; `src/ui/textes-partage.ts` : les textes dans les deux langues. Pas de nouvelle dépendance ; aucune règle de combat ne change.
 
+### Les rencontres maison dans le fichier (ticket #137)
+Cadrage et conception préparés pendant le ticket #134, vérifiés contre le code : `RencontreMaison`, `BORNES` (20), `lireRencontresMaison(brut, connu)`, `nouvelIdentifiant`, `Reglages.rencontresMaison`, `fusionner`, `Bilan`, `memeCarte`, `nombres` et `phrasesFichier` ont gardé leur forme ; la doc ne disait rien des rencontres dans le fichier. Seule correction : le réseau (`src/reseau/poste.ts`, `salle.ts`) construit aussi des `Creations` et leur donne `rencontresMaison: []`.
+
+**Cadrage.**
+1. Le fichier a une clé `rencontresMaison`, toujours écrite (vide s'il n'y en a pas) ; `version` reste 1. Un ancien fichier sans la clé s'importe comme avant ; un ancien jeu ignore la clé.
+2. L'écran dit combien de rencontres sont parties (« 2 rencontres »), seulement s'il y en a ; la phrase de « Options » dit que le fichier les contient. Un fichier sans rencontre garde les mêmes phrases qu'avant.
+3. Importer ajoute les rencontres, sans rien supprimer ni remplacer, avec un nouvel identifiant chacune, après celles qui existent.
+4. Les monstres du SRD gardent leur identifiant. Un monstre maison est suivi : repris, la rencontre cite son nouvel identifiant ; non repris car son nom est pris par un monstre identique, elle cite celui qui est là ; non repris car son nom est pris par un monstre différent, ou car la liste de 30 est pleine, il est retiré de la troupe.
+5. Une rencontre sans monstre, au nom déjà pris (sans accents ni majuscules), ou en trop au-delà de 20, est laissée de côté et comptée (`rencontresLaissees`).
+6. Résultat : « Ajouté : … » compte les rencontres, et « Rencontres laissées de côté (liste pleine, nom déjà pris ou monstres absents) : n ».
+7. Relecture prudente par `lireRencontresMaison` : pas un tableau, entrée sans nom, troupe ramenée à 8, identifiant inconnu retiré. Est connu un monstre du fichier ou du SRD (pas un identifiant `maison-` absent du fichier, même si un monstre maison d'ici porte ce numéro).
+8. Un fichier qui ne contient que des rencontres du SRD est accepté ; exporter puis importer dans une sauvegarde vide redonne les mêmes rencontres, même ordre.
+9. Le groupe, `Reglages.libre` et la rencontre choisie ne changent pas ; tout est enregistré et visible dans « Mes rencontres ». Français et anglais complets, références de langue inchangées.
+
+Cas limites : fichier sans la clé ou clé abîmée ; identifiant maison absent du fichier ; deux monstres de même nom ; rencontre dont tous les monstres maison sont refusés ; 20 rencontres déjà là ; même fichier importé deux fois (tout est compté, rien n'est ajouté) ; troupe de 8 ; nom avec `<` et `&` ; identifiant du SRD inconnu ; import pendant un combat.
+Hypothèses : le terrain n'est pas enregistré ; un monstre identique est reconnu comme une carte (`memeMonstre`, contenu sans l'identifiant) ; pas de confirmation ; l'ordre et les doublons de la troupe sont gardés. Hors périmètre : choisir le terrain, renommer, copier, réordonner, remplacer une rencontre du même nom, choisir une à une, campagne.
+
+**Conception.** `partage.ts` : `Partage` et `Creations` ont `rencontresMaison` ; `fusionner` garde une table ancien → nouvel identifiant pour les monstres, puis passe chaque troupe par cette table (SRD inchangé), la tronque à 8 et applique les règles du critère 5. `Bilan` a `rencontres` et `rencontresLaissees`. `main.ts` compte les rencontres à l'export et les copie dans `r` à l'import. `accueil.ts` et `textes-partage.ts` : phrases en français et en anglais. Pas de nouvelle dépendance, pas de règle de combat.
+
+**Tests.** `tests/partage.test.ts`, bloc « les rencontres maison dans le fichier » : un test au moins par critère et par cas limite.
+
 ### Tests
-`tests/partage.test.ts` : le fichier exporté (rien d'autre que les trois listes), les cinq refus, un fichier édité à la main, l'aller-retour, l'ajout sans suppression, les nouveaux identifiants, la carte absente du fichier, les noms pris, les limites 24 / 30 / 30, le même fichier importé deux fois, l'écran « Options » en français et en anglais, et les commandes de `main.ts`.
+`tests/partage.test.ts` : le fichier exporté (rien d'autre que les quatre listes et les deux champs d'en-tête), les cinq refus, un fichier édité à la main, l'aller-retour, l'ajout sans suppression, les nouveaux identifiants, la carte absente du fichier, les noms pris, les limites 24 / 30 / 30, le même fichier importé deux fois, l'écran « Options » en français et en anglais, et les commandes de `main.ts`.
 
 ## Personnalisation du paquet
 

@@ -1,7 +1,7 @@
 /** Les textes de « Sauvegarde dans un fichier » (écran « Options »), dans chaque langue. `textes.ts` les ajoute à ses dictionnaires. */
 export const FR_PARTAGE = {
   'menu.options.fichier': 'Sauvegarde dans un fichier',
-  'menu.options.fichier.texte': 'Le fichier contient vos héros, vos cartes maison et vos monstres maison. Il ne contient ni combat, ni campagne, ni réglages, ni images : un héros importé n’a pas d’image. Importer ajoute au contenu existant, sans rien supprimer ni remplacer.',
+  'menu.options.fichier.texte': 'Le fichier contient vos héros, vos cartes maison, vos monstres maison et vos rencontres maison. Il ne contient ni combat, ni campagne, ni réglages, ni images : un héros importé n’a pas d’image. Importer ajoute au contenu existant, sans rien supprimer ni remplacer.',
   'menu.options.fichier.exporter': 'Exporter mes héros et mes créations',
   'menu.options.fichier.importer': 'Importer un fichier',
   'fichier.heros.un': '{n} héros',
@@ -10,6 +10,8 @@ export const FR_PARTAGE = {
   'fichier.cartes.plusieurs': '{n} cartes',
   'fichier.monstres.un': '{n} monstre',
   'fichier.monstres.plusieurs': '{n} monstres',
+  'fichier.rencontres.un': '{n} rencontre',
+  'fichier.rencontres.plusieurs': '{n} rencontres',
   'fichier.exporte': 'Fichier créé : {liste}.',
   'fichier.echec': 'Le fichier n’a pas été enregistré. Vous pouvez réessayer.',
   'fichier.ajoute': 'Ajouté : {liste}.',
@@ -17,6 +19,7 @@ export const FR_PARTAGE = {
   'fichier.laisses.cartes': 'Cartes laissées de côté, car la liste est pleine ({max} au plus) : {n}.',
   'fichier.laisses.monstres': 'Monstres laissés de côté, car la liste est pleine ({max} au plus) : {n}.',
   'fichier.laisses.noms': 'Cartes et monstres laissés de côté, car leur nom est déjà pris : {n}.',
+  'fichier.laisses.rencontres': 'Rencontres laissées de côté (liste pleine, nom déjà pris ou monstres absents) : {n}.',
   'fichier.refus.taille': 'Fichier refusé : il fait plus de 2 Mo. Rien n’a changé.',
   'fichier.refus.json': 'Fichier refusé : ce n’est pas un texte JSON lisible. Rien n’a changé.',
   'fichier.refus.jeu': 'Fichier refusé : ce n’est pas un fichier de Lames et destin. Rien n’a changé.',
@@ -26,7 +29,7 @@ export const FR_PARTAGE = {
 
 export const EN_PARTAGE: Record<keyof typeof FR_PARTAGE, string> = {
   'menu.options.fichier': 'Save to a file',
-  'menu.options.fichier.texte': 'The file holds your heroes, your custom cards and your custom monsters. It holds no combat, no campaign, no settings and no images: an imported hero has no image. Importing adds to what you already have, and removes or replaces nothing.',
+  'menu.options.fichier.texte': 'The file holds your heroes, your custom cards, your custom monsters and your custom encounters. It holds no combat, no campaign, no settings and no images: an imported hero has no image. Importing adds to what you already have, and removes or replaces nothing.',
   'menu.options.fichier.exporter': 'Export my heroes and creations',
   'menu.options.fichier.importer': 'Import a file',
   'fichier.heros.un': '{n} hero',
@@ -35,6 +38,8 @@ export const EN_PARTAGE: Record<keyof typeof FR_PARTAGE, string> = {
   'fichier.cartes.plusieurs': '{n} cards',
   'fichier.monstres.un': '{n} monster',
   'fichier.monstres.plusieurs': '{n} monsters',
+  'fichier.rencontres.un': '{n} encounter',
+  'fichier.rencontres.plusieurs': '{n} encounters',
   'fichier.exporte': 'File created: {liste}.',
   'fichier.echec': 'The file was not saved. You can try again.',
   'fichier.ajoute': 'Added: {liste}.',
@@ -42,6 +47,7 @@ export const EN_PARTAGE: Record<keyof typeof FR_PARTAGE, string> = {
   'fichier.laisses.cartes': 'Cards left out, because the list is full ({max} at most): {n}.',
   'fichier.laisses.monstres': 'Monsters left out, because the list is full ({max} at most): {n}.',
   'fichier.laisses.noms': 'Cards and monsters left out, because their name is already taken: {n}.',
+  'fichier.laisses.rencontres': 'Encounters left out (list full, name already taken or monsters missing): {n}.',
   'fichier.refus.taille': 'File refused: it is larger than 2 MB. Nothing has changed.',
   'fichier.refus.json': 'File refused: it is not readable JSON text. Nothing has changed.',
   'fichier.refus.jeu': 'File refused: it is not a Blades and Destiny file. Nothing has changed.',
