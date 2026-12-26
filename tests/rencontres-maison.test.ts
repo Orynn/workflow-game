@@ -6,8 +6,8 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
-import { BORNES, lireRencontresMaison, nouvelIdentifiant, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
-import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueFormulaireRencontre } from '../src/ui/accueil'
+import { BORNES, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
+import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
@@ -290,5 +290,113 @@ describe('le terrain d’une rencontre (ticket #143)', () => {
     expect(main).toContain('terrainDeRencontre(r.terrainLibre)')
     expect(main).toContain("{ mode: 'choisi', terrain: structuredClone(choisie.terrain) }")
     expect(main).toContain("{ ...r.terrainLibre, mode: 'hasard' }")
+  })
+})
+
+describe('renommer et mettre à jour (ticket #145)', () => {
+  const liste = [rencontre(1, 'Embuscade au camp', ['ogre']), { ...rencontre(2, 'Couloir en feu', ['gobelin']), terrain: { monstres: { arriere: 'tonneaux' } } }, rencontre(3, 'Pont')] as RencontreMaison[]
+  /** Comme la commande : la rencontre elle-même ne compte pas dans l'unicité. */
+  const verifier = (id: string, nom: string) => validerRencontre(nom, liste.find((x) => x.id === id)!.monstres, liste.filter((x) => x.id !== id))
+
+  it('renommerRencontre garde l’id, la place, la troupe et le terrain', () => {
+    const apres = renommerRencontre(liste, 'maison-rencontre-2', ' Couloir du feu ')
+    expect(apres.map((x) => x.id)).toEqual(liste.map((x) => x.id))
+    expect(apres[1]).toEqual({ ...liste[1], nom: 'Couloir du feu' })
+    expect(apres[0]).toBe(liste[0])
+    expect(liste[1].nom).toBe('Couloir en feu')
+  })
+  it('id inconnu : rien ne change', () => {
+    expect(renommerRencontre(liste, 'maison-rencontre-9', 'X')).toEqual(liste)
+    expect(remplacerRencontre(liste, 'maison-rencontre-9', ['ogre'], {})).toEqual(liste)
+  })
+  it('remplacerRencontre : terrain posé, gardé à `{}`, ou retiré', () => {
+    const posé = remplacerRencontre(liste, 'maison-rencontre-1', ['ogre', 'ogre'], { monstres: { avant: 'feu' } })
+    expect(posé[0]).toEqual({ id: 'maison-rencontre-1', nom: 'Embuscade au camp', monstres: ['ogre', 'ogre'], terrain: { monstres: { avant: 'feu' } } })
+    expect(remplacerRencontre(liste, 'maison-rencontre-1', ['loup'], {})[0].terrain).toEqual({})
+    const retiré = remplacerRencontre(liste, 'maison-rencontre-2', ['loup'], undefined)
+    expect(retiré[1]).toEqual({ id: 'maison-rencontre-2', nom: 'Couloir en feu', monstres: ['loup'] })
+    expect(retiré[1]).not.toHaveProperty('terrain')
+    expect(retiré.map((x) => x.id)).toEqual(liste.map((x) => x.id))
+  })
+  it('remplacerRencontre copie la troupe et le terrain', () => {
+    const troupe = ['loup']
+    const terrain = { monstres: { arriere: 'tonneaux' as const } }
+    const apres = remplacerRencontre(liste, 'maison-rencontre-1', troupe, terrain)
+    troupe.push('ogre')
+    terrain.monstres.arriere = 'tonneaux'
+    expect(apres[0].monstres).toEqual(['loup'])
+    expect(apres[0].terrain).not.toBe(terrain)
+  })
+  it('noms : gardé, casse seule, pris par une autre, 40 et 41 caractères, vide', () => {
+    expect(verifier('maison-rencontre-1', 'Embuscade au camp')).toBeUndefined()
+    expect(verifier('maison-rencontre-1', 'embuscade au camp')).toBeUndefined()
+    expect(verifier('maison-rencontre-1', 'COULOIR EN FEU')).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.pris' })
+    expect(verifier('maison-rencontre-1', 'A'.repeat(40))).toBeUndefined()
+    expect(verifier('maison-rencontre-1', 'A'.repeat(41))).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.long' })
+    expect(verifier('maison-rencontre-1', '  ')).toEqual({ champ: 'nom', cle: 'rencontreMaison.err.nom.vide' })
+  })
+  it('à 20 rencontres, renommer reste permis (jamais l’erreur « plein »)', () => {
+    const vingt = Array.from({ length: 20 }, (_, i) => rencontre(i + 1))
+    expect(validerRencontre('Nouveau', vingt[0].monstres, vingt.slice(1))).toBeUndefined()
+    expect(renommerRencontre(vingt, 'maison-rencontre-20', 'Dernière')).toHaveLength(20)
+  })
+  it('la ligne a quatre boutons avec aria-label, dans les deux langues', () => {
+    const fr = vueCombatLibre(reglages({ rencontresMaison: liste, langue: 'fr', libre: ['ogre'] }))
+    expect(fr).toMatch(/data-a="rencontre-renommer" data-id="maison-rencontre-1" data-cle="rencontre-renommer-maison-rencontre-1" aria-label="Renommer la rencontre Embuscade au camp">Renommer</)
+    expect(fr).toMatch(/data-a="rencontre-remplacer" data-id="maison-rencontre-1" data-cle="rencontre-remplacer-maison-rencontre-1" aria-label="Mettre à jour la rencontre Embuscade au camp" >Mettre à jour</)
+    expect(fr.match(/data-a="rencontre-(charger|renommer|remplacer|supprimer)"/g)).toHaveLength(12)
+    const en = vueCombatLibre(reglages({ rencontresMaison: liste, langue: 'en', libre: ['ogre'] }))
+    expect(en).toContain('aria-label="Rename the encounter Embuscade au camp">Rename<')
+    expect(en).toContain('aria-label="Update the encounter Embuscade au camp" >Update<')
+  })
+  it('« Mettre à jour » est grisé sans troupe, avec sa raison ; « Renommer » reste actif', () => {
+    const v = vueCombatLibre(reglages({ rencontresMaison: liste, libre: [] }))
+    expect(v).toMatch(/data-a="rencontre-remplacer"[^>]*disabled aria-describedby="rencontre-raison-maj"/)
+    expect(v).toContain('id="rencontre-raison-maj"')
+    expect(v).not.toMatch(/data-a="rencontre-renommer"[^>]*disabled/)
+    expect(vueCombatLibre(reglages({ rencontresMaison: liste, libre: ['ogre'] }))).not.toMatch(/data-a="rencontre-remplacer"[^>]*disabled/)
+  })
+  it('la boîte « Renommer » : un champ rempli, erreur liée, nom échappé', () => {
+    const v = vueFormulaireRenommer('Embuscade au camp', undefined, 'fr')
+    expect(v).toContain('id="form-renommer"')
+    expect(v.match(/<input /g)).toHaveLength(1)
+    expect(v).toContain('value="Embuscade au camp"')
+    expect(v).not.toContain('aria-invalid')
+    const faux = vueFormulaireRenommer('<b>"&', { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }, 'en')
+    expect(faux).toContain('value="&#60;b&#62;&#34;&#38;"')
+    expect(faux).toMatch(/aria-invalid="true" aria-describedby="err-r-nom"/)
+    expect(faux).toContain('id="err-r-nom"')
+  })
+  it('la boîte « Mettre à jour » : avant, après, terrain, langue, échappement', () => {
+    const cible = { ...liste[1], nom: '<i>"Q"&' }
+    const fr = vueConfirmerRemplacer(cible, ['ogre', 'ogre'], undefined, 'fr')
+    expect(fr).toContain('Mettre à jour « &#60;i&#62;&#34;Q&#34;&#38; » ?')
+    expect(fr).not.toContain('<i>')
+    expect(fr.indexOf('Avant')).toBeLessThan(fr.indexOf('Après'))
+    expect(fr).toContain('1 × Gobelin')
+    expect(fr).toContain('2 × Ogre')
+    expect(fr).toContain('tiré au hasard à chaque combat')
+    expect(fr).toContain('data-a="rencontre-remplacer-valider" data-id="maison-rencontre-2"')
+    expect(fr).toContain('data-a="fermer"')
+    const en = vueConfirmerRemplacer(cible, ['ogre'], {}, 'en')
+    expect(en).toContain('Before')
+    expect(en).toContain('Terrain: everyone is in the open.')
+  })
+  it('le code : double validation et rencontre disparue sont gardés, « Combat libre » intact', () => {
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    const bloc = main.slice(main.indexOf("'rencontre-remplacer-valider'"), main.indexOf("'rencontre-supprimer'"))
+    expect(bloc).toContain('editeurRencontre = null')
+    expect(bloc).toContain('gardees.some((x) => x.id === id)')
+    expect(bloc).not.toContain('r.libre')
+    expect(bloc).not.toContain('r.terrainLibre')
+    expect(bloc).not.toContain('r.groupe')
+  })
+  it('la sauvegarde garde les modifications ; une ancienne s’ouvre sans perte', () => {
+    sauver(reglages({ rencontresMaison: remplacerRencontre(renommerRencontre(liste, 'maison-rencontre-1', 'Embuscade du camp'), 'maison-rencontre-2', ['ogre'], undefined) }))
+    const lu = charger().rencontresMaison
+    expect(lu.map((x) => x.nom)).toEqual(['Embuscade du camp', 'Couloir en feu', 'Pont'])
+    expect(lu[1]).toEqual({ id: 'maison-rencontre-2', nom: 'Couloir en feu', monstres: ['ogre'] })
+    contenu = JSON.stringify({ rencontresMaison: [{ id: 'maison-rencontre-1', nom: 'Vieille', monstres: ['gobelin'] }] })
+    expect(charger().rencontresMaison).toEqual([{ id: 'maison-rencontre-1', nom: 'Vieille', monstres: ['gobelin'] }])
   })
 })

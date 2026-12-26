@@ -134,12 +134,13 @@ function vueRencontresMaison(r: Reglages): string {
   const ligne = (x: RencontreMaison) => {
     const nom = esc(x.nom)
     return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(terrainDeLaRencontre(x.terrain, l))}</small>` : ''}</span>
-      <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
+      <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button><button type="button" class="lien" data-a="rencontre-renommer" data-id="${esc(x.id)}" data-cle="rencontre-renommer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.renommer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.renommer')}</button><button type="button" class="lien" data-a="rencontre-remplacer" data-id="${esc(x.id)}" data-cle="rencontre-remplacer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.remplacer.nom', { nom: x.nom }))}" ${sansTroupe ? 'disabled aria-describedby="rencontre-raison-maj"' : ''}>${t(l, 'rencontreMaison.remplacer')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
     <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button></div>
     <p class="aide-groupe" ${plein ? 'id="rencontre-etat" ' : ''}role="status">${etat}</p>
     ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}
+    ${gardees.length && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison-maj">${t(l, 'rencontreMaison.remplacer.vide')}</p>` : ''}
     ${gardees.length ? `<ul class="compteurs liste-maison liste-rencontres">${gardees.map(ligne).join('')}</ul>` : ''}
   </section>`
 }
@@ -158,6 +159,26 @@ export function vueFormulaireRencontre(nom: string, monstres: string[], terrain:
     <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
     <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.valider')}</button></div>
   </form>`
+}
+
+/** La boîte « Renommer » : un seul champ, rempli du nom actuel. Même forme d'erreur que l'enregistrement. */
+export function vueFormulaireRenommer(nom: string, erreur: ErreurRencontre | undefined, l: Langue): string {
+  const surNom = erreur?.champ === 'nom'
+  return `<form id="form-renommer" class="editeur-monstre" novalidate lang="${l}">
+    <h2 id="titre-dialogue">${t(l, 'rencontreMaison.renommer.titre')}</h2>
+    <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
+    <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.renommer.valider')}</button></div>
+  </form>`
+}
+
+/** La boîte « Mettre à jour » : la rencontre, puis le réglage figé à l'ouverture (troupe et terrain). */
+export function vueConfirmerRemplacer(rencontre: RencontreMaison, libre: string[], terrain: Terrain | undefined, l: Langue): string {
+  const phraseTerrain = (x: Terrain | undefined) => esc(x ? terrainDeLaRencontre(x, l) : t(l, 'rencontreMaison.terrain.hasard'))
+  return `<h2 id="titre-dialogue">${t(l, 'rencontreMaison.remplacer.titre', { nom: esc(rencontre.nom) })}</h2>
+    <p>${t(l, 'rencontreMaison.remplacer.texte')}</p>
+    <p><strong>${t(l, 'rencontreMaison.remplacer.avant')}</strong><br>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(rencontre.monstres, l) }))}<br>${phraseTerrain(rencontre.terrain)}</p>
+    <p><strong>${t(l, 'rencontreMaison.remplacer.apres')}</strong><br>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(libre, l) }))}<br>${phraseTerrain(terrain)}</p>
+    <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.garder')}</button><button class="principal" data-a="rencontre-remplacer-valider" data-id="${esc(rencontre.id)}">${t(l, 'rencontreMaison.remplacer.valider')}</button></div>`
 }
 
 function rencontreLibre(r: Reglages): string {
