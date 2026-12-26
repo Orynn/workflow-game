@@ -8,8 +8,10 @@ import { enregistrerMonstresMaison, lireMonstresMaison, type DefMonstre } from '
 import { equipementDe } from '../moteur/objets'
 import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
-import { COUVERTS, ZONES, type Terrain } from '../moteur/terrain'
+import { lireTerrain, type Terrain } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
+
+export { lireTerrain }
 
 const CLE = 'lames-et-destin-1'
 
@@ -72,23 +74,6 @@ function lireFiches(lues: unknown): Fiche[] {
   const fiches = (Array.isArray(lues) ? lues : []).filter((f) => f && Object.hasOwn(INFOS, f.classe)).map(normaliser)
     .filter((f) => !vues.has(f.id) && vues.add(f.id)).slice(0, FICHES_MAX)
   return fiches.length ? fiches : CLASSES_DEPART.map((c) => nouvelleFiche(c))
-}
-
-/** Terrain relu : seuls les couverts connus sont gardés, un terrain absent ou abîmé n'a aucun couvert. */
-export function lireTerrain(lu: unknown): Terrain {
-  const t: Terrain = {}
-  for (const camp of ['heros', 'monstres'] as const) for (const rang of ['avant', 'arriere'] as const) {
-    const id = (lu as Terrain | null | undefined)?.[camp]?.[rang]
-    if (typeof id === 'string' && Object.hasOwn(COUVERTS, id)) (t[camp] ??= {})[rang] = id
-    const zone = (lu as Terrain | null | undefined)?.danger?.[camp]?.[rang]
-    if (typeof zone === 'string' && Object.hasOwn(ZONES, zone)) ((t.danger ??= {})[camp] ??= {})[rang] = zone
-  }
-  if (t.danger && (lu as Terrain | null | undefined)?.dangerMobile === true) t.dangerMobile = true
-  const piege = (lu as Terrain | null | undefined)?.piege
-  if (piege === 'avant' || piege === 'arriere') t.piege = piege
-  const piegeMonstres = (lu as Terrain | null | undefined)?.piegeMonstres
-  if (piegeMonstres === 'avant' || piegeMonstres === 'arriere') t.piegeMonstres = piegeMonstres
-  return t
 }
 
 /** Départ du combat relu ; `meneur` n'est gardé que s'il vaut `true`. */

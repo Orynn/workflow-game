@@ -89,6 +89,23 @@ export function terrainAuHasard(source: { graine: number }): Terrain {
   return t
 }
 
+/** Terrain relu : seuls les couverts connus sont gardés, un terrain absent ou abîmé n'a aucun couvert. */
+export function lireTerrain(lu: unknown): Terrain {
+  const t: Terrain = {}
+  for (const camp of ['heros', 'monstres'] as const) for (const rang of ['avant', 'arriere'] as const) {
+    const id = (lu as Terrain | null | undefined)?.[camp]?.[rang]
+    if (typeof id === 'string' && Object.hasOwn(COUVERTS, id)) (t[camp] ??= {})[rang] = id
+    const zone = (lu as Terrain | null | undefined)?.danger?.[camp]?.[rang]
+    if (typeof zone === 'string' && Object.hasOwn(ZONES, zone)) ((t.danger ??= {})[camp] ??= {})[rang] = zone
+  }
+  if (t.danger && (lu as Terrain | null | undefined)?.dangerMobile === true) t.dangerMobile = true
+  const piege = (lu as Terrain | null | undefined)?.piege
+  if (piege === 'avant' || piege === 'arriere') t.piege = piege
+  const piegeMonstres = (lu as Terrain | null | undefined)?.piegeMonstres
+  if (piegeMonstres === 'avant' || piegeMonstres === 'arriere') t.piegeMonstres = piegeMonstres
+  return t
+}
+
 const ou = (rang: Rang, camp: Camp) => `${rang === 'avant' ? 'à l’avant' : 'à l’arrière'} ${camp === 'heros' ? 'du groupe' : 'des monstres'}`
 
 /** Le terrain en une phrase, pour l'accueil. */
