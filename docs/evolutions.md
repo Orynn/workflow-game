@@ -50,6 +50,7 @@ Demande du propriétaire.
 - [x] **Sauvegarde dans un fichier** (ticket #129) : exporter ses héros, ses cartes maison et ses monstres maison dans un fichier JSON, et les importer ailleurs (« Options »).
 
 - [x] **Rencontres maison** (ticket #134) : enregistrer sous un nom la troupe de « Combat libre », la charger en un clic et la supprimer (« Mes rencontres »).
+  - Livré (ticket #137) : les rencontres maison voyagent dans le fichier de sauvegarde (export et import).
 
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.

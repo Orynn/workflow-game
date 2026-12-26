@@ -32,7 +32,7 @@ function entrer(salle: Salle, nom: string, perdre?: (texte: string) => boolean):
   return e
 }
 
-const camp = (fiches: Fiche[], cartesMaison: DefCarte[] = []) => ({ fiches, cartesMaison, monstresMaison: [] })
+const camp = (fiches: Fiche[], cartesMaison: DefCarte[] = []) => ({ fiches, cartesMaison, monstresMaison: [], rencontresMaison: [] })
 const venir = (e: Essai, ...classes: Classe[]) => {
   const fiches = classes.map((c) => nouvelleFiche(c))
   e.poste.choisirHeros(fiches.map((f) => f.id), camp(fiches))

@@ -36,7 +36,7 @@ export class Poste {
   choisirHeros(ids: string[], camp: Creations) {
     const fiches = camp.fiches.filter((f) => ids.includes(f.id))
     const citees = new Set(fiches.flatMap((f) => f.cartesMaison ?? []))
-    this.envoyer({ t: 'heros', partage: JSON.stringify(exporter({ fiches, cartesMaison: camp.cartesMaison.filter((c) => citees.has(c.id)), monstresMaison: [] })) })
+    this.envoyer({ t: 'heros', partage: JSON.stringify(exporter({ fiches, cartesMaison: camp.cartesMaison.filter((c) => citees.has(c.id)), monstresMaison: [], rencontresMaison: [] })) })
   }
 
   /** Héros (du combat) dont les réactions se jouent seules. */
