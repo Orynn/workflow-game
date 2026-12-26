@@ -52,6 +52,7 @@ Demande du propriétaire.
 - [x] **Rencontres maison** (ticket #134) : enregistrer sous un nom la troupe de « Combat libre », la charger en un clic et la supprimer (« Mes rencontres »).
   - Livré (ticket #137) : les rencontres maison voyagent dans le fichier de sauvegarde (export et import).
   - Livré (ticket #143) : une rencontre garde son terrain (mode « Je choisis »), dans la sauvegarde et dans le fichier.
+  - Livré (ticket #145) : « Renommer » une rencontre et la « Mettre à jour » avec la troupe et le terrain de « Combat libre » (avec confirmation).
 
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
