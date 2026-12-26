@@ -50,5 +50,5 @@ Demande du propriétaire.
 - [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».
 
 ## À décider par le propriétaire avant tout ticket
-- **Multijoueur en ligne** : demande un serveur, donc peut-être un coût.
+- **Multijoueur en ligne** : les fondations sont prêtes ([docs/multijoueur.md](multijoueur.md)), sans écran. Reste à décider comment les joueurs se relient (page publique et connexion directe, ou petit relais).
 - **Lien avec un bot Discord** : récupérer les personnages, renvoyer PV et sorts restants après le combat.
