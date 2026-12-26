@@ -1122,6 +1122,8 @@ function enregistrerRencontre() {
   sauver(r)
   dialogue.close()
   afficher()
+  // À la 20e rencontre, le bouton est grisé : le focus va sur le titre de la zone.
+  if (!racine.querySelector('[data-cle="rencontre-enregistrer"]:not(:disabled)')) poserFocus(racine.querySelector<HTMLElement>('#t-mes-rencontres'))
 }
 
 // ---------- Cartes maison ----------

@@ -206,6 +206,9 @@ describe('à l’écran, en français et en anglais', () => {
     expect(v).toContain('id="form-rencontre"')
     expect(v.match(/<input /g)).toHaveLength(1)
     expect(v).not.toContain('aria-invalid')
+    // Le champ prend le style des champs de l'éditeur de monstre (44 px de haut, bordure, 360 px).
+    expect(v).toContain('class="editeur-monstre"')
+    expect(v).toMatch(/<div class="champs"><div class="champ-boite large"><label for="r-nom">/)
     expect(v).not.toMatch(/lang="fr"[^>]*>[^<]*<h2[^>]*>[^<]*<\/h2>\s*<p[^>]*lang=/)
     const faux = vueFormulaireRencontre('Pont', ['ogre'], { champ: 'nom', cle: 'rencontreMaison.err.nom.pris' }, 'en')
     expect(faux).toMatch(/<input id="r-nom"[^>]*value="Pont" autocomplete="off" aria-invalid="true" aria-describedby="err-r-nom"/)

@@ -120,11 +120,11 @@ function vueRencontresMaison(r: Reglages): string {
  */
 export function vueFormulaireRencontre(nom: string, monstres: string[], erreur: ErreurRencontre | undefined, l: Langue): string {
   const surNom = erreur?.champ === 'nom'
-  return `<form id="form-rencontre" novalidate lang="${l}">
+  return `<form id="form-rencontre" class="editeur-monstre" novalidate lang="${l}">
     <h2 id="titre-dialogue">${t(l, 'rencontreMaison.titre.nouveau')}</h2>
     <p>${esc(t(l, 'rencontreMaison.aide', { troupe: resumeTroupe(monstres, l) }))}</p>
     ${erreur && !surNom ? `<p class="alerte" role="alert" id="erreur-rencontre" tabindex="-1">${t(l, erreur.cle)}</p>` : ''}
-    <div class="champ-boite"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div>
+    <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
     <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.valider')}</button></div>
   </form>`
 }
