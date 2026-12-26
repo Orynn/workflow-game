@@ -61,20 +61,26 @@ export function cadrer(zone: HTMLElement, bitmap: ImageBitmap, l: Langue, focus:
   const bouger = (dx: number, dy: number) => { c = deplacer(bitmap.width, bitmap.height, c, dx, dy, apercu.clientWidth || COTE); dessiner() }
   const changerZoom = (z: number) => { c = zoomer(bitmap.width, bitmap.height, c, z); dessiner() }
   dessiner()
+  // Sur un téléphone, la fenêtre est plus haute que l'écran : le cadrage et ses boutons y viennent en entier. (Après le focus, qui fait aussi défiler.)
+  requestAnimationFrame(() => zone.scrollIntoView?.({ block: 'nearest' }))
 
-  // Doigt et souris : l'image suit le pointeur.
-  let depart: { x: number; y: number } | null = null
+  // Doigt et souris : l'image suit le pointeur. Deux doigts : leur écart règle le zoom.
+  const doigts = new Map<number, { x: number; y: number }>()
+  const ecart = () => { const [p, q] = [...doigts.values()]; return Math.hypot(p.x - q.x, p.y - q.y) }
   apercu.addEventListener('pointerdown', (e) => {
-    depart = { x: e.clientX, y: e.clientY }
+    if (doigts.size < 2) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try { apercu.setPointerCapture(e.pointerId) } catch { /* pointeur déjà relâché */ }
     e.preventDefault()
   })
   apercu.addEventListener('pointermove', (e) => {
-    if (!depart) return
-    bouger(e.clientX - depart.x, e.clientY - depart.y)
-    depart = { x: e.clientX, y: e.clientY }
+    const avant = doigts.get(e.pointerId)
+    if (!avant) return
+    const large = doigts.size === 2 ? ecart() : 0
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (large) changerZoom(c.zoom * ecart() / large)
+    else bouger(e.clientX - avant.x, e.clientY - avant.y)
   })
-  for (const fin of ['pointerup', 'pointercancel']) apercu.addEventListener(fin, () => { depart = null })
+  for (const fin of ['pointerup', 'pointercancel']) apercu.addEventListener(fin, (e) => { doigts.delete((e as PointerEvent).pointerId) })
   // Clavier : flèches pour déplacer, + et − pour le zoom. Les touches avec Ctrl, Alt ou Méta restent au navigateur.
   apercu.addEventListener('keydown', (e) => {
     // Échap monte jusqu'à `zone`, qui n'annule que le cadrage.

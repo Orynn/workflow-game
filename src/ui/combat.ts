@@ -310,7 +310,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${protege(pr, descriptionDe(pr, langue))}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(protege(pr, detailAttaque(a, pr, langue)), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${pr.maison ? '' : lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}</div>`
+    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${protege(pr, descriptionDe(pr, langue))}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(protege(pr, detailAttaque(a, pr, langue)), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${pr.maison ? '' : lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}<button class="secondaire fermer-examen" data-a="figure" data-id="${m.id}" data-cle="fermer-examen"${l}>${t(langue, 'regles.fermer')}</button></div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'

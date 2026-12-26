@@ -20,6 +20,7 @@ const SECTIONS: readonly [string, number][] = [
   ['combos', 1],
   ['zero', 1],
   ['campagne', 2],
+  ['doigt', 1],
   ['clavier', 1],
 ]
 

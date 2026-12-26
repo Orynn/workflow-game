@@ -26,6 +26,10 @@ Demande du propriétaire.
 - [x] **Jeu entier au clavier** : raccourcis à une touche, focus toujours visible, infobulles lisibles au clavier (ticket #104).
 - [x] **Touches au choix du joueur** : chaque action à une touche peut en changer, depuis la liste des raccourcis.
 
+## Jouer sur téléphone
+Demande du propriétaire.
+- [x] **Confort au doigt** : combat lisible en portrait et en paysage, cibles amenées à l'écran, infobulles par appui long, bouton « retour », formulaires avec leurs boutons toujours visibles.
+
 ## Apprendre à jouer
 Demande du propriétaire.
 - [x] **Tutoriel** : un combat guidé de dix leçons, proposé à un nouveau joueur, repris à la même leçon après un rechargement (ticket #106).
