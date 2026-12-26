@@ -49,6 +49,8 @@ Demande du propriétaire.
   - Livré (ticket #117) : les cartes maison (attaque, soin, sauvegarde), à cocher sur la fiche d'un héros (écran « Mes cartes »).
 - [x] **Sauvegarde dans un fichier** (ticket #129) : exporter ses héros, ses cartes maison et ses monstres maison dans un fichier JSON, et les importer ailleurs (« Options »).
 
+- [x] **Rencontres maison** (ticket #134) : enregistrer sous un nom la troupe de « Combat libre », la charger en un clic et la supprimer (« Mes rencontres »).
+
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
 - [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».

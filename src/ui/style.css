@@ -515,6 +515,11 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 :is(.compteurs, .liste-maison) .mention-maison { display: block; width: fit-content; background: var(--os); color: var(--encre); border-radius: 6px; padding: 0 7px; font-weight: 700; vertical-align: middle }
 .liste-maison li { grid-template-columns: 40px 1fr }
 .liste-maison .boutons-maison { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px }
+/* « Mes rencontres » : pas de visage, une seule colonne ; un nom long ou sans espace passe à la ligne. */
+.liste-rencontres li { grid-template-columns: 1fr }
+.liste-rencontres strong, .liste-rencontres small { overflow-wrap: anywhere }
+.mes-rencontres { margin-top: 22px }
+.mes-rencontres .aide-groupe { margin: 8px 0 }
 .editeur-monstre :is(fieldset) { border: 1px solid #8b6f6c; border-radius: 8px; padding: 8px 12px; margin-block: 10px; min-width: 0 }
 .editeur-monstre legend { font-weight: 700; padding-inline: 4px }
 .editeur-monstre .champs textarea { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; width: 100%; resize: vertical }

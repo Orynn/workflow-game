@@ -14,6 +14,7 @@
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
 import { EN_IMAGES, FR_IMAGES } from './textes-images'
 import { EN_MAISON, FR_MAISON } from './textes-maison'
+import { EN_RENCONTRE_MAISON, FR_RENCONTRE_MAISON } from './textes-rencontre-maison'
 import { EN_CARTE_MAISON, FR_CARTE_MAISON } from './textes-carte-maison'
 import { EN_MENU, FR_MENU } from './textes-menu'
 import { EN_PARTAGE, FR_PARTAGE } from './textes-partage'
@@ -783,6 +784,7 @@ const FR = {
   ...FR_MENU,
   ...FR_PARTAGE,
   ...FR_MAISON,
+  ...FR_RENCONTRE_MAISON,
   ...FR_CARTE_MAISON,
 } as const
 
@@ -1544,6 +1546,7 @@ const EN: Record<Cle, string> = {
   ...EN_MENU,
   ...EN_PARTAGE,
   ...EN_MAISON,
+  ...EN_RENCONTRE_MAISON,
   ...EN_CARTE_MAISON,
 }
 

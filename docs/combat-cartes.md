@@ -1038,6 +1038,38 @@ Ticket #131. Le joueur part d'un monstre (du SRD ou à lui) ou d'une carte maiso
 ### Tests
 `tests/copie-maison.test.ts` : `nomCopie` (suffixe, 40 caractères, accents et majuscules, numérotation), `copierMonstre` et `copierCarte`, `defDepuisProfil` (ogre, goule, dragonnet à souffle, soutien seul refusé, soutien parmi d'autres, plus de 3 attaques, valeurs hors bornes, langue, icône inconnue), la copie de **tous** les monstres du SRD passe `validerMonstre` en français et en anglais, combat joué avec un monstre copié, boutons des trois écrans avec leur `aria-label` dans les deux langues, phrase `role="status"` des capacités laissées.
 
+## Rencontres maison
+
+Ticket #134. Le joueur compose une troupe dans « Combat libre », l'enregistre sous un nom, la retrouve dans une liste, la charge en un clic et la supprime. Cadrage et conception préparés pendant le ticket #131, vérifiés contre le code : `nouvelIdentifiant`, `sansAccents`, `lireMonstresMaison`, `MONSTRES_MAX` (8), la boîte de dialogue des monstres (`monstre-supprimer`, `monstre-effacer`) et `Reglages.libre` ont gardé leur forme ; « Copier » existe ; aucune notion de « rencontre enregistrée » n'existait, et `partage.ts` ne les cite pas. Préparation reprise telle quelle.
+
+### Cadrage
+1. En « Rencontre libre », sous « Créer un monstre » : la zone « Mes rencontres » (liste, ou phrase claire s'il n'y en a pas) et « Enregistrer cette rencontre ». Les rencontres prêtes n'ont pas cette zone.
+2. Le bouton ouvre une boîte de dialogue avec un seul champ, le nom. `Échap` et « Annuler » ne laissent aucune trace ; le focus revient sur le bouton.
+3. Nom de 1 à 40 caractères, unique sans tenir compte des accents ni des majuscules. Sinon rien n'est enregistré, le champ porte `aria-invalid` et un message lié par `aria-describedby`.
+4. Bouton grisé (avec sa raison) quand la troupe est vide. Sinon : la troupe actuelle, 1 à 8 monstres, dans l'ordre, doublons compris.
+5. 20 rencontres au plus. Au-delà, le bouton est grisé, la liste dit « Camp plein » et l'enregistrement est refusé.
+6. Chaque ligne : le nom, le résumé (« 1 × Ogre, 2 × Gobelin », dans la langue choisie), « Charger » et « Supprimer » avec un `aria-label` qui cite le nom.
+7. « Charger » remplace `r.libre` ; il ne lance rien et ne change ni le groupe, ni le mode meneur, ni la rencontre choisie, ni un combat en cours.
+8. « Supprimer » demande confirmation ; la troupe affichée ne change pas.
+9. Stockage : `Reglages.rencontresMaison`, relu avec prudence (entrée abîmée écartée, noms en double retirés, 20 au plus, 8 monstres, identifiant inconnu retiré, rencontre vidée écartée).
+10. Un monstre maison supprimé sort des rencontres ; une rencontre vidée disparaît. Modifier un monstre maison (même identifiant) change aussi les rencontres qui le citent.
+11. Le terrain n'est pas gardé : il est tiré au hasard, comme avant.
+12. Sans rencontre enregistrée, rien ne change ; une ancienne sauvegarde s'ouvre sans perte.
+13. Français et anglais complets ; le nom saisi reste tel quel, sans `lang="fr"` ; `tests/langue-*.reference.json` inchangés. Clavier, doigt, 360 px.
+- **Hypothèses.** Une rencontre est une liste d'identifiants, comme `Reglages.libre`. Pas de renommage, pas de remplacement : un nom pris est refusé. Les noms du SRD sont rendus à l'affichage, jamais enregistrés.
+- **Hors périmètre.** Choisir le terrain, renommer, réordonner, copier une rencontre, les mettre dans le fichier d'export, en campagne, difficulté propre à chaque rencontre.
+
+### Conception
+- `src/moteur/rencontres-maison.ts` (pur) : `RencontreMaison`, `BORNES` (`nomMax` 40, `total` 20), `validerRencontre(nom, monstres, autres)` (première erreur ou rien), `nouvelIdentifiant` (`maison-rencontre-<n>`), `lireRencontresMaison(brut, connu)`, `resumer`.
+- `src/ui/stockage.ts` : `Reglages.rencontresMaison`, lu après `enregistrerMonstresMaison` avec `Object.hasOwn(PROFILS, id)`.
+- `src/ui/accueil.ts` : `rencontresVisibles(r)` (relit avec les monstres qui existent encore : c'est ainsi qu'un monstre supprimé sort des listes), `resumeTroupe`, `vueRencontresMaison`, `vueFormulaireRencontre`.
+- `src/ui/main.ts` : commandes `rencontre-enregistrer`, `rencontre-charger`, `rencontre-supprimer`, `rencontre-effacer` et la soumission de `#form-rencontre`. La boîte garde la troupe figée à l'ouverture ; elle est remise à `null` dès l'enregistrement, donc un double clic n'enregistre qu'une fois. `monstre-effacer` purge aussi les rencontres.
+- `src/ui/textes-rencontre-maison.ts` : clés `rencontreMaison.*`. `src/ui/style.css` : `liste-maison` réutilisée, une colonne (`liste-rencontres`), les noms longs passent à la ligne.
+- Pas de nouvelle dépendance, pas d'équilibrage à relancer.
+
+### Tests
+`tests/rencontres-maison.test.ts` : `validerRencontre` (vide, 40 et 41 caractères, accents et casse, pris, troupe vide, 20 et 21 rencontres), `nouvelIdentifiant`, `lireRencontresMaison` (abîmé, doublons, plus de 20, plus de 8, inconnu, vidée, identifiants), `resumer`, aller-retour et ancienne sauvegarde, monstre maison supprimé, écran en français et en anglais (liste vide, ligne, `aria-label`, bouton grisé, « Camp plein », `<`, `&` et guillemets), boîte (un seul champ, erreur liée), clés des deux langues, combat joué avec une troupe chargée. Le clavier, le focus et `Échap` dépendent du navigateur : ils sont dans `main.ts` et n'ont pas de test automatique.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
