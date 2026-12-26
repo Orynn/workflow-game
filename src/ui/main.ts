@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, nouvelIdentifiant as nouvelIdRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, nouvelIdentifiant as nouvelIdRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -621,8 +621,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const gardees = rencontresVisibles(r)
     if (!r.libre.length) return montrerMessageRencontre('rencontreMaison.err.troupe.vide')
     if (gardees.length >= BORNES_RENCONTRES.total) return montrerMessageRencontre('rencontreMaison.err.plein')
-    editeurRencontre = { monstres: [...r.libre] }
-    montrer(vueFormulaireRencontre('', editeurRencontre.monstres, undefined, r.langue))
+    editeurRencontre = { monstres: [...r.libre], terrain: terrainDeRencontre(r.terrainLibre) }
+    montrer(vueFormulaireRencontre('', editeurRencontre.monstres, editeurRencontre.terrain, undefined, r.langue))
     poserFocus(dialogue.querySelector<HTMLElement>('#r-nom'))
   },
   /** Remplace la troupe de « Rencontre libre » : ni le groupe, ni le mode meneur, ni la rencontre choisie, ni un combat en cours ne changent. */
@@ -630,6 +630,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const choisie = rencontresVisibles(r).find((x) => x.id === id)
     if (!choisie) return
     r.libre = choisie.monstres.slice(0, MONSTRES_MAX)
+    r.terrainLibre = choisie.terrain ? { mode: 'choisi', terrain: structuredClone(choisie.terrain) } : { ...r.terrainLibre, mode: 'hasard' }
     sauver(r)
     afficher()
     poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(choisie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
@@ -1196,7 +1197,7 @@ function enregistrerMonstre() {
 // ---------- Rencontres maison ----------
 
 /** La boîte « Enregistrer cette rencontre » ouverte : la troupe à garder, figée à l'ouverture. `null` : fermée ou déjà enregistrée (un double clic n'enregistre qu'une fois). */
-let editeurRencontre: { monstres: string[] } | null = null
+let editeurRencontre: { monstres: string[]; terrain: Terrain | undefined } | null = null
 
 function montrerMessageRencontre(cleTexte: 'rencontreMaison.err.troupe.vide' | 'rencontreMaison.err.plein') {
   editeurRencontre = null
@@ -1206,17 +1207,17 @@ function montrerMessageRencontre(cleTexte: 'rencontreMaison.err.troupe.vide' | '
 /** Enregistre la troupe sous le nom saisi, ou redit l'erreur dans la boîte : rien n'est gardé tant que le nom ou la troupe est faux. */
 function enregistrerRencontre() {
   if (!editeurRencontre) return
-  const { monstres } = editeurRencontre
+  const { monstres, terrain } = editeurRencontre
   const nom = String(new FormData(dialogue.querySelector<HTMLFormElement>('#form-rencontre')!).get('nom') ?? '')
   const gardees = rencontresVisibles(r)
   const erreur = validerRencontre(nom, monstres, gardees)
   if (erreur) {
-    montrer(vueFormulaireRencontre(nom, monstres, erreur, r.langue))
+    montrer(vueFormulaireRencontre(nom, monstres, terrain, erreur, r.langue))
     poserFocus(dialogue.querySelector<HTMLElement>('[aria-invalid="true"]') ?? dialogue.querySelector<HTMLElement>('#erreur-rencontre'))
     return
   }
   editeurRencontre = null
-  r.rencontresMaison = [...gardees, { id: nouvelIdRencontre(gardees), nom: nom.trim(), monstres: [...monstres] }]
+  r.rencontresMaison = [...gardees, { id: nouvelIdRencontre(gardees), nom: nom.trim(), monstres: [...monstres], ...(terrain ? { terrain } : {}) }]
   sauver(r)
   dialogue.close()
   afficher()

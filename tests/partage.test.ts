@@ -392,3 +392,30 @@ describe('l’écran « Options » et les commandes', () => {
     expect(main).toContain('fusionner(r, lu.partage, nouvelId, FICHES_MAX)')
   })
 })
+
+describe('le terrain des rencontres dans le fichier (ticket #143)', () => {
+  const feu = { danger: { monstres: { avant: 'feu' } }, dangerMobile: true as const }
+  const avec = (...r: RencontreMaison[]): Creations => ({ ...vide(), rencontresMaison: r })
+  it('aller-retour : les mêmes terrains, `{}` compris, sans terrain pour les autres', () => {
+    const src = avec({ ...rencontre(1, 'Feu', ['ogre']), terrain: feu }, { ...rencontre(2, 'Nu', ['ogre']), terrain: {} }, rencontre(3, 'Hasard', ['ogre']))
+    const p = lire(JSON.stringify(exporter(src)))
+    expect(exporter(src).version).toBe(1)
+    const { reglages } = fusion(vide(), p)
+    expect(reglages.rencontresMaison.map((x) => x.terrain)).toEqual([feu, {}, undefined])
+    expect(reglages.rencontresMaison[2]).not.toHaveProperty('terrain')
+  })
+  it('un ancien fichier, un terrain abîmé et un piège', () => {
+    const base = { jeu: 'lames-et-destin', version: 1 }
+    const r = (terrain: unknown) => lire({ ...base, rencontresMaison: [{ id: 'maison-rencontre-1', nom: 'A', monstres: ['ogre'], terrain }] }).rencontresMaison[0]
+    expect(r(undefined)).not.toHaveProperty('terrain')
+    expect(r('abîmé')).not.toHaveProperty('terrain')
+    expect(r({ monstres: { avant: 'tonneaux' }, piege: 'avant' }).terrain).toEqual({ monstres: { avant: 'tonneaux' } })
+  })
+  it('une rencontre laissée de côté l’est avec son terrain', () => {
+    const actuel = avec(rencontre(1, 'Feu', ['gobelin']))
+    const { reglages, bilan } = fusion(actuel, lire(exporter(avec({ ...rencontre(1, 'feu', ['ogre']), terrain: feu }))))
+    expect(bilan.rencontresLaissees).toBe(1)
+    expect(reglages.rencontresMaison).toHaveLength(1)
+    expect(reglages.rencontresMaison[0]).not.toHaveProperty('terrain')
+  })
+})
