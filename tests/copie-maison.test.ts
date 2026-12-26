@@ -188,7 +188,7 @@ describe('à l’écran', () => {
     expect(vueMonstres(rfr)).toMatch(/data-a="monstre-copier" data-id="maison-1"[^>]*aria-label="Copier le monstre Rat">Copier</)
     expect(vueMonstres(ren)).toMatch(/data-a="monstre-copier"[^>]*aria-label="Copy the monster Rat">Copy</)
   })
-  it('« Combat libre » : monstres du SRD et maison ont « Copier en monstre maison »', () => {
+  it('« Combat libre » : monstres du SRD et maison ont « Copier »', () => {
     const def = rat()
     const rfr = reglages({ monstresMaison: [def], langue: 'fr' })
     const ren = reglages({ monstresMaison: [def], langue: 'en' })
@@ -198,9 +198,9 @@ describe('à l’écran', () => {
     const fr = vueTrouves(rfr)
     expect(fr).toContain('data-a="monstre-copier" data-id="ogre"')
     expect(fr).toContain('data-a="monstre-copier" data-id="maison-1"')
-    expect(fr).toContain('aria-label="Copier Ogre en monstre maison">Copier en monstre maison<')
+    expect(fr).toContain('aria-label="Copier Ogre en monstre maison">Copier<')
     const en = vueTrouves(ren)
-    expect(en).toContain('aria-label="Copy Ogre as a custom monster">Copy as custom monster<')
+    expect(en).toContain('aria-label="Copy Ogre as a custom monster">Copy<')
     expect(en).not.toContain('Copier')
   })
   it('« Mes cartes » : chaque carte a « Copier »', () => {
@@ -213,9 +213,9 @@ describe('à l’écran', () => {
     const fr = vueEditeurMonstre(r.def, [], 'fr', true, r.laisse)
     expect(fr).toContain('data-nouveau="true"')
     expect(fr).toContain('value="Dragonnet blanc (copie)"')
-    expect(fr).toMatch(/<p role="status"[^>]*>Copie de départ : [^<]*attaques à recharge/)
+    expect(fr).toMatch(/<p role="status"[^>]*>Cette copie est un point de départ. Elle ne reprend pas : [^<]*attaques à recharge/)
     const en = vueEditeurMonstre(copie('dragon-blanc', [], 'en')!.def, [], 'en', true, r.laisse)
-    expect(en).toMatch(/<p role="status"[^>]*>Starting copy: [^<]*recharging attacks/)
+    expect(en).toMatch(/<p role="status"[^>]*>This copy is a starting point. It does not include: [^<]*recharging attacks/)
     expect(en).not.toContain('Copie')
   })
   it('sans perte, pas de phrase', () => {
