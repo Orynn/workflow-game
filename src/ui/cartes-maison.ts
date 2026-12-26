@@ -18,7 +18,7 @@ function ligne(r: Reglages, d: DefCarte): string {
   const l = r.langue
   const nom = d.nom
   return `<li>${icone(d.icone)}<span><strong>${esc(nom)}</strong> <small class="mention-maison">${t(l, 'maison.mention')}</small><small>${t(l, 'carteMaison.ligne', { modele: t(l, cle(`carteMaison.modele.${d.modele}`)), moment: t(l, cle(`carteMaison.moment.${d.moment}`)).toLowerCase() })}</small></span>
-    <div class="boutons-maison"><button type="button" class="lien" data-a="carte-modifier" data-id="${esc(d.id)}" data-cle="carte-modifier-${esc(d.id)}" aria-label="${esc(t(l, 'carteMaison.modifier.nom', { nom }))}">${t(l, 'maison.modifier')}</button><button type="button" class="lien" data-a="carte-supprimer" data-id="${esc(d.id)}" data-cle="carte-supprimer-${esc(d.id)}" aria-label="${esc(t(l, 'carteMaison.supprimer.nom', { nom }))}">${t(l, 'maison.supprimer')}</button></div></li>`
+    <div class="boutons-maison"><button type="button" class="lien" data-a="carte-modifier" data-id="${esc(d.id)}" data-cle="carte-modifier-${esc(d.id)}" aria-label="${esc(t(l, 'carteMaison.modifier.nom', { nom }))}">${t(l, 'maison.modifier')}</button><button type="button" class="lien" data-a="carte-copier" data-id="${esc(d.id)}" data-cle="carte-copier-${esc(d.id)}" aria-label="${esc(t(l, 'carteMaison.copier.nom', { nom }))}">${t(l, 'maison.copier')}</button><button type="button" class="lien" data-a="carte-supprimer" data-id="${esc(d.id)}" data-cle="carte-supprimer-${esc(d.id)}" aria-label="${esc(t(l, 'carteMaison.supprimer.nom', { nom }))}">${t(l, 'maison.supprimer')}</button></div></li>`
 }
 
 /** « Mes cartes » : la liste, la création, la modification, la suppression. */

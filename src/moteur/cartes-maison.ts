@@ -1,7 +1,7 @@
 // Les cartes maison : inventées par le joueur, gardées dans son navigateur, jouées comme celles du SRD.
 // Une carte est saisie sous la forme simple `DefCarte` (trois modèles : attaque, soin, sauvegarde), puis devient une `Carte` complète (`carteDe`).
 import { CARTES } from './cartes'
-import { CARACS_MAISON, sansAccents, TYPES_DEGATS, type Erreur } from './monstres-maison'
+import { CARACS_MAISON, nomCopie, sansAccents, TYPES_DEGATS, type Erreur } from './monstres-maison'
 import { decrire } from './sorts'
 import type { Carac, Carte, TypeDegats } from './types'
 
@@ -66,6 +66,9 @@ export function nouvelIdentifiant(defs: DefCarte[]): string {
   while (pris.has(n)) n++
   return `maison-carte-${n}`
 }
+
+/** Copie d'une carte maison : tous les champs, un identifiant libre et un nom libre. Rien n'est enregistré. */
+export const copierCarte = (def: DefCarte, autres: DefCarte[], suffixe: string): DefCarte => ({ ...structuredClone(def), id: nouvelIdentifiant(autres), nom: nomCopie(def.nom, suffixe, autres.map((a) => a.nom)) })
 
 /** Les dégâts d'un modèle : bornes et clé du message d'erreur. */
 const degatsDe = (modele: Modele) => (modele === 'sauvegarde' ? { max: BORNES.sauvegardeMax, cle: 'carteMaison.err.degats.sauvegarde' } : { max: BORNES.degatsMax, cle: 'carteMaison.err.degats.attaque' })
