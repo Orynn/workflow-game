@@ -86,6 +86,8 @@ const parForce = () => [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeC
 export const filtre = { texte: '', type: '', force: '', tout: false }
 /** La difficulté du tirage « Au hasard » : mémoire de l'écran, jamais enregistrée (retour à « toutes » au rechargement). */
 export const choixHasard: { difficulte: Difficulte | 'toutes' } = { difficulte: 'toutes' }
+/** Le filtre d'affichage de « Mes rencontres » (ticket #170) : mémoire de l'écran, jamais enregistrée, indépendante de `choixHasard`. */
+export const choixListe: { difficulte: Difficulte | 'toutes' } = { difficulte: 'toutes' }
 /** Lit la valeur d'un menu : une des cinq valeurs permises, sinon `'toutes'`. */
 export const difficulteDuMenu = (v: string): Difficulte | 'toutes' => (DIFFICULTES as string[]).includes(v) ? v as Difficulte : 'toutes'
 const MONTRES = 24
@@ -132,7 +134,7 @@ export const phraseDifficulte = (niveaux: number[], monstres: string[], l: Langu
   niveaux.length ? `<small class="difficulte-rencontre">${t(l, 'rencontreMaison.difficulte', { difficulte: t(l, `difficulte.${difficulte(niveaux, monstres)}`) })}</small>` : ''
 
 /** « Mes rencontres » : la liste, la phrase claire quand elle est vide, et « Enregistrer cette rencontre ». */
-export function vueRencontresMaison(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes'): string {
+export function vueRencontresMaison(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes', filtreListe: Difficulte | 'toutes' = 'toutes'): string {
   const l = r.langue
   const gardees = rencontresVisibles(r)
   const plein = gardees.length >= RENCONTRES_BORNES.total
@@ -144,6 +146,14 @@ export function vueRencontresMaison(r: Reglages, hasard: Difficulte | 'toutes' =
   const menuHasard = gardees.length && !sansGroupe
     ? `<label class="choix-hasard">${t(l, 'rencontreMaison.hasard.difficulte')}<select data-hasard data-cle="rencontre-hasard-difficulte"><option value="toutes" ${hasard === 'toutes' ? 'selected' : ''}>${t(l, 'rencontreMaison.hasard.toutes', { n: gardees.length })}</option>${DIFFICULTES.map((d) => `<option value="${d}" ${hasard === d ? 'selected' : ''}>${t(l, 'rencontreMaison.hasard.option', { difficulte: t(l, `difficulte.${d}`), n: nombres[d] })}</option>`).join('')}</select></label>`
     : ''
+  const filtree = !sansGroupe && filtreListe !== 'toutes'
+  const affichees = sansGroupe ? gardees : rencontresDeDifficulte(gardees, niveaux, filtreListe)
+  const menuListe = gardees.length && !sansGroupe
+    ? `<label class="choix-hasard">${t(l, 'rencontreMaison.liste.afficher')}<select data-liste data-cle="rencontre-liste-difficulte"><option value="toutes" ${filtreListe === 'toutes' ? 'selected' : ''}>${t(l, 'rencontreMaison.liste.toutes', { n: gardees.length })}</option>${DIFFICULTES.map((d) => `<option value="${d}" ${filtreListe === d ? 'selected' : ''}>${t(l, 'rencontreMaison.liste.option', { difficulte: t(l, `difficulte.${d}`), n: nombres[d] })}</option>`).join('')}</select></label>`
+    : ''
+  const phraseListe = !filtree ? '' : affichees.length
+    ? `<p class="aide-groupe" role="status">${t(l, affichees.length === 1 ? 'rencontreMaison.liste.compte.un' : 'rencontreMaison.liste.compte', { n: affichees.length, total: gardees.length })}</p>`
+    : `<p class="aide-groupe" role="status">${t(l, 'rencontreMaison.liste.aucune', { difficulte: t(l, `difficulte.${filtreListe as Difficulte}`) })}</p>`
   const raison = plein ? 'rencontre-etat' : sansTroupe ? 'rencontre-raison' : ''
   const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
   const ligne = (x: RencontreMaison, i: number) => {
@@ -156,19 +166,25 @@ export function vueRencontresMaison(r: Reglages, hasard: Difficulte | 'toutes' =
       const dit = t(l, 'rencontreMaison.jouer.nom', { nom: y.nom }) + (sansGroupe ? ` — ${t(l, 'rencontreMaison.jouer.vide')}` : '')
       return `<button type="button" class="lien" data-a="rencontre-jouer" data-id="${esc(y.id)}" data-cle="rencontre-jouer-${esc(y.id)}" aria-label="${esc(dit)}" ${sansGroupe ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"' : ''}>${t(l, 'rencontreMaison.jouer')}</button>`
     }
-    const deplacer = bouton('copier', plein, '', 'rencontre-etat') + bouton('monter', i === 0, t(l, 'rencontreMaison.haut')) + bouton('descendre', i === gardees.length - 1, t(l, 'rencontreMaison.bas'))
+    const ordre = t(l, 'rencontreMaison.liste.ordre')
+    const deplacer = bouton('copier', plein, '', 'rencontre-etat')
+      + (filtree ? bouton('monter', true, ordre, 'rencontre-raison-ordre') + bouton('descendre', true, ordre, 'rencontre-raison-ordre')
+        : bouton('monter', i === 0, t(l, 'rencontreMaison.haut')) + bouton('descendre', i === gardees.length - 1, t(l, 'rencontreMaison.bas')))
     return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(terrainDeLaRencontre(x.terrain, l))}</small>` : ''}${phraseDifficulte(niveaux, x.monstres, l)}</span>
       <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button>${jouer(x)}${deplacer}<button type="button" class="lien" data-a="rencontre-renommer" data-id="${esc(x.id)}" data-cle="rencontre-renommer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.renommer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.renommer')}</button><button type="button" class="lien" data-a="rencontre-remplacer" data-id="${esc(x.id)}" data-cle="rencontre-remplacer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.remplacer.nom', { nom: x.nom }))}" ${sansTroupe ? 'disabled aria-describedby="rencontre-raison-maj"' : ''}>${t(l, 'rencontreMaison.remplacer')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
     <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button>${gardees.length ? `<button class="secondaire" data-a="rencontre-hasard" data-cle="rencontre-hasard" title="${esc(t(l, 'rencontreMaison.hasard.aide'))}" ${sansGroupe ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"' : sansNiveau ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-hasard"' : ''}>${t(l, 'rencontreMaison.hasard')}</button>` : ''}${menuHasard}</div>
+    ${menuListe ? `<div class="entete">${menuListe}</div>` : ''}
     <p class="aide-groupe" ${plein ? 'id="rencontre-etat" ' : ''}role="status">${etat}</p>
+    ${phraseListe}
+    ${filtree && affichees.length ? `<p class="aide-groupe" id="rencontre-raison-ordre">${t(l, 'rencontreMaison.liste.ordre')}</p>` : ''}
     <p class="aide-groupe" id="rencontre-copiee" role="status"></p>
     ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}
     ${gardees.length && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison-maj">${t(l, 'rencontreMaison.remplacer.vide')}</p>` : ''}
     ${gardees.length && sansGroupe ? `<p class="aide-groupe" id="rencontre-raison-jouer">${t(l, 'rencontreMaison.jouer.vide')}</p>` : ''}
     ${gardees.length && sansNiveau ? `<p class="aide-groupe" id="rencontre-raison-hasard">${t(l, 'rencontreMaison.hasard.aucune', { difficulte: t(l, `difficulte.${hasard as Difficulte}`) })}</p>` : ''}
-    ${gardees.length ? `<ul class="compteurs liste-maison liste-rencontres">${gardees.map(ligne).join('')}</ul>` : ''}
+    ${affichees.length ? `<ul class="compteurs liste-maison liste-rencontres">${affichees.map((x) => ligne(x, gardees.indexOf(x))).join('')}</ul>` : ''}
   </section>`
 }
 
@@ -208,11 +224,11 @@ export function vueConfirmerRemplacer(rencontre: RencontreMaison, libre: string[
     <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.garder')}</button><button class="principal" data-a="rencontre-remplacer-valider" data-id="${esc(rencontre.id)}">${t(l, 'rencontreMaison.remplacer.valider')}</button></div>`
 }
 
-function rencontreLibre(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes'): string {
+function rencontreLibre(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes', filtreListe: Difficulte | 'toutes' = 'toutes'): string {
   const l = r.langue
   const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
   return `<div class="ajouts"><button class="secondaire" data-a="monstre-creer" data-cle="monstre-creer-libre">${t(l, 'maison.creer')}</button></div>
-    ${vueRencontresMaison(r, hasard)}
+    ${vueRencontresMaison(r, hasard, filtreListe)}
     <div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
       ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
@@ -360,7 +376,7 @@ export function vueCombatLibre(r: Reglages): string {
       ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
-      ? rencontreLibre(r, choixHasard.difficulte)
+      ? rencontreLibre(r, choixHasard.difficulte, choixListe.difficulte)
       : `<div class="segments" role="group" aria-label="${t(l, 'difficulte.groupe')}">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${t(l, `difficulte.${d}`)}</button>`).join('')}</div>`}
     ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
     <div class="depart">

@@ -1219,6 +1219,23 @@ Cadrage et conception préparés pendant le ticket #161, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` (ticket #166). Focus et 360 px : essai à la main.
 
+### Filtrer « Mes rencontres » par difficulté (ticket #170)
+
+Cadrage et conception préparés pendant le ticket #166, vérifiés contre le code : `rencontresDeDifficulte`, `compterParDifficulte`, le paramètre `hasard`, `data-hasard`, les clés `rencontreMaison.hasard.*`, `phraseDifficulte`, `rencontresVisibles` et `deplacerEtFocus` existent avec ces noms. Écarts : #166 a gardé un seul écouteur `change` pour son menu, où ce ticket ajoute une branche `select[data-liste]` ; l'état vit dans `choixListe` (`src/ui/accueil.ts`, comme `choixHasard`) plutôt que dans une variable de `main.ts`.
+
+**Cadrage.**
+1. Sous l'en-tête, un menu « Afficher » (`<select data-liste>` avec `<label>`), présent s'il y a au moins une rencontre et un héros prêt. Sans héros prêt : pas de menu, toute la liste.
+2. Options : « Toutes les difficultés (n) », faible, modérée, élevée, extrême, chacune avec son nombre (`compterParDifficulte`). Défaut : « Toutes ».
+3. Avec un niveau, la liste ne montre que ce niveau, dans l'ordre enregistré, et une phrase `role="status"` dit « n rencontres affichées sur total » (singulier au besoin). Aucune du niveau : la liste est remplacée par « Aucune de vos rencontres n'est de difficulté « … » pour ce groupe. », le menu reste.
+4. « Monter » et « Descendre » sont grisés (`disabled`, `aria-disabled`, `aria-describedby="rencontre-raison-ordre"`) tant qu'un niveau est choisi : « Affichez toutes les difficultés pour changer l'ordre. »
+5. Après « Mettre à jour » qui fait sortir la ligne du filtre, ou une suppression, le focus va au menu ; « Copier » garde la copie visible.
+6. Le choix reste en mémoire de l'écran : ni `Reglages`, ni sauvegarde, ni fichier ; « Toutes » au rechargement et quand la liste est vidée. Groupe vidé : toute la liste revient, le choix est gardé.
+- **Hypothèses.** Filtre d'affichage seulement ; indépendant du menu d'« Au hasard » ; le terrain ne compte pas. **Hors périmètre.** Tri, recherche par nom, enregistrement du filtre.
+
+**Conception.** `vueRencontresMaison(r, hasard, filtreListe)` : `affichees = sansGroupe ? gardees : rencontresDeDifficulte(gardees, niveaux, filtreListe)` ; l'indice de chaque ligne reste celui de `gardees`. Écouteur `change` pour `select[data-liste]` (valeur inconnue → « Toutes »), focus sur `rencontre-liste-difficulte`. Clés `rencontreMaison.liste.*` (fr et en). Le menu réutilise `.choix-hasard` (44 px, `min-width: 0`, retour à la ligne). Pas de `data-filtre`.
+
+**Tests.** `tests/rencontres-filtre.test.ts`. Focus et 360 px : essai à la main.
+
 ### Difficulté des rencontres maison (ticket #161)
 
 Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.

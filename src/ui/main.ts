@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, choixHasard, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, choixHasard, choixListe, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -717,6 +717,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     }
     dialogue.close()
     afficher()
+    // La ligne peut sortir du filtre : le focus va alors au menu « Afficher ».
+    if (!racine.querySelector(`[data-cle="rencontre-charger-${CSS.escape(id)}"]`)) poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
   },
   'rencontre-supprimer': ({ id }) => {
     const choisie = rencontresVisibles(r).find((x) => x.id === id)
@@ -727,9 +729,13 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     r.rencontresMaison = rencontresVisibles(r).filter((x) => x.id !== id)
     // Un identifiant libéré peut être repris par une nouvelle rencontre : on oublie le dernier tirage.
     if (derniereAuHasard === id) derniereAuHasard = null
+    // Liste vidée : le menu disparaît, le filtre revient à « Toutes ».
+    if (!r.rencontresMaison.length) choixListe.difficulte = 'toutes'
     sauver(r)
     dialogue.close()
     afficher()
+    const menu = racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]')
+    if (menu && choixListe.difficulte !== 'toutes') return poserFocus(menu)
     // Le bouton d'où l'on venait n'existe plus : le focus va sur « Enregistrer cette rencontre » (ou, s'il est grisé, sur le titre de la zone).
     poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-enregistrer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('#t-mes-rencontres') ?? racine.querySelector<HTMLElement>('main h1'))
   },
@@ -1164,6 +1170,12 @@ racine.addEventListener('input', (e) => {
 /** « Difficulté du tirage » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */
 racine.addEventListener('change', (e) => {
   const champ = e.target as HTMLSelectElement
+  if (champ.matches?.('select[data-liste]')) {
+    choixListe.difficulte = difficulteDuMenu(champ.value)
+    afficher()
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
+    return
+  }
   if (!champ.matches?.('select[data-hasard]')) return
   choixHasard.difficulte = difficulteDuMenu(champ.value)
   afficher()
