@@ -4,8 +4,6 @@ import { GROUPE_MAX } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
 import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions, type EtatFichier } from './accueil'
 import { vueCampagnes } from './campagne-carte'
-import type { EtatMulti } from './multi'
-import { vueMulti } from './salon'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
 import { esc } from './html'
@@ -13,9 +11,9 @@ import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
 /** Les écrans hors combat, hors campagne en cours et tutoriel : un seul à la fois, en mémoire seulement. */
-export type Ecran = 'menu' | 'campagnes' | 'libre' | 'multi' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
 
-export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'multi' | 'tutoriel' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
 
 export interface Entree {
   id: IdEntree
@@ -32,7 +30,7 @@ export interface Entree {
 
 /** Les groupes du menu, dans l'ordre où on les voit. L'entrée mise en avant sort de son groupe et passe au-dessus. */
 export const GROUPES_MENU = {
-  jouer: ['continuer', 'campagnes', 'libre', 'multi', 'tutoriel'],
+  jouer: ['continuer', 'campagnes', 'libre', 'tutoriel'],
   creer: ['heros', 'monstres', 'cartes'],
   regler: ['lectures', 'options'],
 } as const satisfies Record<string, readonly IdEntree[]>
@@ -48,7 +46,7 @@ export function entrees(r: Reglages): Entree[] {
     liste.push({ id: 'continuer', titre: t(l, 'menu.continuer'), texte: t(l, 'menu.continuer.texte', { nom, n: c.etape, total: REGLES.etapes }), vedette: true, action: 'campagne-ouvrir' })
   }
   const aller = (id: Exclude<Ecran, 'menu'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
-  liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'), aller('multi', 'multi.titre', 'multi.texte'))
+  liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'))
   liste.push({ id: 'tutoriel', titre: t(l, 'menu.tutoriel'), texte: t(l, neuf ? 'menu.tutoriel.neuf' : 'menu.tutoriel.texte'), vedette: neuf, action: 'tuto-lancer' })
   liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('cartes', 'menu.cartes', 'menu.cartes.texte'),aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
   // Un nouveau joueur trouve le tutoriel tout de suite.
@@ -77,7 +75,6 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'menu': return cleEntree(entrees(r)[0].id)
     case 'campagnes': return r.campagne ? 'campagne-ouvrir' : groupe()
     case 'libre': return groupe()
-    case 'multi': return 'multi-nom'
     case 'heros': return 'importer'
     case 'monstres': return 'monstre-creer'
     case 'cartes': return 'carte-creer'
@@ -108,12 +105,11 @@ export function vueMenu(r: Reglages): string {
 }
 
 /** L'écran hors combat à montrer. */
-export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier, multi?: EtatMulti): string {
+export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): string {
   switch (ecran) {
     case 'menu': return vueMenu(r)
     case 'campagnes': return vueCampagnes(r)
     case 'libre': return vueCombatLibre(r)
-    case 'multi': return vueMulti(r, multi)
     case 'heros': return vueHeros(r)
     case 'monstres': return vueMonstres(r)
     case 'cartes': return vueCartes(r)

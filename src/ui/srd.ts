@@ -1,3 +1,4 @@
+// Chargé à la première ouverture du SRD (voir `avecSrd` dans main.ts) : ses textes pèsent la moitié du jeu. Rien d'autre ne doit importer ce fichier, sinon ils reviennent au démarrage.
 // Consultation du SRD 5.2.1, en français et en anglais : recherche, liste et lecture, dans le dialogue pour rester ouverte à tout moment du combat.
 import textes from '../donnees/srd-texte.json'
 import textesAnglais from '../donnees/srd-texte-en.json'
@@ -8,6 +9,7 @@ import { MONSTRES } from '../moteur/monstres'
 import { carteDuSort, destinee } from '../moteur/sorts'
 import { ATTRIBUTION, ATTRIBUTION_EN, balisesFr, esc } from './html'
 import { nomCarteMarque, nomMonstre, nomSrd } from './noms'
+import { langueLue, recherche } from './srd-etat'
 import { nb, t, type Langue } from './textes'
 import { descriptionLame, descriptionObjet, texteCarteMarque } from './textes-cartes'
 
@@ -25,7 +27,7 @@ export interface Article {
   /** Noms anglais, pour les sorts, monstres et objets magiques : ils font le lien avec le jeu. */
   srd?: string[]
 }
-export type { Langue }
+export { recherche }
 export const ARTICLES = textes as Article[]
 /** Les mêmes articles en anglais, sous les mêmes identifiants et dans les mêmes rayons. */
 const anglais = new Map((textesAnglais as Omit<Article, 'partie' | 'srd'>[]).map((a) => [a.id, a]))
@@ -38,9 +40,6 @@ const autre = (l: Langue): Langue => (l === 'fr' ? 'en' : 'fr')
 /** Nom de la langue `l`, écrit dans la langue de l'interface `ui`. */
 const nomLangue = (l: Langue, ui: Langue) => t(ui, l === 'fr' ? 'srd.nomLangue.fr' : 'srd.nomLangue.en')
 
-/** `langue` : celle que le joueur a choisie. `pile` : les articles ouverts l'un depuis l'autre, le dernier est à l'écran. `lecture` : langue des articles ouverts, quand la recherche a trouvé dans l'autre langue. */
-export const recherche = { texte: '', partie: '', tout: false, pile: [] as string[], langue: 'fr' as Langue, lecture: null as Langue | null }
-export const langueLue = (): Langue => recherche.lecture ?? recherche.langue
 const MONTRES = 60
 const ORDRE = ['Glossaire', 'Règles', 'Sorts', 'Monstres', 'Objets magiques', 'Équipement', 'Classes', 'Origines', 'Dons']
 const PARTIES_EN: Record<string, string> = { Glossaire: 'Glossary', Règles: 'Rules', Sorts: 'Spells', Monstres: 'Monsters', 'Objets magiques': 'Magic Items', Équipement: 'Equipment', Classes: 'Classes', Origines: 'Origins', Dons: 'Feats' }

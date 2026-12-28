@@ -700,23 +700,6 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .cadrage-apercu { grid-area: 1 / 1 / span 5 / 1; width: 150px }
 }
 
-/* Jouer à plusieurs : la liste des parties, les joueurs, les héros amenés. */
-.multi-nom { display: grid; gap: 4px; max-width: 420px }
-.multi-nom label { font-weight: 700 }
-.multi-nom input { min-height: 44px; font-size: 18px }
-.multi-liste, .multi-heros { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 760px }
-.multi-liste li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--table); padding: 10px 14px; border-radius: 10px }
-.multi-liste li > span { min-width: 0; overflow-wrap: anywhere }
-.multi-liste li[data-absent=true] { opacity: .6 }
-.multi-liste small, .multi-heros small { display: block }
-.multi-liste button { flex: none; min-height: 44px }
-.multi-heros { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)) }
-.multi-heros label { display: flex; gap: 12px; align-items: center; min-height: 56px; background: var(--table); padding: 8px 14px; border-radius: 10px }
-.multi-heros label:has(:disabled) { opacity: .5 }
-.multi-heros input { width: 24px; height: 24px; flex: none }
-.multi-compte, #multi-compte { margin-top: 10px }
-.joueur { background: var(--table) }
-
 /* ---------- Ordinateur ----------
    La place gagnée sert à garder l'action suivante à l'écran. */
 .ecran .aide-groupe { margin-bottom: 12px }

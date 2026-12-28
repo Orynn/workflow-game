@@ -48,7 +48,7 @@ describe('sauvegarde', () => {
   it('garde deux personnages de la même classe, chacun avec ses réglages', () => {
     const r = charger()
     const [a, b] = ['p-1', 'p-2'].map((id) => ({ ...nouvelleFiche('clerc'), id }))
-    Object.assign(r, { fiches: [a, b], groupe: ['p-1', 'p-2'], auto: ['p-2'], multi: { nom: 'Zoé', heros: ['p-2'] } })
+    Object.assign(r, { fiches: [a, b], groupe: ['p-1', 'p-2'], auto: ['p-2'] })
     r.partie = nouvellePartie(groupePret(r), monstresChoisis(r), 5)
     r.tutoriel.propose = false
     sauver(r)

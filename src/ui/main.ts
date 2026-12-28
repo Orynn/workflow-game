@@ -36,12 +36,9 @@ import { descriptionDe, nomAttaque, nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { MONSTRES_MAX, PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
-import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
+import { recherche } from './srd-etat'
 import { charger, FICHES_MAX, sauver, type Reglages } from './stockage'
-import { t } from './textes'
-import { Multi } from './multi'
-import { confirmationMulti, reglagesDePartie } from './salon'
-import type { Hall } from '../reseau/table'
+import { t, type Langue } from './textes'
 import { actionPourPasser, admise, LECONS, partieTutoriel, type EtatTuto } from '../moteur/tutoriel'
 import { boutonsBulle, consigne, teteBulle, vueFinTutoriel } from './tutoriel'
 
@@ -70,77 +67,10 @@ function appliquerLangue(l: Langue, enregistrer = true) {
 }
 appliquerLangue(r.langue, false)
 
-const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, !vue && multi.estHote ? reglagesDePartie(r, multi.niveaux()) : r))
+const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0
-
-// ---------- Jouer à plusieurs ----------
-
-/** Pendant un combat à plusieurs, le jeu connaît les cartes et les monstres maison de la partie ; après, de nouveau ceux du joueur. */
-function rendreMaisons() {
-  enregistrerCartesMaison(r.cartesMaison)
-  enregistrerMonstresMaison(r.monstresMaison)
-}
-
-const multi = new Multi({
-  hall: async () => ((await hote?.use?.('room')) ?? null) as Hall | null,
-  // Pendant une animation, l'événement suivant redessine déjà.
-  afficher: () => { if (!suite && (!vue || vue.multi)) afficher() },
-  ouvrir: (partie) => {
-    clearTimeout(minuteur)
-    suite = null
-    dialogue.close()
-    vue = { ...ouvrir(partie), campagne: false }
-    multi.suivreVue(vue)
-    vue.auto = vue.multi!.miens.filter((id) => r.auto.includes(multi.ficheDe(id) ?? ''))
-    afficher()
-    window.scrollTo(0, 0)
-    poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
-  },
-  suivre: (avant, apres) => {
-    if (!vue) return
-    const file = apres.journal.slice(avant.journal.length)
-    // La carte que ce joueur tenait reste choisie si elle est encore dans sa main.
-    const h = apres.heros.find((x) => x.id === vue!.actif)
-    const garde = vue.choisie === BASE || h?.main.some((c) => c.uid === vue!.choisie)
-    Object.assign(vue, { message: '', meneur: null, ...(garde ? { effort: vue.effort.filter((x) => h!.main.some((c) => c.uid === x)) } : { choisie: null, effort: [], emplacement: undefined }) })
-    montrerRenforts(apres)
-    if (suite) {
-      suite.partie = apres
-      suite.file.push(...file)
-      return
-    }
-    suite = { partie: apres, file }
-    avancer()
-  },
-  rattraper: (partie) => {
-    if (!vue) return
-    clearTimeout(minuteur)
-    suite = null
-    Object.assign(vue, { partie, scene: null, choisie: null, effort: [], emplacement: undefined, message: '', examine: null, meneur: null })
-    afficher()
-  },
-  fermer: () => {
-    clearTimeout(minuteur)
-    couper()
-    suite = null
-    vue = null
-    dialogue.close()
-    rendreMaisons()
-    allerA('multi')
-  },
-  refus: (m) => {
-    if (vue) vue.message = m
-    afficher()
-  },
-  reporter: (partie) => {
-    r.fiches = reporter(partie, r.fiches)
-    sauver(r)
-  },
-  auto: () => r.auto,
-})
-addEventListener('pagehide', () => multi.ecrire())
 
 function ouvrir(partie: Partie, tutoriel = false): VueCombat {
   // Le tutoriel ne touche ni aux réactions automatiques du joueur ni à sa campagne.
@@ -194,15 +124,6 @@ function focusDeDepart(): HTMLElement | null {
  */
 function allerA(cible: Ecran, cle?: string) {
   if (vue) return
-  // Dans une partie à plusieurs, « Menu » y ramène depuis « Mes héros » ; depuis la partie, il faut d'abord la quitter.
-  if (multi.dedans && cible === 'menu') {
-    if (ecranHors === 'multi') return montrer(confirmationMulti(r.langue, 'quitter', multi.estHote))
-    cible = 'multi'
-  }
-  if (cible === 'multi') {
-    multi.nom = nomDeJoueur()
-    void multi.ouvrir()
-  }
   const venu = r.tutoriel.etape === LECONS.length ? 'tutoriel' : ecran.campagne ? entreeDe('campagne') : entreeDe(ecranHors)
   // L'écran de fin du tutoriel passe avant tout autre : on le ferme en le quittant.
   if (r.tutoriel.etape === LECONS.length) r.tutoriel = { ...r.tutoriel, etape: null, partie: null }
@@ -245,23 +166,19 @@ function rencontreAGarder() {
 /** La vue du combat avec l'état de « Garder cette rencontre » : seulement à la fin d'un combat libre qui a un départ. */
 function avecGarder(v: VueCombat): VueCombat {
   const fini = v.partie.phase === 'victoire' || v.partie.phase === 'defaite'
-  if (!fini || v.campagne || v.tutoriel || v.multi || !rencontreAGarder()) return v
+  if (!fini || v.campagne || v.tutoriel || !rencontreAGarder()) return v
   return { ...v, garder: rencontresVisibles(r).length >= BORNES_RENCONTRES.total ? 'plein' : 'oui' }
 }
 
 function afficher() {
-  if (vue?.multi) multi.suivreVue(vue)
   const actif = document.activeElement
-  // La liste des parties change pendant que le joueur écrit son nom : le curseur ne bouge pas.
-  const curseur = actif instanceof HTMLInputElement && actif.dataset.multi ? actif.selectionStart : null
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   // Téléphone couché : le plateau défile dans sa colonne.
   const hautPlateau = racine.querySelector('.plateau')?.scrollTop ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
-  racine.innerHTML = vue ? vueCombat(avecGarder(vue)) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier, multi.etat())
-  if (!vue) multi.choisirHeros(r.multi.heros, r)
+  racine.innerHTML = vue ? vueCombat(avecGarder(vue)) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix partout ailleurs (menu, écrans, campagne).
   document.documentElement.lang = vue ? 'fr' : r.langue
@@ -275,7 +192,6 @@ function afficher() {
     // Pendant une animation, le pupitre est inerte : son bouton existe encore mais ne peut plus recevoir le focus.
     const meme = retrouve()
     poserFocus(meme && !meme.closest('[inert]') ? meme : focusDeDepart())
-    if (curseur !== null && meme instanceof HTMLInputElement) meme.setSelectionRange(curseur, curseur)
   }
   majTuto()
   suivreBulle()
@@ -408,8 +324,7 @@ function avancer() {
     const { partie } = suite
     suite = null
     const memeHeros = partie.heros.find((h) => h.id === vue!.actif && debout(h))
-    const siens = vue.multi?.miens.length ? partie.heros.filter((h) => vue!.multi!.miens.includes(h.id)) : partie.heros
-    vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (siens.find(debout) ?? siens[0]).id }
+    vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (partie.heros.find(debout) ?? partie.heros[0]).id }
     // La scène est finie : dans le tutoriel, la bulle remet le focus sur l'élément de la leçon (voir `majTuto`) ; sinon sur la première chose à faire.
     montreAvant = ''
     afficher()
@@ -432,8 +347,6 @@ function faire(a: Action) {
     afficher()
     return
   }
-  // À plusieurs, la salle ordonne : l'action revient ensuite par `suivre`, comme celles des autres.
-  if (vue.multi) return multi.jouer(a)
   poursuivre(agir(vue.partie, a), a)
 }
 
@@ -446,20 +359,17 @@ function suivreLecon(a: Action, avant: Partie, apres: Partie) {
   indice = false
 }
 
-/** Des renforts invoqués : leurs figures et les noms numérotés sont prêts pour la scène, qui les montre à l'événement de leur arrivée. */
-function montrerRenforts(partie: Partie) {
-  if (!vue || partie.monstres.length <= vue.partie.monstres.length) return
-  const avant = vue.partie.monstres
-  vue.partie = { ...vue.partie, monstres: partie.monstres.map((m) => { const x = avant.find((y) => y.id === m.id); return x ? { ...x, nom: m.nom } : m }) }
-}
-
 /** Joue les réactions automatiques, enregistre, puis montre ce qui s'est passé. */
 function poursuivre(resolue: Partie, action?: Action) {
   if (!vue) return
   const partie = appliquerReflexes(resolue, vue.tutoriel ? [] : r.auto)
   const avant = vue.partie
   suite = { partie, file: partie.journal.slice(vue.partie.journal.length) }
-  montrerRenforts(partie)
+  // Des renforts invoqués : leurs figures et les noms numérotés sont prêts pour la scène, qui les montre à l'événement de leur arrivée.
+  if (partie.monstres.length > vue.partie.monstres.length) {
+    const avant = vue.partie.monstres
+    vue.partie = { ...vue.partie, monstres: partie.monstres.map((m) => { const x = avant.find((y) => y.id === m.id); return x ? { ...x, nom: m.nom } : m }) }
+  }
   Object.assign(vue, { choisie: null, effort: [], emplacement: undefined, message: '', examine: null, meneur: null })
   refusTuto = false
   if (vue.tutoriel) {
@@ -616,8 +526,7 @@ function toucherFigure(id: string) {
     faire(v.choisie === BASE ? { type: 'base', heros: h, cible: id, effort: v.effort } : { type: 'carte', heros: h, uid: v.choisie!, cible: id, effort: v.effort, emplacement: v.emplacement })
     return
   }
-  if (v.multi?.noms[id]) v.message = msg('reseau.pas.a.toi')
-  else if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], emplacement: undefined, examine: null, message: '' })
+  if (v.partie.heros.some((h) => h.id === id)) Object.assign(v, { actif: id, choisie: null, effort: [], emplacement: undefined, examine: null, message: '' })
   else if (carte) v.message = msg('refus.cible.figure')
   else v.examine = v.examine === id ? null : id
   afficher()
@@ -626,21 +535,7 @@ function toucherFigure(id: string) {
   if (examen && getComputedStyle(examen).position !== 'fixed') examen.scrollIntoView({ block: 'nearest' })
 }
 
-/** Le nom écrit dans « Jouer à plusieurs », gardé d'une fois à l'autre. */
-const nomDeJoueur = () => r.multi.nom.trim() || t(r.langue, 'multi.anonyme')
-
-racine.addEventListener('input', (e) => {
-  const champ = e.target as HTMLInputElement
-  if (champ.dataset.multi !== 'nom') return
-  r.multi.nom = champ.value
-  sauver(r)
-})
-
 const commandes: Record<string, (d: DOMStringMap) => void> = {
-  'multi-heros': ({ id }) => {
-    const { heros } = r.multi
-    r.multi.heros = heros.includes(id!) ? heros.filter((x) => x !== id) : [...heros, id!]
-  },
   // Combat libre, groupe, héros
   groupe: ({ id }) => {
     if (r.groupe.includes(id!)) r.groupe = r.groupe.filter((x) => x !== id)
@@ -672,37 +567,6 @@ const commandes: Record<string, (d: DOMStringMap) => void> = {
 }
 
 const directes: Record<string, (d: DOMStringMap) => void> = {
-  // Jouer à plusieurs : la connexion est dans `multi.ts`, l'écran dans `salon.ts`.
-  'multi-ouvrir': () => void multi.ouvrir(),
-  'multi-creer': () => multi.creer(nomDeJoueur()),
-  'multi-reprendre': () => multi.reprendre(nomDeJoueur()),
-  'multi-rejoindre': ({ id }) => multi.rejoindre(id!, nomDeJoueur()),
-  'multi-meneur': ({ id }) => multi.choisirMeneur(id || null),
-  'multi-exclure': ({ id }) => {
-    const joueur = multi.etat().salon?.joueurs.find((j) => j.id === id)
-    if (joueur) montrer(confirmationMulti(r.langue, 'exclure', true, joueur))
-  },
-  'multi-exclure-confirme': ({ id }) => {
-    dialogue.close()
-    multi.exclure(id!)
-  },
-  'multi-lancer': () => {
-    const partie = reglagesDePartie(r, multi.niveaux())
-    const graine = crypto.getRandomValues(new Int32Array(1))[0]
-    multi.lancer({ monstres: monstresChoisis(partie), terrain: terrainChoisi(partie) ?? terrainAuHasard({ graine }), graine, monstresMaison: r.monstresMaison })
-  },
-  'multi-quitter': () => montrer(confirmationMulti(r.langue, 'quitter', multi.estHote)),
-  'multi-quitter-confirme': () => {
-    dialogue.close()
-    multi.quitter()
-    poserFocus(racine.querySelector<HTMLElement>('main h1'))
-  },
-  'multi-arreter': () => {
-    dialogue.close()
-    multi.arreter()
-  },
-  'multi-salon': () => multi.fermerCombat(),
-  'multi-forcer': () => multi.finir(true, true),
   lancer: () => demarrer(monstresChoisis(r), terrainChoisi(r) ?? undefined),
   'campagne-partir': ({ id }) => {
     const pret = groupePret(r)
@@ -719,7 +583,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   /** Le bouton « Menu » : la campagne est gardée. */
   menu: () => allerA('menu'),
   aller: ({ id }) => {
-    if (id && ['menu', 'campagnes', 'libre', 'multi', 'heros', 'monstres', 'cartes', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
+    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
   },
   // Les monstres maison : créer, modifier, supprimer, et les attaques du formulaire.
   'monstre-creer': () => {
@@ -988,10 +852,6 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   quitter: () => { dialogue.close(); if (!vue?.campagne) quitter() },
   abandonner: () => {
     if (vue?.tutoriel) return quitterTuto()
-    if (vue?.multi) {
-      const { phase } = (suite?.partie ?? vue.partie)
-      return phase === 'victoire' || phase === 'defaite' ? multi.fermerCombat() : montrer(confirmationMulti(r.langue, 'combat', multi.estHote))
-    }
     // Pendant l'animation du dernier coup, l'issue est déjà connue et les fiches à jour.
     const phase = (suite?.partie ?? vue!.partie).phase
     const fini = phase === 'victoire' || phase === 'defaite'
@@ -1061,7 +921,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     attendue = null
     poserTouches({}, t(r.langue, 'clavier.origine.fait'))
   },
-  srd: () => ouvrirSrd(),
+  srd: () => void avecSrd(ouvrirSrd),
   'srd-lire': ({ id, rang, langue }) => {
     // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
     if (langue) recherche.lecture = langue as Langue
@@ -1076,21 +936,21 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     appliquerLangue(id as Langue)
     // L'accueil, derrière le dialogue, suit tout de suite le même choix.
     afficher()
-    montrer(vueSrd())
+    montrer(srd!.vueSrd())
     dialogue.scrollTop = haut
     poserFocus(dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`))
   },
-  'srd-nom': ({ nom }) => {
-    const id = articleDe(nom!)
+  'srd-nom': ({ nom }) => void avecSrd((s) => {
+    const id = s.articleDe(nom!)
     if (!id) return
     recherche.pile = []
     recherche.lecture = null
     lireSrd(id)
-  },
+  }),
   'srd-retour': () => {
     const quitte = recherche.pile.pop()
     if (!recherche.pile.length) recherche.lecture = null
-    montrer(vueSrd())
+    montrer(srd!.vueSrd())
     const { haut, rang } = positions.pop() ?? { haut: 0 }
     dialogue.scrollTop = haut
     poserFocus(dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`))
@@ -1098,7 +958,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'srd-tout': () => {
     const { length } = dialogue.querySelectorAll('.articles li')
     recherche.tout = true
-    dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+    dialogue.querySelector('#srd-resultats')!.innerHTML = srd!.vueResultats()
     dialogue.querySelectorAll<HTMLElement>('.articles button')[length]?.focus()
   },
   journal: () => vue && montrer(vueJournal(vue.partie, r.langue)),
@@ -1140,14 +1000,6 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
   },
   auto: ({ id }) => {
-    if (vue!.multi) {
-      vue!.auto = vue!.auto.includes(id!) ? vue!.auto.filter((x) => x !== id) : [...vue!.auto, id!]
-      const fiche = multi.ficheDe(id!)
-      if (fiche) r.auto = [...r.auto.filter((x) => x !== fiche), ...(vue!.auto.includes(id!) ? [fiche] : [])]
-      sauver(r)
-      multi.reglerAuto(vue!.auto)
-      return afficher()
-    }
     r.auto = r.auto.includes(id!) ? r.auto.filter((x) => x !== id) : [...r.auto, id!]
     vue!.auto = r.auto
     sauver(r)
@@ -1185,15 +1037,13 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   fouiller: ({ id }) => faire({ type: 'fouiller', heros: vue!.actif, rang: id as Rang }),
   fin: () => {
     if (!vue || suite) return
-    if (vue.multi?.pret) return multi.finir(false)
-    const demande = vueFinManche(vue.partie, r.langue, vue.multi?.miens)
+    const demande = vueFinManche(vue.partie, r.langue)
     if (demande) montrer(demande)
-    else directes['fin-confirmee']({})
+    else faire({ type: 'fin' })
   },
   'fin-confirmee': () => {
     dialogue.close()
-    if (vue?.multi) multi.finir(true)
-    else faire({ type: 'fin' })
+    faire({ type: 'fin' })
   },
   'meneur-attaque': ({ id }) => {
     if (!vue || suite) return
@@ -1217,7 +1067,6 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   'meneur-tous': () => {
     if (!vue || suite || !vue.partie.attenteMeneur) return
-    if (vue.multi) return vue.partie.attenteMeneur.forEach((monstre) => multi.jouer({ type: 'meneur', monstre, auto: true }))
     let partie = vue.partie
     for (const monstre of partie.attenteMeneur!) partie = agir(partie, { type: 'meneur', monstre, auto: true })
     poursuivre(partie)
@@ -1240,7 +1089,6 @@ function meneurFaire(a: Action) {
 }
 
 function toucherActif(id: string) {
-  if (vue!.multi?.noms[id]) return
   Object.assign(vue!, { actif: id, choisie: null, effort: [], emplacement: undefined, message: '', examine: null })
   afficher()
 }
@@ -1250,11 +1098,36 @@ function toucherActif(id: string) {
 /** Défilement et renvoi suivi dans chaque page quittée, pour y revenir au même endroit. */
 let positions: { haut: number; rang?: string }[] = []
 
+/** Le lecteur du SRD et ses textes, une fois chargés : une page du SRD n'est jamais à l'écran avant. */
+let srd: typeof import('./srd') | null = null
+
+/** Charge le SRD s'il ne l'est pas encore, puis fait `ouvrir`. Si le joueur ferme la fenêtre d'attente ou en ouvre une autre, rien ne s'ouvre. */
+async function avecSrd(ouvrir: (s: NonNullable<typeof srd>) => void) {
+  if (srd) return ouvrir(srd)
+  montrer(vueAttenteSrd('srd.chargement'))
+  const attente = dialogue.firstElementChild!
+  const attendu = () => dialogue.open && attente.isConnected
+  try {
+    srd = await import('./srd')
+  } catch {
+    if (attendu()) montrer(vueAttenteSrd('srd.chargement.echec'))
+    return
+  }
+  if (!attendu()) return
+  ouvrir(srd)
+  // L'article a pu ne pas exister : la fenêtre d'attente ne reste pas.
+  if (attente.isConnected) dialogue.close()
+  // La fenêtre était déjà ouverte : `autofocus` n'agit plus.
+  else if (!dialogue.contains(document.activeElement)) poserFocus(dialogue.querySelector<HTMLElement>(auDoigt ? 'h2' : '[autofocus]') ?? dialogue.querySelector<HTMLElement>('h2'))
+}
+
+const vueAttenteSrd = (texte: 'srd.chargement' | 'srd.chargement.echec') => `<div class="srd"><div class="tete"><h2 id="titre-dialogue">${t(r.langue, 'srd.titre')}</h2><button type="button" class="secondaire" data-a="fermer">${t(r.langue, 'srd.fermer')}</button></div><p role="status">${t(r.langue, texte)}</p></div>`
+
 function ouvrirSrd() {
   recherche.pile = []
   recherche.lecture = null
   positions = []
-  montrer(vueSrd())
+  montrer(srd!.vueSrd())
 }
 
 function lireSrd(id: string, rang?: string) {
@@ -1262,7 +1135,7 @@ function lireSrd(id: string, rang?: string) {
   if (!recherche.pile.length) positions = []
   positions.push({ haut: dialogue.open ? dialogue.scrollTop : 0, rang })
   recherche.pile.push(id)
-  montrer(vueSrd())
+  montrer(srd!.vueSrd())
   poserFocus(dialogue.querySelector<HTMLElement>('#titre-dialogue'))
 }
 
@@ -1273,8 +1146,8 @@ dialogue.addEventListener('input', (e) => {
   if (!nom) return
   recherche[nom] = champ.value
   recherche.tout = false
-  dialogue.querySelector('#srd-compte')!.textContent = vueCompte()
-  dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+  dialogue.querySelector('#srd-compte')!.textContent = srd!.vueCompte()
+  dialogue.querySelector('#srd-resultats')!.innerHTML = srd!.vueResultats()
 })
 
 /** Recherche de monstres : seule la liste change, pour ne pas gêner la saisie. */
@@ -1327,8 +1200,6 @@ function permisDansTutoriel(nom: string, d: DOMStringMap): boolean {
 /** La commande d'un bouton : un clic et un raccourci passent par ici, donc avec les mêmes refus et les mêmes confirmations. */
 function executer(nom: string, d: DOMStringMap = {}) {
   if (!permisDansTutoriel(nom, d)) return
-  // Un combat à plusieurs coupé ne se joue pas, le temps de retrouver la partie.
-  if (vue?.multi?.coupure && ['jouer', 'esquive', 'rang', 'fouiller', 'fin', 'fin-confirmee', 'laisser', 'reagir', 'auto'].includes(nom)) return
   if (commandes[nom]) {
     commandes[nom](d)
     sauver(r)
@@ -1652,10 +1523,15 @@ async function importer(fichiers: File[]) {
   montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.lecture.titre')}</h2><p role="status">${t(r.langue, 'dialogue.lecture.texte')}</p>`)
   const jeton = (lectureEnCours = Symbol())
   const etapes: typeof attente = []
+  // Le lecteur de PDF n'est chargé qu'ici. Sans réseau, le fichier n'y est pour rien : le message le dit.
+  const lecteur = await import('../import/pdf').catch(() => null)
   for (const f of fichiers) {
+    if (!lecteur) {
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, t(r.langue, 'dialogue.lecteur.echec'), r.langue)) })
+      continue
+    }
     try {
-      const { lirePdf } = await import('../import/pdf')
-      const champs = await lirePdf(f)
+      const champs = await lecteur.lirePdf(f)
       const { fiche, lecture } = interpreter(champs, f.name)
       const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
       etapes.push({ fichier: f.name, montrer: montrerFiche })
@@ -2091,8 +1967,7 @@ function lancerRaccourci(cmd: Commande): boolean {
     }
     case 'heros': {
       if (!vue) return false
-      const ids = vue.partie.heros.map((h) => h.id).filter((id) => !vue!.multi?.noms[id])
-      if (!ids.length) return false
+      const ids = vue.partie.heros.map((h) => h.id)
       const id = ids[(ids.indexOf(vue.actif) + cmd.sens + ids.length) % ids.length]
       executer('actif', { id })
       // Une commande refusée par le tutoriel ne change pas de héros : le focus reste où il est.
@@ -2154,7 +2029,7 @@ try {
       // Un combat rouvert en plein choix : le focus va au bandeau du meneur.
       if (vue) poserFocus(racine.querySelector<HTMLElement>('#titre-meneur') ?? focusDeDepart())
       // Sans partie en cours, le jeu s'ouvre sur le menu : le focus est sur sa première entrée (Entrée suffit pour continuer).
-      else if (r.tutoriel.etape !== LECONS.length && !(r.campagne && ecran.campagne)) allerA(Multi.aReprendre() ? 'multi' : 'menu')
+      else if (r.tutoriel.etape !== LECONS.length && !(r.campagne && ecran.campagne)) allerA('menu')
     }
   }
 } catch {
