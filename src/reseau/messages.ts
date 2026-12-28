@@ -58,7 +58,8 @@ export interface Salon {
   attendus: string[]
 }
 
-export type RaisonEntree = 'protocole' | 'pleine' | 'commencee' | 'exclu'
+/** `ailleurs` : le même joueur a ouvert la partie dans une autre page ; `finie` : l'hôte l'a fermée. */
+export type RaisonEntree = 'protocole' | 'pleine' | 'commencee' | 'exclu' | 'ailleurs' | 'finie'
 export type RaisonReseau = 'reseau.pas.a.toi' | 'reseau.trop.tard' | 'reseau.heros'
 
 /** De l'hôte vers un joueur. */
@@ -203,7 +204,7 @@ export function lireAnnonce(brut: unknown): AnnonceLue | null {
       return raison && { t: 'refus', raison }
     }
     case 'ferme':
-      return { t: 'ferme', raison: (['protocole', 'pleine', 'commencee', 'exclu'] as const).find((r) => r === m.raison) ?? 'exclu' }
+      return { t: 'ferme', raison: (['protocole', 'pleine', 'commencee', 'exclu', 'ailleurs', 'finie'] as const).find((r) => r === m.raison) ?? 'exclu' }
     default:
       return null
   }
