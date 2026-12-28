@@ -1093,6 +1093,31 @@ Ticket #134. Le joueur compose une troupe dans « Combat libre », l'enregistre 
 ### Tests
 `tests/rencontres-maison.test.ts` : `validerRencontre` (vide, 40 et 41 caractères, accents et casse, pris, troupe vide, 20 et 21 rencontres), `nouvelIdentifiant`, `lireRencontresMaison` (abîmé, doublons, plus de 20, plus de 8, inconnu, vidée, identifiants), `resumer`, aller-retour et ancienne sauvegarde, monstre maison supprimé, écran en français et en anglais (liste vide, ligne, `aria-label`, bouton grisé, « Camp plein », `<`, `&` et guillemets), boîte (un seul champ, erreur liée), clés des deux langues, combat joué avec une troupe chargée. Le clavier, le focus et `Échap` dépendent du navigateur : ils sont dans `main.ts` et n'ont pas de test automatique.
 
+### Renommer et mettre à jour (ticket #145)
+
+Cadrage et conception préparés pendant le ticket #143, vérifiés contre le code : `RencontreMaison.terrain`, `terrainDeRencontre`, `editeurRencontre`, `validerRencontre`, `rencontresVisibles` et `resumeTroupe` ont gardé leur forme ; aucun « Renommer » ni « Mettre à jour » n'existait. Écart : l'état de la boîte « Renommer » est une variable à part (`renommage`), car elle n'a pas de troupe à figer ; `editeurRencontre` reçoit seulement un `id` facultatif pour « Mettre à jour ».
+
+**Cadrage.**
+1. Chaque ligne a quatre boutons : « Charger », « Renommer », « Mettre à jour », « Supprimer », avec un `aria-label` qui cite le nom.
+2. « Renommer » ouvre une boîte à un champ, rempli du nom actuel. Mêmes règles que l'enregistrement, mais la rencontre elle-même ne compte pas dans l'unicité. Une erreur laisse tout comme avant (`aria-invalid`, message lié). Un nom inchangé est accepté sans rien écrire.
+3. Renommer garde l'identifiant, la place, la troupe et le terrain.
+4. « Mettre à jour » est grisé, avec sa raison, quand la troupe de « Combat libre » est vide. Sinon, une boîte montre « Avant » (la rencontre) et « Après » (le réglage actuel) : troupe et terrain, avec les phrases de l'accueil.
+5. Valider remplace la troupe et le terrain par ceux figés à l'ouverture : mode « Je choisis » → terrain gardé (`{}` compris), mode « Au hasard » → plus de terrain. Le nom, l'identifiant et la place ne changent pas.
+6. « Garder », `Échap` et « Annuler » ne laissent aucune trace ; le focus revient sur le bouton d'où l'on venait.
+7. « Combat libre », le groupe, le mode meneur et un combat en cours ne changent pas.
+8. Double clic : une seule modification. Rencontre disparue entre-temps : rien n'est modifié, la boîte se ferme.
+9. Enregistré dans le navigateur et dans le fichier de sauvegarde, sans changer la lecture existante.
+- **Hypothèses.** Pas de copie ni de changement d'ordre. Pour changer une troupe : la charger, la modifier dans « Combat libre », puis la mettre à jour. Pas de confirmation pour renommer ; la mise à jour est toujours confirmée.
+- **Hors périmètre.** Copier ou réordonner, éditeur de troupe dans la boîte, annuler après validation, terrain des rencontres prêtes, campagne.
+
+**Conception.**
+- `src/moteur/rencontres-maison.ts` : `renommerRencontre(liste, id, nom)` et `remplacerRencontre(liste, id, monstres, terrain)` rendent une nouvelle liste (même ordre, même id) ; id inconnu → liste inchangée ; la clé `terrain` n'est écrite que s'il est défini. Le nom est vérifié par `validerRencontre(nom, monstres, autres)` avec `autres` = la liste sans la rencontre (au plus 19 : jamais l'erreur « plein »).
+- `src/ui/accueil.ts` : deux boutons par ligne, `vueFormulaireRenommer`, `vueConfirmerRemplacer`.
+- `src/ui/main.ts` : commandes `rencontre-renommer`, `rencontre-remplacer`, `rencontre-remplacer-valider`, soumission de `#form-renommer`. Les états sont remis à `null` dès la validation. Le focus revient par `ouvreur` (le `data-cle` du bouton).
+- `src/ui/textes-rencontre-maison.ts` : clés `rencontreMaison.renommer*` et `.remplacer*`. La rangée `.boutons-maison` passait déjà à la ligne : rien à changer dans `style.css`.
+
+**Tests.** `tests/rencontres-maison.test.ts` : les deux fonctions pures, les noms (gardé, casse, pris, 40/41, vide), 20 rencontres, quatre boutons dans les deux langues, bouton grisé, les deux boîtes (échappement, langues), garde-fous du code, aller-retour par la sauvegarde. Le focus et `Échap` dépendent du navigateur.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
