@@ -3,6 +3,7 @@ import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, ca
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
+import type { VueMulti } from './multi'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, imageDe, pourcentDe, signe, visage } from './html'
 import { boutonImage } from './zone-image'
@@ -22,6 +23,8 @@ const SUFFIXE_UNIQUE: Record<Langue, number> = { fr: 22, en: 17 }
 export const longueurCarte = (c: Carte, langue: Langue) => nomCarte(c, langue).length + texteCarte(c, langue).length + (c.unique ? SUFFIXE_UNIQUE[langue] : 0)
 
 export interface VueCombat {
+  /** Combat à plusieurs : qui joue quoi, et qui on attend. */
+  multi?: VueMulti
   partie: Partie
   actif: string
   /** uid de la carte choisie, ou BASE. */
@@ -148,7 +151,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}"${s?.cible === c.id && s.genre === 'soin' ? ' data-soigne="true"' : ''}${s?.cible === c.id && s.genre === 'chute' ? ' data-chute="true"' : ''} aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}${heros && v.multi?.noms[c.id] ? `<span class="phase joueur"><span class="sr"${lg}>${esc(t(l, 'multi.combat.joue', { nom: v.multi.noms[c.id] }))}</span><span aria-hidden="true">${esc(v.multi.noms[c.id])}</span></span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -178,8 +181,9 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
-export function vueFinManche(p: Partie, langue: Langue = 'fr'): string | null {
-  const noms = p.heros.filter((h) => debout(h) && h.action).map((h) => esc(nomCombattant(h, langue)))
+/** `siens` : à plusieurs, les héros de ce joueur. */
+export function vueFinManche(p: Partie, langue: Langue = 'fr', siens?: string[]): string | null {
+  const noms = p.heros.filter((h) => debout(h) && h.action && (!siens || siens.includes(h.id))).map((h) => esc(nomCombattant(h, langue)))
   if (!noms.length) return null
   const liste = noms.length > 1 ? t(langue, 'combat.fin.liste', { debut: noms.slice(0, -1).join(', '), dernier: noms.at(-1)! }) : noms[0]
   const l = attrLang(langue)
@@ -248,6 +252,8 @@ export function vueFin(v: VueCombat): string {
   return `<div class="scene fin"${l}><h2>${t(langue, gagne ? 'combat.fin.victoire' : 'combat.fin.defaite')}</h2><p>${resume}${reportes}${morts.length ? ` ${t(langue, 'combat.fin.morts', { noms: esc(morts.join(', ')) })}` : ''}</p>
       ${v.tutoriel
     ? `<button class="principal" data-a="${gagne ? 'tuto-fin' : 'tuto-lancer'}" data-cle="quitter-fin">${t(langue, gagne ? 'tutoriel.fin.continuer' : 'tutoriel.fin.recommencer')}</button></div>`
+    : v.multi
+    ? `<button class="principal" data-a="multi-salon" data-cle="quitter-fin">${t(langue, 'multi.combat.retour')}</button></div>`
     : v.campagne
     ? `<button class="principal" data-a="campagne-suite" data-cle="quitter-fin">${t(langue, 'campagne.combat.suite')}</button></div>`
     : `<button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`}`
@@ -262,7 +268,9 @@ export function vueReaction(v: VueCombat): string {
   const m = p.monstres.find((y) => y.id === x.coup.monstre)!
   const h = p.heros.find((y) => y.id === x.cible)!
   const vues = new Set<string>()
-  const options = x.options.filter((o) => {
+  const { multi } = v
+  const siennes = multi ? x.options.filter((o) => multi.miens.includes(o.heros)) : x.options
+  const options = siennes.filter((o) => {
     const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
     return !vues.has(k) && vues.add(k)
   })
@@ -282,6 +290,11 @@ export function vueReaction(v: VueCombat): string {
     const cle = x.resultat === 'effleure' ? 'combat.reagir.effleure' : x.resultat === 'critique' ? 'combat.reagir.critique' : 'combat.reagir.touche'
     annonce = t(langue, cle, { monstre, heros: esc(nomCombattant(h, langue)), degats: t(langue, 'combat.reagir.degats', { n: x.degats }), pv: h.pv })
   }
+  // À plusieurs : ce joueur n'a rien à répondre, ou l'a déjà fait.
+  if (multi && (multi.passe || multi.coupure || !options.length)) {
+    const autres = [...new Set(x.options.filter((o) => !multi.miens.includes(o.heros)).map((o) => multi.noms[o.heros]))]
+    return `<div class="scene reagir"><p${l}>${annonce}</p><p role="status"${l}>${multi.coupure ? t(langue, 'multi.combat.coupure') : autres.length ? esc(t(langue, 'multi.combat.attend.reaction', { noms: liste(autres, langue) })) : ''}</p></div>`
+  }
   return `<div class="scene reagir"><h2${l}>${t(langue, 'combat.reagir.titre')}</h2><p${l}>${annonce}</p>
       ${options.map((o, i) => {
         const qui = p.heros.find((y) => y.id === o.heros)!
@@ -289,7 +302,7 @@ export function vueReaction(v: VueCombat): string {
         return `<button class="option ${qui.classe}" data-a="reagir" data-id="${o.heros}" data-uid="${o.uid}" data-cle="reagir-${o.uid}" data-bulle="carte|${o.heros}|${o.uid}"${reperes(i + 1).aria}>${reperes(i + 1).numero}${icone(c.icone)}<span><strong${l}>${balisesFr(esc(nomCarteMarque(c, langue)), langue)}</strong> (${esc(nomCombattant(qui, langue))})<small${l}>${balisesFr(esc(texteCarteMarque(c, langue)), langue)}${c.emplacement ? ` <span${l}>${t(langue, 'combat.reagir.emplacement', { n: emplacementUtilise(qui, c)! + 1 })}</span>` : ''}</small></span></button>`
       }).join('')}
       <button class="secondaire" data-a="laisser" data-cle="laisser"${aks('laisser')}${l}>${t(langue, x.sort ? 'combat.reagir.laisser' : 'combat.reagir.encaisser')}</button>
-      ${[...new Set(x.options.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(nomCombattant(p.heros.find((y) => y.id === id)!, langue)) })}</button>`).join('')}</div>`
+      ${[...new Set(siennes.map((o) => o.heros))].filter((id) => !v.auto.includes(id)).map((id) => `<button class="lien" data-bulle="aide|auto" data-a="auto" data-id="${id}" data-cle="auto-${id}"${l}>${t(langue, 'combat.reagir.auto', { nom: esc(nomCombattant(p.heros.find((y) => y.id === id)!, langue)) })}</button>`).join('')}</div>`
 }
 
 function scene(v: VueCombat): string {
@@ -315,8 +328,21 @@ function scene(v: VueCombat): string {
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'
   const message = texteRefus(v.message, p, langue)
-  const texte = message ? balisesFr(esc(message), langue) : t(langue, `combat.scene.invite.${invite}`)
-  return `<div class="scene repos"><p class="manche"${l}>${t(langue, 'combat.scene.manche', { n: p.manche })}</p><p role="status"${l}>${texte}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}</div>`
+  const { multi } = v
+  const attente = multi && attenteMulti(v, langue)
+  const texte = multi?.coupure ? attente : message ? balisesFr(esc(message), langue) : attente || t(langue, `combat.scene.invite.${invite}`)
+  const forcer = multi?.hote && !multi.coupure && multi.attendus.length && !p.attenteMeneur?.length && (multi.pret || !multi.miens.length) ? `<button class="secondaire" data-a="multi-forcer" data-cle="multi-forcer"${l}>${t(langue, 'multi.combat.forcer')}</button>` : ''
+  return `<div class="scene repos"><p class="manche"${l}>${t(langue, 'combat.scene.manche', { n: p.manche })}</p><p role="status"${l}>${texte}</p>${carte?.srd ? lireSrd(carte.srd, t(langue, 'carte.srd'), attrLang(langue)) : ''}${forcer}</div>`
+}
+
+const liste = (noms: string[], l: Langue) => (noms.length > 1 ? t(l, 'combat.fin.liste', { debut: noms.slice(0, -1).join(', '), dernier: noms.at(-1)! }) : noms[0] ?? '')
+
+/** À plusieurs : ce que ce joueur attend ; vide quand c'est à lui de jouer. */
+function attenteMulti(v: VueCombat, l: Langue): string {
+  const m = v.multi!
+  if (m.coupure) return t(l, 'multi.combat.coupure')
+  if (v.partie.attenteMeneur?.length) return m.mene ? '' : esc(t(l, 'multi.combat.attend.meneur', { nom: m.meneur }))
+  return (m.pret || !m.miens.length) && m.attendus.length ? esc(t(l, 'multi.combat.attend', { noms: liste(m.attendus, l) })) : ''
 }
 
 const lireSrd = (nom: string, texte: string, lang = '') => `<button class="lien" data-a="srd-nom" data-nom="${esc(nom)}" data-cle="srd-nom"${lang}>${texte}</button>`
@@ -370,6 +396,8 @@ export function vuePupitre(v: VueCombat): string {
   const p = v.partie
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
+  const siens = v.multi ? p.heros.filter((x) => v.multi!.miens.includes(x.id)) : p.heros
+  if (!siens.length) return `<section class="pupitre"><p${l}>${t(langue, 'multi.combat.spectateur')}</p></section>`
   const h = p.heros.find((x) => x.id === v.actif)!
   const i = INFOS[h.classe]
   const selection = carteChoisie(v)
@@ -378,12 +406,12 @@ export function vuePupitre(v: VueCombat): string {
   const detail = message || (selection ? texteCarte(selection, langue) : '')
   const risque = h.rang === 'avant' && menace(p)
   return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
-    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
+    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${siens.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
       <ul class="jetons" data-cle="jetons">${jeton(t(langue, 'combat.pupitre.jeton.action'), h.action, 'action', langue)}${jeton(t(langue, 'combat.pupitre.jeton.bonus'), h.bonus, 'bonus', langue)}${jeton(t(langue, 'combat.pupitre.jeton.deplacement'), h.mouvement, 'mouvement', langue)}${jeton(t(langue, 'combat.pupitre.jeton.reaction'), h.reaction, 'reaction', langue)}</ul>
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" data-bulle="aide|esquive" aria-disabled="${!h.action}"${aks('esquive')}${l}>${icone('dodging')}${t(langue, 'combat.pupitre.esquiver')}</button>
       <button class="secondaire" data-a="rang" data-cle="rang" data-bulle="aide|rang" aria-disabled="${!h.mouvement}"${aks('rang')}${l}>${icone('run')}${t(langue, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer')}${risque && h.mouvement ? `<small>${t(langue, 'combat.pupitre.expose')}</small>` : ''}</button>
       ${(['avant', 'arriere'] as const).map((r) => `<button class="secondaire" data-a="fouiller" data-id="${r}" data-cle="fouiller-${r}" data-bulle="aide|fouiller-${r}" aria-disabled="${!h.action}"${aks('fouiller')}${l}>${icone('torch')}${t(langue, r === 'avant' ? 'combat.pupitre.fouiller.avant' : 'combat.pupitre.fouiller.arriere')}</button>`).join('')}</div>
-      <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${aks('fin')}${l}>${t(langue, 'combat.fin.finir')}</button></div>
+      <button class="principal fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${aks('fin')}${l}>${t(langue, !v.multi ? 'combat.fin.finir' : v.multi.pret ? 'multi.combat.reprendre' : 'multi.combat.fini')}</button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}"${l}>${t(langue, v.auto.includes(h.id) ? 'combat.pupitre.auto.oui' : 'combat.pupitre.auto.non')}</button>` : ''}${choixNiveau(v, h, selection, langue) || `<p${l}>${t(langue, 'combat.pupitre.statut', { attaque: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0)), dd: ddSorts(h) })}${i.progression ? `. ${sortsRestants(h.emplacements, langue)}` : ''}${h.concentration ? `. ${t(langue, 'combat.pupitre.concentre', { carte: balisesFr(esc(nomCarteMarque(CARTES[h.concentration], langue)), langue) })}` : ''}. ${t(langue, 'combat.pupitre.pioche', { pioche: h.pioche.length, defausse: h.defausse.length })}</p>`}</div>
     ${detail ? `<p class="detail"${message || !selection ? l : texteTraduit(selection, langue) ? l : langue === 'en' ? ' lang="fr"' : ''}>${balisesFr(esc(detail), langue)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue, 1) + h.main.map((c, i) => carteHtml(v, h, c.uid, CARTES[c.carte], langue, i + 2)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(nomCombattant(h, langue)) })}</li>`}</ul>
@@ -394,7 +422,7 @@ export function vuePupitre(v: VueCombat): string {
 export function vueMeneur(v: VueCombat): string {
   const p = v.partie
   const m = v.scene || p.phase !== 'heros' ? undefined : p.monstres.find((x) => x.id === p.attenteMeneur?.[0])
-  if (!m) return ''
+  if (!m || (v.multi && (!v.multi.mene || v.multi.coupure))) return ''
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
   const pr = profilDe(m)
@@ -433,7 +461,7 @@ export function vueCombat(v: VueCombat): string {
   const carte = v.scene || p.phase !== 'heros' ? null : carteChoisie(v)
   const h = p.heros.find((x) => x.id === v.actif)!
   const cibles = carte && !refusCarte(p, h, carte) ? ciblesPossibles(p, h, carte) : []
-  const joue = !v.scene && p.phase === 'heros' && !p.attenteMeneur?.length
+  const joue = !v.scene && p.phase === 'heros' && !p.attenteMeneur?.length && !v.multi?.coupure
   const langue = v.langue ?? 'fr'
   const l = attrLang(langue)
   return `<main class="combat" data-phase="${v.scene ? 'scene' : p.phase}"${v.animations === false ? ' data-animation="reduite"' : ''}${v.rapide ? ' data-rapide="true"' : ''}>

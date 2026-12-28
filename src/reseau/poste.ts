@@ -56,6 +56,9 @@ export class Poste {
     this.canal.fermer()
   }
 
+  /** Ce poste a rejoué toutes les actions que la salle a annoncées. */
+  aJour(): boolean { return !!this.salon && this.combat === this.salon.combat && this.n >= this.salon.n }
+
   /** Les héros du combat que ce joueur joue en ce moment. */
   mesHeros(): string[] { return this.salon?.heros.filter((h) => h.joue === this.salon!.toi).map((h) => h.id) ?? [] }
 
