@@ -80,3 +80,13 @@ export function resumer(monstres: string[]): { id: string; n: number }[] {
   for (const id of monstres) compte.set(id, (compte.get(id) ?? 0) + 1)
   return [...compte].map(([id, n]) => ({ id, n }))
 }
+
+/** Renomme une rencontre : même identifiant, même place, même troupe et même terrain. Identifiant inconnu : liste inchangée. Le nom doit déjà être vérifié. */
+export function renommerRencontre(liste: RencontreMaison[], id: string, nom: string): RencontreMaison[] {
+  return liste.map((x) => (x.id === id ? { ...x, nom: nom.trim() } : x))
+}
+
+/** Remplace la troupe et le terrain d'une rencontre ; le nom, l'identifiant et la place restent. `terrain` absent : la rencontre n'a plus de terrain. */
+export function remplacerRencontre(liste: RencontreMaison[], id: string, monstres: string[], terrain: Terrain | undefined): RencontreMaison[] {
+  return liste.map((x) => (x.id === id ? { id: x.id, nom: x.nom, monstres: [...monstres], ...(terrain ? { terrain: structuredClone(terrain) } : {}) } : x))
+}

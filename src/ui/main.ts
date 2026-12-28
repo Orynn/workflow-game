@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, nouvelIdentifiant as nouvelIdRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -635,6 +635,32 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(choisie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
   },
+  'rencontre-renommer': ({ id }) => {
+    const choisie = rencontresVisibles(r).find((x) => x.id === id)
+    if (!choisie) return
+    renommage = choisie.id
+    montrer(vueFormulaireRenommer(choisie.nom, undefined, r.langue))
+    poserFocus(dialogue.querySelector<HTMLElement>('#r-nom'))
+  },
+  /** Ouvre la confirmation : la troupe et le terrain de « Combat libre » sont figés à l'ouverture. */
+  'rencontre-remplacer': ({ id }) => {
+    const choisie = rencontresVisibles(r).find((x) => x.id === id)
+    if (!choisie || !r.libre.length) return
+    editeurRencontre = { id: choisie.id, monstres: [...r.libre], terrain: terrainDeRencontre(r.terrainLibre) }
+    montrer(vueConfirmerRemplacer(choisie, editeurRencontre.monstres, editeurRencontre.terrain, r.langue))
+  },
+  'rencontre-remplacer-valider': ({ id }) => {
+    const figee = editeurRencontre
+    editeurRencontre = null
+    if (!id || !figee || figee.id !== id) return
+    const gardees = rencontresVisibles(r)
+    if (gardees.some((x) => x.id === id)) {
+      r.rencontresMaison = remplacerRencontre(gardees, id, figee.monstres, figee.terrain)
+      sauver(r)
+    }
+    dialogue.close()
+    afficher()
+  },
   'rencontre-supprimer': ({ id }) => {
     const choisie = rencontresVisibles(r).find((x) => x.id === id)
     if (!choisie) return
@@ -1197,7 +1223,34 @@ function enregistrerMonstre() {
 // ---------- Rencontres maison ----------
 
 /** La boîte « Enregistrer cette rencontre » ouverte : la troupe à garder, figée à l'ouverture. `null` : fermée ou déjà enregistrée (un double clic n'enregistre qu'une fois). */
-let editeurRencontre: { monstres: string[]; terrain: Terrain | undefined } | null = null
+let editeurRencontre: { id?: string; monstres: string[]; terrain: Terrain | undefined } | null = null
+/** L'identifiant de la rencontre dont la boîte « Renommer » est ouverte. `null` : fermée ou déjà validée. */
+let renommage: string | null = null
+
+/** Renomme la rencontre, ou redit l'erreur dans la boîte. La rencontre elle-même ne compte pas dans l'unicité du nom. */
+function renommerRencontreSaisie() {
+  if (!renommage) return
+  const id = renommage
+  const nom = String(new FormData(dialogue.querySelector<HTMLFormElement>('#form-renommer')!).get('nom') ?? '')
+  const gardees = rencontresVisibles(r)
+  const cible = gardees.find((x) => x.id === id)
+  renommage = null
+  if (!cible) return dialogue.close()
+  const erreur = validerRencontre(nom, cible.monstres, gardees.filter((x) => x.id !== id))
+  if (erreur) {
+    renommage = id
+    montrer(vueFormulaireRenommer(nom, erreur, r.langue))
+    poserFocus(dialogue.querySelector<HTMLElement>('[aria-invalid="true"]') ?? dialogue.querySelector<HTMLElement>('#erreur-rencontre'))
+    return
+  }
+  // Un nom inchangé n'écrit rien.
+  if (nom.trim() !== cible.nom) {
+    r.rencontresMaison = renommerRencontre(gardees, id, nom)
+    sauver(r)
+  }
+  dialogue.close()
+  afficher()
+}
 
 function montrerMessageRencontre(cleTexte: 'rencontreMaison.err.troupe.vide' | 'rencontreMaison.err.plein') {
   editeurRencontre = null
@@ -1394,6 +1447,7 @@ dialogue.addEventListener('close', () => {
   editeurMonstre = null
   editeurCarte = null
   editeurRencontre = null
+  renommage = null
   lectureEnCours = null
   const actif = document.activeElement
   if (ouvreur && (actif === document.body || dialogue.contains(actif))) focaliser(`[data-cle="${CSS.escape(ouvreur)}"]`)
@@ -1593,6 +1647,7 @@ document.addEventListener('submit', (e) => {
   if ((e.target as HTMLElement).id === 'form-monstre') return enregistrerMonstre()
   if ((e.target as HTMLElement).id === 'form-carte') return enregistrerCarte()
   if ((e.target as HTMLElement).id === 'form-rencontre') return enregistrerRencontre()
+  if ((e.target as HTMLElement).id === 'form-renommer') return renommerRencontreSaisie()
   if (!ouverte) return
   const fiche = ficheSaisie(e.target as HTMLFormElement)
   if (ouverte.options.nouvelle) {
