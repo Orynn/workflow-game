@@ -1206,7 +1206,7 @@ Cadrage et conception préparés pendant le ticket #152, vérifiés contre le co
 Cadrage et conception préparés pendant le ticket #161, vérifiés contre le code : `difficulte`, `tirerRencontre`, `departDeRencontre`, `groupePret`, `rencontresVisibles`, `phraseDifficulte`, les clés `difficulte.*`, `.entete` et la commande `rencontre-hasard` ont gardé leur forme. Seul écart : le choix vit dans `choixHasard` (`src/ui/accueil.ts`, comme `filtre`) plutôt que dans une variable de `main.ts`, pour ne pas passer par `menu.ts`.
 
 **Cadrage.**
-1. Dans l'en-tête de « Mes rencontres », à côté de « Au hasard » : menu « Difficulté du tirage » (`<select data-hasard>` avec `<label>`), présent quand le bouton l'est avec un groupe prêt (au moins une rencontre, au moins un héros prêt, hors partie à plusieurs).
+1. Dans l'en-tête de « Mes rencontres », à côté de « Au hasard » : menu « Difficulté du tirage » (`<select data-hasard>` avec `<label>`), présent quand le bouton l'est avec un groupe prêt (au moins une rencontre, au moins un héros prêt).
 2. Options : « Toutes les difficultés (n) », puis faible, modérée, élevée, extrême avec leur nombre. Défaut : « Toutes ».
 3. Les nombres viennent de `difficulte(niveaux du groupe prêt, monstres)`, comme l'étiquette de chaque ligne.
 4. « Au hasard » tire parmi les rencontres du niveau choisi (même chance) et lance comme avant ; avec « Toutes », la liste est la même.
