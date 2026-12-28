@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, motsCherches, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -1377,7 +1377,7 @@ function renommerRencontreSaisie() {
 
 /** Le champ « Chercher » si une recherche est active, sinon le menu « Difficulté » si un niveau est choisi, sinon rien. */
 function champFiltreActif(): HTMLElement | null {
-  if (rechercheListe.texte.trim()) return racine.querySelector<HTMLElement>('[data-cle="rencontre-recherche"]')
+  if (motsCherches(rechercheListe.texte).length) return racine.querySelector<HTMLElement>('[data-cle="rencontre-recherche"]')
   return choixListe.difficulte !== 'toutes' ? racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]') : null
 }
 

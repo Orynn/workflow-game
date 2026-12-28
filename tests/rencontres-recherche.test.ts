@@ -64,6 +64,13 @@ describe('Vue', () => {
     expect(lignes(vue({}, 'faible'))).toBe(0)
     expect(html).toContain('Élevée')
   })
+  it('recherche sans résultat avec un niveau choisi : phrase de recherche, « Au hasard » grisé', () => {
+    rechercheListe.texte = 'zzz'
+    const html = vue({}, 'extrême')
+    expect(html).toContain('Aucune de vos rencontres ne correspond à « zzz ».')
+    expect(html).not.toContain('<ul')
+    expect(html).toMatch(/data-a="rencontre-hasard"[^>]*disabled/)
+  })
   it('noms de monstres dans les deux langues', () => {
     const n = nomMonstre(PROFILS.gobelin, 'en')
     rechercheListe.texte = n.toLowerCase()

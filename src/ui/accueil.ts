@@ -84,9 +84,9 @@ const parForce = () => [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeC
 
 /** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
 export const filtre = { texte: '', type: '', force: '', tout: false }
-/** Le niveau choisi dans « Mes rencontres » : il filtre la liste et le tirage « Au hasard ». Mémoire de l'écran, jamais enregistrée (retour à « toutes » au rechargement). */
 /** Le texte cherché dans « Mes rencontres » : mémoire de l'écran, jamais enregistré (vide au rechargement). */
 export const rechercheListe = { texte: '' }
+/** Le niveau choisi dans « Mes rencontres » : il filtre la liste et le tirage « Au hasard ». Mémoire de l'écran, jamais enregistrée (retour à « toutes » au rechargement). */
 export const choixListe: { difficulte: Difficulte | 'toutes' } = { difficulte: 'toutes' }
 /** Lit la valeur d'un menu : une des cinq valeurs permises, sinon `'toutes'`. */
 export const difficulteDuMenu = (v: string): Difficulte | 'toutes' => (DIFFICULTES as string[]).includes(v) ? v as Difficulte : 'toutes'
