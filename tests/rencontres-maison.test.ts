@@ -6,7 +6,7 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
-import { BORNES, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
+import { BORNES, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, tirerRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
 import { blocRencontre, filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
@@ -457,5 +457,61 @@ describe('« Jouer » et la partie à plusieurs', () => {
       expect(salon).not.toContain('rencontre-raison-jouer')
       expect(vueCombatLibre(r)).toContain('data-a="rencontre-jouer"')
     }
+  })
+})
+
+describe('« Au hasard » (ticket #156)', () => {
+  const trois = [rencontre(1, 'A'), rencontre(2, 'B'), rencontre(3, 'C')]
+  it('tirerRencontre : liste vide, une seule, deux qui alternent', () => {
+    expect(tirerRencontre([], null, 0.5)).toBeUndefined()
+    expect(tirerRencontre([rencontre(1)], 'maison-rencontre-1', 0.7)).toBe('maison-rencontre-1')
+    const deux = [rencontre(1), rencontre(2)]
+    for (const a of [0, 0.3, 0.5, 0.999]) {
+      expect(tirerRencontre(deux, 'maison-rencontre-1', a)).toBe('maison-rencontre-2')
+      expect(tirerRencontre(deux, 'maison-rencontre-2', a)).toBe('maison-rencontre-1')
+    }
+  })
+  it('tirerRencontre : bornes de alea, dernière inconnue, première et dernière', () => {
+    expect(tirerRencontre(trois, null, 0)).toBe('maison-rencontre-1')
+    expect(tirerRencontre(trois, null, 0.999)).toBe('maison-rencontre-3')
+    expect(tirerRencontre(trois, 'maison-rencontre-9', 0.5)).toBe('maison-rencontre-2')
+    expect(tirerRencontre(trois, 'maison-rencontre-1', 0)).toBe('maison-rencontre-2')
+    expect(tirerRencontre(trois, 'maison-rencontre-3', 0.999)).toBe('maison-rencontre-2')
+    expect(tirerRencontre(trois, null, 1)).toBe('maison-rencontre-3')
+  })
+  it('tirerRencontre : répartition égale, jamais la dernière', () => {
+    const compte: Record<string, number> = {}
+    for (let i = 0; i < 1000; i++) {
+      const id = tirerRencontre(trois, null, i / 1000)!
+      compte[id] = (compte[id] ?? 0) + 1
+    }
+    expect(Object.values(compte).every((n) => n >= 333 && n <= 334)).toBe(true)
+    for (let i = 0; i < 1000; i++) expect(tirerRencontre(trois, 'maison-rencontre-2', i / 1000)).not.toBe('maison-rencontre-2')
+  })
+  it('la vue : bouton après « Enregistrer », dans les deux langues, sans nom dedans', () => {
+    const fr = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1, '<i>&')], langue: 'fr' }))
+    expect(fr).toMatch(/data-a="rencontre-enregistrer"[\s\S]*data-a="rencontre-hasard" data-cle="rencontre-hasard"[^>]*>Au hasard</)
+    expect(fr).not.toContain('<i>')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], langue: 'en' }))).toMatch(/data-a="rencontre-hasard"[^>]*>Random</)
+  })
+  it('absent sans rencontre et en partie à plusieurs', () => {
+    expect(vueCombatLibre(reglages({ rencontresMaison: [] }))).not.toContain('rencontre-hasard')
+    expect(blocRencontre(reglages({ rencontresMaison: [rencontre(1)] }), '')).not.toContain('rencontre-hasard')
+  })
+  it('grisé sans groupe prêt, avec la raison de « Jouer » ; actif avec un groupe', () => {
+    const sans = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], groupe: [] }))
+    expect(sans).toMatch(/data-a="rencontre-hasard"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"/)
+    const fiche = nouvelleFiche('guerrier', 3)
+    expect(vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], fiches: [fiche], groupe: [fiche.id] }))).not.toMatch(/data-a="rencontre-hasard"[^>]*disabled/)
+  })
+  it('le code : mémoire hors réglages, groupe vide sans effet, « Combat libre » intact', () => {
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    const bloc = main.slice(main.indexOf("'rencontre-hasard'"), main.indexOf("'rencontre-copier'"))
+    expect(bloc).toContain('groupePret(r).length')
+    expect(bloc).toContain('tirerRencontre(')
+    expect(bloc).toContain('demarrer(')
+    for (const x of ['r.libre', 'r.terrainLibre', 'r.rencontresMaison', 'sauver(']) expect(bloc).not.toContain(x)
+    expect(main).toContain('let derniereAuHasard: string | null = null')
+    expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('derniereAuHasard')
   })
 })

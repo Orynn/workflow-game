@@ -1179,6 +1179,28 @@ Cadrage et conception préparés pendant le ticket #147, vérifiés contre le co
 
 **Tests.** `tests/rencontres-garder.test.ts`. La boîte, le focus, `Échap` et les 360 px : essai à la main.
 
+### Jouer une rencontre au hasard (ticket #156)
+
+Cadrage et conception préparés pendant le ticket #152, vérifiés contre le code : `demarrer`, `departDeRencontre`, `groupePret`, `rencontresVisibles` et la commande `rencontre-jouer` ont gardé leur forme ; `.entete` n'avait qu'un bouton ; aucun tirage au hasard n'existait. Préparation reprise telle quelle.
+
+**Cadrage.**
+1. Dans « Mes rencontres », s'il y a au moins une rencontre et hors partie à plusieurs : bouton « Au hasard » (`data-a="rencontre-hasard"`) à côté de « Enregistrer cette rencontre ».
+2. Il tire une rencontre de la liste affichée, chacune avec la même chance, et lance le combat comme « Jouer » (troupe exacte, terrain gardé `{}` compris, sinon terrain au hasard), avec le groupe prêt et « Mode meneur ».
+3. Grisé, avec la raison de « Jouer » (`rencontre-raison-jouer`), quand le groupe prêt est vide.
+4. Avec 2 rencontres ou plus, jamais la même que le dernier tirage « Au hasard » si elle existe encore. Ce souvenir reste en mémoire de l'écran, jamais enregistré.
+5. « Combat libre », la liste et son ordre ne changent pas. Combat normal (sauvegarde, « Rejouer ce combat », journal).
+6. Français et anglais ; clavier, doigt, 360 px (`.entete` passe à la ligne).
+- **Hypothèses.** Tirage simple, sans tenir compte du niveau. `crypto.getRandomValues`, sans graine enregistrée. Le nom de la rencontre tirée n'est pas écrit à l'écran de combat : il ne s'y prête pas sans le changer. Pas de confirmation.
+- **Hors périmètre.** Tirage pondéré ou selon le niveau, filtres, campagne, enchaîner plusieurs tirages.
+
+**Conception.**
+- `src/moteur/rencontres-maison.ts` : `tirerRencontre(liste, derniere, alea)` (pure) : retire `derniere` si la liste a 2 rencontres ou plus, indice `floor(alea × n)` borné ; liste vide : `undefined`.
+- `src/ui/accueil.ts` : bouton dans `.entete` de `vueRencontresMaison`.
+- `src/ui/main.ts` : variable d'écran `derniereAuHasard` et commande `rencontre-hasard` (relit `rencontresVisibles`, tire, mémorise, `departDeRencontre`, `demarrer`).
+- `src/ui/textes-rencontre-maison.ts` : `rencontreMaison.hasard`, `rencontreMaison.hasard.aide`.
+
+**Tests.** `tests/rencontres-maison.test.ts` : `tirerRencontre` (vide, une seule, alternance, bornes, répartition égale), la vue dans les deux langues (absent, présent, grisé), garde-fous de `main.ts`. Focus et 360 px : essai à la main.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
