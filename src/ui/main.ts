@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, choixHasard, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, rencontresDeDifficulte, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -669,7 +669,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'rencontre-hasard': () => {
     if (!groupePret(r).length) return
     const liste = rencontresVisibles(r)
-    const id = tirerRencontre(liste, derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
+    const niveaux = groupePret(r).map((f) => f.niveau)
+    const id = tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixHasard.difficulte), derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
     if (id === undefined) return
     derniereAuHasard = id
     const depart = departDeRencontre(liste, id)
@@ -1158,6 +1159,15 @@ racine.addEventListener('input', (e) => {
   filtre[nom] = champ.value
   filtre.tout = false
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
+})
+
+/** « Difficulté du tirage » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */
+racine.addEventListener('change', (e) => {
+  const champ = e.target as HTMLSelectElement
+  if (!champ.matches?.('select[data-hasard]')) return
+  choixHasard.difficulte = difficulteDuMenu(champ.value)
+  afficher()
+  poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-hasard-difficulte"]'))
 })
 
 /** Terrain de « Combat libre » : un menu ou la case change le terrain réglé ; le focus revient sur ce menu (par son `data-cle`). */
