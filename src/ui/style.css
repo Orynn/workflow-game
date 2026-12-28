@@ -50,6 +50,8 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .entete { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-bottom: 18px }
 .entete h3 { margin-inline-end: auto }
 .entete .choix-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0 }
+.entete .choix-tri { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0 }
+.entete .choix-tri select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; min-width: 0; max-width: 100% }
 .entete .recherche-rencontres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0 }
 .entete .recherche-rencontres input { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; min-width: 0; max-width: 100% }
 .entete .choix-liste select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; min-width: 0; max-width: 100% }

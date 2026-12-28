@@ -1239,6 +1239,26 @@ Cadrage et conception préparés pendant le ticket #170, vérifiés contre le co
 
 **Tests.** `tests/rencontres-recherche.test.ts`. Focus, frappe sans perte du curseur et 360 px : essai à la main.
 
+### Trier « Mes rencontres » (ticket #176)
+
+Cadrage et conception préparés pendant le ticket #173, vérifiés contre le code : `choixListe`, `rechercheListe`, `rencontresCherchees`, `vueListeRencontres`, la raison `rencontre-raison-ordre`, `sansAccents`, `difficulte`, `DIFFICULTES` et `poserFocus` existent avec ces noms ; préparation reprise telle quelle.
+
+**Cadrage.**
+1. Un menu « Trier par » (`select data-tri`, avec `label`) dans l'en-tête, à côté de « Difficulté » et de « Chercher », s'il y a au moins deux rencontres.
+2. Options : « Ordre enregistré » (par défaut), « Nom (A à Z) », et « Difficulté (de faible à extrême) » seulement si un héros est prêt.
+3. L'ordre est : niveau, recherche, puis tri. Le tri ne change que l'affichage : `Reglages.rencontresMaison`, la sauvegarde et le fichier gardent l'ordre enregistré.
+4. « Nom » ignore accents et majuscules, range les nombres dans l'ordre, selon la langue. « Difficulté » va de faible à extrême. À égalité, l'ordre enregistré décide (tri stable).
+5. « Monter » et « Descendre » sont grisés tant que le tri n'est pas « Ordre enregistré » (même mécanisme que pour le niveau et la recherche) : « Affichez toutes les rencontres dans l'ordre enregistré pour changer l'ordre. »
+6. « Au hasard » ne dépend pas du tri : il tire parmi les rencontres filtrées, comme avant.
+7. Les autres boutons agissent sur l'identifiant. « Copier » place la copie sous l'original dans l'ordre enregistré ; le focus va sur son « Charger ». « Enregistrer » ajoute en fin d'ordre enregistré et garde le tri.
+8. Le choix reste en mémoire de l'écran (`triListe`), jamais enregistré ; il revient à « Ordre enregistré » au rechargement et quand la liste est vidée. Groupe vidé pendant « Difficulté » : l'ordre enregistré s'affiche, le choix est gardé.
+9. Changer le menu redessine l'écran, le focus reste sur le menu (`data-cle="rencontre-tri"`). Phrase `role="status"` « Liste triée par nom. » ou « … par difficulté. » (rien en ordre enregistré).
+- **Hypothèses.** Pas de tri par nombre de monstres ni par date ; croissant seulement ; les nombres du menu « Difficulté » comptent toute la liste. **Hors périmètre.** Tri définitif, décroissant, multiple, enregistré ; campagne.
+
+**Conception.** `TriRencontres` et `rencontresTriees(liste, niveaux, tri, langue)` (pures, `src/moteur/rencontres-maison.ts`) : copie triée par `localeCompare(…, langue, { numeric: true })` sur le nom sans accents, ou par `DIFFICULTES.indexOf(difficulte(…))` ; `'enregistre'` rend le même objet. `triListe` et `triDuMenu` dans `src/ui/accueil.ts` ; `rencontresAffichees` rend `filtrees` (avant tri, utilisées par « Au hasard ») et `affichees` (triées) ; le tri effectif est « enregistré » si « difficulté » est choisi sans héros prêt. Écouteur `change` de `select[data-tri]` et remise à zéro à la liste vidée dans `src/ui/main.ts`. Clés `rencontreMaison.tri.*` (fr et en).
+
+**Tests.** `tests/rencontres-tri.test.ts`. Focus, clavier et 360 px : essai à la main.
+
 ### Difficulté des rencontres maison (ticket #161)
 
 Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.
