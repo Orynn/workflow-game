@@ -48,6 +48,7 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .titre h1 { font-size: clamp(44px, 7vw, 76px) }
 .titre p { max-width: 56ch; font-size: 19px }
 .entete { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-bottom: 18px }
+.entete h3 { margin-inline-end: auto }
 .tarots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px }
 .tarot { display: grid; justify-items: center }
 .tarot .face { width: 100%; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; display: grid; justify-items: center; gap: 3px; box-shadow: 0 8px 0 #16040b; transition: transform .15s }

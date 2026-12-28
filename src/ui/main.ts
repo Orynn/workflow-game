@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -475,6 +475,9 @@ function poursuivre(resolue: Partie, action?: Action) {
   avancer()
 }
 
+/** Le dernier tirage « Au hasard » de « Mes rencontres » : en mémoire seulement, jamais dans `Reglages`. */
+let derniereAuHasard: string | null = null
+
 /** `terrain` : celui de la rencontre prête, ou celui du combat qu'on rejoue. Absent : tiré au hasard, y compris aucun couvert. */
 function demarrer(monstres: string[], terrain?: Terrain, meneur = r.meneur) {
   const graine = crypto.getRandomValues(new Int32Array(1))[0]
@@ -798,6 +801,16 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     const depart = departDeRencontre(rencontresVisibles(r), id ?? '')
     if (depart) demarrer(depart.monstres, depart.terrain)
   },
+  /** Tire une rencontre de la liste (pas deux fois de suite la même) et la lance comme « Jouer » ; rien n'est enregistré. */
+  'rencontre-hasard': () => {
+    if (!groupePret(r).length) return
+    const liste = rencontresVisibles(r)
+    const id = tirerRencontre(liste, derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
+    if (id === undefined) return
+    derniereAuHasard = id
+    const depart = departDeRencontre(liste, id)
+    if (depart) demarrer(depart.monstres, depart.terrain)
+  },
   /** Copie sous l'original, sans boîte : ni « Combat libre » ni rien d'autre ne change. Le focus va sur « Charger » de la copie. */
   'rencontre-copier': ({ id }) => {
     const gardees = rencontresVisibles(r)
@@ -847,6 +860,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   'rencontre-effacer': ({ id }) => {
     r.rencontresMaison = rencontresVisibles(r).filter((x) => x.id !== id)
+    // Un identifiant libéré peut être repris par une nouvelle rencontre : on oublie le dernier tirage.
+    if (derniereAuHasard === id) derniereAuHasard = null
     sauver(r)
     dialogue.close()
     afficher()

@@ -103,6 +103,17 @@ export function departDeRencontre(liste: RencontreMaison[], id: string): { monst
 }
 
 /**
+ * « Au hasard » : l'identifiant d'une rencontre tirée, chacune avec la même chance. `alea` : un nombre de 0 (inclus) à 1 (exclu), donné par l'appelant.
+ * Avec 2 rencontres ou plus, `derniere` (le dernier tirage, si elle existe encore) est écartée. Liste vide : `undefined`.
+ */
+export function tirerRencontre(liste: RencontreMaison[], derniere: string | null, alea: number): string | undefined {
+  const choix = liste.length > 1 ? liste.filter((x) => x.id !== derniere) : liste
+  if (!choix.length) return undefined
+  const i = Math.min(Math.max(Math.floor(alea * choix.length), 0), choix.length - 1)
+  return choix[i].id
+}
+
+/**
  * Ce que « Garder cette rencontre » enregistre : la troupe de départ du combat (ordre et doublons gardés, `MONSTRES_MAX` au plus, monstres inconnus retirés)
  * et son terrain relu sans piège caché. `null` si la troupe est vide. Terrain absent : `terrain` absent ; `{}` reste `{}`.
  */
