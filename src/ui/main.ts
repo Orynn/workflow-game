@@ -36,9 +36,9 @@ import { descriptionDe, nomAttaque, nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { MONSTRES_MAX, PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
-import { articleDe, recherche, vueCompte, vueResultats, vueSrd, type Langue } from './srd'
+import { recherche } from './srd-etat'
 import { charger, FICHES_MAX, sauver, type Reglages } from './stockage'
-import { t } from './textes'
+import { t, type Langue } from './textes'
 import { Multi } from './multi'
 import { confirmationMulti, reglagesDePartie } from './salon'
 import type { Hall } from '../reseau/table'
@@ -1046,7 +1046,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     attendue = null
     poserTouches({}, t(r.langue, 'clavier.origine.fait'))
   },
-  srd: () => ouvrirSrd(),
+  srd: () => void avecSrd(ouvrirSrd),
   'srd-lire': ({ id, rang, langue }) => {
     // Depuis la liste, l'article s'ouvre dans la langue où la recherche l'a trouvé.
     if (langue) recherche.lecture = langue as Langue
@@ -1061,21 +1061,21 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     appliquerLangue(id as Langue)
     // L'accueil, derrière le dialogue, suit tout de suite le même choix.
     afficher()
-    montrer(vueSrd())
+    montrer(srd!.vueSrd())
     dialogue.scrollTop = haut
     poserFocus(dialogue.querySelector<HTMLElement>(`[data-a="srd-langue"][data-id="${id}"]`))
   },
-  'srd-nom': ({ nom }) => {
-    const id = articleDe(nom!)
+  'srd-nom': ({ nom }) => void avecSrd((s) => {
+    const id = s.articleDe(nom!)
     if (!id) return
     recherche.pile = []
     recherche.lecture = null
     lireSrd(id)
-  },
+  }),
   'srd-retour': () => {
     const quitte = recherche.pile.pop()
     if (!recherche.pile.length) recherche.lecture = null
-    montrer(vueSrd())
+    montrer(srd!.vueSrd())
     const { haut, rang } = positions.pop() ?? { haut: 0 }
     dialogue.scrollTop = haut
     poserFocus(dialogue.querySelector<HTMLElement>(`[data-id="${quitte}"]${rang ? `[data-rang="${rang}"]` : ''}`))
@@ -1083,7 +1083,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'srd-tout': () => {
     const { length } = dialogue.querySelectorAll('.articles li')
     recherche.tout = true
-    dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+    dialogue.querySelector('#srd-resultats')!.innerHTML = srd!.vueResultats()
     dialogue.querySelectorAll<HTMLElement>('.articles button')[length]?.focus()
   },
   journal: () => vue && montrer(vueJournal(vue.partie, r.langue)),
@@ -1235,11 +1235,36 @@ function toucherActif(id: string) {
 /** Défilement et renvoi suivi dans chaque page quittée, pour y revenir au même endroit. */
 let positions: { haut: number; rang?: string }[] = []
 
+/** Le lecteur du SRD et ses textes, une fois chargés : une page du SRD n'est jamais à l'écran avant. */
+let srd: typeof import('./srd') | null = null
+
+/** Charge le SRD s'il ne l'est pas encore, puis fait `ouvrir`. Si le joueur ferme la fenêtre d'attente ou en ouvre une autre, rien ne s'ouvre. */
+async function avecSrd(ouvrir: (s: NonNullable<typeof srd>) => void) {
+  if (srd) return ouvrir(srd)
+  montrer(vueAttenteSrd('srd.chargement'))
+  const attente = dialogue.firstElementChild!
+  const attendu = () => dialogue.open && attente.isConnected
+  try {
+    srd = await import('./srd')
+  } catch {
+    if (attendu()) montrer(vueAttenteSrd('srd.chargement.echec'))
+    return
+  }
+  if (!attendu()) return
+  ouvrir(srd)
+  // L'article a pu ne pas exister : la fenêtre d'attente ne reste pas.
+  if (attente.isConnected) dialogue.close()
+  // La fenêtre était déjà ouverte : `autofocus` n'agit plus.
+  else if (!dialogue.contains(document.activeElement)) poserFocus(dialogue.querySelector<HTMLElement>(auDoigt ? 'h2' : '[autofocus]') ?? dialogue.querySelector<HTMLElement>('h2'))
+}
+
+const vueAttenteSrd = (texte: 'srd.chargement' | 'srd.chargement.echec') => `<div class="srd"><div class="tete"><h2 id="titre-dialogue">${t(r.langue, 'srd.titre')}</h2><button type="button" class="secondaire" data-a="fermer">${t(r.langue, 'srd.fermer')}</button></div><p role="status">${t(r.langue, texte)}</p></div>`
+
 function ouvrirSrd() {
   recherche.pile = []
   recherche.lecture = null
   positions = []
-  montrer(vueSrd())
+  montrer(srd!.vueSrd())
 }
 
 function lireSrd(id: string, rang?: string) {
@@ -1247,7 +1272,7 @@ function lireSrd(id: string, rang?: string) {
   if (!recherche.pile.length) positions = []
   positions.push({ haut: dialogue.open ? dialogue.scrollTop : 0, rang })
   recherche.pile.push(id)
-  montrer(vueSrd())
+  montrer(srd!.vueSrd())
   poserFocus(dialogue.querySelector<HTMLElement>('#titre-dialogue'))
 }
 
@@ -1258,8 +1283,8 @@ dialogue.addEventListener('input', (e) => {
   if (!nom) return
   recherche[nom] = champ.value
   recherche.tout = false
-  dialogue.querySelector('#srd-compte')!.textContent = vueCompte()
-  dialogue.querySelector('#srd-resultats')!.innerHTML = vueResultats()
+  dialogue.querySelector('#srd-compte')!.textContent = srd!.vueCompte()
+  dialogue.querySelector('#srd-resultats')!.innerHTML = srd!.vueResultats()
 })
 
 /** Recherche de monstres : seule la liste change, pour ne pas gêner la saisie. */
@@ -1637,10 +1662,15 @@ async function importer(fichiers: File[]) {
   montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.lecture.titre')}</h2><p role="status">${t(r.langue, 'dialogue.lecture.texte')}</p>`)
   const jeton = (lectureEnCours = Symbol())
   const etapes: typeof attente = []
+  // Le lecteur de PDF n'est chargé qu'ici. Sans réseau, le fichier n'y est pour rien : le message le dit.
+  const lecteur = await import('../import/pdf').catch(() => null)
   for (const f of fichiers) {
+    if (!lecteur) {
+      etapes.push({ fichier: f.name, montrer: () => montrer(vueErreurImport(f.name, t(r.langue, 'dialogue.lecteur.echec'), r.langue)) })
+      continue
+    }
     try {
-      const { lirePdf } = await import('../import/pdf')
-      const champs = await lirePdf(f)
+      const champs = await lecteur.lirePdf(f)
       const { fiche, lecture } = interpreter(champs, f.name)
       const montrerFiche = () => ouvrirFiche({ ...fiche, id: nouvelId() }, { nouvelle: true, lecture }, (classe, niveau) => interpreter(champs, f.name, classe, niveau))
       etapes.push({ fichier: f.name, montrer: montrerFiche })

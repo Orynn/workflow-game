@@ -325,6 +325,9 @@ const FR = {
   'genre.sans': 'Sans effet en combat',
 
   'srd.titre': 'Consulter le SRD',
+  'srd.chargement': 'Chargement des textes du SRD…',
+  'srd.chargement.echec': 'Le SRD n’a pas pu être chargé. Vérifiez votre connexion, puis ouvrez-le de nouveau.',
+  'dialogue.lecteur.echec': 'Le lecteur de PDF n’a pas pu être chargé. Vérifiez votre connexion, puis choisissez de nouveau le fichier.',
   'srd.chercher': 'Chercher',
   'srd.exemple': 'boule de feu, à terre…',
   'srd.partie': 'Partie',
@@ -1101,6 +1104,9 @@ const EN: Record<Cle, string> = {
   'genre.sans': 'No effect in combat',
 
   'srd.titre': 'Browse the SRD',
+  'srd.chargement': 'Loading the SRD text…',
+  'srd.chargement.echec': 'The SRD could not be loaded. Check your connection, then open it again.',
+  'dialogue.lecteur.echec': 'The PDF reader could not be loaded. Check your connection, then choose the file again.',
   'srd.chercher': 'Search',
   'srd.exemple': 'fireball, prone…',
   'srd.partie': 'Part',
