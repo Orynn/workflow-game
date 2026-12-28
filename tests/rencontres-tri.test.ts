@@ -38,9 +38,14 @@ describe('rencontresTriees', () => {
     const l = [rencontre(1, 'Élan'), rencontre(2, 'elan'), rencontre(3, 'Abri')]
     expect(ids(rencontresTriees(l, niveaux, 'nom', 'fr'))).toEqual(['3', '1', '2'])
   })
-  it('nom : suit la langue', () => {
-    const l = [rencontre(1, 'ä'), rencontre(2, 'z')]
-    expect(ids(rencontresTriees(l, niveaux, 'nom', 'fr'))).toEqual(['1', '2'])
+  it('nom : même résultat dans les deux langues', () => {
+    expect(ids(rencontresTriees(liste, niveaux, 'nom', 'en'))).toEqual(['5', '3', '2', '4', '1'])
+  })
+  it('une seule rencontre restante : le tri gardé n’a plus d’effet ni de phrase', () => {
+    triListe.tri = 'nom'
+    const html = vue({ rencontresMaison: [liste[0]] })
+    expect(html).not.toContain('Liste triée')
+    expect(html).not.toContain('rencontre-raison-ordre')
   })
   it('difficulté : de faible à extrême, égalité stable', () => {
     const d = (x: RencontreMaison) => difficulte(niveaux, x.monstres)

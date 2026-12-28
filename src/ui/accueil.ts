@@ -146,7 +146,8 @@ function rencontresAffichees(r: Reglages, filtreListe: Difficulte | 'toutes') {
   const cherche = motsCherches(rechercheListe.texte).length > 0
   const filtrees = rencontresCherchees(parNiveau, rechercheListe.texte, (id) => nomMonstre(PROFILS[id], r.langue))
   // Sans héros prêt, le tri par difficulté n'a pas de sens : l'ordre enregistré s'affiche, le choix est gardé.
-  const tri: TriRencontres = triListe.tri === 'difficulte' && !niveaux.length ? 'enregistre' : triListe.tri
+  // Sous deux rencontres, le menu n'existe pas : le tri est ignoré.
+  const tri: TriRencontres = gardees.length < 2 || (triListe.tri === 'difficulte' && !niveaux.length) ? 'enregistre' : triListe.tri
   const affichees = rencontresTriees(filtrees, niveaux, tri, r.langue)
   return { gardees, niveaux, filtree, cherche, actif: filtree || cherche, tri, filtrees, affichees }
 }
