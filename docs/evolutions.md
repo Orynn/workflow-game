@@ -59,6 +59,7 @@ Demande du propriétaire.
   - Livré (ticket #145) : « Renommer » une rencontre et la « Mettre à jour » avec la troupe et le terrain de « Combat libre » (avec confirmation).
   - Livré (ticket #147) : « Copier » une rencontre, la « Monter » et la « Descendre » ; l'ordre est gardé, y compris dans le fichier.
   - Livré (ticket #150) : « Jouer » lance le combat d'une rencontre en un clic, sans toucher à « Combat libre ».
+  - Livré (ticket #152) : « Garder cette rencontre » à l'écran de fin d'un combat libre : la troupe et le terrain qu'on vient de jouer (sans piège caché) sont enregistrés sous un nom.
 
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
