@@ -65,8 +65,7 @@ Demande du propriétaire.
   - Livré (ticket #147) : « Copier » une rencontre, la « Monter » et la « Descendre » ; l'ordre est gardé, y compris dans le fichier.
   - Livré (ticket #150) : « Jouer » lance le combat d'une rencontre en un clic, sans toucher à « Combat libre ».
   - Livré (ticket #156) : « Au hasard » dans « Mes rencontres » lance une de ses rencontres tirée au sort, jamais deux fois de suite la même.
-  - Livré (ticket #166) : un menu « Difficulté du tirage » à côté de « Au hasard » limite le tirage aux rencontres faibles, modérées, élevées ou extrêmes pour le groupe prêt.
-  - Livré (ticket #170) : un menu « Afficher » dans « Mes rencontres » n'affiche que les rencontres d'une difficulté pour le groupe prêt ; rien n'est trié ni enregistré.
+  - Livré (tickets #166 et #170) : un menu « Difficulté » dans « Mes rencontres » n'affiche que les rencontres d'un niveau pour le groupe prêt, et « Au hasard » tire parmi elles ; rien n'est trié ni enregistré.
   - Livré (ticket #152) : « Garder cette rencontre » à l'écran de fin d'un combat libre : la troupe et le terrain qu'on vient de jouer (sans piège caché) sont enregistrés sous un nom.
 
 ## L'envie de rejouer

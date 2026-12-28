@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, choixHasard, choixListe, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, choixListe, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -171,7 +171,7 @@ function avecGarder(v: VueCombat): VueCombat {
 }
 
 function afficher() {
-  // Plus de rencontre : le menu « Afficher » disparaît, son choix revient à « Toutes ».
+  // Plus de rencontre : le menu « Difficulté » disparaît, son choix revient à « Toutes ».
   if (!rencontresVisibles(r).length) choixListe.difficulte = 'toutes'
   const actif = document.activeElement
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
@@ -672,7 +672,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (!groupePret(r).length) return
     const liste = rencontresVisibles(r)
     const niveaux = groupePret(r).map((f) => f.niveau)
-    const id = tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixHasard.difficulte), derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
+    const id = tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixListe.difficulte), derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
     if (id === undefined) return
     derniereAuHasard = id
     const depart = departDeRencontre(liste, id)
@@ -719,7 +719,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     }
     dialogue.close()
     afficher()
-    // La ligne peut sortir du filtre : le focus va alors au menu « Afficher ».
+    // La ligne peut sortir du filtre : le focus va alors au menu « Difficulté ».
     if (!racine.querySelector(`[data-cle="rencontre-charger-${CSS.escape(id)}"]`)) poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
   },
   'rencontre-supprimer': ({ id }) => {
@@ -1169,19 +1169,13 @@ racine.addEventListener('input', (e) => {
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
 })
 
-/** « Difficulté du tirage » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */
+/** « Difficulté » de « Mes rencontres » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */
 racine.addEventListener('change', (e) => {
   const champ = e.target as HTMLSelectElement
-  if (champ.matches?.('select[data-liste]')) {
-    choixListe.difficulte = difficulteDuMenu(champ.value)
-    afficher()
-    poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
-    return
-  }
-  if (!champ.matches?.('select[data-hasard]')) return
-  choixHasard.difficulte = difficulteDuMenu(champ.value)
+  if (!champ.matches?.('select[data-liste]')) return
+  choixListe.difficulte = difficulteDuMenu(champ.value)
   afficher()
-  poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-hasard-difficulte"]'))
+  poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
 })
 
 /** Terrain de « Combat libre » : un menu ou la case change le terrain réglé ; le focus revient sur ce menu (par son `data-cle`). */

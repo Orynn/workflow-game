@@ -23,14 +23,14 @@ const faible = rencontre(1, 'Petit')
 const extreme = rencontre(2, 'Horde', new Array(8).fill('ogre'))
 const liste = [faible, extreme, rencontre(3, 'Autre petit')]
 const lignes = (html: string) => (html.match(/data-a="rencontre-charger"/g) ?? []).length
-const vue = (extra: Partial<Reglages> = {}, filtre: Parameters<typeof vueRencontresMaison>[2] = 'toutes') =>
-  vueRencontresMaison(reglages({ rencontresMaison: liste, ...groupe(1), ...extra }), 'toutes', filtre)
+const vue = (extra: Partial<Reglages> = {}, filtre: Parameters<typeof vueRencontresMaison>[1] = 'toutes') =>
+  vueRencontresMaison(reglages({ rencontresMaison: liste, ...groupe(1), ...extra }), filtre)
 
 describe('Filtre de difficulté de « Mes rencontres » (ticket #170)', () => {
   it('« Toutes » : menu, nombres, toutes les lignes, pas de phrase de compte', () => {
     const html = vue()
     expect(html).toContain('data-liste')
-    expect(html).toContain('Toutes les difficultés (3)')
+    expect(html).toContain('toutes (3)')
     expect(html).toContain('faible (2)')
     expect(lignes(html)).toBe(3)
     expect(html).not.toContain('affichées sur')
@@ -66,6 +66,13 @@ describe('Filtre de difficulté de « Mes rencontres » (ticket #170)', () => {
     expect(toutes).not.toMatch(/data-a="rencontre-descendre"[^>]*maison-rencontre-1[^>]*disabled/)
     expect(toutes).not.toContain('rencontre-raison-ordre')
   })
+  it('un seul menu : « Au hasard » suit le niveau choisi, et se grise si rien n’est affiché', () => {
+    expect(vue({}, 'faible').match(/<select/g)).toHaveLength(1)
+    expect(vue({}, 'faible')).not.toMatch(/data-a="rencontre-hasard"[^>]*disabled/)
+    const vide = vue({}, 'élevée')
+    expect(vide).toMatch(/data-a="rencontre-hasard"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-hasard"/)
+    expect(vide.match(/Aucune de vos rencontres/g)).toHaveLength(1)
+  })
   it('les nombres suivent le groupe', () => {
     expect(vue()).toContain('extrême (1)')
     expect(vue({ ...groupe(20, 4) })).toContain('extrême (0)')
@@ -73,11 +80,11 @@ describe('Filtre de difficulté de « Mes rencontres » (ticket #170)', () => {
   it('< et & échappés, réglages inchangés, anglais', () => {
     const r = reglages({ rencontresMaison: [rencontre(1, 'A<b>&B')], ...groupe(3) })
     const avant = JSON.stringify(r)
-    expect(vueRencontresMaison(r, 'toutes', 'faible')).not.toContain('<b>')
+    expect(vueRencontresMaison(r, 'faible')).not.toContain('<b>')
     expect(JSON.stringify(r)).toBe(avant)
-    const en = vueRencontresMaison({ ...reglages({ rencontresMaison: liste, ...groupe(1) }), langue: 'en' }, 'toutes', 'faible')
+    const en = vueRencontresMaison({ ...reglages({ rencontresMaison: liste, ...groupe(1) }), langue: 'en' }, 'faible')
     expect(en).toContain('2 encounters shown out of 3')
-    expect(en).toContain('Show')
+    expect(en).toContain('Difficulty<select')
   })
   it('clés et garde-fous de main.ts', () => {
     for (const c of ['afficher', 'toutes', 'option', 'compte', 'compte.un', 'aucune', 'ordre']) expect(CLES).toContain(`rencontreMaison.liste.${c}`)
