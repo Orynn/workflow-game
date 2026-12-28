@@ -860,6 +860,8 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   },
   'rencontre-effacer': ({ id }) => {
     r.rencontresMaison = rencontresVisibles(r).filter((x) => x.id !== id)
+    // Un identifiant libéré peut être repris par une nouvelle rencontre : on oublie le dernier tirage.
+    if (derniereAuHasard === id) derniereAuHasard = null
     sauver(r)
     dialogue.close()
     afficher()
