@@ -71,5 +71,7 @@ Demande du propriétaire.
 - [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».
 
 ## À décider par le propriétaire avant tout ticket
-- **Campagne à plusieurs** : le combat libre se joue à plusieurs dans claude.ai ([docs/multijoueur.md](multijoueur.md)) ; la campagne, non.
 - **Lien avec un bot Discord** : récupérer les personnages, renvoyer PV et sorts restants après le combat.
+
+## Écarté par le propriétaire
+- **Multijoueur en ligne** : fait puis retiré à sa demande (28 décembre 2026). Ne pas le proposer, sous aucune forme.

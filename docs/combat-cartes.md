@@ -1148,7 +1148,7 @@ Cadrage et conception préparés pendant le ticket #145, vérifiés contre le co
 Cadrage et conception préparés pendant le ticket #147, vérifiés contre le code : le ticket #147 est fusionné (sept boutons), `demarrer`, `groupePret`, `rencontresVisibles`, `MONSTRES_MAX` ont gardé leur forme, aucun « Jouer » n'existait. Correction : la commande `lancer` n'a aucune garde pour un combat en cours (l'accueil n'est pas affiché pendant un combat) ; « Jouer » fait pareil. La décision « quelle troupe, quel terrain ? » est sortie dans une fonction pure.
 
 **Cadrage.**
-1. Chaque ligne a un bouton « Jouer » (`aria-label` « Jouer la rencontre <nom> »), juste après « Charger » : huit boutons. Pas dans la préparation d'une partie à plusieurs, où il lancerait un combat en solo.
+1. Chaque ligne a un bouton « Jouer » (`aria-label` « Jouer la rencontre <nom> »), juste après « Charger » : huit boutons.
 2. Il lance un combat avec la troupe exacte (ordre, doublons, 8 monstres au plus) et le terrain gardé (`{}` compris). Sans terrain gardé : tiré au hasard.
 3. Il utilise le groupe prêt et la case « Mode meneur » comme « Lancer le combat ».
 4. « Combat libre » (troupe, terrain), la rencontre choisie et la liste ne changent pas.
@@ -1167,7 +1167,7 @@ Cadrage et conception préparés pendant le ticket #147, vérifiés contre le co
 
 ### Garder cette rencontre (ticket #152)
 
-**Cadrage.** Sur l'écran de fin d'un combat libre (victoire ou défaite), le bouton « Garder cette rencontre » (entre « Retour » et « Rejouer ce combat ») enregistre ce qu'on vient de jouer : la troupe de départ (`r.depart.monstres`, ordre et doublons, 8 au plus) et son terrain, tiré au hasard compris, **sans le piège caché**. Pas de bouton en campagne, au tutoriel ni à plusieurs. Même boîte que « Enregistrer cette rencontre » (même validation du nom, 20 rencontres au plus). Grisé avec sa raison (« Camp plein ») à 20 rencontres. Après l'enregistrement : message `role="status"` « Rencontre gardée : <nom> », le bouton disparaît (pas de double enregistrement), le focus va sur « Retour ». « Combat libre », le groupe, le mode meneur et « Rejouer » ne changent pas. Monstre maison supprimé : retiré de la troupe ; troupe vide ou pas de `r.depart` : pas de bouton.
+**Cadrage.** Sur l'écran de fin d'un combat libre (victoire ou défaite), le bouton « Garder cette rencontre » (entre « Retour » et « Rejouer ce combat ») enregistre ce qu'on vient de jouer : la troupe de départ (`r.depart.monstres`, ordre et doublons, 8 au plus) et son terrain, tiré au hasard compris, **sans le piège caché**. Pas de bouton en campagne ni au tutoriel. Même boîte que « Enregistrer cette rencontre » (même validation du nom, 20 rencontres au plus). Grisé avec sa raison (« Camp plein ») à 20 rencontres. Après l'enregistrement : message `role="status"` « Rencontre gardée : <nom> », le bouton disparaît (pas de double enregistrement), le focus va sur « Retour ». « Combat libre », le groupe, le mode meneur et « Rejouer » ne changent pas. Monstre maison supprimé : retiré de la troupe ; troupe vide ou pas de `r.depart` : pas de bouton.
 
 **Hypothèses.** On garde ce qui a été joué, pas le contenu de « Combat libre ». Pas de confirmation (rien n'est détruit). Garder une rencontre prête est permis ; la troupe est gardée telle que jouée. La préparation du ticket était exacte : reprise telle quelle.
 
@@ -1184,7 +1184,7 @@ Cadrage et conception préparés pendant le ticket #147, vérifiés contre le co
 Cadrage et conception préparés pendant le ticket #152, vérifiés contre le code : `demarrer`, `departDeRencontre`, `groupePret`, `rencontresVisibles` et la commande `rencontre-jouer` ont gardé leur forme ; `.entete` n'avait qu'un bouton ; aucun tirage au hasard n'existait. Préparation reprise telle quelle.
 
 **Cadrage.**
-1. Dans « Mes rencontres », s'il y a au moins une rencontre et hors partie à plusieurs : bouton « Au hasard » (`data-a="rencontre-hasard"`) à côté de « Enregistrer cette rencontre ».
+1. Dans « Mes rencontres », s’il y a au moins une rencontre : bouton « Au hasard » (`data-a="rencontre-hasard"`) à côté de « Enregistrer cette rencontre ».
 2. Il tire une rencontre de la liste affichée, chacune avec la même chance, et lance le combat comme « Jouer » (troupe exacte, terrain gardé `{}` compris, sinon terrain au hasard), avec le groupe prêt et « Mode meneur ».
 3. Grisé, avec la raison de « Jouer » (`rencontre-raison-jouer`), quand le groupe prêt est vide.
 4. Avec 2 rencontres ou plus, jamais la même que le dernier tirage « Au hasard » si elle existe encore. Ce souvenir reste en mémoire de l'écran, jamais enregistré.
@@ -1410,8 +1410,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/tutoriel.ts` et `src/ui/tutoriel.ts` : le tutoriel (voir « Tutoriel »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.
-- `src/reseau/`, `src/ui/multi.ts` et `src/ui/salon.ts` : jouer à plusieurs (voir [multijoueur.md](multijoueur.md)).
-- `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
+- `npm run build` produit le jeu sous deux formes : `dist/index.html`, un seul fichier jouable hors ligne, et `dist-pages/`, une page web et ses fichiers. Dans la seconde, le texte du SRD (`src/ui/srd.ts`) et le lecteur de PDF (`src/import/pdf.ts`) ne sont téléchargés qu'à l'ouverture : ils pèsent plus des deux tiers du jeu. `main.ts` ne les prend donc que par `import()`, et l'état de la recherche est à part, dans `src/ui/srd-etat.ts`.
 
 ## Hors version 1
-Campagne à plusieurs, initiative individuelle et zones qui s'agrandissent (le couvert, les zones dont une qui change de rang à chaque manche, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.
+Initiative individuelle et zones qui s'agrandissent (le couvert, les zones dont une qui change de rang à chaque manche, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.

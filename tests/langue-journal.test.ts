@@ -56,8 +56,8 @@ describe('2. tables des messages', () => {
   })
   it('chaque clé de la table est utilisée par le moteur ou l’écran, et chaque clé utilisée existe', () => {
     const lire = (dossier: string, sauf: string) => readdirSync(new URL(dossier, import.meta.url)).filter((f) => f.endsWith('.ts') && f !== sauf).map((f) => readFileSync(new URL(`${dossier}${f}`, import.meta.url), 'utf8')).join('\n')
-    const source = `${lire('../src/moteur/', 'messages.ts')}\n${lire('../src/ui/', 'textes-journal.ts')}\n${lire('../src/reseau/', '')}`
-    const utilisees = new Set([...source.matchAll(/'((?:journal|refus|reseau)\.[\w.]+)'/g)].map((m) => m[1]))
+    const source = `${lire('../src/moteur/', 'messages.ts')}\n${lire('../src/ui/', 'textes-journal.ts')}`
+    const utilisees = new Set([...source.matchAll(/'((?:journal|refus)\.[\w.]+)'/g)].map((m) => m[1]))
     // La zone mobile compose sa clé : camp puis rang.
     expect(source).toContain('`journal.zone.passe.${bouge.camp}.${bouge.vers}`')
     for (const camp of ['heros', 'monstres']) for (const rang of ['avant', 'arriere']) utilisees.add(`journal.zone.passe.${camp}.${rang}`)
@@ -242,9 +242,6 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['refus.effort.double', undefined, 'Carte d’effort en double.', 'Effort card used twice.'],
     ['refus.effort.invalide', undefined, 'Carte d’effort invalide.', 'Invalid effort card.'],
     ['refus.cible.figure', undefined, 'Cette cible est hors d’atteinte.', 'This target is out of reach.'],
-    ['reseau.pas.a.toi', undefined, 'Un autre joueur s’en occupe.', 'Another player takes care of it.'],
-    ['reseau.trop.tard', undefined, 'Trop tard : le coup est déjà passé.', 'Too late: the blow has already landed.'],
-    ['reseau.heros', undefined, 'Ces héros n’ont pas pu être lus.', 'These heroes could not be read.'],
     ['refus.meneur.attente', undefined, 'Le meneur n’a pas encore choisi.', 'The game master has not chosen yet.'],
     ['refus.meneur.monstre', undefined, 'Ce monstre n’attend pas le choix du meneur.', 'This monster is not waiting for the game master.'],
     ['refus.meneur.attaque', undefined, 'Cette attaque n’est pas possible.', 'This attack is not possible.'],

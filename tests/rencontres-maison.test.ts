@@ -7,7 +7,7 @@ import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
 import { BORNES, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, tirerRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
-import { blocRencontre, filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
+import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
@@ -447,19 +447,6 @@ describe('renommer et mettre à jour (ticket #145)', () => {
   })
 })
 
-describe('« Jouer » et la partie à plusieurs', () => {
-  it('le salon affiche les rencontres sans « Jouer », qui lancerait un combat en solo', () => {
-    for (const groupe of [undefined, []]) {
-      const r = reglages({ rencontresMaison: [rencontre(1)], ...(groupe ? { groupe } : {}) })
-      const salon = blocRencontre(r, '')
-      expect(salon).toContain('data-a="rencontre-charger"')
-      expect(salon).not.toContain('rencontre-jouer')
-      expect(salon).not.toContain('rencontre-raison-jouer')
-      expect(vueCombatLibre(r)).toContain('data-a="rencontre-jouer"')
-    }
-  })
-})
-
 describe('« Au hasard » (ticket #156)', () => {
   const trois = [rencontre(1, 'A'), rencontre(2, 'B'), rencontre(3, 'C')]
   it('tirerRencontre : liste vide, une seule, deux qui alternent', () => {
@@ -494,9 +481,8 @@ describe('« Au hasard » (ticket #156)', () => {
     expect(fr).not.toContain('<i>')
     expect(vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], langue: 'en' }))).toMatch(/data-a="rencontre-hasard"[^>]*>Random</)
   })
-  it('absent sans rencontre et en partie à plusieurs', () => {
+  it('absent sans rencontre', () => {
     expect(vueCombatLibre(reglages({ rencontresMaison: [] }))).not.toContain('rencontre-hasard')
-    expect(blocRencontre(reglages({ rencontresMaison: [rencontre(1)] }), '')).not.toContain('rencontre-hasard')
   })
   it('grisé sans groupe prêt, avec la raison de « Jouer » ; actif avec un groupe', () => {
     const sans = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], groupe: [] }))

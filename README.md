@@ -9,7 +9,7 @@ Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés
 ```sh
 npm install
 npm run dev      # version de développement
-npm run build    # produit dist/index.html, un seul fichier jouable hors ligne
+npm run build    # produit dist/index.html, un seul fichier jouable hors ligne, et dist-pages/, la version web plus légère à ouvrir
 ```
 
 Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
