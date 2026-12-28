@@ -34,6 +34,10 @@ Demande du propriétaire.
 Demande du propriétaire.
 - [x] **Écrans plus clairs** : « Finir la manche » à place fixe, troupe et « Lancer » toujours visibles, menu en trois groupes, campagne compacte, formulaires avec leurs boutons toujours visibles.
 
+## Jouer sur tablette
+Demande du propriétaire.
+- [x] **Confort sur tablette** : héros et monstres face à face, debout ou couchée, boutons à la taille du doigt. Les tailles à essayer sont dans `docs/combat-cartes.md`.
+
 ## Apprendre à jouer
 Demande du propriétaire.
 - [x] **Tutoriel** : un combat guidé de dix leçons, proposé à un nouveau joueur, repris à la même leçon après un rechargement (ticket #106).

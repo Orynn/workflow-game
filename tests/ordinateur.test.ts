@@ -51,3 +51,13 @@ describe('l’action suivante reste à l’écran', () => {
   it('« Lancer le combat » et la troupe suivent en bas', () => expect(css).toMatch(/\.depart \{ position: sticky; bottom: 0/))
   it('les boutons d’un formulaire aussi, sur tous les écrans', () => expect(css).toMatch(/\ndialog form > \.actions, dialog > \.actions \{ position: sticky/))
 })
+
+describe('sur tablette', () => {
+  const tablette = css.slice(css.indexOf('---------- Tablette'))
+  it('les deux camps se font face, et la scène reste entre eux', () => {
+    expect(tablette).toMatch(/\.rang\.heros\.avant \{ grid-area: 1 \/ 1 \}/)
+    expect(tablette).toMatch(/\.scene \{ grid-area: 1 \/ 2/)
+    expect(tablette).toMatch(/\.rang\.monstres\.avant \{ grid-area: 1 \/ 3 \}/)
+  })
+  it('les petits liens ont la taille du doigt', () => expect(tablette).toMatch(/pointer: coarse\) \{\s*\.compteurs \.lien \{ min-height: 44px/))
+})

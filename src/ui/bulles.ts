@@ -339,7 +339,8 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
   racine.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !clic) viser(e, DELAI) })
   racine.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { muette = ''; clic = null; fermer() } })
   racine.addEventListener('focusin', (e) => { if ((e.target as Element).matches(':focus-visible')) viser(e, DELAI) })
-  racine.addEventListener('focusout', fermer)
+  // Le doigt qui se lève après un appui long déplace le focus : l'infobulle reste ouverte.
+  racine.addEventListener('focusout', () => { if (!avaler) fermer() })
   // Touche I : l'infobulle de l'élément désigné (et de ses parents) se montre ou se cache tout de suite.
   document.addEventListener('bulle-basculer', () => {
     const el = document.activeElement instanceof HTMLElement && racine.contains(document.activeElement) ? document.activeElement.closest<HTMLElement>('[data-bulle]') : null
