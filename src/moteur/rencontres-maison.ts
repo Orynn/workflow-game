@@ -102,6 +102,17 @@ export function departDeRencontre(liste: RencontreMaison[], id: string): { monst
   return { monstres: x.monstres.slice(0, MONSTRES_MAX), ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) }
 }
 
+/**
+ * Ce que « Garder cette rencontre » enregistre : la troupe de départ du combat (ordre et doublons gardés, `MONSTRES_MAX` au plus, monstres inconnus retirés)
+ * et son terrain relu sans piège caché. `null` si la troupe est vide. Terrain absent : `terrain` absent ; `{}` reste `{}`.
+ */
+export function departEnRencontre(depart: { monstres: string[]; terrain?: Terrain }, connu: (id: string) => boolean): { monstres: string[]; terrain?: Terrain } | null {
+  const monstres = depart.monstres.filter(connu).slice(0, MONSTRES_MAX)
+  if (!monstres.length) return null
+  if (!depart.terrain) return { monstres }
+  return { monstres, terrain: lireTerrainLibre({ mode: 'choisi', terrain: structuredClone(depart.terrain) }).terrain }
+}
+
 /** Échange une rencontre avec sa voisine : `-1` vers le haut, `1` vers le bas. Identifiant inconnu ou déjà au bout : liste inchangée. */
 export function deplacerRencontre(liste: RencontreMaison[], id: string, sens: -1 | 1): RencontreMaison[] {
   const i = liste.findIndex((x) => x.id === id)

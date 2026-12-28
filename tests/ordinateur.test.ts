@@ -29,6 +29,7 @@ describe('« Finir la manche »', () => {
     v.partie.heros[1].pv = 0
     expect(boutonFin(v)).toBe('principal fin')
   })
+  it('ne donne pas sa largeur à l’écran de fin, qui a la même classe', () => expect(css).not.toMatch(/^\s*\.fin\s*\{/m))
   it('garde une place fixe', () => expect(css).toMatch(/\.commandes \.fin \{ position: absolute/))
 })
 
