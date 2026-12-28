@@ -1201,6 +1201,16 @@ Cadrage et conception préparés pendant le ticket #152, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` : `tirerRencontre` (vide, une seule, alternance, bornes, répartition égale), la vue dans les deux langues (absent, présent, grisé), garde-fous de `main.ts`. Focus et 360 px : essai à la main.
 
+### Difficulté des rencontres maison (ticket #161)
+
+Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.
+
+**Cadrage.** Chaque ligne de « Mes rencontres » porte, sous la troupe et le terrain, « Difficulté pour ce groupe : <niveau> » (`class="difficulte-rencontre"`), calculée par `difficulte(niveaux du groupe prêt, monstres)`, chaque monstre compté, doublons compris. Sans héros prêt (ou héros à 0 PV seul), la ligne n'est pas écrite. L'écran se redessine après un changement de groupe. Rien n'est enregistré. Hors périmètre : tri, filtre, difficulté enregistrée, couleur, infobulle.
+
+**Conception.** `phraseDifficulte(niveaux, monstres, l)` dans `src/ui/accueil.ts`, appelée par `vueRencontresMaison` ; clé `rencontreMaison.difficulte` dans `src/ui/textes-rencontre-maison.ts` ; pas de changement de `style.css` (`small` passe déjà à la ligne).
+
+**Tests.** `tests/rencontres-maison.test.ts` : l'étiquette change avec le groupe (deux langues), absence de ligne, troupe de 8, nom avec `<` et `&`, clés.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.

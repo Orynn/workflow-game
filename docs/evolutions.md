@@ -58,6 +58,7 @@ Demande du propriétaire.
 - [x] **Sauvegarde dans un fichier** (ticket #129) : exporter ses héros, ses cartes maison et ses monstres maison dans un fichier JSON, et les importer ailleurs (« Options »).
 
 - [x] **Rencontres maison** (ticket #134) : enregistrer sous un nom la troupe de « Combat libre », la charger en un clic et la supprimer (« Mes rencontres »).
+  - Livré (ticket #161) : chaque rencontre de « Mes rencontres » affiche « Difficulté pour ce groupe : … » pour le groupe prêt.
   - Livré (ticket #137) : les rencontres maison voyagent dans le fichier de sauvegarde (export et import).
   - Livré (ticket #143) : une rencontre garde son terrain (mode « Je choisis »), dans la sauvegarde et dans le fichier.
   - Livré (ticket #145) : « Renommer » une rencontre et la « Mettre à jour » avec la troupe et le terrain de « Combat libre » (avec confirmation).
