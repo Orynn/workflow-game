@@ -96,6 +96,8 @@ export class Multi {
   private tour = 0
   /** Numéro du combat montré à l'écran. */
   private montre = 0
+  /** Numéro du dernier combat dont ce joueur a fermé l'écran de fin : il ne se rouvre pas. */
+  private vu = 0
   /** Après une coupure : le combat montré se remet à jour d'un coup. */
   private raccord = false
   private autoRegle = 0
@@ -243,6 +245,7 @@ export class Multi {
 
   private commencer(code: string, retour = false): number {
     this.lacher()
+    if (code !== this.code) this.vu = 0
     this.code = code
     this.erreur = null
     this.statut = retour ? 'retour' : 'connexion'
@@ -336,7 +339,7 @@ export class Multi {
     const s = p.salon
     // Le combat a été arrêté pendant une coupure.
     if (s && !s.combat) return this.finDeCombat()
-    if (!s?.combat || !p.partie || !p.aJour()) return
+    if (!s?.combat || s.combat === this.vu || !p.partie || !p.aJour()) return
     if (this.autoRegle !== s.combat) {
       this.autoRegle = s.combat
       const auto = this.page.auto()
@@ -445,7 +448,10 @@ export class Multi {
   }
 
   /** L'écran de fin est vu : retour à la préparation. */
-  fermerCombat() { this.finDeCombat() }
+  fermerCombat() {
+    this.vu = this.montre
+    this.finDeCombat()
+  }
 
   /** La fiche d'origine d'un héros de ce joueur. */
   ficheDe(heros: string): string | undefined {

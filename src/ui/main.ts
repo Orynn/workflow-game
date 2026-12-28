@@ -70,7 +70,7 @@ function appliquerLangue(l: Langue, enregistrer = true) {
 }
 appliquerLangue(r.langue, false)
 
-const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, r))
+const suivreBulle = brancher(racine, (cle) => bulle(cle, vue, !vue && multi.estHote ? reglagesDePartie(r, multi.niveaux()) : r))
 /** État final à afficher quand la scène en cours est finie. */
 let suite: { partie: Partie; file: Evenement[] } | null = null
 let minuteur = 0

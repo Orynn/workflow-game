@@ -23,13 +23,16 @@ export function vueMulti(r: Reglages, m: EtatMulti = FERME): string {
   const erreur = m.erreur ? `<p class="alerte" role="alert">${t(l, m.erreur)}</p>` : ''
   const quitter = `<button class="secondaire" data-a="multi-quitter" data-cle="multi-quitter">${t(l, 'multi.quitter')}</button>`
   let corps = ''
-  if (m.statut === 'ferme' || m.statut === 'ouverture') corps = attente(l, 'ouverture')
+  if (m.statut === 'ferme' || m.statut === 'ouverture') corps = vueNom(r) + attente(l, 'ouverture')
   else if (m.statut === 'indisponible') corps = `<section><p role="status">${t(l, 'multi.indisponible')}</p><p><button class="secondaire" data-a="multi-ouvrir" data-cle="multi-ouvrir">${t(l, 'multi.reessayer')}</button></p></section>`
   else if (m.statut === 'accueil') corps = vueParties(r, m)
   else if (m.statut === 'salon' && m.salon) corps = vueSalon(r, m, quitter)
   else corps = attente(l, m.statut === 'retour' ? 'retour' : 'connexion') + quitter
   return coque(r, 'multi.titre', 'multi.intro', erreur + corps)
 }
+
+/** Le nom montré aux autres ; il s'écrit même pendant la recherche des parties. */
+const vueNom = (r: Reglages) => `<section class="multi-nom"><label for="multi-nom">${t(r.langue, 'multi.nom')}</label><input id="multi-nom" data-cle="multi-nom" data-multi="nom" value="${esc(r.multi.nom)}" maxlength="${NOM_MAX}" autocomplete="nickname" aria-describedby="aide-multi-nom"><small id="aide-multi-nom">${t(r.langue, 'multi.nom.aide')}</small></section>`
 
 function vueParties(r: Reglages, m: EtatMulti): string {
   const l = r.langue
@@ -39,7 +42,7 @@ function vueParties(r: Reglages, m: EtatMulti): string {
     return `<li><span><strong>${esc(t(l, 'multi.partie', { nom }))}</strong><small>${nb(l, p.joueurs, 'multi.partie.joueurs')}${p.enCours ? `, ${t(l, 'multi.partie.encours')}` : ''}</small></span>
       <button class="principal" data-a="multi-rejoindre" data-id="${esc(p.code)}" data-cle="multi-rejoindre-${esc(p.code)}" aria-label="${esc(t(l, revient ? 'multi.revenir.nom' : 'multi.rejoindre.nom', { nom }))}" ${p.enCours && !revient ? 'disabled' : ''}>${t(l, revient ? 'multi.revenir' : 'multi.rejoindre')}</button></li>`
   }
-  return `<section class="multi-nom"><label for="multi-nom">${t(l, 'multi.nom')}</label><input id="multi-nom" data-cle="multi-nom" data-multi="nom" value="${esc(r.multi.nom)}" maxlength="${NOM_MAX}" autocomplete="nickname" aria-describedby="aide-multi-nom"><small id="aide-multi-nom">${t(l, 'multi.nom.aide')}</small></section>
+  return `${vueNom(r)}
   <section aria-labelledby="t-parties"><h2 id="t-parties">${t(l, 'multi.parties')}</h2>
     ${m.parties.length ? `<ul class="multi-liste">${m.parties.map(ligne).join('')}</ul>` : `<p role="status">${t(l, 'multi.parties.aucune')}</p>`}</section>
   <section aria-labelledby="t-creer"><h2 id="t-creer">${t(l, 'multi.creer.titre')}</h2><p>${t(l, 'multi.creer.texte')}</p>

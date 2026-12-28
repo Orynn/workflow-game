@@ -275,7 +275,7 @@ describe('7. le focus', () => {
   it('le menu est une liste de boutons où haut et bas passent de l’un à l’autre', () => {
     const html = vueMenu(reglages())
     expect(html).toContain('<nav aria-label="Menu principal"><ul class="entrees">')
-    expect(html.match(/<li><button class="entree/g)).toHaveLength(8)
+    expect(html.match(/<li><button class="entree/g)).toHaveLength(9)
   })
 })
 
