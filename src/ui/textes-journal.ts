@@ -175,6 +175,9 @@ export const JOURNAL_EN: Record<string, string> = {
   'refus.effort.double': 'Effort card used twice.',
   'refus.effort.invalide': 'Invalid effort card.',
   'refus.cible.figure': 'This target is out of reach.',
+  'reseau.pas.a.toi': 'Another player takes care of it.',
+  'reseau.trop.tard': 'Too late: the blow has already landed.',
+  'reseau.heros': 'These heroes could not be read.',
 }
 
 /** Une valeur de message en anglais. Un nom sans traduction reste français, borné par `marquerFr`. */

@@ -334,12 +334,19 @@ export function vueOptions(r: Reglages, fichier?: EtatFichier): string {
 /** « Combat libre » : le groupe, la rencontre, le mode meneur et le bouton de départ. */
 export function vueCombatLibre(r: Reglages): string {
   const l = r.langue
+  return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
+  ${blocRencontre(r, `<div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
+      <button class="principal" data-a="lancer" data-cle="lancer" ${groupePret(r).length && monstresChoisis(r).length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>`)}`)
+}
+
+/** Le choix de la rencontre et de son terrain ; `fin` : ce qui suit, avec le bouton de départ. */
+export function blocRencontre(r: Reglages, fin: string): string {
+  const l = r.langue
   const pret = groupePret(r)
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
   const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
-  return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
-  <section class="ennemis" aria-labelledby="t-rencontre">
+  return `<section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
       ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
@@ -352,9 +359,8 @@ export function vueCombatLibre(r: Reglages): string {
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
       ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
       <p class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
-      <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
-      <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
+      ${fin}
     </div>
-  </section>`)
+  </section>`
 }
 

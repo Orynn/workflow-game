@@ -10,8 +10,10 @@ export interface Ecoute {
   salon?(s: Salon): void
   /** Un combat s'ouvre, ou se rouvre après une coupure. */
   depart?(p: Partie): void
-  /** Une action a été jouée, par n'importe qui : `apres.journal` continue celui d'`avant`. */
-  action?(avant: Partie, apres: Partie, a: Action): void
+  /** Une action a été jouée, par n'importe qui, ou plusieurs quand ce poste rattrape son retard : `apres.journal` continue celui d'`avant`. */
+  action?(avant: Partie, apres: Partie, actions: Action[]): void
+  /** L'hôte a arrêté le combat : retour au salon. */
+  arret?(): void
   refus?(raison: Message): void
   /** `divergence` : cet appareil n'a pas la même version du jeu ; `coupure` : rappeler la salle avec le même jeton. */
   fin?(raison: RaisonEntree | 'divergence' | 'coupure'): void
@@ -54,6 +56,9 @@ export class Poste {
     this.canal.fermer()
   }
 
+  /** Ce poste a rejoué toutes les actions que la salle a annoncées. */
+  aJour(): boolean { return !!this.salon && this.combat === this.salon.combat && this.n >= this.salon.n }
+
   /** Les héros du combat que ce joueur joue en ce moment. */
   mesHeros(): string[] { return this.salon?.heros.filter((h) => h.joue === this.salon!.toi).map((h) => h.id) ?? [] }
 
@@ -75,6 +80,11 @@ export class Poste {
     switch (m.t) {
       case 'salon':
         this.salon = m
+        if (!m.combat && this.combat) {
+          this.combat = this.n = 0
+          this.partie = null
+          this.ecoute.arret?.()
+        }
         this.ecoute.salon?.(m)
         // Un message s'est perdu, ou ce joueur revient : il redemande ce qui manque.
         if (m.combat !== this.combat) this.reprendre(m.combat, 0)
@@ -95,17 +105,16 @@ export class Poste {
         if (m.combat !== this.combat || !this.partie) return
         if (m.n > this.n) return this.reprendre(m.combat, this.n)
         const neuves = m.actions.slice(this.n - m.n)
-        for (const a of neuves) {
-          const avant = this.partie
-          try {
-            this.partie = agir(avant, a)
-          } catch {
-            return this.finir('divergence')
-          }
-          this.n++
-          if (this.n === m.n + m.actions.length && m.empreinte !== '-' && empreinte(this.partie) !== m.empreinte) return this.finir('divergence')
-          this.ecoute.action?.(avant, this.partie, a)
+        if (!neuves.length) return
+        const avant = this.partie
+        try {
+          this.partie = neuves.reduce(agir, avant)
+        } catch {
+          return this.finir('divergence')
         }
+        this.n += neuves.length
+        if (m.empreinte !== '-' && empreinte(this.partie) !== m.empreinte) return this.finir('divergence')
+        this.ecoute.action?.(avant, this.partie, neuves)
         return
       }
       case 'refus':

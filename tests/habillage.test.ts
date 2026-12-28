@@ -291,7 +291,7 @@ describe('feuille de style', () => {
 describe('câblage de main.ts', () => {
   const main = readFileSync('src/ui/main.ts', 'utf8')
   it('le son ne se joue que dans avancer (un par événement) et pour l\'essai du volume', () => {
-    expect(main.match(/\bjouer\(/g)).toHaveLength(2)
+    expect(main.match(/(?<!multi\.)\bjouer\(/g)).toHaveLength(2)
     expect(main).toMatch(/if \(r\.sons\) jouer\(sonDe\(e, suite\.partie\), r\.volume, vue\.rapide\)/)
   })
   it('« Passer » et toutes les sorties du combat coupent le son', () => {

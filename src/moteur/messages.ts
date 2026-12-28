@@ -182,6 +182,10 @@ export const GABARITS: Record<string, string> = {
   'refus.effort.invalide': 'Carte d’effort invalide.',
   // Posé par l'écran quand on touche une figure qui n'est pas une cible de la carte choisie.
   'refus.cible.figure': 'Cette cible est hors d’atteinte.',
+  // À plusieurs : refus de la salle.
+  'reseau.pas.a.toi': 'Un autre joueur s’en occupe.',
+  'reseau.trop.tard': 'Trop tard : le coup est déjà passé.',
+  'reseau.heros': 'Ces héros n’ont pas pu être lus.',
 
   // Remarques de l'import, motifs de feuille illisible : voir `src/import/messages.ts`.
 }
