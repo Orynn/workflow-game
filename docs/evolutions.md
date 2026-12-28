@@ -30,6 +30,10 @@ Demande du propriétaire.
 Demande du propriétaire.
 - [x] **Confort au doigt** : combat lisible en portrait et en paysage, cibles amenées à l'écran, infobulles par appui long, bouton « retour », formulaires avec leurs boutons toujours visibles.
 
+## Jouer sur ordinateur
+Demande du propriétaire.
+- [x] **Écrans plus clairs** : « Finir la manche » à place fixe, troupe et « Lancer » toujours visibles, menu en trois groupes, campagne compacte, formulaires avec leurs boutons toujours visibles.
+
 ## Apprendre à jouer
 Demande du propriétaire.
 - [x] **Tutoriel** : un combat guidé de dix leçons, proposé à un nouveau joueur, repris à la même leçon après un rechargement (ticket #106).

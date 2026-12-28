@@ -4,6 +4,9 @@
  */
 export const FR_MENU = {
   'menu.aria': 'Menu principal',
+  'menu.groupe.jouer': 'Jouer',
+  'menu.groupe.creer': 'Mes créations',
+  'menu.groupe.regler': 'Consulter et régler',
   'menu.bouton': 'Menu',
   'menu.bouton.nom': 'Retour au menu',
   'menu.continuer': 'Continuer',
@@ -45,6 +48,9 @@ export const FR_MENU = {
 
 export const EN_MENU: Record<keyof typeof FR_MENU, string> = {
   'menu.aria': 'Main menu',
+  'menu.groupe.jouer': 'Play',
+  'menu.groupe.creer': 'My creations',
+  'menu.groupe.regler': 'Read and set up',
   'menu.bouton': 'Menu',
   'menu.bouton.nom': 'Back to the menu',
   'menu.continuer': 'Continue',

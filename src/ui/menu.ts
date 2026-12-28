@@ -1,4 +1,4 @@
-// Le menu d'accueil : le premier écran, une seule liste d'entrées. Chaque entrée ouvre un écran (ou reprend la campagne, ou lance le tutoriel).
+// Le menu d'accueil : le premier écran, les entrées rangées en trois groupes (jouer, créer, consulter et régler). Chaque entrée ouvre un écran (ou reprend la campagne, ou lance le tutoriel).
 // La liste est calculée par `entrees`, une fonction pure ; le branchement sur la page est dans `main.ts`.
 import { GROUPE_MAX } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
@@ -29,6 +29,13 @@ export interface Entree {
   /** L'écran ouvert, quand l'action est `aller`. */
   ecran?: Exclude<Ecran, 'menu'>
 }
+
+/** Les groupes du menu, dans l'ordre où on les voit. L'entrée mise en avant sort de son groupe et passe au-dessus. */
+export const GROUPES_MENU = {
+  jouer: ['continuer', 'campagnes', 'libre', 'multi', 'tutoriel'],
+  creer: ['heros', 'monstres', 'cartes'],
+  regler: ['lectures', 'options'],
+} as const satisfies Record<string, readonly IdEntree[]>
 
 /** Les entrées du menu, dans l'ordre où on les voit. « Continuer » n'existe que pendant une campagne ; l'entrée mise en avant passe en premier. */
 export function entrees(r: Reglages): Entree[] {
@@ -79,17 +86,23 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
   }
 }
 
-/** Le menu : le titre du jeu, la langue, puis la liste. */
+/** Le menu : le titre du jeu, la langue, l'entrée mise en avant, puis les groupes. */
 export function vueMenu(r: Reglages): string {
   const l = r.langue
   const ligne = (e: Entree) => `<li><button class="${e.vedette ? 'entree principal' : 'entree'}" data-a="${e.action}"${e.ecran ? ` data-id="${e.ecran}"` : ''} data-cle="${cleEntree(e.id)}"><strong>${esc(e.titre)}</strong><span>${esc(e.texte)}</span></button></li>`
+  const toutes = entrees(r)
+  const vedette = toutes.filter((e) => e.vedette)
+  const groupe = (id: keyof typeof GROUPES_MENU) => {
+    const ids: readonly IdEntree[] = GROUPES_MENU[id]
+    return `<section aria-labelledby="menu-groupe-${id}"><h2 id="menu-groupe-${id}">${t(l, `menu.groupe.${id}`)}</h2><ul>${toutes.filter((e) => !e.vedette && ids.includes(e.id)).map(ligne).join('')}</ul></section>`
+  }
   return `<main class="accueil menu" lang="${l}">
   <header class="titre">
     ${choixLangue(l)}
     <h1>${t(l, 'accueil.titre')}</h1>
     <p>${t(l, 'accueil.consigne')}</p>
   </header>
-  <nav aria-label="${t(l, 'menu.aria')}"><ul class="entrees">${entrees(r).map(ligne).join('')}</ul></nav>
+  <nav class="entrees" aria-label="${t(l, 'menu.aria')}">${vedette.length ? `<ul class="vedette">${vedette.map(ligne).join('')}</ul>` : ''}${(Object.keys(GROUPES_MENU) as (keyof typeof GROUPES_MENU)[]).map(groupe).join('')}</nav>
   ${pied(l)}
   </main>`
 }

@@ -1295,6 +1295,19 @@ Portrait (700 px de large au plus) et paysage (500 px de haut au plus). Presque 
 
 Tests : `tests/telephone.test.ts`.
 
+## Jouer sur ordinateur
+Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`). La règle : l'action suivante reste à l'écran et ne change pas de place.
+1. Combat : « Finir la manche » garde sa place à droite. Il est discret tant qu'un héros a encore son action, puis mis en avant.
+2. Une carte à sacrifier ou à jouer porte son bouton en bas ; son nom et son texte restent lisibles.
+3. Après un clic, aucune infobulle ne s'ouvre tant que la souris n'a pas bougé (`bulles.ts`).
+4. À partir de 1400 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes perdent leur dessin pour laisser voir le plateau.
+5. La main disparaît quand le combat est fini, et sur un écran bas pendant que le meneur choisit.
+6. « Combat libre » : la troupe, la difficulté obtenue et « Lancer le combat » suivent en bas pendant qu'on choisit.
+7. Le menu range ses entrées en trois groupes (`GROUPES_MENU`) ; l'entrée mise en avant passe au-dessus.
+8. Un nouveau personnage s'ouvre sans nom : l'exemple de la classe se lit en gris et sert si le champ reste vide.
+
+Tests : `tests/ordinateur.test.ts`.
+
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
 2. On choisit une rencontre prête ou on compose la sienne (1 à 8 monstres), avec sa difficulté estimée.

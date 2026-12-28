@@ -217,7 +217,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .carte[data-choisie=true] { transform: translateY(-10px) }
 .carte[data-choisie=true] .face { box-shadow: 0 0 0 4px var(--accent) }
 .carte[data-effort=true] .face { background: var(--accent) }
-.pose { position: absolute; left: 10px; right: 10px; top: 32px; min-height: 48px; font-weight: 700; background: var(--encre); color: var(--clair); box-shadow: 0 2px 8px #0008 }
+.pose { position: absolute; left: 10px; right: 10px; min-height: 48px; font-weight: 700; background: var(--encre); color: var(--clair); box-shadow: 0 2px 8px #0008 }
 .pose.principal { background: var(--accent); color: #06281f }
 
 dialog { border: 0; border-radius: 16px; padding: 22px; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--os); color: var(--encre); color-scheme: light; accent-color: #0b6b55 }
@@ -301,7 +301,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .carte .texte { display: none }
   .carte strong { font-size: 16px }
   .carte .vignette { flex: 0 1 34px; min-height: 20px; padding: 3px }
-  .pose { top: 24px; left: 6px; right: 6px; font-size: 15px; min-height: 44px }
+  .pose { left: 6px; right: 6px; font-size: 15px; min-height: 44px }
   .detail { display: block; font-size: 15px; line-height: 1.25 }
   .etat-heros { font-size: 15px; line-height: 1.25 }
 }
@@ -352,6 +352,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne-carte h4 { font: 600 24px/1.1 var(--titre) }
 .chemin .refus { color: #ffc76b }
 .campagne .lieu { font: 600 26px/1.2 var(--titre) }
+.reperes { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; justify-content: space-between }
 .recit { max-width: 62ch; font-size: 20px; line-height: 1.5 }
 .campagne .titre { grid-template-columns: minmax(0, 1fr); }
 .campagne .lectures { margin-top: 4px }
@@ -364,7 +365,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .etapes li[data-etat=encours] .numero { background: var(--os); color: var(--encre); box-shadow: 0 0 0 4px var(--accent) }
 .etapes li[data-etat=encours] .legende { color: var(--clair); font-weight: 700 }
 .etapes li[data-boss] .numero { border-radius: 12px }
-.equipe, .chemins, .butin, .porteurs, .repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px }
+.equipe, .chemins, .butin, .porteurs, ul.repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px }
 .heros-campagne { display: flex; gap: 12px; align-items: flex-start; background: var(--table); border-radius: 12px; padding: 12px }
 .heros-campagne .vignette { flex: none; width: 56px; height: 56px; padding: 8px; border-radius: 8px; background: var(--teinte); color: var(--os) }
 .heros-campagne > span:last-child { display: grid; gap: 2px }
@@ -457,7 +458,9 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 /* Menu d'accueil et écrans par activité : « Menu » et la langue sur une ligne, puis une liste d'entrées larges et lisibles au doigt. */
 .barre-menu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; width: 100% }
 .titre .barre-menu .langues { justify-self: auto }
-.entrees { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 760px }
+.entrees { list-style: none; display: grid; gap: 22px 24px; align-items: start }
+.entrees ul { display: grid; gap: 10px }
+.entrees h2 { font-size: 28px; margin-bottom: 10px }
 .entree { display: grid; gap: 2px; width: 100%; min-width: 0; min-height: 64px; padding: 10px 18px; text-align: start; background: var(--table); box-shadow: inset 0 0 0 2px var(--doux); overflow-wrap: anywhere }
 .entree:hover:enabled { background: #ffffff1c }
 .entree strong { font: 600 26px/1.15 var(--titre) }
@@ -465,10 +468,10 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .entree.principal { background: var(--accent); color: #06281f; box-shadow: none }
 .entree.principal:hover:enabled { background: #8debd1 }
 .menu nav { padding-block: 8px 28px }
-/* Assez large : le titre et son explication sur une ligne, pour voir toutes les entrées sans défiler. */
-@media (min-width: 701px) {
-  .entrees { gap: 8px; max-width: 900px }
-  .entree { grid-template-columns: 200px 1fr; gap: 16px; align-items: center; min-height: 52px; padding: 6px 18px }
+/* Assez large : un groupe par colonne, et toutes les entrées se voient sans défiler. */
+@media (min-width: 901px) {
+  .entrees { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .entrees .vedette { grid-column: 1 / -1 }
 }
 .lectures-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px }
 .lectures-liste p { max-width: 62ch; margin-top: 6px }
@@ -487,7 +490,9 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   .entree { padding: 8px 14px }
   .entree strong { font-size: 23px }
   .entree span { font-size: 16px }
-  .entrees { gap: 10px }
+  .entrees { gap: 16px }
+  .entrees ul { gap: 8px }
+  .entrees h2 { font-size: 24px; margin-bottom: 6px }
   /* Choisir son groupe ne doit pas repousser la suite de quatre écrans : deux cartes par ligne. */
   .tarots.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px }
   .compact .face { height: 100%; padding: 8px; align-content: start }
@@ -632,18 +637,16 @@ button, label, summary, select { touch-action: manipulation }
   /* Grisé, il est transparent : posé sur la liste, il la brouillerait. */
   .depart .principal:disabled { position: static; box-shadow: none }
 }
-/* Les boutons d'un long formulaire restent visibles en bas. */
+/* Les boutons d'un long formulaire restent visibles en bas, sur tous les écrans. */
+dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-index: 1; background: var(--os); margin: 12px -22px -22px; padding: 10px 22px 14px; border-top: 1px solid #0003 }
 @media (max-width: 700px), (max-height: 500px) {
-  dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-index: 1; background: var(--os); margin: 12px -22px -22px; padding: 10px 22px 14px; border-top: 1px solid #0003 }
   dialog form > .actions button, dialog > .actions button { flex: 1 1 auto; padding-inline: 10px }
 }
 /* Pendant le cadrage d'une image, seuls ses propres boutons comptent. */
 :is(form, dialog):has(.cadrage) > .actions { display: none }
-/* Une carte à sacrifier ou à jouer : le bouton passe sous le nom, qui reste lisible. */
-@media (max-width: 1240px) and (max-height: 1000px), (max-width: 700px) {
-  .carte:has(.pose) .vignette { display: none }
-  .pose { top: auto; bottom: 6px }
-}
+/* Une carte à sacrifier ou à jouer : le bouton prend le bas de la carte, le nom reste lisible. */
+.carte:has(.pose) .vignette { display: none }
+.pose { top: auto; bottom: 8px }
 
 /* Téléphone couché : le plateau à gauche, la main ou la scène à droite, chacun avec son défilement. */
 @media (max-height: 500px) and (min-width: 560px) {
@@ -712,3 +715,70 @@ button, label, summary, select { touch-action: manipulation }
 .multi-heros input { width: 24px; height: 24px; flex: none }
 .multi-compte, #multi-compte { margin-top: 10px }
 .joueur { background: var(--table) }
+
+/* ---------- Ordinateur ----------
+   La place gagnée sert à garder l'action suivante à l'écran. */
+.ecran .aide-groupe { margin-bottom: 12px }
+@media (min-width: 701px) and (min-height: 501px) {
+  :is(.ecran, .campagne) .titre { padding-block: 14px 16px; gap: 4px }
+  :is(.ecran, .campagne) .titre h1 { font-size: 44px }
+  .menu .titre { padding-block: 20px }
+  .menu .titre h1 { font-size: 60px }
+  .ecran > :not(.titre) { padding-block: 22px }
+
+  /* Choisir son groupe : le dessin à côté du nom, pour que la rencontre se voie en même temps. */
+  .compact .face { grid-template-columns: 72px minmax(0, 1fr); justify-items: start; text-align: start; column-gap: 12px; align-content: center }
+  .compact .vignette { grid-row: 1 / span 6; height: 100%; min-height: 84px; margin: 0; padding: 10px }
+  .compact strong { font-size: 24px }
+  .compact .choix { margin-top: 0 }
+
+  /* Composer un combat : la troupe et « Lancer » suivent en bas pendant qu'on choisit. */
+  .depart { position: sticky; bottom: 0; z-index: 2; gap: 8px 24px; background: #1c0610; border-top: 4px solid var(--accent); border-radius: 12px 12px 0 0; padding: 12px 18px }
+  .depart .principal { font-size: 20px; padding: 12px 28px }
+  .depart > div:first-child { flex: 2 1 440px }
+  .depart .meneur-choix { flex: 1 1 240px }
+  .ennemis :is(button, input, select, summary) { scroll-margin-block: 20px 150px }
+
+  /* Campagne : le titre et ses boutons sur une ligne, les repères serrés. */
+  .campagne .titre { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  .campagne .titre .barre-menu { grid-column: 1 / -1 }
+  .campagne > :not(.titre) { padding-block: 10px }
+  .campagne section > h2 { margin-bottom: 10px }
+  .repos li { grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr); align-items: center; padding: 10px 14px }
+  .campagne > .etapes { padding-block: 16px 8px }
+  .campagne > footer { padding-block: 22px }
+
+  /* Combat : « Finir la manche » garde sa place, quel que soit le nombre de boutons. */
+  .commandes { position: relative; padding-inline-end: 196px; min-height: 48px }
+  .commandes .fin { position: absolute; inset: 0 0 auto auto; width: 182px; min-height: 48px; padding-inline: 10px }
+}
+@media (min-width: 901px) {
+  .rencontres { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+/* Grand écran : les intentions des monstres tiennent sur une ou deux lignes. */
+@media (min-width: 1400px) {
+  .plateau { grid-template-columns: 200px 200px minmax(230px, 1fr) 446px 220px }
+  .figure { width: 200px; flex-basis: 200px }
+  .monstres .figure { width: 218px; flex-basis: 218px }
+}
+@media (min-width: 1700px) {
+  .plateau { grid-template-columns: 220px 220px minmax(230px, 1fr) 546px 270px }
+  .figure { width: 220px; flex-basis: 220px }
+  .monstres .figure { width: 268px; flex-basis: 268px }
+}
+/* Combat fini : la main ne sert plus, seule la suite se choisit. */
+.combat:is([data-phase=victoire], [data-phase=defaite]) .pupitre { display: none }
+/* Ordinateur portable : le plateau entier au-dessus de la main, et une barre de départ plus basse. */
+@media (min-width: 701px) and (min-height: 501px) and (max-height: 820px) {
+  .depart { padding-block: 8px 10px }
+  #aide-meneur { display: none }
+}
+@media (min-width: 1241px) and (min-height: 501px) and (max-height: 820px) {
+  .carte .vignette { display: none }
+  .carte .face { height: 164px }
+  .plateau { padding-block: 6px }
+  /* Le meneur choisit : la main des héros, inactive, laisse la place au plateau. */
+  .combat:has(> .meneur) > div:last-child { display: none }
+  .scene { min-height: 0 }
+  .rang > div { row-gap: 2px }
+}

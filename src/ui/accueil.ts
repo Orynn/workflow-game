@@ -354,10 +354,10 @@ export function blocRencontre(r: Reglages, fin: string, seul = false): string {
     ${r.rencontre === 'libre'
       ? rencontreLibre(r, seul)
       : `<div class="segments" role="group" aria-label="${t(l, 'difficulte.groupe')}">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${t(l, `difficulte.${d}`)}</button>`).join('')}</div>`}
+    ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
-      ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
       <p class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
       ${fin}
     </div>
