@@ -626,6 +626,8 @@ button, label, summary, select { touch-action: manipulation }
   /* « Lancer le combat » reste sous le pouce pendant qu'on choisit l'ennemi. */
   .depart { display: contents }
   .depart .principal { position: sticky; bottom: 10px; z-index: 1; box-shadow: 0 0 0 6px var(--table) }
+  /* Grisé, il est transparent : posé sur la liste, il la brouillerait. */
+  .depart .principal:disabled { position: static; box-shadow: none }
 }
 /* Les boutons d'un long formulaire restent visibles en bas. */
 @media (max-width: 700px), (max-height: 500px) {
