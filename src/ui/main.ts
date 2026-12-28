@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -771,6 +771,22 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(choisie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
   },
+  /** Copie sous l'original, sans boîte : ni « Combat libre » ni rien d'autre ne change. Le focus va sur « Charger » de la copie. */
+  'rencontre-copier': ({ id }) => {
+    const gardees = rencontresVisibles(r)
+    const liste = copierRencontre(gardees, id ?? '', t(r.langue, 'maison.copie.suffixe'))
+    if (liste === gardees) return
+    const i = gardees.findIndex((x) => x.id === id)
+    const copie = liste[i + 1]
+    r.rencontresMaison = liste
+    sauver(r)
+    afficher()
+    const ou = racine.querySelector<HTMLElement>('#rencontre-copiee')
+    if (ou) ou.textContent = t(r.langue, 'rencontreMaison.copiee', { nom: copie.nom })
+    poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(copie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
+  },
+  'rencontre-monter': ({ id }) => deplacerEtFocus(id, -1),
+  'rencontre-descendre': ({ id }) => deplacerEtFocus(id, 1),
   'rencontre-renommer': ({ id }) => {
     const choisie = rencontresVisibles(r).find((x) => x.id === id)
     if (!choisie) return
@@ -1404,6 +1420,20 @@ function renommerRencontreSaisie() {
   }
   dialogue.close()
   afficher()
+}
+
+/** Monte ou descend une rencontre. Le focus reste sur le même bouton de la même rencontre ; s'il est grisé, il passe à l'autre bouton de déplacement. */
+function deplacerEtFocus(id: string | undefined, sens: -1 | 1) {
+  const gardees = rencontresVisibles(r)
+  const liste = deplacerRencontre(gardees, id ?? '', sens)
+  if (liste === gardees || !id) return
+  r.rencontresMaison = liste
+  sauver(r)
+  afficher()
+  const bouton = (a: string) => racine.querySelector<HTMLElement>(`[data-cle="rencontre-${a}-${CSS.escape(id)}"]:not(:disabled)`)
+  const meme = sens === -1 ? 'monter' : 'descendre'
+  const autre = sens === -1 ? 'descendre' : 'monter'
+  poserFocus(bouton(meme) ?? bouton(autre) ?? racine.querySelector<HTMLElement>('main h1'))
 }
 
 function montrerMessageRencontre(cleTexte: 'rencontreMaison.err.troupe.vide' | 'rencontreMaison.err.plein') {

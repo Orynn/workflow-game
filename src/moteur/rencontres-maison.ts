@@ -1,7 +1,7 @@
 // Les rencontres maison : une troupe de « Rencontre libre » gardée sous un nom, dans le navigateur du joueur.
 // Une rencontre est une liste d'identifiants de monstres, comme `Reglages.libre`, et facultativement le terrain réglé (mode « Je choisis »).
 import { MONSTRES_MAX } from './monstres'
-import { sansAccents } from './monstres-maison'
+import { nomCopie, sansAccents } from './monstres-maison'
 import { lireTerrainLibre, type Terrain, type TerrainLibre } from './terrain'
 
 export interface RencontreMaison {
@@ -84,6 +84,25 @@ export function resumer(monstres: string[]): { id: string; n: number }[] {
 /** Renomme une rencontre : même identifiant, même place, même troupe et même terrain. Identifiant inconnu : liste inchangée. Le nom doit déjà être vérifié. */
 export function renommerRencontre(liste: RencontreMaison[], id: string, nom: string): RencontreMaison[] {
   return liste.map((x) => (x.id === id ? { ...x, nom: nom.trim() } : x))
+}
+
+/** Copie une rencontre, posée juste sous l'original : nouvel identifiant, nom « <nom> (copie) », même troupe et même terrain (copiés, pas partagés). Identifiant inconnu ou liste pleine : liste inchangée. */
+export function copierRencontre(liste: RencontreMaison[], id: string, suffixe: string): RencontreMaison[] {
+  const i = liste.findIndex((x) => x.id === id)
+  if (i < 0 || liste.length >= BORNES.total) return liste
+  const o = liste[i]
+  const copie: RencontreMaison = { id: nouvelIdentifiant(liste), nom: nomCopie(o.nom, suffixe, liste.map((x) => x.nom)), monstres: [...o.monstres], ...(o.terrain ? { terrain: structuredClone(o.terrain) } : {}) }
+  return [...liste.slice(0, i + 1), copie, ...liste.slice(i + 1)]
+}
+
+/** Échange une rencontre avec sa voisine : `-1` vers le haut, `1` vers le bas. Identifiant inconnu ou déjà au bout : liste inchangée. */
+export function deplacerRencontre(liste: RencontreMaison[], id: string, sens: -1 | 1): RencontreMaison[] {
+  const i = liste.findIndex((x) => x.id === id)
+  const j = i + sens
+  if (i < 0 || j < 0 || j >= liste.length) return liste
+  const suite = [...liste]
+  ;[suite[i], suite[j]] = [suite[j], suite[i]]
+  return suite
 }
 
 /** Remplace la troupe et le terrain d'une rencontre ; le nom, l'identifiant et la place restent. `terrain` absent : la rencontre n'a plus de terrain. */

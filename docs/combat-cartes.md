@@ -1118,6 +1118,31 @@ Cadrage et conception préparés pendant le ticket #143, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` : les deux fonctions pures, les noms (gardé, casse, pris, 40/41, vide), 20 rencontres, quatre boutons dans les deux langues, bouton grisé, les deux boîtes (échappement, langues), garde-fous du code, aller-retour par la sauvegarde. Le focus et `Échap` dépendent du navigateur.
 
+### Copier, monter et descendre (ticket #147)
+
+Cadrage et conception préparés pendant le ticket #145, vérifiés contre le code : `nomCopie`, `nouvelIdentifiant`, `validerRencontre`, `rencontresVisibles`, `maison.copie.suffixe` ont gardé leur forme ; le ticket #145 est fusionné (quatre boutons par ligne) ; aucun « Copier » ni « Monter » n'existait pour les rencontres. Préparation reprise telle quelle.
+
+**Cadrage.**
+1. Chaque ligne a trois boutons de plus (sept en tout) : « Copier », « Monter », « Descendre », avec un `aria-label` qui cite le nom.
+2. « Copier » crée sans boîte une rencontre juste sous l'originale : nouvel identifiant, même troupe (ordre et doublons) et même terrain (`{}` compris, ou aucun). Nom : « <nom> (copie) », « (copie) 2 »… coupé à 40 caractères, sans tenir compte des accents ni des majuscules.
+3. « Copier » est grisé à 20 rencontres (`aria-describedby="rencontre-etat"`, « Camp plein »).
+4. Après la copie, le focus va sur « Charger » de la nouvelle ligne et `#rencontre-copiee` (`role="status"`) dit « Rencontre copiée : <nom> ». « Combat libre » ne change pas.
+5. « Monter » et « Descendre » échangent avec la voisine ; grisés aux extrémités (`disabled`, `aria-disabled`, raison dans l'`aria-label`).
+6. Après un déplacement, le focus reste sur le même bouton de la même rencontre ; s'il est grisé, il passe à l'autre bouton de déplacement.
+7. L'ordre est celui de `Reglages.rencontresMaison` : il est gardé par le navigateur et le fichier de sauvegarde, sans changer le format.
+8. Rien d'autre ne change (nom, identifiant, troupe, terrain, « Combat libre », groupe, mode meneur, combat en cours).
+9. Français et anglais complets ; clavier, doigt, 360 px.
+- **Hypothèses.** Des boutons, pas de glisser-déposer ; pas de tri automatique ; pas de confirmation (rien n'est détruit) ; le suffixe est `maison.copie.suffixe`, dans la langue au moment de la copie.
+- **Hors périmètre.** Glisser-déposer, tri par nom, copie d'une langue à l'autre, campagne, terrain des rencontres prêtes.
+
+**Conception.**
+- `src/moteur/rencontres-maison.ts` : `copierRencontre(liste, id, suffixe)` et `deplacerRencontre(liste, id, sens)`, pures ; liste inchangée (même objet) pour un id inconnu, une liste pleine ou une extrémité.
+- `src/ui/accueil.ts` : trois boutons par ligne, `<p id="rencontre-copiee" role="status">` rempli après la copie.
+- `src/ui/main.ts` : commandes `rencontre-copier`, `rencontre-monter`, `rencontre-descendre` ; chacune relit `rencontresVisibles`, enregistre, réaffiche, puis place le focus par `data-cle`.
+- `src/ui/textes-rencontre-maison.ts` : clés `rencontreMaison.copier*`, `.copiee`, `.monter*`, `.descendre*`, `.haut`, `.bas`. `src/ui/style.css` : cibles de 44 px, la rangée passe à la ligne.
+
+**Tests.** `tests/rencontres-maison-ordre.test.ts` : les deux fonctions pures, l'ordre gardé (navigateur et fichier), la vue (sept boutons, deux langues, grisés, 19 et 20 rencontres, échappement), les clés. Le focus et le message `role="status"` dépendent du navigateur : essai à la main.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
