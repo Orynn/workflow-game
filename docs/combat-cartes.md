@@ -1310,7 +1310,7 @@ Portrait (700 px de large au plus) et paysage (500 px de haut au plus). Presque 
 Tests : `tests/telephone.test.ts`.
 
 ## Jouer sur ordinateur
-Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`). La règle : l'action suivante reste à l'écran et ne change pas de place.
+Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`), tablettes comprises. La règle : l'action suivante reste à l'écran et ne change pas de place.
 1. Combat : « Finir la manche » garde sa place à droite. Il est discret tant qu'un héros a encore son action, puis mis en avant.
 2. Une carte à sacrifier ou à jouer porte son bouton en bas ; son nom et son texte restent lisibles.
 3. Après un clic, aucune infobulle ne s'ouvre tant que la souris n'a pas bougé (`bulles.ts`).
@@ -1321,6 +1321,21 @@ Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`)
 8. Un nouveau personnage s'ouvre sans nom : l'exemple de la classe se lit en gris et sert si le champ reste vide.
 
 Tests : `tests/ordinateur.test.ts`.
+
+## Jouer sur tablette
+De 701 à 1240 px de large et plus de 500 px de haut (section « Tablette » de `style.css`). La mise en page s'adapte seule : rien à choisir.
+1. Combat : les héros à gauche, la scène au milieu, les monstres à droite. Les deux camps se voient en même temps, et la main reste en place pendant les scènes et les réactions.
+2. Couchée, trois monstres par ligne ; debout, deux. Jusqu'à 700 px de haut, les cartes perdent leur dessin.
+3. Rien à toucher de moins de 44 px au doigt (`pointer: coarse`), et rien qui dépende du survol : un appui long montre l'infobulle.
+4. Une tablette plus étroite que 701 px suit la mise en page du téléphone ; plus large que 1240 px, celle de l'ordinateur.
+
+Tests : `tests/ordinateur.test.ts`.
+
+## Tailles à essayer
+Tout nouvel écran s'essaie, en français et en anglais, à ces tailles :
+- téléphone, au doigt : 360 × 660 et 740 × 330 ;
+- tablette, au doigt : 768 × 1024, 1024 × 768 et 960 × 600 ;
+- ordinateur, au clavier et à la souris : 1280 × 720 et 1440 × 900.
 
 ## Critères d'acceptation
 1. On compose un groupe de 1 à 4 héros et on modifie chaque fiche ; les saisies hors limites sont ramenées dans les bornes.
