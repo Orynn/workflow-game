@@ -107,7 +107,7 @@ const CLE = 'suivi-lames-et-destin', MIN = 60e3, H5 = 5 * 3600e3
 const $ = id => document.getElementById(id)
 
 // Ce qu'on a lu en dernier, gardé pour qu'un rechargement ne coûte pas de lecture.
-let d = { lu: 0, listeLue: 0, signature: '', tours: [], tickets: [], suivi: null, plan: '', reste: 60, remise: 0 }
+let d = { lu: 0, listeLue: 0, signature: '', vu: '', tours: [], tickets: [], suivi: null, plan: '', reste: 60, remise: 0 }
 try { d = { ...d, ...JSON.parse(localStorage.getItem(CLE)) } } catch {}
 let prochain = 0, occupe = false, erreur = '', tout = false
 
@@ -138,6 +138,30 @@ const prepare = () => d.tickets.find(t => !t.pr && t.ouvert && t.etiquettes.incl
 const enPreparation = () => d.tours.some(t => t.fichier === 'preparation.yml' && actif(t))
 const prs = () => d.tickets.filter(t => t.pr && t.ouvert)
 
+// Les tickets et PR déjà lus restent sur l'appareil : on ne demande que ce qui a changé depuis (`vu`).
+// Seule la première visite lit tout l'historique, par pages de 100.
+async function lireTickets() {
+  const connus = new Map(d.tickets.map(t => [t.n, t]))
+  // Deux minutes de marge, au cas où GitHub publierait un changement en retard.
+  let depuis = d.vu ? new Date(Date.parse(d.vu) - 2 * MIN).toISOString() : ''
+  for (;;) {
+    const page = await api(`/issues?state=all&sort=updated&direction=asc&per_page=100${depuis && `&since=${depuis}`}`)
+    for (const t of page) {
+      if (!AUTEURS.includes(t.user?.login.toLowerCase())) continue
+      connus.set(t.number, {
+        n: t.number, titre: t.title, url: t.html_url, ouvert: t.state === 'open', pr: !!t.pull_request,
+        brouillon: !!t.draft, fusion: Date.parse(t.pull_request?.merged_at) || 0, cree: Date.parse(t.created_at),
+        etiquettes: t.labels.map(e => e.name), ferme: +(t.body?.match(/Closes #(\d+)/i)?.[1] ?? 0),
+      })
+    }
+    // Gardé page par page : si la limite de GitHub coupe la lecture, la suivante reprend ici.
+    d.tickets = [...connus.values()].sort((a, b) => b.n - a.n)
+    d.vu = page.at(-1)?.updated_at ?? d.vu
+    if (page.length < 100 || d.vu === depuis) return
+    depuis = d.vu
+  }
+}
+
 async function lire() {
   const [tours, plan] = await Promise.all([
     api('/actions/runs?per_page=100'),
@@ -151,12 +175,7 @@ async function lire() {
   // Tickets et PR ne changent guère sans qu'un tour bouge : on ne les relit qu'alors, ou toutes les 10 minutes.
   const signature = d.tours.slice(0, 30).map(t => t.id + t.etat).join()
   if (signature !== d.signature || Date.now() - d.listeLue > 10 * MIN) {
-    const liste = await api('/issues?state=all&per_page=100')
-    d.tickets = liste.filter(t => AUTEURS.includes(t.user?.login.toLowerCase())).map(t => ({
-      n: t.number, titre: t.title, url: t.html_url, ouvert: t.state === 'open', pr: !!t.pull_request,
-      brouillon: !!t.draft, fusion: Date.parse(t.pull_request?.merged_at) || 0, cree: Date.parse(t.created_at),
-      etiquettes: t.labels.map(e => e.name), ferme: +(t.body?.match(/Closes #(\d+)/i)?.[1] ?? 0),
-    }))
+    await lireTickets()
     d.signature = signature
     d.listeLue = Date.now()
   }
