@@ -1201,6 +1201,24 @@ Cadrage et conception préparés pendant le ticket #152, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` : `tirerRencontre` (vide, une seule, alternance, bornes, répartition égale), la vue dans les deux langues (absent, présent, grisé), garde-fous de `main.ts`. Focus et 360 px : essai à la main.
 
+### Choisir la difficulté de « Au hasard » (ticket #166)
+
+Cadrage et conception préparés pendant le ticket #161, vérifiés contre le code : `difficulte`, `tirerRencontre`, `departDeRencontre`, `groupePret`, `rencontresVisibles`, `phraseDifficulte`, les clés `difficulte.*`, `.entete` et la commande `rencontre-hasard` ont gardé leur forme. Seul écart : le choix vit dans `choixHasard` (`src/ui/accueil.ts`, comme `filtre`) plutôt que dans une variable de `main.ts`, pour ne pas passer par `menu.ts`.
+
+**Cadrage.**
+1. Dans l'en-tête de « Mes rencontres », à côté de « Au hasard » : menu « Difficulté du tirage » (`<select data-hasard>` avec `<label>`), présent quand le bouton l'est avec un groupe prêt (au moins une rencontre, au moins un héros prêt).
+2. Options : « Toutes les difficultés (n) », puis faible, modérée, élevée, extrême avec leur nombre. Défaut : « Toutes ».
+3. Les nombres viennent de `difficulte(niveaux du groupe prêt, monstres)`, comme l'étiquette de chaque ligne.
+4. « Au hasard » tire parmi les rencontres du niveau choisi (même chance) et lance comme avant ; avec « Toutes », la liste est la même.
+5. Jamais deux fois de suite la même avec 2 rencontres ou plus dans le niveau ; avec une seule, elle peut revenir.
+6. Aucune rencontre du niveau : bouton grisé (`disabled`, `aria-disabled`, `aria-describedby="rencontre-raison-hasard"`) et phrase « Aucune de vos rencontres n'est de difficulté « … » pour ce groupe. ». On recalcule au clic avec le groupe d'alors.
+7. Le choix reste en mémoire de l'écran, jamais enregistré (retour à « Toutes » au rechargement). Il ne change ni la liste, ni son ordre, ni « Combat libre », ni le groupe ; le focus reste sur le menu.
+- **Hors périmètre.** Filtrer ou trier la liste, tirage pondéré, enregistrer le choix, campagne.
+
+**Conception.** `rencontresDeDifficulte(liste, niveaux, voulue)` et `compterParDifficulte(liste, niveaux)` (pures, `src/moteur/rencontres-maison.ts`) ; menu dans `vueRencontresMaison` ; `choixHasard` et l'écouteur `change` sur `select[data-hasard]` ; la commande `rencontre-hasard` filtre avant `tirerRencontre`, puis `departDeRencontre` sur la liste complète ; clés `rencontreMaison.hasard.*` ; deux règles `.choix-hasard` dans `style.css`.
+
+**Tests.** `tests/rencontres-maison.test.ts` (ticket #166). Focus et 360 px : essai à la main.
+
 ### Difficulté des rencontres maison (ticket #161)
 
 Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.

@@ -1,5 +1,5 @@
 import { emplacementsMax, GROUPE_MAX, INFOS } from '../moteur/fiches'
-import { composer, difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { composer, difficulte, type Difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { COUVERTS, decrireTerrain, lieuDeZone, ZONES, type Camp, type Terrain } from '../moteur/terrain'
 import { lanceur } from '../moteur/classes'
 import type { Fiche, ProfilMonstre, Rang } from '../moteur/types'
@@ -12,7 +12,7 @@ import { FICHES_MAX, type Reglages } from './stockage'
 import { BORNES as BORNES_CARTES } from '../moteur/cartes-maison'
 import { BORNES as BORNES_MONSTRES } from '../moteur/monstres-maison'
 import type { Bilan, Raison } from '../moteur/partage'
-import { BORNES as RENCONTRES_BORNES, lireRencontresMaison, resumer, type ErreurRencontre, type RencontreMaison } from '../moteur/rencontres-maison'
+import { BORNES as RENCONTRES_BORNES, DIFFICULTES, compterParDifficulte, lireRencontresMaison, rencontresDeDifficulte, resumer, type ErreurRencontre, type RencontreMaison } from '../moteur/rencontres-maison'
 
 export { majPaquet, vueErreurImport, vueFiche, type OptionsFiche } from './fiche'
 
@@ -84,6 +84,10 @@ const parForce = () => [...MONSTRES].sort((a, b) => a.xp - b.xp || a.nom.localeC
 
 /** Recherche en cours dans la rencontre libre. Elle ne survit pas à la page. */
 export const filtre = { texte: '', type: '', force: '', tout: false }
+/** La difficulté du tirage « Au hasard » : mémoire de l'écran, jamais enregistrée (retour à « toutes » au rechargement). */
+export const choixHasard: { difficulte: Difficulte | 'toutes' } = { difficulte: 'toutes' }
+/** Lit la valeur d'un menu : une des cinq valeurs permises, sinon `'toutes'`. */
+export const difficulteDuMenu = (v: string): Difficulte | 'toutes' => (DIFFICULTES as string[]).includes(v) ? v as Difficulte : 'toutes'
 const MONTRES = 24
 /** Le premier élément sert de clé et de texte français. */
 export const TRANCHES: [string, number, number][] = [['0 à 1/2', 0, 100], ['1 à 4', 200, 1100], ['5 à 10', 1800, 5900], ['11 à 16', 7200, 15000], ['17 et plus', 18000, Infinity]]
@@ -128,13 +132,18 @@ export const phraseDifficulte = (niveaux: number[], monstres: string[], l: Langu
   niveaux.length ? `<small class="difficulte-rencontre">${t(l, 'rencontreMaison.difficulte', { difficulte: t(l, `difficulte.${difficulte(niveaux, monstres)}`) })}</small>` : ''
 
 /** « Mes rencontres » : la liste, la phrase claire quand elle est vide, et « Enregistrer cette rencontre ». */
-function vueRencontresMaison(r: Reglages): string {
+export function vueRencontresMaison(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes'): string {
   const l = r.langue
   const gardees = rencontresVisibles(r)
   const plein = gardees.length >= RENCONTRES_BORNES.total
   const sansTroupe = !r.libre.length
   const niveaux = groupePret(r).map((f) => f.niveau)
   const sansGroupe = !niveaux.length
+  const sansNiveau = !sansGroupe && !rencontresDeDifficulte(gardees, niveaux, hasard).length
+  const nombres = compterParDifficulte(gardees, niveaux)
+  const menuHasard = gardees.length && !sansGroupe
+    ? `<label class="choix-hasard">${t(l, 'rencontreMaison.hasard.difficulte')}<select data-hasard data-cle="rencontre-hasard-difficulte"><option value="toutes" ${hasard === 'toutes' ? 'selected' : ''}>${t(l, 'rencontreMaison.hasard.toutes', { n: gardees.length })}</option>${DIFFICULTES.map((d) => `<option value="${d}" ${hasard === d ? 'selected' : ''}>${t(l, 'rencontreMaison.hasard.option', { difficulte: t(l, `difficulte.${d}`), n: nombres[d] })}</option>`).join('')}</select></label>`
+    : ''
   const raison = plein ? 'rencontre-etat' : sansTroupe ? 'rencontre-raison' : ''
   const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
   const ligne = (x: RencontreMaison, i: number) => {
@@ -152,12 +161,13 @@ function vueRencontresMaison(r: Reglages): string {
       <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button>${jouer(x)}${deplacer}<button type="button" class="lien" data-a="rencontre-renommer" data-id="${esc(x.id)}" data-cle="rencontre-renommer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.renommer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.renommer')}</button><button type="button" class="lien" data-a="rencontre-remplacer" data-id="${esc(x.id)}" data-cle="rencontre-remplacer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.remplacer.nom', { nom: x.nom }))}" ${sansTroupe ? 'disabled aria-describedby="rencontre-raison-maj"' : ''}>${t(l, 'rencontreMaison.remplacer')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
-    <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button>${gardees.length ? `<button class="secondaire" data-a="rencontre-hasard" data-cle="rencontre-hasard" title="${esc(t(l, 'rencontreMaison.hasard.aide'))}" ${sansGroupe ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"' : ''}>${t(l, 'rencontreMaison.hasard')}</button>` : ''}</div>
+    <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button>${gardees.length ? `<button class="secondaire" data-a="rencontre-hasard" data-cle="rencontre-hasard" title="${esc(t(l, 'rencontreMaison.hasard.aide'))}" ${sansGroupe ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"' : sansNiveau ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-hasard"' : ''}>${t(l, 'rencontreMaison.hasard')}</button>` : ''}${menuHasard}</div>
     <p class="aide-groupe" ${plein ? 'id="rencontre-etat" ' : ''}role="status">${etat}</p>
     <p class="aide-groupe" id="rencontre-copiee" role="status"></p>
     ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}
     ${gardees.length && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison-maj">${t(l, 'rencontreMaison.remplacer.vide')}</p>` : ''}
     ${gardees.length && sansGroupe ? `<p class="aide-groupe" id="rencontre-raison-jouer">${t(l, 'rencontreMaison.jouer.vide')}</p>` : ''}
+    ${gardees.length && sansNiveau ? `<p class="aide-groupe" id="rencontre-raison-hasard">${t(l, 'rencontreMaison.hasard.aucune', { difficulte: t(l, `difficulte.${hasard as Difficulte}`) })}</p>` : ''}
     ${gardees.length ? `<ul class="compteurs liste-maison liste-rencontres">${gardees.map(ligne).join('')}</ul>` : ''}
   </section>`
 }
@@ -198,11 +208,11 @@ export function vueConfirmerRemplacer(rencontre: RencontreMaison, libre: string[
     <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.garder')}</button><button class="principal" data-a="rencontre-remplacer-valider" data-id="${esc(rencontre.id)}">${t(l, 'rencontreMaison.remplacer.valider')}</button></div>`
 }
 
-function rencontreLibre(r: Reglages): string {
+function rencontreLibre(r: Reglages, hasard: Difficulte | 'toutes' = 'toutes'): string {
   const l = r.langue
   const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
   return `<div class="ajouts"><button class="secondaire" data-a="monstre-creer" data-cle="monstre-creer-libre">${t(l, 'maison.creer')}</button></div>
-    ${vueRencontresMaison(r)}
+    ${vueRencontresMaison(r, hasard)}
     <div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
       ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
@@ -350,7 +360,7 @@ export function vueCombatLibre(r: Reglages): string {
       ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
-      ? rencontreLibre(r)
+      ? rencontreLibre(r, choixHasard.difficulte)
       : `<div class="segments" role="group" aria-label="${t(l, 'difficulte.groupe')}">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${t(l, `difficulte.${d}`)}</button>`).join('')}</div>`}
     ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
     <div class="depart">

@@ -1,6 +1,6 @@
 // Les rencontres maison : une troupe de « Rencontre libre » gardée sous un nom, dans le navigateur du joueur.
 // Une rencontre est une liste d'identifiants de monstres, comme `Reglages.libre`, et facultativement le terrain réglé (mode « Je choisis »).
-import { MONSTRES_MAX } from './monstres'
+import { MONSTRES_MAX, difficulte, type Difficulte } from './monstres'
 import { nomCopie, sansAccents } from './monstres-maison'
 import { lireTerrainLibre, type Terrain, type TerrainLibre } from './terrain'
 
@@ -100,6 +100,20 @@ export function departDeRencontre(liste: RencontreMaison[], id: string): { monst
   const x = liste.find((y) => y.id === id)
   if (!x) return undefined
   return { monstres: x.monstres.slice(0, MONSTRES_MAX), ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) }
+}
+
+export const DIFFICULTES: Difficulte[] = ['faible', 'modérée', 'élevée', 'extrême']
+
+/** Les rencontres du niveau voulu pour ce groupe, dans l'ordre. `'toutes'` rend la même liste (même objet). Sans héros (`niveaux` vide) : aucune pour un niveau. */
+export function rencontresDeDifficulte(liste: RencontreMaison[], niveaux: number[], voulue: Difficulte | 'toutes'): RencontreMaison[] {
+  if (voulue === 'toutes') return liste
+  if (!niveaux.length) return []
+  return liste.filter((x) => difficulte(niveaux, x.monstres) === voulue)
+}
+
+/** Combien de rencontres pour chacun des quatre niveaux (la somme fait le total quand le groupe n'est pas vide). */
+export function compterParDifficulte(liste: RencontreMaison[], niveaux: number[]): Record<Difficulte, number> {
+  return Object.fromEntries(DIFFICULTES.map((d) => [d, rencontresDeDifficulte(liste, niveaux, d).length])) as Record<Difficulte, number>
 }
 
 /**
