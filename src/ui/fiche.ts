@@ -154,6 +154,8 @@ function vueControles(c: Controle[], l: Langue): string {
 
 export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): string {
   const i = INFOS[f.classe]
+  // Un nouveau personnage n'a pas encore de nom : l'exemple de la classe se lit en gris, et sert si le champ reste vide.
+  const sansNom = !!o.nouvelle && !o.lecture && Object.values(INFOS).some((x) => x.exemple === f.nom)
   const absents = new Set(o.lecture?.manquants)
   const absent = (id: string) => (absents.has(id) ? `<small class="absent">${t(l, 'fiche.absent')}</small>` : '')
   const champ = (id: string, nom: string, v: number, min: number, max: number) => `<label for="f-${id}">${nom}<input id="f-${id}" name="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${absent(id)}</label>`
@@ -167,7 +169,7 @@ export function vueFiche(f: Fiche, o: OptionsFiche = {}, l: Langue = 'fr'): stri
     <h3>${t(l, 'fiche.personnage')}</h3>
     ${zoneImage('heros', f.id, i.icone, l)}
     <div class="champs">
-      <label for="f-nom" class="large">${t(l, 'fiche.nom')}<input id="f-nom" name="nom" maxlength="20" value="${esc(f.nom)}" autocomplete="off">${absent('nom')}</label>
+      <label for="f-nom" class="large">${t(l, 'fiche.nom')}<input id="f-nom" name="nom" maxlength="20" value="${sansNom ? '' : esc(f.nom)}"${sansNom ? ` placeholder="${esc(f.nom)}"` : ''} autocomplete="off">${absent('nom')}</label>
       ${choix('classe', t(l, 'fiche.classe'), f.classe, CLASSES.map((c) => [c, nomClasse(c, l)]))}
       ${champ('niveau', t(l, 'fiche.niveau'), f.niveau, 1, NIVEAU_MAX)}
       ${champ('pvMax', t(l, 'fiche.pvMax'), f.pvMax, 1, BORNES.pv)}

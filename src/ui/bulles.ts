@@ -255,6 +255,8 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
   /** Fermée par un clic ou Échap : elle attend que la souris aille ailleurs. */
   let muette = ''
   let minuteur = 0
+  /** Où l'on vient de cliquer : tant que la souris n'a pas bougé, ce qui passe dessous (scène, main refaite) n'ouvre rien. */
+  let clic: { x: number; y: number } | null = null
 
   const fermer = () => {
     clearTimeout(minuteur)
@@ -320,6 +322,11 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
       avaler = !boite.hidden
     }, APPUI_LONG)
   })
+  racine.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !clic || Math.hypot(e.clientX - clic.x, e.clientY - clic.y) <= 8) return
+    clic = null
+    viser(e, DELAI)
+  })
   racine.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - point.x, e.clientY - point.y) > 10) clearTimeout(appui) })
   for (const fin of ['pointerup', 'pointercancel']) document.addEventListener(fin, () => clearTimeout(appui))
   racine.addEventListener('contextmenu', (e) => { if (avaler) e.preventDefault() })
@@ -329,8 +336,8 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
     e.preventDefault()
     e.stopPropagation()
   }, true)
-  racine.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') viser(e, DELAI) })
-  racine.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { muette = ''; fermer() } })
+  racine.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !clic) viser(e, DELAI) })
+  racine.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { muette = ''; clic = null; fermer() } })
   racine.addEventListener('focusin', (e) => { if ((e.target as Element).matches(':focus-visible')) viser(e, DELAI) })
   racine.addEventListener('focusout', fermer)
   // Touche I : l'infobulle de l'élément désigné (et de ses parents) se montre ou se cache tout de suite.
@@ -346,7 +353,7 @@ export function brancher(racine: HTMLElement, contenu: (cle: string) => string |
     cle = voulue
     montrer()
   })
-  document.addEventListener('pointerdown', taire, true)
+  document.addEventListener('pointerdown', (e) => { taire(); clic = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY } }, true)
   document.addEventListener('keydown', (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) taire() }, true)
   addEventListener('resize', fermer)
   let haut = 0

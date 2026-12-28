@@ -255,8 +255,7 @@ export function vueCampagne(r: Reglages): string {
   </header>
   ${c.meneur ? `<p class="meneur-etat"><span aria-hidden="true">${t(l, 'campagne.meneur.etat')}</span><span class="sr">${t(l, 'campagne.meneur.nom')}</span></p>` : ''}
   ${cheminDesEtapes(c, l)}
-  ${c.id === 'libre' || c.moment === 'fin' ? '' : `<p class="lieu">${t(l, 'recit.lieu', { n: c.etape, total: REGLES.etapes, lieu: lieuDe(c, c.etape, l) })}</p>`}
-  <p class="or">${icone('two-coins')}<span>${t(l, 'campagne.or', { n: c.or })}</span></p>
+  <div class="reperes">${c.id === 'libre' || c.moment === 'fin' ? '' : `<p class="lieu">${t(l, 'recit.lieu', { n: c.etape, total: REGLES.etapes, lieu: lieuDe(c, c.etape, l) })}</p>`}<p class="or">${icone('two-coins')}<span>${t(l, 'campagne.or', { n: c.or })}</span></p></div>
   ${groupe(c, l)}
   ${corps}
   </main>`

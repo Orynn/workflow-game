@@ -8,7 +8,7 @@ import { vueCampagnes } from '../src/ui/campagne-carte'
 import { vueMonstres } from '../src/ui/monstres-maison'
 import { vueCartes } from '../src/ui/cartes-maison'
 import { ATTRIBUTION, ATTRIBUTION_EN } from '../src/ui/html'
-import { cleDepart, cleEntree, entreeDe, entrees, RETOURS, vueEcran, vueMenu, type Ecran } from '../src/ui/menu'
+import { cleDepart, cleEntree, entreeDe, entrees, GROUPES_MENU, RETOURS, vueEcran, vueMenu, type Ecran } from '../src/ui/menu'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 import { vueAccueil } from './tous-ecrans'
@@ -63,9 +63,13 @@ describe('1. les entrées du menu selon l’état', () => {
       if (langue === 'en') expect(`${e.titre} ${e.texte}`, e.id).not.toMatch(/[éèàùêçœ]|\b(le|la|les|des|une|étape|héros|règles|choisir|lancer)\b/i)
     }
   })
-  it('le menu montre le titre, une seule liste, et une ligne d’explication sous chaque entrée', () => {
+  it('le menu montre le titre, trois groupes, et une ligne d’explication sous chaque entrée', () => {
     const html = vueMenu(reglages({ campagne: campagne('givre') }))
-    expect(html.match(/<ul class="entrees">/g)).toHaveLength(1)
+    expect([...html.matchAll(/<h2 id="menu-groupe-\w+">([^<]+)<\/h2>/g)].map((x) => x[1])).toEqual(['Jouer', 'Mes créations', 'Consulter et régler'])
+    // Chaque entrée est dans un groupe, et une seule fois ; celle mise en avant passe au-dessus.
+    expect(Object.values(GROUPES_MENU).flat().sort()).toEqual(ids(reglages({ campagne: campagne('givre') })).sort())
+    expect(html).toMatch(/<ul class="vedette"><li><button[^>]*data-cle="menu-continuer"/)
+    expect(html.match(/data-cle="menu-continuer"/g)).toHaveLength(1)
     expect(html).toContain('<h1>Lames et destin</h1>')
     expect(html.match(/<button class="entree/g)).toHaveLength(10)
     expect(html.match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(10)
@@ -274,7 +278,7 @@ describe('7. le focus', () => {
   })
   it('le menu est une liste de boutons où haut et bas passent de l’un à l’autre', () => {
     const html = vueMenu(reglages())
-    expect(html).toContain('<nav aria-label="Menu principal"><ul class="entrees">')
+    expect(html).toContain('<nav class="entrees" aria-label="Menu principal">')
     expect(html.match(/<li><button class="entree/g)).toHaveLength(9)
   })
 })
