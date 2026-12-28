@@ -17,7 +17,6 @@ import { EN_MAISON, FR_MAISON } from './textes-maison'
 import { EN_RENCONTRE_MAISON, FR_RENCONTRE_MAISON } from './textes-rencontre-maison'
 import { EN_CARTE_MAISON, FR_CARTE_MAISON } from './textes-carte-maison'
 import { EN_MENU, FR_MENU } from './textes-menu'
-import { EN_MULTI, FR_MULTI } from './textes-multi'
 import { EN_PARTAGE, FR_PARTAGE } from './textes-partage'
 import { EN_RECITS, FR_RECITS } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
@@ -799,7 +798,6 @@ const FR = {
   ...FR_TUTORIEL,
   ...FR_IMAGES,
   ...FR_MENU,
-  ...FR_MULTI,
   ...FR_PARTAGE,
   ...FR_MAISON,
   ...FR_RENCONTRE_MAISON,
@@ -1578,7 +1576,6 @@ const EN: Record<Cle, string> = {
   ...EN_TUTORIEL,
   ...EN_IMAGES,
   ...EN_MENU,
-  ...EN_MULTI,
   ...EN_PARTAGE,
   ...EN_MAISON,
   ...EN_RENCONTRE_MAISON,

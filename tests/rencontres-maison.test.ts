@@ -7,7 +7,7 @@ import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
 import { BORNES, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
-import { blocRencontre, filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
+import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
@@ -444,18 +444,5 @@ describe('renommer et mettre à jour (ticket #145)', () => {
     expect(lu[1]).toEqual({ id: 'maison-rencontre-2', nom: 'Couloir en feu', monstres: ['ogre'] })
     contenu = JSON.stringify({ rencontresMaison: [{ id: 'maison-rencontre-1', nom: 'Vieille', monstres: ['gobelin'] }] })
     expect(charger().rencontresMaison).toEqual([{ id: 'maison-rencontre-1', nom: 'Vieille', monstres: ['gobelin'] }])
-  })
-})
-
-describe('« Jouer » et la partie à plusieurs', () => {
-  it('le salon affiche les rencontres sans « Jouer », qui lancerait un combat en solo', () => {
-    for (const groupe of [undefined, []]) {
-      const r = reglages({ rencontresMaison: [rencontre(1)], ...(groupe ? { groupe } : {}) })
-      const salon = blocRencontre(r, '')
-      expect(salon).toContain('data-a="rencontre-charger"')
-      expect(salon).not.toContain('rencontre-jouer')
-      expect(salon).not.toContain('rencontre-raison-jouer')
-      expect(vueCombatLibre(r)).toContain('data-a="rencontre-jouer"')
-    }
   })
 })

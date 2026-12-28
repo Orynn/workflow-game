@@ -124,7 +124,7 @@ export const resumeTroupe = (monstres: string[], l: Langue): string =>
   resumer(monstres).map(({ id, n }) => t(l, 'rencontreMaison.resume', { n, nom: nomMonstre(PROFILS[id], l) })).join(', ')
 
 /** « Mes rencontres » : la liste, la phrase claire quand elle est vide, et « Enregistrer cette rencontre ». */
-function vueRencontresMaison(r: Reglages, seul: boolean): string {
+function vueRencontresMaison(r: Reglages): string {
   const l = r.langue
   const gardees = rencontresVisibles(r)
   const plein = gardees.length >= RENCONTRES_BORNES.total
@@ -144,7 +144,7 @@ function vueRencontresMaison(r: Reglages, seul: boolean): string {
     }
     const deplacer = bouton('copier', plein, '', 'rencontre-etat') + bouton('monter', i === 0, t(l, 'rencontreMaison.haut')) + bouton('descendre', i === gardees.length - 1, t(l, 'rencontreMaison.bas'))
     return `<li><span><strong>${nom}</strong><small>${esc(resumeTroupe(x.monstres, l))}</small>${x.terrain ? `<small class="terrain-rencontre">${esc(terrainDeLaRencontre(x.terrain, l))}</small>` : ''}</span>
-      <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button>${seul ? jouer(x) : ''}${deplacer}<button type="button" class="lien" data-a="rencontre-renommer" data-id="${esc(x.id)}" data-cle="rencontre-renommer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.renommer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.renommer')}</button><button type="button" class="lien" data-a="rencontre-remplacer" data-id="${esc(x.id)}" data-cle="rencontre-remplacer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.remplacer.nom', { nom: x.nom }))}" ${sansTroupe ? 'disabled aria-describedby="rencontre-raison-maj"' : ''}>${t(l, 'rencontreMaison.remplacer')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
+      <div class="boutons-maison"><button type="button" class="lien" data-a="rencontre-charger" data-id="${esc(x.id)}" data-cle="rencontre-charger-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.charger.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.charger')}</button>${jouer(x)}${deplacer}<button type="button" class="lien" data-a="rencontre-renommer" data-id="${esc(x.id)}" data-cle="rencontre-renommer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.renommer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.renommer')}</button><button type="button" class="lien" data-a="rencontre-remplacer" data-id="${esc(x.id)}" data-cle="rencontre-remplacer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.remplacer.nom', { nom: x.nom }))}" ${sansTroupe ? 'disabled aria-describedby="rencontre-raison-maj"' : ''}>${t(l, 'rencontreMaison.remplacer')}</button><button type="button" class="lien" data-a="rencontre-supprimer" data-id="${esc(x.id)}" data-cle="rencontre-supprimer-${esc(x.id)}" aria-label="${esc(t(l, 'rencontreMaison.supprimer.nom', { nom: x.nom }))}">${t(l, 'rencontreMaison.supprimer')}</button></div></li>`
   }
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
     <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button></div>
@@ -152,7 +152,7 @@ function vueRencontresMaison(r: Reglages, seul: boolean): string {
     <p class="aide-groupe" id="rencontre-copiee" role="status"></p>
     ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}
     ${gardees.length && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison-maj">${t(l, 'rencontreMaison.remplacer.vide')}</p>` : ''}
-    ${seul && gardees.length && sansGroupe ? `<p class="aide-groupe" id="rencontre-raison-jouer">${t(l, 'rencontreMaison.jouer.vide')}</p>` : ''}
+    ${gardees.length && sansGroupe ? `<p class="aide-groupe" id="rencontre-raison-jouer">${t(l, 'rencontreMaison.jouer.vide')}</p>` : ''}
     ${gardees.length ? `<ul class="compteurs liste-maison liste-rencontres">${gardees.map(ligne).join('')}</ul>` : ''}
   </section>`
 }
@@ -193,11 +193,11 @@ export function vueConfirmerRemplacer(rencontre: RencontreMaison, libre: string[
     <div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.garder')}</button><button class="principal" data-a="rencontre-remplacer-valider" data-id="${esc(rencontre.id)}">${t(l, 'rencontreMaison.remplacer.valider')}</button></div>`
 }
 
-function rencontreLibre(r: Reglages, seul: boolean): string {
+function rencontreLibre(r: Reglages): string {
   const l = r.langue
   const familles = Object.keys(NOMS_TYPES).map((k): [string, string] => [k, t(l, `libre.type.${k}` as Cle)]).sort((a, b) => a[1].localeCompare(b[1], l))
   return `<div class="ajouts"><button class="secondaire" data-a="monstre-creer" data-cle="monstre-creer-libre">${t(l, 'maison.creer')}</button></div>
-    ${vueRencontresMaison(r, seul)}
+    ${vueRencontresMaison(r)}
     <div class="filtres"><label>${t(l, 'libre.nom')}<input type="search" data-filtre="texte" data-cle="filtre-texte" value="${esc(filtre.texte)}" placeholder="${esc(t(l, 'libre.exemple'))}" autocomplete="off"></label>
       ${choixFiltre('type', t(l, 'libre.famille'), familles, l)}${choixFiltre('force', t(l, 'libre.puissance'), TRANCHES.map(([k]) => [k, t(l, `libre.tranche.${k}` as Cle)]), l)}</div>
     <div id="trouves">${vueTrouves(r)}</div>`
@@ -331,36 +331,30 @@ export function vueOptions(r: Reglages, fichier?: EtatFichier): string {
     <label><input type="checkbox" data-a="animations" data-cle="animations" ${r.animations ? '' : 'checked'}> ${t(l, 'menu.options.sons.reduites')}</label></div></section>`, false)
 }
 
-/** « Combat libre » : le groupe, la rencontre, le mode meneur et le bouton de départ. */
+/** « Combat libre » : le groupe, la rencontre et son terrain, le mode meneur et le bouton de départ. */
 export function vueCombatLibre(r: Reglages): string {
-  const l = r.langue
-  return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
-  ${blocRencontre(r, `<div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
-      <button class="principal" data-a="lancer" data-cle="lancer" ${groupePret(r).length && monstresChoisis(r).length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>`, true)}`)
-}
-
-/** Le choix de la rencontre et de son terrain ; `fin` : ce qui suit, avec le bouton de départ. `seul` : « Jouer » sur les rencontres maison ; pas à plusieurs, où il lancerait un combat en solo. */
-export function blocRencontre(r: Reglages, fin: string, seul = false): string {
   const l = r.langue
   const pret = groupePret(r)
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
   const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
-  return `<section class="ennemis" aria-labelledby="t-rencontre">
+  return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
+  <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
       ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
     ${r.rencontre === 'libre'
-      ? rencontreLibre(r, seul)
+      ? rencontreLibre(r)
       : `<div class="segments" role="group" aria-label="${t(l, 'difficulte.groupe')}">${(['faible', 'modérée', 'élevée', 'extrême'] as const).map((d) => `<button data-a="difficulte" data-id="${d}" data-cle="d-${d}" data-bulle="difficulte|${d}" aria-pressed="${r.difficulte === d}">${t(l, `difficulte.${d}`)}</button>`).join('')}</div>`}
     ${r.rencontre === 'libre' ? vueTerrainLibre(r) : ''}
     <div class="depart">
       <div><ul class="troupe">${apercuMonstres(liste, r.rencontre === 'libre', l)}</ul>
       ${reelle ? `<p>${t(l, 'rencontre.reelle', { difficulte: t(l, `difficulte.${reelle}`), reserve: r.rencontre !== 'libre' && reelle !== r.difficulte ? t(l, 'rencontre.reserve') : '' })}</p>` : ''}
       <p class="terrain-accueil" tabindex="0" data-bulle="terrain|accueil">${esc(textTerrain(r))}</p></div>
-      ${fin}
+      <div class="meneur-choix"><label><input type="checkbox" data-a="meneur" data-cle="meneur" ${r.meneur ? 'checked' : ''} aria-describedby="aide-meneur"> ${t(l, 'meneur.case')}</label><small id="aide-meneur">${t(l, 'meneur.aide')}</small></div>
+      <button class="principal" data-a="lancer" data-cle="lancer" ${pret.length && liste.length ? '' : 'disabled'}>${t(l, 'rencontre.lancer')}</button>
     </div>
-  </section>`
+  </section>`)
 }
 

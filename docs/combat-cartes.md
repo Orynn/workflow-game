@@ -1373,8 +1373,7 @@ Cas limites : pioche du destin vide au milieu d'un avantage ; paquet d'un héros
 - `src/moteur/tutoriel.ts` et `src/ui/tutoriel.ts` : le tutoriel (voir « Tutoriel »).
 - `src/moteur/ia.ts` : joueur automatique, utilisé par les tests et l'équilibrage.
 - `src/moteur/campagne.ts` et `raretes.ts` : le mode campagne (voir « Mode campagne »). `src/ui/campagne.ts` en est l'écran.
-- `src/reseau/`, `src/ui/multi.ts` et `src/ui/salon.ts` : jouer à plusieurs (voir [multijoueur.md](multijoueur.md)).
-- `npm run build` produit un seul fichier `dist/index.html`, jouable hors ligne.
+- `npm run build` produit le jeu sous deux formes : `dist/index.html`, un seul fichier jouable hors ligne, et `dist-pages/`, une page web et ses fichiers. Dans la seconde, le texte du SRD (`src/ui/srd.ts`) et le lecteur de PDF (`src/import/pdf.ts`) ne sont téléchargés qu'à l'ouverture : ils pèsent plus des deux tiers du jeu. `main.ts` ne les prend donc que par `import()`, et l'état de la recherche est à part, dans `src/ui/srd-etat.ts`.
 
 ## Hors version 1
-Campagne à plusieurs, initiative individuelle et zones qui s'agrandissent (le couvert, les zones dont une qui change de rang à chaque manche, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.
+Initiative individuelle et zones qui s'agrandissent (le couvert, les zones dont une qui change de rang à chaque manche, le piège caché, sa fouille et le piège côté monstres sont faits), résistances aux armes, création de cartes dans l'interface.

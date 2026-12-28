@@ -11,7 +11,6 @@ import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
 import { lireTerrain, lireTerrainLibre, type Terrain, type TerrainLibre } from '../moteur/terrain'
 import type { Fiche, Partie } from '../moteur/types'
-import { NOM_MAX } from '../reseau/messages'
 
 export { lireTerrain }
 
@@ -59,8 +58,6 @@ export interface Reglages {
   /** L'écran de la campagne est ouvert à la place de l'accueil. */
   ecranCampagne: boolean
   tutoriel: EtatTutoriel
-  /** Jouer à plusieurs : le nom montré aux autres, et les fiches amenées. */
-  multi: { nom: string; heros: string[] }
 }
 
 /** Le tutoriel, à part du combat et du départ du joueur : jamais mêlé à `partie`, `depart` ni aux fiches. */
@@ -136,7 +133,6 @@ export function charger(): Reglages {
     campagne,
     ecranCampagne: !!campagne && lu.ecranCampagne === true,
     tutoriel: lireTutoriel(lu, fiches),
-    multi: { nom: typeof lu.multi?.nom === 'string' ? lu.multi.nom.slice(0, NOM_MAX) : '', heros: Array.isArray(lu.multi?.heros) ? ids(lu.multi.heros).slice(0, GROUPE_MAX) : fiches.slice(0, 1).map((f) => f.id) },
   }
 }
 
