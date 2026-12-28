@@ -82,6 +82,8 @@ describe('Filtre de difficulté de « Mes rencontres » (ticket #170)', () => {
   it('clés et garde-fous de main.ts', () => {
     for (const c of ['afficher', 'toutes', 'option', 'compte', 'compte.un', 'aucune', 'ordre']) expect(CLES).toContain(`rencontreMaison.liste.${c}`)
     expect(readFileSync('src/ui/main.ts', 'utf8')).toContain('select[data-liste]')
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    expect(main.slice(main.indexOf('function afficher()'), main.indexOf('const actif = document.activeElement'))).toContain("choixListe.difficulte = 'toutes'")
     expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('choixListe')
     expect(choixListe.difficulte).toBe('toutes')
   })

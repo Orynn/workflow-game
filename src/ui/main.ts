@@ -171,6 +171,8 @@ function avecGarder(v: VueCombat): VueCombat {
 }
 
 function afficher() {
+  // Plus de rencontre : le menu « Afficher » disparaît, son choix revient à « Toutes ».
+  if (!rencontresVisibles(r).length) choixListe.difficulte = 'toutes'
   const actif = document.activeElement
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
@@ -1390,6 +1392,8 @@ function enregistrerRencontre() {
   }
   editeurRencontre = null
   r.rencontresMaison = [...gardees, { id: nouvelIdRencontre(gardees), nom: nom.trim(), monstres: [...monstres], ...(terrain ? { terrain } : {}) }]
+  // Une rencontre toute neuve ne doit pas être cachée par le filtre.
+  choixListe.difficulte = 'toutes'
   sauver(r)
   dialogue.close()
   if (fin && vue) {
