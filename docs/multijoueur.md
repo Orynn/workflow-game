@@ -1,6 +1,6 @@
-# Multijoueur en ligne : architecture et fondations
+# Jouer à plusieurs en ligne
 
-État : les règles d'une partie à plusieurs et la connexion entre appareils existent et sont testées (`src/reseau/`). **Aucun écran ne s'en sert encore** : le jeu n'a pas changé pour le joueur.
+État : « Jouer à plusieurs » est au menu. Il marche dans la page claude.ai du jeu, entre personnes invitées sur cette page. Ailleurs, l'écran dit qu'il n'est pas disponible et le reste du jeu marche seul.
 
 ## Cadrage
 Une partie privée entre amis. Chacun vient avec un ou plusieurs de ses héros (quatre en tout) et joue sur son appareil. Les monstres sont joués par l'ordinateur ou par l'un des joueurs, le meneur.
@@ -13,8 +13,9 @@ Hypothèses, à confirmer par le propriétaire : pas de duel entre joueurs, pas 
 3. La manche finit quand chaque joueur qui a un héros debout a dit « j'ai fini ». Rejouer une carte retire son accord. L'hôte peut finir sans attendre.
 4. Un coup à parer est proposé aux joueurs dont un héros peut réagir. Il passe quand tous ont laissé passer. Une réponse arrivée trop tard est refusée : elle ne vaut jamais pour le coup suivant.
 5. Un joueur coupé est remplacé par l'hôte (héros et monstres). En revenant depuis le même appareil, il retrouve sa place et le combat au point où il en est. On ne rejoint pas un combat commencé.
-6. Si l'hôte ferme sa page, la partie s'arrête (voir « Ce qui manque »).
-7. Les cartes maison des joueurs et les monstres maison de l'hôte viennent avec eux. Deux cartes différentes du même nom : seule celle du premier joueur est gardée.
+6. La page de l'hôte doit rester ouverte. S'il la recharge, la partie reprend où elle en était et les autres y reviennent seuls, s'il revient dans les trois minutes.
+7. À la fin, chacun retrouve sur ses fiches les PV, les sorts et les objets restants de ses héros. Un combat arrêté par l'hôte ne change aucune fiche.
+8. Les cartes maison des joueurs et les monstres maison de l'hôte viennent avec eux. Deux cartes différentes du même nom : seule celle du premier joueur est gardée.
 
 ## Conception
 Le moteur est pur et son hasard vient d'une graine : les mêmes actions donnent la même partie partout. On n'envoie donc jamais l'état du combat, seulement son départ puis chaque action. Les messages sont courts, chaque appareil anime le combat lui-même, et rien de reçu ne devient l'état du jeu sans passer par le moteur.
@@ -23,35 +24,24 @@ Le moteur est pur et son hasard vient d'une graine : les mêmes actions donnent 
 - `salle.ts` : chez l'hôte. Vérifie chaque demande (droits, puis `motifRefus`), donne l'ordre des actions, compte les « j'ai fini », gère les absents.
 - `poste.ts` : chez chaque joueur, hôte compris. Envoie ses demandes, rejoue les actions reçues, redemande ce qui manque.
 - `messages.ts` : les messages et leur lecture prudente. Fiches, cartes, monstres et terrain passent par les mêmes contrôles que la sauvegarde. `PROTOCOLE` augmente à chaque changement de message.
-- `direct.ts` : connexion directe entre navigateurs (WebRTC), avec deux codes à s'échanger.
+- `table.ts` : la connexion, par-dessus le canal `room` de claude.ai. Ses messages vont à tous, sont limités à 4 Kio et peuvent se perdre : le fichier les découpe, les numérote, les confirme et les renvoie. Les parties ouvertes sont annoncées dans la présence des visiteurs.
+- `src/ui/multi.ts` : entrer, sortir, revenir après une coupure, garder la salle de l'hôte, dire à l'écran de combat qui joue quoi. `src/ui/salon.ts` : l'écran. `src/ui/textes-multi.ts` : les textes.
 
 Une empreinte de la partie suit chaque action. Un appareil qui n'a pas la même (page restée sur une ancienne version) s'arrête et le dit, au lieu de jouer un autre combat.
 
 **Limite acceptée entre amis** : chaque appareil connaît la graine, donc un joueur qui sait programmer pourrait prévoir les tirages ou lire les mains. Il ne peut pas jouer à la place d'un autre.
 
-## Relier les joueurs : les choix possibles
+## Relier les joueurs
+Choix du propriétaire (décembre 2026) : rester dans claude.ai. Le jeu reste privé et rien n'est à payer ; chaque joueur a un compte Claude et doit être invité sur la page avec le rôle Contributeur. Une page claude.ai ne peut ni ouvrir une connexion vers l'extérieur, ni utiliser WebRTC : `room` est son seul canal.
 
-| | Page publique et connexion directe | Petit relais Cloudflare | Page claude.ai |
-|---|---|---|---|
-| Coût | gratuit | gratuit dans les limites de l'offre | compris |
-| Compte à ouvrir | aucun | un, par le propriétaire | un compte Claude invité par joueur |
-| Fiabilité | échoue sur certains réseaux (entreprise, parfois mobile) | bonne partout | non essayée |
-| À écrire | un rendez-vous, pour remplacer les codes par un lien | le relais | un canal |
+L'artefact doit déclarer `{"downloads":{},"room":{"topics":{"jeu":"interact"}}}`. Publier une nouvelle version recharge la page de tous : à éviter pendant une partie.
 
-- La version jouable sur claude.ai ne peut ni ouvrir une connexion WebSocket vers l'extérieur, ni utiliser WebRTC. Elle a son propre canal entre visiteurs (`room`), réservé aux personnes de l'organisation et à ses invités.
-- La connexion directe veut donc une page ailleurs, par exemple GitHub Pages, déjà actif sur ce dépôt. Le jeu y serait public.
-- Hors d'un même réseau, elle demande un serveur STUN (il en existe de publics et gratuits). Derrière certains réseaux il faut aussi un relais TURN : c'est là qu'elle échoue sans lui.
-- Offre gratuite de Cloudflare, relevée en décembre 2026 : 100 000 requêtes par jour pour les Durable Objects, 20 messages reçus comptant pour une requête. Un combat en envoie quelques centaines. Au-delà, le service refuse. Source : <https://developers.cloudflare.com/durable-objects/platform/pricing/>.
-
-Conseil : commencer par la page publique et la connexion directe, et n'ajouter le relais que si des amis n'arrivent pas à se connecter. Le reste du code ne change pas.
+Pour changer un jour de moyen de connexion (page publique, relais), seul `table.ts` est à remplacer : le reste ne connaît que `canal.ts`.
 
 ## Ce qui manque
-1. Le moyen de connexion choisi, et le lien d'invitation.
-2. Les écrans : créer ou rejoindre une partie, le salon (joueurs, héros, meneur, rencontre), puis dans le combat « j'ai fini », « on attend… », les absents, et le clavier. En français et en anglais, y compris les refus `reseau.…`.
-3. Le retour des PV et des sorts sur les fiches de chaque joueur (`Salon.heros` relie chaque héros à sa fiche).
-4. En quittant : remettre les cartes et monstres maison du joueur dans le moteur.
-5. Garder la partie de l'hôte pour qu'il puisse recharger sa page.
-6. La campagne à plusieurs, les images des joueurs.
+1. La campagne à plusieurs.
+2. Les images des héros des autres joueurs.
+3. Un vrai essai dans claude.ai avec plusieurs comptes.
 
 ## Tests
-`tests/reseau.test.ts` : combats entiers à trois postes, droits, réactions, meneur, coupures, messages perdus, contenu maison, messages abîmés. La connexion directe a été essayée à la main avec trois pages dans deux navigateurs Chromium du même ordinateur, dont un joueur qui recharge sa page en plein combat ; pas encore entre deux réseaux différents, ni sur téléphone.
+`tests/reseau.test.ts` : combats entiers à trois postes, droits, réactions, meneur, coupures, contenu maison, messages abîmés. `tests/table.test.ts` : la connexion avec un faux `room` qui perd des messages, et le rechargement de l'hôte. Les écrans ont été essayés dans Chromium avec trois pages reliées par un faux `room` qui perd 8 % des messages, dont un téléphone de 360 × 660 et un de 740 × 330 simulés.

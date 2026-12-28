@@ -58,10 +58,10 @@ describe('canaux dans une pièce', () => {
     expect(chezInvite).toEqual(['{"bonjour":1}'])
     expect(t.chezHote.length).toBe(30)
     expect(t.chezHote.every((x, n) => JSON.stringify(JSON.parse(x)) === envois[n])).toBe(true)
-    // Tout est confirmé : plus rien ne part.
+    // Tout est confirmé : plus rien ne part, sauf le battement de l'invité.
     const avant = s.envoyes
     await passer(20_000)
-    expect(s.envoyes).toBe(avant)
+    expect(s.envoyes - avant).toBeLessThanOrEqual(2)
   })
 
   it('un rechargement bref ne coupe pas ; une vraie absence, si', async () => {
@@ -75,6 +75,20 @@ describe('canaux dans une pièce', () => {
     await passer(ABSENCE - 100)
     expect(coupe).toBe(0)
     await passer(200)
+    expect(coupe).toBe(1)
+  })
+
+  it('l’invité apprend que l’hôte a oublié sa connexion pendant que son téléphone dormait', async () => {
+    const t = await relier(new FauxServeur())
+    const c = t.versHote()
+    let coupe = 0
+    c.surFermeture = () => coupe++
+    c.envoyer('{}')
+    await passer(100)
+    ;(t.recus[0] as Canal & { finir(): void }).finir()
+    await passer(9000)
+    expect(coupe).toBe(0)
+    await passer(1500)
     expect(coupe).toBe(1)
   })
 

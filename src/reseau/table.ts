@@ -34,6 +34,7 @@ const DEBIT = 20
 const RESERVE = 40
 /** Un joueur disparu si peu de temps n'est pas parti : la page se reconnecte d'elle-même. */
 export const ABSENCE = 5000
+const BATTEMENT = 10_000
 
 /** `a` : le destinataire ; `s` : la connexion. Puis un morceau, une confirmation (« tout reçu avant `k` ») ou une fin. */
 type Trame = { a: string; s: string } & ({ n: number; d: string; f?: 1 } | { k: number } | { x: 1 })
@@ -82,8 +83,12 @@ class Tuyau implements Canal {
   private avance = new Map<number, { d: string; f?: 1 }>()
   private recu = ''
   private accuse: ReturnType<typeof setTimeout> | undefined
+  private battement: ReturnType<typeof setInterval> | undefined
 
-  constructor(readonly pair: string, readonly session: string, private emettre: (t: Trame) => void, private occupe: () => boolean, private oublier: () => void) {}
+  constructor(readonly pair: string, readonly session: string, private emettre: (t: Trame) => void, private occupe: () => boolean, private oublier: () => void, bat = false) {
+    // Le téléphone a pu dormir : si l'autre côté a oublié cette connexion, sa réponse le dit et le joueur se reconnecte.
+    if (bat) this.battement = setInterval(() => this.emettre({ a: pair, s: session, k: this.attendu }), BATTEMENT)
+  }
 
   envoyer(texte: string) {
     if (!this.ouvert) return
@@ -142,21 +147,24 @@ class Tuyau implements Canal {
     for (const texte of complets) this.surTexte?.(texte)
   }
 
-  /** Envoie ce qui attend encore (souvent la raison du départ), puis ferme. */
+  /** Envoie ce qui attend encore (souvent la raison du départ), puis ferme. Deux fois : après, plus personne ne renvoie un message perdu. */
   fermer() {
     if (!this.ouvert) return
     if (this.textes.length) {
       clearTimeout(this.paquet)
       this.file.push(...decouper(this.textes.splice(0).join('\n')).map((d, i, l) => ({ d, ...(i === l.length - 1 && { f: 1 as const }) })))
       this.pousser()
+      this.partis = 0
+      this.pousser()
     }
-    this.emettre({ a: this.pair, s: this.session, x: 1 })
+    for (let i = 0; i < 2; i++) this.emettre({ a: this.pair, s: this.session, x: 1 })
     this.finir()
   }
 
   finir() {
     if (!this.ouvert) return
     this.ouvert = false
+    clearInterval(this.battement)
     for (const m of [this.paquet, this.renvoi, this.accuse]) clearTimeout(m)
     this.oublier()
     this.surFermeture?.()
@@ -193,7 +201,7 @@ export class Table {
 
   private creer(pair: string, session: string): Tuyau {
     const cle = `${pair}|${session}`
-    const t = new Tuyau(pair, session, (x) => this.emettre(x), () => this.attente.length > 0, () => this.tuyaux.delete(cle))
+    const t = new Tuyau(pair, session, (x) => this.emettre(x), () => this.attente.length > 0, () => this.tuyaux.delete(cle), !this.accueillir)
     this.tuyaux.set(cle, t)
     return t
   }
@@ -204,8 +212,8 @@ export class Table {
     const t = moi && lireTrame(m.data, moi)
     if (!t) return
     let tuyau = this.tuyaux.get(`${m.peer}|${t.s}`)
-    if (!tuyau && 'n' in t) {
-      if (!this.accueillir || t.n > 0) {
+    if (!tuyau && !('x' in t)) {
+      if (!this.accueillir || !('n' in t) || t.n > 0) {
         // Une connexion oubliée d'un côté : l'autre doit en ouvrir une neuve.
         return this.emettre({ a: m.peer, s: t.s, x: 1 })
       }
