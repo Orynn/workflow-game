@@ -90,7 +90,7 @@ describe('ordre enregistré', () => {
 })
 
 describe('à l’écran', () => {
-  it('sept boutons par ligne, avec aria-label, dans les deux langues ; grisés aux extrémités', () => {
+  it('huit boutons par ligne, avec aria-label, dans les deux langues ; grisés aux extrémités', () => {
     for (const [langue, copier] of [['fr', 'Copier la rencontre A'], ['en', 'Copy the encounter A']] as const) {
       const v = vueCombatLibre(reglages({ langue, rencontresMaison: trois() }))
       expect(v.match(/data-a="rencontre-(charger|copier|monter|descendre|renommer|remplacer|supprimer)"/g)).toHaveLength(21)

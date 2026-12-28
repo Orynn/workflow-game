@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -770,6 +770,12 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     sauver(r)
     afficher()
     poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(choisie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
+  },
+  /** Lance le combat de la rencontre comme « Lancer le combat » : « Combat libre », la rencontre choisie et la liste ne changent pas. */
+  'rencontre-jouer': ({ id }) => {
+    if (!groupePret(r).length) return
+    const depart = departDeRencontre(rencontresVisibles(r), id ?? '')
+    if (depart) demarrer(depart.monstres, depart.terrain)
   },
   /** Copie sous l'original, sans boîte : ni « Combat libre » ni rien d'autre ne change. Le focus va sur « Charger » de la copie. */
   'rencontre-copier': ({ id }) => {

@@ -1143,6 +1143,28 @@ Cadrage et conception préparés pendant le ticket #145, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison-ordre.test.ts` : les deux fonctions pures, l'ordre gardé (navigateur et fichier), la vue (sept boutons, deux langues, grisés, 19 et 20 rencontres, échappement), les clés. Le focus et le message `role="status"` dépendent du navigateur : essai à la main.
 
+### Jouer une rencontre (ticket #150)
+
+Cadrage et conception préparés pendant le ticket #147, vérifiés contre le code : le ticket #147 est fusionné (sept boutons), `demarrer`, `groupePret`, `rencontresVisibles`, `MONSTRES_MAX` ont gardé leur forme, aucun « Jouer » n'existait. Correction : la commande `lancer` n'a aucune garde pour un combat en cours (l'accueil n'est pas affiché pendant un combat) ; « Jouer » fait pareil. La décision « quelle troupe, quel terrain ? » est sortie dans une fonction pure.
+
+**Cadrage.**
+1. Chaque ligne a un bouton « Jouer » (`aria-label` « Jouer la rencontre <nom> »), juste après « Charger » : huit boutons. Pas dans la préparation d'une partie à plusieurs, où il lancerait un combat en solo.
+2. Il lance un combat avec la troupe exacte (ordre, doublons, 8 monstres au plus) et le terrain gardé (`{}` compris). Sans terrain gardé : tiré au hasard.
+3. Il utilise le groupe prêt et la case « Mode meneur » comme « Lancer le combat ».
+4. « Combat libre » (troupe, terrain), la rencontre choisie et la liste ne changent pas.
+5. Grisé (`disabled`, `aria-disabled`, `aria-describedby="rencontre-raison-jouer"`) quand le groupe prêt est vide.
+6. Le focus suit `demarrer`. Le combat est un combat normal (sauvegarde, « Rejouer », journal).
+- **Hypothèses.** Pas de confirmation ; le mode « Je choisis » ou « Au hasard » de « Combat libre » n'a aucun effet. Rencontre disparue : rien ne se passe.
+- **Hors périmètre.** Campagne, rencontre aléatoire, choix du groupe dans la ligne, difficulté propre, terrain des rencontres prêtes.
+
+**Conception.**
+- `src/moteur/rencontres-maison.ts` : `departDeRencontre(liste, id)` rend `{ monstres, terrain? }` (troupe coupée à 8, terrain copié) ou `undefined`.
+- `src/ui/accueil.ts` : bouton `rencontre-jouer` et phrase `#rencontre-raison-jouer` (nouvelle clé : la phrase du groupe vide de l'accueil parle d'autre chose).
+- `src/ui/main.ts` : commande `rencontre-jouer` : sort si le groupe est vide, relit `rencontresVisibles`, puis `demarrer(monstres, terrain)`. Un double clic ne fait qu'un combat : l'accueil disparaît au premier.
+- `src/ui/textes-rencontre-maison.ts` : `rencontreMaison.jouer`, `.jouer.nom`, `.jouer.vide`. `style.css` : la rangée passait déjà à la ligne, cibles de 44 px ; rien d'autre.
+
+**Tests.** `tests/rencontres-maison.test.ts` : `departDeRencontre` (terrain, `{}`, id inconnu, 8 monstres), la vue (deux langues, grisé et sa raison, échappement), garde-fous du code. Le focus et les 360 px : essai à la main.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
