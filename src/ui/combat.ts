@@ -2,6 +2,7 @@ import { baseDe, CARTES, comboDe } from '../moteur/cartes'
 import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
+import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
 import type { VueMulti } from './multi'
 import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
@@ -50,6 +51,10 @@ export interface VueCombat {
   tutoriel?: boolean
   /** Mode meneur : l'attaque choisie pour le monstre en cours, en attendant sa cible. Gardée ici, pas dans la partie. */
   meneur?: number | null
+  /** Écran de fin d'un combat libre : « Garder cette rencontre » est proposé (`oui`), grisé car le camp est plein (`plein`), ou absent. */
+  garder?: 'oui' | 'plein'
+  /** Le nom de la rencontre qui vient d'être gardée : le bouton a disparu, le message d'état le dit. */
+  gardee?: string
 }
 
 /** Ruban des cartes en français : le moteur et les anciens tests s'en servent. Pour l'affichage, voir `typeCarte`. */
@@ -239,6 +244,13 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
   ]
 }
 
+/** Le bouton « Garder cette rencontre » de l'écran de fin ; grisé, avec sa raison liée, quand le camp est plein. */
+function garder(v: VueCombat, langue: Langue): string {
+  if (v.gardee !== undefined || !v.garder) return ''
+  const plein = v.garder === 'plein'
+  return `<button class="secondaire" data-a="rencontre-garder" data-cle="rencontre-garder"${plein ? ' disabled aria-describedby="fin-plein"' : ''}>${t(langue, 'rencontreMaison.garder.fin')}</button>${plein ? `<p class="aide-groupe" id="fin-plein">${t(langue, 'rencontreMaison.complet', { max: BORNES_RENCONTRES.total })}</p>` : ''}`
+}
+
 /** Écran de fin du combat (victoire ou défaite), dans la langue de la vue ; le nom d'un héros n'est jamais traduit. */
 export function vueFin(v: VueCombat): string {
   const p = v.partie
@@ -256,7 +268,7 @@ export function vueFin(v: VueCombat): string {
     ? `<button class="principal" data-a="multi-salon" data-cle="quitter-fin">${t(langue, 'multi.combat.retour')}</button></div>`
     : v.campagne
     ? `<button class="principal" data-a="campagne-suite" data-cle="quitter-fin">${t(langue, 'campagne.combat.suite')}</button></div>`
-    : `<button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button><button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button></div>`}`
+    : `<button class="principal" data-a="quitter" data-cle="quitter-fin">${t(langue, 'combat.fin.retour')}</button>${garder(v, langue)}<button class="secondaire" data-a="rejouer" data-cle="rejouer">${t(langue, 'combat.fin.rejouer')}</button>${v.garder || v.gardee !== undefined ? `<p class="aide-groupe" id="fin-gardee" role="status">${v.gardee !== undefined ? esc(t(langue, 'rencontreMaison.gardee', { nom: v.gardee })) : ''}</p>` : ''}</div>`}`
 }
 
 /** Fenêtre « Réagir ? », dans la langue de la vue ; les noms de cartes, de monstres et d'attaques restent en français. */

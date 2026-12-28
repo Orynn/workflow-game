@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -237,6 +237,18 @@ function retrouver(el: HTMLElement | null): (() => HTMLElement | null) | null {
   return null
 }
 
+/** La rencontre que « Garder cette rencontre » enregistrerait : la troupe de départ du dernier combat libre, sans monstre disparu ; `null` : rien à garder. */
+function rencontreAGarder() {
+  return r.depart ? departEnRencontre(r.depart, (id) => Object.hasOwn(PROFILS, id)) : null
+}
+
+/** La vue du combat avec l'état de « Garder cette rencontre » : seulement à la fin d'un combat libre qui a un départ. */
+function avecGarder(v: VueCombat): VueCombat {
+  const fini = v.partie.phase === 'victoire' || v.partie.phase === 'defaite'
+  if (!fini || v.campagne || v.tutoriel || v.multi || !rencontreAGarder()) return v
+  return { ...v, garder: rencontresVisibles(r).length >= BORNES_RENCONTRES.total ? 'plein' : 'oui' }
+}
+
 function afficher() {
   if (vue?.multi) multi.suivreVue(vue)
   const actif = document.activeElement
@@ -248,7 +260,7 @@ function afficher() {
   const hautPlateau = racine.querySelector('.plateau')?.scrollTop ?? 0
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
-  racine.innerHTML = vue ? vueCombat(vue) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier, multi.etat())
+  racine.innerHTML = vue ? vueCombat(avecGarder(vue)) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier, multi.etat())
   if (!vue) multi.choisirHeros(r.multi.heros, r)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix partout ailleurs (menu, écrans, campagne).
@@ -759,6 +771,15 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     if (gardees.length >= BORNES_RENCONTRES.total) return montrerMessageRencontre('rencontreMaison.err.plein')
     editeurRencontre = { monstres: [...r.libre], terrain: terrainDeRencontre(r.terrainLibre) }
     montrer(vueFormulaireRencontre('', editeurRencontre.monstres, editeurRencontre.terrain, undefined, r.langue))
+    poserFocus(dialogue.querySelector<HTMLElement>('#r-nom'))
+  },
+  /** Écran de fin : garde la troupe et le terrain qu'on vient de jouer, sous le nom saisi. « Combat libre » ne bouge pas. */
+  'rencontre-garder': () => {
+    if (!vue || vue.gardee !== undefined || avecGarder(vue).garder !== 'oui') return
+    const jouee = rencontreAGarder()
+    if (!jouee) return
+    editeurRencontre = { monstres: jouee.monstres, terrain: jouee.terrain, fin: true }
+    montrer(vueFormulaireRencontre('', jouee.monstres, jouee.terrain, undefined, r.langue))
     poserFocus(dialogue.querySelector<HTMLElement>('#r-nom'))
   },
   /** Remplace la troupe de « Rencontre libre » : ni le groupe, ni le mode meneur, ni la rencontre choisie, ni un combat en cours ne changent. */
@@ -1399,7 +1420,7 @@ function enregistrerMonstre() {
 // ---------- Rencontres maison ----------
 
 /** La boîte « Enregistrer cette rencontre » ouverte : la troupe à garder, figée à l'ouverture. `null` : fermée ou déjà enregistrée (un double clic n'enregistre qu'une fois). */
-let editeurRencontre: { id?: string; monstres: string[]; terrain: Terrain | undefined } | null = null
+let editeurRencontre: { id?: string; monstres: string[]; terrain: Terrain | undefined; /** Ouverte depuis l'écran de fin. */ fin?: true } | null = null
 /** L'identifiant de la rencontre dont la boîte « Renommer » est ouverte. `null` : fermée ou déjà validée. */
 let renommage: string | null = null
 
@@ -1450,7 +1471,7 @@ function montrerMessageRencontre(cleTexte: 'rencontreMaison.err.troupe.vide' | '
 /** Enregistre la troupe sous le nom saisi, ou redit l'erreur dans la boîte : rien n'est gardé tant que le nom ou la troupe est faux. */
 function enregistrerRencontre() {
   if (!editeurRencontre) return
-  const { monstres, terrain } = editeurRencontre
+  const { monstres, terrain, fin } = editeurRencontre
   const nom = String(new FormData(dialogue.querySelector<HTMLFormElement>('#form-rencontre')!).get('nom') ?? '')
   const gardees = rencontresVisibles(r)
   const erreur = validerRencontre(nom, monstres, gardees)
@@ -1463,6 +1484,16 @@ function enregistrerRencontre() {
   r.rencontresMaison = [...gardees, { id: nouvelIdRencontre(gardees), nom: nom.trim(), monstres: [...monstres], ...(terrain ? { terrain } : {}) }]
   sauver(r)
   dialogue.close()
+  if (fin && vue) {
+    // L'écran de fin reste : le bouton disparaît, le message d'état le dit, le focus va sur « Retour ».
+    vue = { ...vue, gardee: nom.trim() }
+    const etat = racine.querySelector('#fin-gardee')
+    racine.querySelector('[data-a="rencontre-garder"]')?.remove()
+    racine.querySelector('#fin-plein')?.remove()
+    if (etat) etat.textContent = t(r.langue, 'rencontreMaison.gardee', { nom: nom.trim() })
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="quitter-fin"]'))
+    return
+  }
   afficher()
   // À la 20e rencontre, le bouton est grisé : le focus va sur le titre de la zone.
   if (!racine.querySelector('[data-cle="rencontre-enregistrer"]:not(:disabled)')) poserFocus(racine.querySelector<HTMLElement>('#t-mes-rencontres'))

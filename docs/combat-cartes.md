@@ -1165,6 +1165,20 @@ Cadrage et conception préparés pendant le ticket #147, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` : `departDeRencontre` (terrain, `{}`, id inconnu, 8 monstres), la vue (deux langues, grisé et sa raison, échappement), garde-fous du code. Le focus et les 360 px : essai à la main.
 
+### Garder cette rencontre (ticket #152)
+
+**Cadrage.** Sur l'écran de fin d'un combat libre (victoire ou défaite), le bouton « Garder cette rencontre » (entre « Retour » et « Rejouer ce combat ») enregistre ce qu'on vient de jouer : la troupe de départ (`r.depart.monstres`, ordre et doublons, 8 au plus) et son terrain, tiré au hasard compris, **sans le piège caché**. Pas de bouton en campagne, au tutoriel ni à plusieurs. Même boîte que « Enregistrer cette rencontre » (même validation du nom, 20 rencontres au plus). Grisé avec sa raison (« Camp plein ») à 20 rencontres. Après l'enregistrement : message `role="status"` « Rencontre gardée : <nom> », le bouton disparaît (pas de double enregistrement), le focus va sur « Retour ». « Combat libre », le groupe, le mode meneur et « Rejouer » ne changent pas. Monstre maison supprimé : retiré de la troupe ; troupe vide ou pas de `r.depart` : pas de bouton.
+
+**Hypothèses.** On garde ce qui a été joué, pas le contenu de « Combat libre ». Pas de confirmation (rien n'est détruit). Garder une rencontre prête est permis ; la troupe est gardée telle que jouée. La préparation du ticket était exacte : reprise telle quelle.
+
+**Conception.**
+- `src/moteur/rencontres-maison.ts` : `departEnRencontre(depart, connu)` rend `{ monstres, terrain? }` ou `null` ; le terrain est relu par `lireTerrainLibre` (piège retiré).
+- `src/ui/combat.ts` : `VueCombat.garder` (`'oui'` | `'plein'`) et `gardee` (nom gardé) ; `vueFin` ajoute le bouton `rencontre-garder` et la zone `#fin-gardee`.
+- `src/ui/main.ts` : `avecGarder` calcule `garder` à l'affichage ; la commande `rencontre-garder` ouvre la boîte (`editeurRencontre.fin`) ; `enregistrerRencontre` met à jour l'écran de fin en place, sans `afficher()`.
+- `src/ui/textes-rencontre-maison.ts` : `rencontreMaison.garder.fin`, `rencontreMaison.gardee`.
+
+**Tests.** `tests/rencontres-garder.test.ts`. La boîte, le focus, `Échap` et les 360 px : essai à la main.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.
