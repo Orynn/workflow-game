@@ -1219,6 +1219,26 @@ Le ticket #166 avait un menu pour le tirage, le #170 un second menu, identique, 
 
 **Tests.** `tests/rencontres-filtre.test.ts` et `tests/rencontres-maison.test.ts`. Focus et 360 px : essai à la main.
 
+### Chercher dans « Mes rencontres » (ticket #173)
+
+Cadrage et conception préparés pendant le ticket #170, vérifiés contre le code : `rencontresDeDifficulte`, le menu `data-liste`, `choixListe`, les clés `rencontreMaison.liste.*`, `sansAccents` et `rencontresVisibles` existent sous ces noms. Un seul écart : le code de focus de #170 était réparti dans les commandes ; il est regroupé dans `champFiltreActif` et `focusSiLigneSortie` (`main.ts`), qui servent au menu et au champ.
+
+**Cadrage.**
+1. Un champ « Chercher » (`input type="search"` avec `label`) dans l'en-tête, s'il y a au moins une rencontre.
+2. Une rencontre correspond si chaque mot tapé est dans son nom ou dans le nom d'un de ses monstres, dans la langue choisie, sans tenir compte des majuscules ni des accents.
+3. La recherche s'ajoute au niveau choisi ; l'ordre enregistré est gardé.
+4. Phrase `role="status"` « n rencontres affichées sur total » dès qu'une recherche ou un niveau est actif.
+5. Rien ne correspond : « Aucune de vos rencontres ne correspond à « texte ». » et un bouton « Effacer la recherche ».
+6. Pendant la frappe, seule `#rencontres-resultats` est redessinée ; saisie coupée à 40 signes.
+7. Le texte reste en mémoire de l'écran (`rechercheListe`), jamais enregistré ; vide quand la liste est vidée. « Au hasard » tire parmi les rencontres affichées et se grise si rien n'est affiché, y compris pendant la frappe.
+8. « Monter » et « Descendre » sont grisés (raison « Affichez toutes les rencontres pour changer l'ordre. ») tant qu'une recherche ou un niveau est actif.
+9. Si « Renommer », « Mettre à jour » ou « Supprimer » fait sortir la ligne, le focus va au champ (ou au menu si seul le niveau est en cause) ; « Copier » fait de même si la copie n'est pas visible. « Enregistrer » remet recherche et niveau à vide.
+- **Hypothèses.** Recherche d'affichage seulement ; les nombres du menu « Difficulté » comptent toute la liste. **Hors périmètre.** Tri, recherche floue, surlignage, enregistrement de la recherche, campagne.
+
+**Conception.** `rencontresCherchees(liste, texte, nomsMonstre)` et `motsCherches` (pures, `src/moteur/rencontres-maison.ts`) ; `rechercheListe`, `vueListeRencontres(r, niveau)` et `rencontresTirables` (`src/ui/accueil.ts`) ; écouteur `input` sur `input[data-rencontre-recherche]` et commande `rencontre-recherche-effacer` (`main.ts`) ; clés `rencontreMaison.recherche.*` ; règle `.recherche-rencontres`.
+
+**Tests.** `tests/rencontres-recherche.test.ts`. Focus, frappe sans perte du curseur et 360 px : essai à la main.
+
 ### Difficulté des rencontres maison (ticket #161)
 
 Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.

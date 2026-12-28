@@ -111,6 +111,22 @@ export function rencontresDeDifficulte(liste: RencontreMaison[], niveaux: number
   return liste.filter((x) => difficulte(niveaux, x.monstres) === voulue)
 }
 
+/** Les mots cherchés : sans accents ni majuscules, séparés par des espaces. Texte vide ou d'espaces : aucun mot. */
+export const motsCherches = (texte: string): string[] => sansAccents(texte).split(' ').filter(Boolean)
+
+/**
+ * Les rencontres dont chaque mot tapé est dans le nom ou dans le nom d'un monstre (sans accents ni majuscules), dans l'ordre.
+ * Sans mot : la même liste (même objet). `nomsMonstre` donne le nom d'un monstre dans la langue choisie.
+ */
+export function rencontresCherchees(liste: RencontreMaison[], texte: string, nomsMonstre: (id: string) => string): RencontreMaison[] {
+  const mots = motsCherches(texte)
+  if (!mots.length) return liste
+  return liste.filter((x) => {
+    const sac = sansAccents(`${x.nom} ${x.monstres.map(nomsMonstre).join(' ')}`)
+    return mots.every((m) => sac.includes(m))
+  })
+}
+
 /** Combien de rencontres pour chacun des quatre niveaux (la somme fait le total quand le groupe n'est pas vide). */
 export function compterParDifficulte(liste: RencontreMaison[], niveaux: number[]): Record<Difficulte, number> {
   return Object.fromEntries(DIFFICULTES.map((d) => [d, rencontresDeDifficulte(liste, niveaux, d).length])) as Record<Difficulte, number>
