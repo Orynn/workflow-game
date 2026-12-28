@@ -185,8 +185,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .heros-onglets button { background: var(--table); padding: 4px 12px; min-height: 44px; display: grid; text-align: start; line-height: 1.15; font-weight: 700 }
 .heros-onglets button[aria-pressed=true] { background: var(--teinte); color: #fff }
 .heros-onglets small { font-weight: 400 }
-.fin { margin-inline-start: auto }
-.scene .fin { margin: 0 }
+.commandes .fin { margin-inline-start: auto }
 .etat-heros { font-size: 16px; display: flex; align-items: center; gap: 12px }
 .bascule { flex: none; min-height: 40px; padding: 4px 12px }
 .detail { display: none }
@@ -322,7 +321,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .boutons button { justify-content: center; padding: 4px 6px; gap: 6px; min-width: 0 }
   .boutons svg { width: 20px; height: 20px }
   .boutons small { display: none }
-  .fin { padding: 8px 12px; line-height: 1.1 }
+  .commandes .fin { padding: 8px 12px; line-height: 1.1 }
 }
 @media (max-width: 350px) { .boutons svg { display: none } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
@@ -610,7 +609,7 @@ button, label, summary, select { touch-action: manipulation }
   .boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: auto }
   .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 52px; font-size: 13px; line-height: 1.05; text-align: center }
   .boutons svg { width: 18px; height: 18px }
-  .fin { width: 92px; min-height: 52px; padding: 4px 6px }
+  .commandes .fin { width: 92px; min-height: 52px; padding: 4px 6px }
   .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
   /* La description d'un monstre passe devant la main, avec son bouton pour la fermer. */
   .combat .scene.examen { position: fixed; inset: auto 0 0; z-index: 3; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; border-top: 4px solid var(--doux); padding: 14px 16px; align-content: start; box-shadow: 0 -8px 24px #000a }
@@ -675,7 +674,7 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .boutons { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
   .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 50px; font-size: 13px; line-height: 1.05; text-align: center }
   .boutons svg { width: 18px; height: 18px }
-  .fin { width: 88px; min-height: 50px; padding: 4px 6px; line-height: 1.1 }
+  .commandes .fin { width: 88px; min-height: 50px; padding: 4px 6px; line-height: 1.1 }
   .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
   .combat > .meneur { grid-area: 1 / 2 / -1 / 2; z-index: 2; margin: 0; border-radius: 0; overflow-y: auto; align-content: start; padding: 8px 12px }
   .meneur h2 { font-size: 24px }
