@@ -8,7 +8,7 @@ import type { DefMonstre } from '../moteur/monstres-maison'
 import type { Terrain } from '../moteur/terrain'
 import type { Action, Message, Partie } from '../moteur/types'
 import type { Canal } from './canal'
-import { empreinte, lireDemande, LOT, ouvrirDepart, PROTOCOLE, type Annonce, type Demande, type Depart, type RaisonEntree, type RaisonReseau, type Salon } from './messages'
+import { empreinte, lireAction, lireDemande, LOT, ouvrirDepart, PROTOCOLE, type Annonce, type Demande, type Depart, type RaisonEntree, type RaisonReseau, type Salon } from './messages'
 
 /** Quatre joueurs avec un héros chacun, et un meneur. */
 export const JOUEURS_MAX = 5
@@ -85,7 +85,10 @@ export class Salle {
     if (connu) {
       const ancien = connu.canal
       connu.canal = canal
-      ancien?.fermer()
+      if (ancien) {
+        ancien.envoyer(JSON.stringify({ t: 'ferme', raison: 'ailleurs' } satisfies Annonce))
+        ancien.fermer()
+      }
       return connu
     }
     if (this.enCours()) return 'commencee'
@@ -131,11 +134,70 @@ export class Salle {
     if (this.meneur === j.id) this.meneur = null
   }
 
+  /** Arrête le combat en cours : tout le monde revient au salon. */
+  arreter() {
+    if (!this.combat) return
+    this.combat = null
+    for (const j of this.joueurs) j.depuis = this.numero
+    this.diffuser()
+  }
+
+  /** L'hôte s'en va : la partie est finie pour tous. */
+  fermer() {
+    for (const j of this.joueurs) {
+      this.envoyer(j, { t: 'ferme', raison: 'finie' })
+      const { canal } = j
+      j.canal = null
+      canal?.fermer()
+    }
+  }
+
+  // ---------- Garder la salle pour un rechargement de la page ----------
+
+  garder(): string {
+    const c = this.combat
+    return JSON.stringify({
+      prochain: this.prochain, hote: this.hote, meneur: this.meneur, numero: this.numero, exclus: [...this.exclus],
+      joueurs: this.joueurs.map(({ id, nom, jeton, partage, depuis }) => ({ id, nom, jeton, depuis, partage: partage && JSON.stringify(partage) })),
+      auto: [...this.auto].map(([id, s]) => [id, [...s]]),
+      combat: c && { depart: c.depart, actions: c.actions, heros: [...c.heros], prets: [...c.prets] },
+    })
+  }
+
+  /** Refait la salle gardée, sans personne : chacun revient avec son jeton. `null` si elle est illisible. */
+  static reprendre(garde: string): Salle | null {
+    try {
+      const g = JSON.parse(garde)
+      const s = new Salle()
+      Object.assign(s, { prochain: g.prochain, hote: g.hote, meneur: g.meneur, numero: g.numero, exclus: new Set(g.exclus), auto: new Map(g.auto.map(([id, l]: [string, string[]]) => [id, new Set(l)])) })
+      s.joueurs = g.joueurs.map((j: { id: string; nom: string; jeton: string; depuis: number; partage: string | null }) => {
+        const lu = j.partage ? lirePartage(j.partage) : null
+        return { ...j, canal: null, partage: lu?.ok ? lu.partage : null }
+      })
+      if (g.combat) {
+        const ouvert = ouvrirDepart(g.combat.depart)
+        if (!ouvert) return null
+        let { partie } = ouvert
+        const actions = (g.combat.actions as unknown[]).map((a) => lireAction(a)!)
+        for (const a of actions) partie = agir(partie, a)
+        s.combat = { depart: ouvert.depart, partie, empreinte: empreinte(ouvert.partie), actions, heros: new Map(g.combat.heros), prets: new Set(g.combat.prets), passes: new Set() }
+      }
+      return s.hote ? s : null
+    } catch {
+      return null
+    }
+  }
+
+  /** Niveaux des héros que les joueurs présents amènent : ils règlent la force de la rencontre. */
+  niveaux(): number[] { return this.venus().filter((j) => j.canal).flatMap((j) => j.partage!.fiches).filter((f) => f.pv > 0).map((f) => f.niveau) }
+
+  private venus() { return this.joueurs.filter((j) => j.partage && j.id !== this.meneur) }
+
   /** Lance le combat avec les héros des joueurs présents. Rend la raison d'un refus. */
   lancer(r: Rencontre): 'en-cours' | 'trop-de-heros' | 'impossible' | null {
     if (this.enCours()) return 'en-cours'
     for (const j of this.joueurs.filter((x) => !x.canal)) this.oublier(j)
-    const venus = this.joueurs.filter((j) => j.partage && j.id !== this.meneur)
+    const venus = this.venus()
     if (venus.reduce((s, j) => s + j.partage!.fiches.length, 0) > GROUPE_MAX) return 'trop-de-heros'
     // Les cartes maison de chacun sont réunies, avec de nouveaux identifiants ; les héros aussi, pour que deux joueurs puissent avoir le même.
     let creations: Parameters<typeof fusionner>[0] = { fiches: [], cartesMaison: [], monstresMaison: (r.monstresMaison ?? []).filter((m) => r.monstres.includes(m.id)), rencontresMaison: [] }
