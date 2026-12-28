@@ -515,3 +515,40 @@ describe('« Au hasard » (ticket #156)', () => {
     expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('derniereAuHasard')
   })
 })
+
+describe('Difficulté des rencontres maison (ticket #161)', () => {
+  const groupe = (niveau: number, n = 4) => {
+    const fiches = Array.from({ length: n }, () => nouvelleFiche('guerrier', niveau))
+    return { fiches, groupe: fiches.map((f) => f.id) }
+  }
+  const ogres = rencontre(1, 'Le grand ogre', ['ogre', 'ogre'])
+  it('la même rencontre change d’étiquette avec le groupe, dans les deux langues', () => {
+    const fort = vueCombatLibre(reglages({ rencontresMaison: [ogres], ...groupe(20) }))
+    const faible = vueCombatLibre(reglages({ rencontresMaison: [ogres], ...groupe(1, 1) }))
+    expect(fort).toContain('<small class="difficulte-rencontre">Difficulté pour ce groupe : faible</small>')
+    expect(faible).toContain('Difficulté pour ce groupe : extrême')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [ogres], langue: 'en', ...groupe(20) }))).toContain('Difficulty for this party: low')
+  })
+  it('pas de ligne sans héros prêt ni avec un seul héros à 0 PV', () => {
+    expect(vueCombatLibre(reglages({ rencontresMaison: [ogres], groupe: [] }))).not.toContain('difficulte-rencontre')
+    const g = groupe(3, 1)
+    g.fiches[0].pv = 0
+    expect(vueCombatLibre(reglages({ rencontresMaison: [ogres], ...g }))).not.toContain('difficulte-rencontre')
+  })
+  it('compte chaque monstre de la troupe, doublons compris', () => {
+    const huit = rencontre(1, 'Horde', new Array(8).fill('ogre'))
+    const un = rencontre(2, 'Seul', ['gobelin'])
+    const html = vueCombatLibre(reglages({ rencontresMaison: [huit, un], ...groupe(1, 1) }))
+    expect(html).toMatch(/Horde[\s\S]*extrême[\s\S]*Seul[\s\S]*faible/)
+  })
+  it('le nom avec < et & reste échappé, et rien n’est modifié', () => {
+    const r = reglages({ rencontresMaison: [rencontre(1, 'A<b>&B')], ...groupe(3) })
+    const avant = JSON.stringify(r)
+    const html = vueCombatLibre(r)
+    expect(html).not.toContain('<b>')
+    expect(JSON.stringify(r)).toBe(avant)
+  })
+  it('clés présentes dans les deux langues', () => {
+    expect(CLES).toContain('rencontreMaison.difficulte')
+  })
+})
