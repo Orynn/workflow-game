@@ -522,7 +522,7 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 :is(.compteurs, .liste-maison) .mention-maison { display: block; width: fit-content; background: var(--os); color: var(--encre); border-radius: 6px; padding: 0 7px; font-weight: 700; vertical-align: middle }
 .liste-maison li { grid-template-columns: 40px 1fr }
 .liste-maison .boutons-maison { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px }
-/* Sept boutons par ligne de « Mes rencontres » : ils passent à la ligne, chacun garde une cible de 44 px. */
+/* Huit boutons par ligne de « Mes rencontres » : ils passent à la ligne, chacun garde une cible de 44 px. */
 .liste-rencontres .boutons-maison .lien { min-height: 44px; min-width: 44px }
 .liste-rencontres .boutons-maison .lien:disabled { opacity: .55 }
 /* « Mes rencontres » : pas de visage, une seule colonne ; un nom long ou sans espace passe à la ligne. */

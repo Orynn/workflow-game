@@ -6,7 +6,7 @@ import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
-import { BORNES, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
+import { BORNES, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
 import { filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
@@ -234,6 +234,52 @@ describe('les textes', () => {
   })
 })
 
+describe('« Jouer » (ticket #150)', () => {
+  const avecTerrain = { ...rencontre(2, 'Couloir en feu', ['gobelin']), terrain: { monstres: { arriere: 'tonneaux' as const } } } as RencontreMaison
+  const liste = [rencontre(1, 'Embuscade du camp', ['ogre', 'gobelin', 'gobelin']), avecTerrain, { ...rencontre(3, 'Vide', ['loup']), terrain: {} } as RencontreMaison]
+
+  it('departDeRencontre : troupe exacte, terrain gardé (`{}` compris), sinon absent', () => {
+    expect(departDeRencontre(liste, 'maison-rencontre-1')).toEqual({ monstres: ['ogre', 'gobelin', 'gobelin'] })
+    expect(departDeRencontre(liste, 'maison-rencontre-1')).not.toHaveProperty('terrain')
+    expect(departDeRencontre(liste, 'maison-rencontre-2')?.terrain).toEqual({ monstres: { arriere: 'tonneaux' } })
+    expect(departDeRencontre(liste, 'maison-rencontre-2')?.terrain).not.toBe(avecTerrain.terrain)
+    expect(departDeRencontre(liste, 'maison-rencontre-3')?.terrain).toEqual({})
+  })
+  it('id inconnu : rien ; huit monstres au plus ; la liste ne change pas', () => {
+    expect(departDeRencontre(liste, 'maison-rencontre-9')).toBeUndefined()
+    const dix = [rencontre(4, 'Foule', Array(10).fill('gobelin'))]
+    expect(departDeRencontre(dix, 'maison-rencontre-4')!.monstres).toHaveLength(MONSTRES_MAX)
+    expect(dix[0].monstres).toHaveLength(10)
+  })
+  it('la vue : bouton juste après « Charger », aria-label avec le nom, dans les deux langues', () => {
+    const fr = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1, 'Pont', ['ogre'])], langue: 'fr' }))
+    expect(fr).toMatch(/Charger<\/button><button[^>]*data-a="rencontre-jouer" data-id="maison-rencontre-1"[^>]*aria-label="Jouer la rencontre Pont[^"]*"[^>]*>Jouer</)
+    const en = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1, 'Pont', ['ogre'])], langue: 'en' }))
+    expect(en).toContain('aria-label="Play the encounter Pont')
+  })
+  it('grisé sans groupe prêt, avec sa raison ; actif avec un groupe', () => {
+    const sans = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], groupe: [], langue: 'fr' }))
+    expect(sans).toMatch(/data-a="rencontre-jouer"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"/)
+    expect(sans).toContain('id="rencontre-raison-jouer"')
+    const fiche = nouvelleFiche('guerrier', 3)
+    const avec = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1)], fiches: [fiche], groupe: [fiche.id] }))
+    expect(avec).not.toMatch(/data-a="rencontre-jouer"[^>]*disabled/)
+    expect(avec).not.toContain('rencontre-raison-jouer')
+  })
+  it('le nom est échappé', () => {
+    const v = vueCombatLibre(reglages({ rencontresMaison: [rencontre(1, '<i>"Q"&', ['ogre'])] }))
+    expect(v).not.toContain('<i>')
+  })
+  it('le code : « Combat libre » intact, groupe vide sans effet', () => {
+    const main = readFileSync('src/ui/main.ts', 'utf8')
+    const bloc = main.slice(main.indexOf("'rencontre-jouer'"), main.indexOf("'rencontre-copier'"))
+    expect(bloc).toContain('groupePret(r).length')
+    expect(bloc).toContain('demarrer(')
+    expect(bloc).not.toContain('r.libre')
+    expect(bloc).not.toContain('r.terrainLibre')
+    expect(bloc).not.toContain('r.rencontre')
+  })
+})
 describe('un combat avec une troupe chargée', () => {
   it('se joue jusqu’au bout, avec le même résultat pour la même graine', () => {
     const troupe = lireRencontresMaison([rencontre(1, 'Pont', ['ogre', 'gobelin', 'gobelin'])], connu)[0].monstres

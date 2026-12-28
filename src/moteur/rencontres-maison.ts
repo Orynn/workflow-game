@@ -95,6 +95,13 @@ export function copierRencontre(liste: RencontreMaison[], id: string, suffixe: s
   return [...liste.slice(0, i + 1), copie, ...liste.slice(i + 1)]
 }
 
+/** Ce que « Jouer » lance : la troupe (8 monstres au plus, ordre et doublons gardés) et le terrain gardé, copié (`{}` compris). Sans terrain gardé, `terrain` est absent : il sera tiré au hasard. Identifiant inconnu : `undefined`. */
+export function departDeRencontre(liste: RencontreMaison[], id: string): { monstres: string[]; terrain?: Terrain } | undefined {
+  const x = liste.find((y) => y.id === id)
+  if (!x) return undefined
+  return { monstres: x.monstres.slice(0, MONSTRES_MAX), ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) }
+}
+
 /** Échange une rencontre avec sa voisine : `-1` vers le haut, `1` vers le bas. Identifiant inconnu ou déjà au bout : liste inchangée. */
 export function deplacerRencontre(liste: RencontreMaison[], id: string, sens: -1 | 1): RencontreMaison[] {
   const i = liste.findIndex((x) => x.id === id)
