@@ -66,6 +66,7 @@ Demande du propriétaire.
   - Livré (ticket #150) : « Jouer » lance le combat d'une rencontre en un clic, sans toucher à « Combat libre ».
   - Livré (ticket #156) : « Au hasard » dans « Mes rencontres » lance une de ses rencontres tirée au sort, jamais deux fois de suite la même.
   - Livré (tickets #166 et #170) : un menu « Difficulté » dans « Mes rencontres » n'affiche que les rencontres d'un niveau pour le groupe prêt, et « Au hasard » tire parmi elles ; rien n'est trié ni enregistré.
+  - Livré (ticket #173) : un champ « Chercher » dans « Mes rencontres » ne garde que les rencontres dont le nom ou un monstre correspond, avec le niveau choisi ; « Au hasard » tire parmi elles ; rien n'est enregistré.
   - Livré (ticket #152) : « Garder cette rencontre » à l'écran de fin d'un combat libre : la troupe et le terrain qu'on vient de jouer (sans piège caché) sont enregistrés sous un nom.
 
 ## L'envie de rejouer

@@ -628,7 +628,7 @@ describe('Difficulté du tirage « Au hasard » (ticket #166)', () => {
     for (const c of ['afficher', 'toutes', 'option', 'aucune']) expect(CLES).toContain(`rencontreMaison.liste.${c}`)
     const main = readFileSync('src/ui/main.ts', 'utf8')
     const bloc = main.slice(main.indexOf("'rencontre-hasard'"), main.indexOf("'rencontre-copier'"))
-    expect(bloc).toContain('tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixListe.difficulte)')
+    expect(bloc).toContain('tirerRencontre(rencontresTirables(r, choixListe.difficulte)')
     expect(bloc).toContain('departDeRencontre(liste')
     expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('choixListe')
   })

@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, choixListe, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, choixListe, rechercheListe, rencontresTirables, vueListeRencontres, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, rencontresDeDifficulte, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -172,7 +172,7 @@ function avecGarder(v: VueCombat): VueCombat {
 
 function afficher() {
   // Plus de rencontre : le menu « Difficulté » disparaît, son choix revient à « Toutes ».
-  if (!rencontresVisibles(r).length) choixListe.difficulte = 'toutes'
+  if (!rencontresVisibles(r).length) { choixListe.difficulte = 'toutes'; rechercheListe.texte = '' }
   const actif = document.activeElement
   const retrouve = retrouver(racine.contains(actif) ? (actif as HTMLElement) : null)
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
@@ -671,8 +671,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'rencontre-hasard': () => {
     if (!groupePret(r).length) return
     const liste = rencontresVisibles(r)
-    const niveaux = groupePret(r).map((f) => f.niveau)
-    const id = tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixListe.difficulte), derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
+    const id = tirerRencontre(rencontresTirables(r, choixListe.difficulte), derniereAuHasard, crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
     if (id === undefined) return
     derniereAuHasard = id
     const depart = departDeRencontre(liste, id)
@@ -690,7 +689,13 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     afficher()
     const ou = racine.querySelector<HTMLElement>('#rencontre-copiee')
     if (ou) ou.textContent = t(r.langue, 'rencontreMaison.copiee', { nom: copie.nom })
-    poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(copie.id)}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
+    poserFocus(racine.querySelector<HTMLElement>(`[data-cle="rencontre-charger-${CSS.escape(copie.id)}"]`) ?? champFiltreActif() ?? racine.querySelector<HTMLElement>('main h1'))
+  },
+  /** « Effacer la recherche » : le texte revient à vide, toute la liste (du niveau choisi) revient, le focus va au champ. */
+  'rencontre-recherche-effacer': () => {
+    rechercheListe.texte = ''
+    afficher()
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-recherche"]'))
   },
   'rencontre-monter': ({ id }) => deplacerEtFocus(id, -1),
   'rencontre-descendre': ({ id }) => deplacerEtFocus(id, 1),
@@ -719,8 +724,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     }
     dialogue.close()
     afficher()
-    // La ligne peut sortir du filtre : le focus va alors au menu « Difficulté ».
-    if (!racine.querySelector(`[data-cle="rencontre-charger-${CSS.escape(id)}"]`)) poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
+    focusSiLigneSortie(id)
   },
   'rencontre-supprimer': ({ id }) => {
     const choisie = rencontresVisibles(r).find((x) => x.id === id)
@@ -732,12 +736,12 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     // Un identifiant libéré peut être repris par une nouvelle rencontre : on oublie le dernier tirage.
     if (derniereAuHasard === id) derniereAuHasard = null
     // Liste vidée : le menu disparaît, le filtre revient à « Toutes ».
-    if (!r.rencontresMaison.length) choixListe.difficulte = 'toutes'
+    if (!r.rencontresMaison.length) { choixListe.difficulte = 'toutes'; rechercheListe.texte = '' }
     sauver(r)
     dialogue.close()
     afficher()
-    const menu = racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]')
-    if (menu && choixListe.difficulte !== 'toutes') return poserFocus(menu)
+    const champ = champFiltreActif()
+    if (champ) return poserFocus(champ)
     // Le bouton d'où l'on venait n'existe plus : le focus va sur « Enregistrer cette rencontre » (ou, s'il est grisé, sur le titre de la zone).
     poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-enregistrer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('#t-mes-rencontres') ?? racine.querySelector<HTMLElement>('main h1'))
   },
@@ -1169,6 +1173,23 @@ racine.addEventListener('input', (e) => {
   racine.querySelector('#trouves')!.innerHTML = vueTrouves(r)
 })
 
+/** Recherche dans « Mes rencontres » : seuls la liste et la phrase sont redessinées, le champ garde focus, curseur et texte. */
+racine.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement
+  if (!champ.matches?.('input[data-rencontre-recherche]')) return
+  rechercheListe.texte = champ.value.slice(0, 40)
+  const ou = racine.querySelector('#rencontres-resultats')
+  if (ou) ou.outerHTML = vueListeRencontres(r, choixListe.difficulte)
+  // « Au hasard » suit la frappe : grisé quand rien n'est affiché.
+  const hasard = racine.querySelector<HTMLButtonElement>('[data-a="rencontre-hasard"]')
+  if (hasard && groupePret(r).length) {
+    const vide = !rencontresTirables(r, choixListe.difficulte).length
+    hasard.disabled = vide
+    if (vide) { hasard.setAttribute('aria-disabled', 'true'); hasard.setAttribute('aria-describedby', 'rencontre-raison-hasard') }
+    else { hasard.removeAttribute('aria-disabled'); hasard.removeAttribute('aria-describedby') }
+  }
+})
+
 /** « Difficulté » de « Mes rencontres » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */
 racine.addEventListener('change', (e) => {
   const champ = e.target as HTMLSelectElement
@@ -1351,6 +1372,18 @@ function renommerRencontreSaisie() {
   }
   dialogue.close()
   afficher()
+  focusSiLigneSortie(id)
+}
+
+/** Le champ « Chercher » si une recherche est active, sinon le menu « Difficulté » si un niveau est choisi, sinon rien. */
+function champFiltreActif(): HTMLElement | null {
+  if (rechercheListe.texte.trim()) return racine.querySelector<HTMLElement>('[data-cle="rencontre-recherche"]')
+  return choixListe.difficulte !== 'toutes' ? racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]') : null
+}
+
+/** Une action peut faire sortir la ligne de la recherche ou du niveau : le focus va alors au champ (ou au menu). */
+function focusSiLigneSortie(id: string) {
+  if (!racine.querySelector(`[data-cle="rencontre-charger-${CSS.escape(id)}"]`)) poserFocus(champFiltreActif())
 }
 
 /** Monte ou descend une rencontre. Le focus reste sur le même bouton de la même rencontre ; s'il est grisé, il passe à l'autre bouton de déplacement. */
@@ -1388,6 +1421,7 @@ function enregistrerRencontre() {
   r.rencontresMaison = [...gardees, { id: nouvelIdRencontre(gardees), nom: nom.trim(), monstres: [...monstres], ...(terrain ? { terrain } : {}) }]
   // Une rencontre toute neuve ne doit pas être cachée par le filtre.
   choixListe.difficulte = 'toutes'
+  rechercheListe.texte = ''
   sauver(r)
   dialogue.close()
   if (fin && vue) {
