@@ -7,7 +7,7 @@ import { choisir } from '../src/moteur/ia'
 import { MONSTRES_MAX, PROFILS, difficulte } from '../src/moteur/monstres'
 import { attaqueVide, enregistrerMonstresMaison, monstreVide, type DefMonstre } from '../src/moteur/monstres-maison'
 import { BORNES, compterParDifficulte, rencontresDeDifficulte, departDeRencontre, lireRencontresMaison, nouvelIdentifiant, remplacerRencontre, renommerRencontre, resumer, terrainDeRencontre, tirerRencontre, validerRencontre, type RencontreMaison } from '../src/moteur/rencontres-maison'
-import { choixHasard, difficulteDuMenu, filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
+import { choixListe, difficulteDuMenu, filtre, rencontresVisibles, resumeTroupe, vueCombatLibre, vueConfirmerRemplacer, vueFormulaireRencontre, vueFormulaireRenommer } from '../src/ui/accueil'
 import { charger, sauver, type Reglages } from '../src/ui/stockage'
 import { CLES, dictionnaire } from '../src/ui/textes'
 
@@ -548,7 +548,7 @@ describe('Difficulté du tirage « Au hasard » (ticket #166)', () => {
   const extreme = rencontre(2, 'Horde', new Array(8).fill('ogre'))
   const liste = [faible, extreme, rencontre(3, 'Autre petit', ['gobelin'])]
   const niv1 = [1]
-  afterEach(() => { choixHasard.difficulte = 'toutes' })
+  afterEach(() => { choixListe.difficulte = 'toutes' })
 
   it('rencontresDeDifficulte : « toutes » rend le même objet, chaque niveau garde l’ordre', () => {
     expect(rencontresDeDifficulte(liste, niv1, 'toutes')).toBe(liste)
@@ -584,32 +584,32 @@ describe('Difficulté du tirage « Au hasard » (ticket #166)', () => {
   it('la vue : menu, nombres, option choisie, deux langues', () => {
     const r = reglages({ rencontresMaison: liste, ...groupe(1, 1) })
     const fr = vueCombatLibre(r)
-    expect(fr).toContain('Difficulté du tirage')
-    expect(fr).toContain('Toutes les difficultés (3)')
+    expect(fr).toMatch(/>Difficulté<select data-liste/)
+    expect(fr).toContain('toutes (3)')
     expect(fr).toContain('faible (2)')
     expect(fr).toContain('extrême (1)')
     expect(fr).toContain('élevée (0)')
     expect(fr).toMatch(/<option value="toutes" selected>/)
-    choixHasard.difficulte = 'extrême'
+    choixListe.difficulte = 'extrême'
     expect(vueCombatLibre(r)).toMatch(/<option value="extrême" selected>/)
-    choixHasard.difficulte = 'toutes'
+    choixListe.difficulte = 'toutes'
     const en = vueCombatLibre({ ...r, langue: 'en' })
-    expect(en).toContain('Difficulty of the draw')
-    expect(en).toContain('All difficulties (3)')
+    expect(en).toMatch(/>Difficulty<select data-liste/)
+    expect(en).toContain('all (3)')
     expect(en).toContain('low (2)')
   })
   it('absent sans groupe, sans rencontre ; les nombres suivent le groupe', () => {
-    expect(vueCombatLibre(reglages({ rencontresMaison: liste, groupe: [] }))).not.toContain('data-hasard')
-    expect(vueCombatLibre(reglages({ rencontresMaison: [], ...groupe(3) }))).not.toContain('data-hasard')
+    expect(vueCombatLibre(reglages({ rencontresMaison: liste, groupe: [] }))).not.toContain('data-liste')
+    expect(vueCombatLibre(reglages({ rencontresMaison: [], ...groupe(3) }))).not.toContain('data-liste')
     expect(vueCombatLibre(reglages({ rencontresMaison: liste, ...groupe(1, 1) }))).toContain('extrême (1)')
     expect(vueCombatLibre(reglages({ rencontresMaison: liste, ...groupe(20) }))).toContain('extrême (0)')
   })
   it('niveau vide : bouton grisé et phrase liée', () => {
-    choixHasard.difficulte = 'élevée'
+    choixListe.difficulte = 'élevée'
     const html = vueCombatLibre(reglages({ rencontresMaison: liste, ...groupe(1, 1) }))
     expect(html).toMatch(/data-a="rencontre-hasard"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-hasard"/)
-    expect(html).toContain('id="rencontre-raison-hasard">Aucune de vos rencontres n’est de difficulté « élevée » pour ce groupe.')
-    choixHasard.difficulte = 'faible'
+    expect(html).toContain('id="rencontre-raison-hasard" role="status">Aucune de vos rencontres n’est de difficulté « élevée » pour ce groupe.')
+    choixListe.difficulte = 'faible'
     expect(vueCombatLibre(reglages({ rencontresMaison: liste, ...groupe(1, 1) }))).not.toContain('rencontre-raison-hasard')
   })
   it('le nom avec < et & reste échappé ; réglages inchangés', () => {
@@ -617,7 +617,7 @@ describe('Difficulté du tirage « Au hasard » (ticket #166)', () => {
     const avant = JSON.stringify(r)
     expect(vueCombatLibre(r)).not.toContain('<b>')
     expect(JSON.stringify(r)).toBe(avant)
-    expect(avant).not.toContain('choixHasard')
+    expect(avant).not.toContain('choixListe')
     expect(avant).not.toContain('difficulteHasard')
   })
   it('difficulteDuMenu : valeur inconnue → toutes', () => {
@@ -625,11 +625,11 @@ describe('Difficulté du tirage « Au hasard » (ticket #166)', () => {
     expect(difficulteDuMenu('modérée')).toBe('modérée')
   })
   it('clés et garde-fous de main.ts', () => {
-    for (const c of ['difficulte', 'toutes', 'option', 'aucune']) expect(CLES).toContain(`rencontreMaison.hasard.${c}`)
+    for (const c of ['afficher', 'toutes', 'option', 'aucune']) expect(CLES).toContain(`rencontreMaison.liste.${c}`)
     const main = readFileSync('src/ui/main.ts', 'utf8')
     const bloc = main.slice(main.indexOf("'rencontre-hasard'"), main.indexOf("'rencontre-copier'"))
-    expect(bloc).toContain('tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixHasard.difficulte)')
+    expect(bloc).toContain('tirerRencontre(rencontresDeDifficulte(liste, niveaux, choixListe.difficulte)')
     expect(bloc).toContain('departDeRencontre(liste')
-    expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('choixHasard')
+    expect(readFileSync('src/ui/stockage.ts', 'utf8')).not.toContain('choixListe')
   })
 })
