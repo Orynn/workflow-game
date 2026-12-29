@@ -195,6 +195,7 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.invoque', { n: 2, liste: `${C(ogre)},${ogre.id}` }, '2 renforts arrivent : Ogre, Ogre.', '2 reinforcements arrive: Ogre, Ogre.'],
     ['journal.invoque.aucun', undefined, 'Il n’y a plus de place : aucun renfort n’arrive.', 'There is no room left: no reinforcement arrives.'],
     ['journal.phase.brume', { c: C(ogre) }, 'Ogre prend sa forme de brume.', 'Ogre takes its mist form.'],
+    ['journal.phase.chaudron', { c: C(ogre) }, 'Ogre agite son chaudron : des grenouilles en jaillissent.', 'Ogre stirs the cauldron, and frogs leap out of it.'],
     ['journal.mourant.releve', { c: C(h) }, 'Brunehaut se relève avec 1 PV.', 'Brunhild gets up with 1 HP.'],
     ['journal.mourant.meurt', { c: C(h) }, 'Brunehaut meurt.', 'Brunhild dies.'],
     ['journal.mourant.stable', { c: C(h) }, 'Brunehaut est stable.', 'Brunhild is stable.'],

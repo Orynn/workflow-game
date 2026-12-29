@@ -395,10 +395,10 @@ describe('10. texte et affichage en français et en anglais', () => {
   })
 })
 
-describe('11. seuls la liche et le seigneur momie invoquent', () => {
+describe('11. seuls la guenaude verte, la liche et le seigneur momie invoquent', () => {
   it('aucun autre profil n’invoque, et aucun profil invoqué n’invoque', () => {
     const invocateurs = MONSTRES.filter((m) => m.phases?.some((f) => f.invoque)).map((m) => m.id).sort()
-    expect(invocateurs).toEqual(['liche', 'seigneur-momie'])
+    expect(invocateurs).toEqual(['green-hag', 'liche', 'seigneur-momie'])
     for (const m of MONSTRES) for (const f of m.phases ?? []) {
       if (!f.invoque) continue
       expect(PROFILS[f.invoque.profil], f.id).toBeDefined()

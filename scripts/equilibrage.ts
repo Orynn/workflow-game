@@ -5,6 +5,7 @@ import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { composer, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
+import { RECITS } from '../src/moteur/recits'
 import type { Classe } from '../src/moteur/types'
 
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
@@ -21,7 +22,8 @@ const CHOISIES = process.argv[6]?.split(',')
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
 for (const voulue of CAMPAGNE || process.argv[2] === 'cartes' || process.argv[2] === 'echange' ? [] : DIFFICULTES) {
   for (const niveau of NIVEAUX) {
-    for (const r of RENCONTRES.filter((x) => !CHOISIES || CHOISIES.includes(x.id))) {
+    // Sans liste de rencontres : les rencontres générales. Avec une liste : aussi celles des histoires (`givre-meute`, `mare-lutins`…).
+    for (const r of [...RENCONTRES, ...(CHOISIES ? RECITS.flatMap((h) => [...h.rencontres, ...(h.rencontreBoss ? [h.rencontreBoss] : [])]) : [])].filter((x) => !CHOISIES || CHOISIES.includes(x.id))) {
       const monstres = composer(r, groupe.map(() => niveau), voulue)
       let victoires = 0, manches = 0, pv = 0, coups = 0
       for (let g = 0; g < PARTIES; g++) {

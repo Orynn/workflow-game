@@ -18,7 +18,7 @@ import { EN_RENCONTRE_MAISON, FR_RENCONTRE_MAISON } from './textes-rencontre-mai
 import { EN_CARTE_MAISON, FR_CARTE_MAISON } from './textes-carte-maison'
 import { EN_MENU, FR_MENU } from './textes-menu'
 import { EN_PARTAGE, FR_PARTAGE } from './textes-partage'
-import { EN_RECITS, FR_RECITS } from './textes-recits'
+import { EN_RECITS, FR_RECITS, RENCONTRES_RECITS_EN } from './textes-recits'
 import { EN_TUTORIEL, FR_TUTORIEL } from './textes-tutoriel'
 
 export type Langue = 'fr' | 'en'
@@ -1604,6 +1604,7 @@ export const RENCONTRES_EN: Record<string, { nom: string; texte: string }> = {
   'bandits-5': { nom: 'The captain’s hideout', texte: 'The chief has hired brutes to hold the front, and shooters under cover.' },
   'bandits-11': { nom: 'The shadow guild', texte: 'An assassin leads the gang, and its shooters never miss.' },
   'bandits-17': { nom: 'The sanctuary of the dark mage', texte: 'A powerful mage, guarded by golems and killers.' },
+  ...RENCONTRES_RECITS_EN,
 }
 
 const TABLES: Record<Langue, Record<Cle, string>> = { fr: FR, en: EN }

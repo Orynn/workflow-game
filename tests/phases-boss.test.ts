@@ -28,7 +28,7 @@ const BOSS = [
   { id: 'marilith', phase: 'danse', sous: 0.5, fr: 'Danse des lames', en: 'Dance of Blades', logFr: 'Marilith entame la danse des lames.', logEn: 'Marilith begins its dance of blades.', ca: 2, attaques: 1, regeneration: 0 },
   { id: 'golem-fer', phase: 'forge', sous: 0.5, fr: 'Cœur de forge', en: 'Forge Heart', logFr: 'Golem de fer rallume son cœur de forge.', logEn: 'Iron Golem rekindles its forge heart.', ca: 0, attaques: 0, regeneration: 15 },
 ]
-const DIXIEME = ['balor', 'dragon-blanc-adulte', 'dragon-blanc-ancien', 'dragon-rouge-adulte', 'dragon-rouge-ancien', 'golem-fer', 'liche', 'marilith', 'seigneur-momie', 'vampire']
+const DIXIEME = ['balor', 'dragon-blanc-adulte', 'dragon-blanc-ancien', 'dragon-rouge-adulte', 'dragon-rouge-ancien', 'golem-fer', 'green-hag', 'liche', 'marilith', 'seigneur-momie', 'vampire']
 
 function partie(monstres: string[], graine = 1): Partie {
   const p = nouvellePartie([nouvelleFiche('magicien', 20)], monstres, graine, {})
@@ -49,7 +49,7 @@ describe('1. profils et identifiants', () => {
       expect(PROFILS[b.id].phases![0], b.id).toMatchObject({ sous: b.sous, id: b.phase, nom: b.fr })
     }
   })
-  it('les dix boss qui ont des phases sont exactement ceux attendus, et aucun autre monstre', () => {
+  it('les onze monstres qui ont des phases sont exactement ceux attendus, et aucun autre monstre', () => {
     expect(MONSTRES.filter((m) => m.phases).map((m) => m.id).sort()).toEqual(DIXIEME)
   })
   it('les identifiants de phase sont uniques dans tout le jeu, chacun avec sa phrase et son nom anglais', () => {
