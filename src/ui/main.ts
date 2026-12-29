@@ -13,7 +13,7 @@ import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type
 import { caArmure } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../moteur/types'
-import { majPaquet, choixListe, rechercheListe, triListe, triDuMenu, rencontresTirables, vueListeRencontres, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer,terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
+import { majPaquet, choixListe, rechercheListe, triListe, triDuMenu, rencontresTirables, vueListeRencontres, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer, vueConfirmerOrdre, ordreAffiche, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
@@ -28,7 +28,7 @@ import { esc } from './html'
 import { retirer, traiter } from './cadrage'
 import { BORNES, attaqueVide, copierMonstre, defDepuisProfil, enregistrerMonstresMaison, type Laisse, monstreVide, nouvelIdentifiant, utiliseParPartie, validerMonstre, type DefMonstre, type Erreur } from '../moteur/monstres-maison'
 import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
-import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, motsCherches, tirerRencontre, deplacerRencontre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
+import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, motsCherches, tirerRencontre, deplacerRencontre, garderOrdre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
@@ -696,6 +696,26 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     rechercheListe.texte = ''
     afficher()
     poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-recherche"]'))
+  },
+  /** Ouvre la confirmation « Garder cet ordre » : seulement pour un tri sur la liste entière. */
+  'rencontre-ordonner': () => {
+    const { tri, actif } = ordreAffiche(r, choixListe.difficulte)
+    if (tri === 'enregistre' || actif) return
+    montrer(vueConfirmerOrdre(tri, r.langue))
+  },
+  /** La boîte est fermée avant d'écrire : un double clic ne fait qu'une modification. L'ordre est recalculé maintenant (groupe et langue d'alors). */
+  'rencontre-ordonner-valider': () => {
+    if (!dialogue.open) return
+    dialogue.close()
+    const { gardees, tri, actif, affichees } = ordreAffiche(r, choixListe.difficulte)
+    if (tri === 'enregistre' || actif) return
+    r.rencontresMaison = garderOrdre(gardees, affichees)
+    sauver(r)
+    triListe.tri = 'enregistre'
+    afficher()
+    const ou = racine.querySelector<HTMLElement>('#rencontre-copiee')
+    if (ou) ou.textContent = t(r.langue, `rencontreMaison.ordonner.fait.${tri}`)
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-tri"]'))
   },
   'rencontre-monter': ({ id }) => deplacerEtFocus(id, -1),
   'rencontre-descendre': ({ id }) => deplacerEtFocus(id, 1),

@@ -1259,6 +1259,24 @@ Cadrage et conception préparés pendant le ticket #173, vérifiés contre le co
 
 **Tests.** `tests/rencontres-tri.test.ts`. Focus, clavier et 360 px : essai à la main.
 
+### Garder l'ordre trié (ticket #178)
+
+Cadrage et conception préparés pendant le ticket #176, vérifiés contre le code : `triListe`, `TriRencontres`, `rencontresTriees`, le menu `data-tri`, la raison `rencontre-raison-ordre`, le tri effectif et le gabarit de la boîte « Supprimer » (`montrer`, `ouvreur`) existent avec ces noms ; préparation reprise telle quelle.
+
+**Cadrage.**
+1. Dans la phrase « Liste triée par … », redessinée pendant la frappe dans « Chercher », un bouton « Garder cet ordre » (`data-a="rencontre-ordonner"`), présent seulement quand le tri effectif n'est pas « Ordre enregistré ».
+2. Grisé (`disabled`, `aria-disabled`, `aria-describedby="rencontre-raison-garder-ordre"`) avec sa raison quand un niveau ou une recherche est actif, ou quand l'affichage est déjà l'ordre enregistré.
+3. Il ouvre une boîte de confirmation (« Garder l'ordre par nom ? » ou « … par difficulté ? », « Votre ordre actuel sera remplacé. Il ne pourra pas être retrouvé. », « Annuler », « Garder cet ordre »). `Échap` et « Annuler » ne laissent aucune trace ; le focus revient sur le bouton.
+4. Valider remplace l'ordre de `Reglages.rencontresMaison` par l'ordre affiché ; identifiants, noms, troupes et terrains ne changent pas ; la sauvegarde et le fichier gardent le même format.
+5. Ensuite le tri revient à « Ordre enregistré », « Monter » et « Descendre » sont actifs, le focus va sur le menu « Trier par », et la phrase `role="status"` « Ordre enregistré : liste rangée par nom. » (ou « … par difficulté. ») s'affiche.
+6. À égalité, l'ordre enregistré d'avant décide. « Au hasard », « Combat libre », le groupe, la recherche, le niveau et un combat en cours ne changent pas.
+7. Double clic : une seule modification. Français et anglais ; `tests/langue-*.reference.json` inchangés.
+- **Hypothèses.** L'ordre est recalculé à la validation, avec le groupe et la langue d'alors ; pas de « Annuler » après validation ; le bouton ne marche que sur la liste entière. **Hors périmètre.** Tri décroissant ou multiple, enregistrer le choix du menu, ranger une partie de la liste, annuler après validation, campagne.
+
+**Conception.** `garderOrdre(liste, affichees)` (pure, `src/moteur/rencontres-maison.ts`) : nouvelle liste dans l'ordre d'`affichees` (par identifiant), les rencontres absentes à la fin dans l'ordre enregistré, même objet si rien ne change. `ordreAffiche` et `vueConfirmerOrdre` dans `src/ui/accueil.ts` ; le bouton compare les identifiants affichés et enregistrés. Commandes `rencontre-ordonner` et `rencontre-ordonner-valider` dans `src/ui/main.ts` : la boîte est fermée avant d'écrire, l'ordre est relu avec le tri effectif, un garde-fou refuse niveau ou recherche actifs. Clés `rencontreMaison.ordonner.*` (fr et en).
+
+**Tests.** `tests/rencontres-ordre-garde.test.ts`. Focus, `Échap`, clavier et 360 px : essai à la main (la rangée `.filtres-rencontres` passe déjà à la ligne).
+
 ### Difficulté des rencontres maison (ticket #161)
 
 Cadrage et conception préparés pendant le ticket #156, vérifiés contre le code : `difficulte`, `groupePret`, `rencontresVisibles` et les clés `difficulte.*` ont gardé leur forme. Préparation reprise telle quelle.

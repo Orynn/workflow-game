@@ -152,6 +152,12 @@ function rencontresAffichees(r: Reglages, filtreListe: Difficulte | 'toutes') {
   return { gardees, niveaux, filtree, cherche, actif: filtree || cherche, tri, filtrees, affichees }
 }
 
+/** Ce que « Garder cet ordre » regarde : le tri effectif, si un niveau ou une recherche est actif, la liste enregistrée et le rangement affiché. */
+export const ordreAffiche = (r: Reglages, filtreListe: Difficulte | 'toutes') => {
+  const { gardees, tri, actif, affichees } = rencontresAffichees(r, filtreListe)
+  return { gardees, tri, actif, affichees }
+}
+
 /** Les rencontres que « Au hasard » peut tirer : celles qui sont affichées. */
 export const rencontresTirables = (r: Reglages, filtreListe: Difficulte | 'toutes'): RencontreMaison[] => rencontresAffichees(r, filtreListe).filtrees
 
@@ -165,7 +171,13 @@ export function vueListeRencontres(r: Reglages, filtreListe: Difficulte | 'toute
   const sansGroupe = !niveaux.length
   const effacer = cherche ? ` <button type="button" class="lien" data-a="rencontre-recherche-effacer" data-cle="rencontre-recherche-effacer">${t(l, 'rencontreMaison.recherche.effacer')}</button>` : ''
   const raisonOrdre = `<span id="rencontre-raison-ordre">${t(l, 'rencontreMaison.liste.ordre')}</span>`
-  const phraseTri = trie ? `<p class="aide-groupe" role="status">${t(l, `rencontreMaison.tri.statut.${tri as 'nom' | 'difficulte'}`)}${actif ? '' : ` ${raisonOrdre}`}</p>` : ''
+  // Dans la partie redessinée pendant la frappe : le bouton se grise dès qu'une recherche est tapée.
+  const dejaRange = affichees.length === gardees.length && affichees.every((x, i) => x.id === gardees[i].id)
+  const raisonOrdonner = actif ? 'rencontreMaison.ordonner.filtre' : dejaRange ? 'rencontreMaison.ordonner.deja' : ''
+  const ordonner = trie
+    ? `<button type="button" class="lien" data-a="rencontre-ordonner" data-cle="rencontre-ordonner" ${raisonOrdonner ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-garder-ordre"' : ''}>${t(l, 'rencontreMaison.ordonner')}</button>`
+    : ''
+  const phraseTri = trie ? `<p class="aide-groupe" role="status">${t(l, `rencontreMaison.tri.statut.${tri as 'nom' | 'difficulte'}`)}${actif ? '' : ` ${raisonOrdre}`} ${ordonner}${raisonOrdonner ? ` <span id="rencontre-raison-garder-ordre">${t(l, raisonOrdonner)}</span>` : ''}</p>` : ''
   const phraseListe = !actif ? '' : affichees.length
     ? `<p class="aide-groupe" role="status">${t(l, affichees.length === 1 ? 'rencontreMaison.liste.compte.un' : 'rencontreMaison.liste.compte', { n: affichees.length, total: gardees.length })} ${raisonOrdre}${effacer}</p>`
     : `<p class="aide-groupe" id="rencontre-raison-hasard" role="status">${cherche
@@ -249,6 +261,11 @@ export function vueFormulaireRenommer(nom: string, erreur: ErreurRencontre | und
     <div class="champs"><div class="champ-boite large"><label for="r-nom">${t(l, 'rencontreMaison.nom')}<input id="r-nom" name="nom" value="${esc(nom)}" autocomplete="off"${surNom ? ' aria-invalid="true" aria-describedby="err-r-nom"' : ''}></label>${surNom ? `<small class="erreur-champ" id="err-r-nom">${t(l, erreur!.cle)}</small>` : ''}</div></div>
     <div class="actions"><button type="button" class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal">${t(l, 'rencontreMaison.renommer.valider')}</button></div>
   </form>`
+}
+
+/** La boîte « Garder cet ordre » : même gabarit que « Supprimer ». */
+export function vueConfirmerOrdre(tri: 'nom' | 'difficulte', l: Langue): string {
+  return `<h2 id="titre-dialogue">${t(l, `rencontreMaison.ordonner.titre.${tri}`)}</h2><p>${t(l, 'rencontreMaison.ordonner.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(l, 'rencontreMaison.annuler')}</button><button class="principal" data-a="rencontre-ordonner-valider">${t(l, 'rencontreMaison.ordonner.valider')}</button></div>`
 }
 
 /** La boîte « Mettre à jour » : la rencontre, puis le réglage figé à l'ouverture (troupe et terrain). */

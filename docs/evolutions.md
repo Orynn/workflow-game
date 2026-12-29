@@ -20,6 +20,9 @@ Demande du propriétaire, à faire avant tous les autres points restants.
   1. Une campagne jouable du début à la fin : huit étapes, deux chemins au choix, blessures et sorts gardés d'un combat à l'autre, repos courts et long, butin, montées de niveau, boss final, sauvegarde. Livré (ticket #93).
   2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet). Livré (ticket #95).
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin. Livré (ticket #98).
+- [ ] **De nouvelles campagnes écrites** : choix du propriétaire (29 décembre 2026), à faire avant tout autre point, y compris avant d'autres ajouts à « Mes rencontres ». Découpage, un ticket par ligne, dans cet ordre :
+  1. Des histoires qui se distinguent en jeu : chaque histoire a ses propres rencontres (monstres de son thème) et une courte scène à chaque lieu, y compris pour les trois histoires existantes ; et une première nouvelle campagne, « La mare aux fées » (niveaux 1 à 5, dans un marais, boss : une guenaude verte).
+  2. Deux autres campagnes : « Le tombeau du soleil » (niveaux 5 à 11, dans un désert, boss : le seigneur momie) et « La forge du volcan » (niveaux 11 à 20, sous une montagne de feu, boss : le balor), chacune avec ses rencontres et ses scènes.
 
 ## Jouer au clavier
 Demande du propriétaire.
@@ -68,6 +71,7 @@ Demande du propriétaire.
   - Livré (tickets #166 et #170) : un menu « Difficulté » dans « Mes rencontres » n'affiche que les rencontres d'un niveau pour le groupe prêt, et « Au hasard » tire parmi elles ; rien n'est trié ni enregistré.
   - Livré (ticket #173) : un champ « Chercher » dans « Mes rencontres » ne garde que les rencontres dont le nom ou un monstre correspond, avec le niveau choisi ; « Au hasard » tire parmi elles ; rien n'est enregistré.
   - Livré (ticket #176) : un menu « Trier par » dans « Mes rencontres » range l'affichage par nom ou par difficulté ; l'ordre enregistré ne change pas et « Monter » et « Descendre » sont grisés pendant un tri.
+  - Livré (ticket #178) : « Garder cet ordre » dans « Mes rencontres » enregistre le rangement par nom ou par difficulté comme nouvel ordre, après confirmation.
   - Livré (ticket #152) : « Garder cette rencontre » à l'écran de fin d'un combat libre : la troupe et le terrain qu'on vient de jouer (sans piège caché) sont enregistrés sous un nom.
 
 ## L'envie de rejouer
