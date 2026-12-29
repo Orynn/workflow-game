@@ -103,7 +103,7 @@ describe('1. des rencontres propres à chaque récit', () => {
     for (let graine = 1; graine <= 30; graine++) for (let e = 1; e < REGLES.etapes; e++) {
       for (const x of cheminsDe(graine, e, [3, 3, 3, 3], [], 'combat', false)) expect(RENCONTRES.map((r) => r.id)).toContain(x.rencontre)
     }
-    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['crypte', 'liche', undefined], ['tombeau-seigneur', 'seigneur-momie', undefined], ['forge-balor', 'balor', undefined]])
+    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['tombeau-seigneur', 'seigneur-momie', undefined], ['crypte', 'liche', undefined], ['forge-balor', 'balor', undefined]])
     for (let n = 1; n <= 20; n++) expect(cheminBoss([n, n, n, n]).monstres, `niveau ${n}`).not.toContain('green-hag')
   })
 })
@@ -328,10 +328,10 @@ describe('7. une campagne enregistrée avant ce ticket s’ouvre et continue', (
   })
 })
 
-describe('8. l’écran de choix avec quatre histoires', () => {
+describe('8. l’écran de choix avec six histoires', () => {
   it('chaque histoire a son bouton « Partir », nommé, au clavier, et le groupe de niveau 1 peut prendre la mare', () => {
     const html = carteCampagne(reglages(null), groupe(1))
-    expect([...html.matchAll(/data-recit="([a-z]+)"/g)].map((m) => m[1])).toEqual(['mare', 'givre', 'nuit', 'gouffre', 'tombeau', 'forge', 'libre'])
+    expect([...html.matchAll(/data-recit="([a-z]+)"/g)].map((m) => m[1])).toEqual(['mare', 'givre', 'nuit', 'tombeau', 'gouffre', 'forge', 'libre'])
     for (const r of RECITS) {
       expect(html).toContain(`data-cle="campagne-partir-${r.id}"`)
       expect(html).toContain(`aria-label="Partir pour « ${dictionnaire('fr')[`recit.${r.id}.nom` as Cle]} »"`)
@@ -344,7 +344,7 @@ describe('8. l’écran de choix avec quatre histoires', () => {
     expect(html).not.toMatch(/style="/)
   })
   it('un groupe de niveau 5 ou 11 peut choisir quatre histoires (les plages se touchent à ces niveaux), et l’écran dit pourquoi les autres sont grisées', () => {
-    for (const [niveau, ouvertes, refus] of [[5, ['mare', 'givre', 'nuit', 'tombeau'], 'Il faut des héros de niveau 11 à 20.'], [11, ['nuit', 'gouffre', 'tombeau', 'forge'], 'Il faut des héros de niveau 1 à 5.']] as const) {
+    for (const [niveau, ouvertes, refus] of [[5, ['mare', 'givre', 'nuit', 'tombeau'], 'Il faut des héros de niveau 11 à 20.'], [11, ['nuit', 'tombeau', 'gouffre', 'forge'], 'Il faut des héros de niveau 1 à 5.']] as const) {
       const html = carteCampagne(reglages(null), groupe(niveau))
       const libres = [...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].filter((m) => !m[2] && m[1] !== 'libre').map((m) => m[1])
       expect(libres).toHaveLength(4)
@@ -369,7 +369,7 @@ describe('8. l’écran de choix avec quatre histoires', () => {
       }
     }
   })
-  it('en anglais, les quatre histoires et la libre sont complètes', () => {
+  it('en anglais, les six histoires et la libre sont complètes', () => {
     const html = carteCampagne(reglages(null, 'en'), groupe(1))
     expect(html).toContain('<h4>The Fairy Pond</h4>')
     expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(FRANCAIS)

@@ -118,7 +118,7 @@ export const RENCONTRES_TOMBEAU: Rencontre[] = [
     palier(7, 'Le vent des morts', 'Un souffle chaud porte des voix, et les voix ont des mains.', [['ame-en-peine', 'specter', 'shadow'], ['specter', 'shadow', 'necrophage']], ['specter', 'shadow', 'necrophage', 'ame-en-peine', 'vampirien']),
   ] },
   { id: 'tombeau-betes', paliers: [
-    palier(5, 'Les bêtes du désert', 'Un scorpion grand comme un chien, des vautours qui tournent, et des chacals en embuscade.', [['giant-scorpion', 'jackal']], ['jackal', 'giant-vulture', 'scorpion', 'giant-scorpion', 'giant-hyena']),
+    palier(5, 'Les bêtes du désert', 'Un scorpion grand comme un cheval sort des rochers, et des chacals suivent pour les restes.', [['giant-scorpion', 'jackal']], ['jackal', 'giant-vulture', 'scorpion', 'giant-scorpion', 'giant-hyena']),
     palier(7, 'Le nid du sable', 'Quelque chose a creusé un nid sous le sable, et des queues à dard en sortent.', [['sphinx-of-lore', 'giant-scorpion'], ['lamia', 'giant-scorpion', 'giant-scorpion']], ['giant-scorpion', 'giant-vulture', 'giant-hyena', 'lamia', 'sphinx-of-lore']),
   ] },
   { id: 'tombeau-gnolls', paliers: [
@@ -126,8 +126,8 @@ export const RENCONTRES_TOMBEAU: Rencontre[] = [
     palier(7, 'La meute du sable', 'Leur bande est nombreuse, et leurs hyènes sont plus grosses que des chevaux.', [['sphinx-of-lore', 'gnoll-warrior', 'gnoll-warrior'], ['manticore', 'gnoll-warrior', 'gnoll-warrior'], ['lamia', 'gnoll-warrior', 'gnoll-warrior'], ['gnoll-warrior', 'gnoll-warrior', 'giant-hyena']], ['manticore', 'lamia', 'gnoll-warrior', 'giant-scorpion', 'giant-hyena']),
   ] },
   { id: 'tombeau-statues', paliers: [
-    palier(5, 'Les gardiens de grès', 'Deux statues de grès bloquent l’allée, et leurs yeux de verre vous suivent.', [['gargoyle', 'animated-armor']], ['gargoyle', 'animated-armor', 'animated-flying-sword', 'flesh-golem']),
-    palier(7, 'L’allée des sphinx', 'Les statues de l’allée tournent la tête, et l’une pose une énigme que vous n’avez pas demandée.', [['sphinx-of-wonder', 'gargoyle'], ['flesh-golem', 'gargoyle']], ['gargoyle', 'animated-armor', 'flesh-golem', 'clay-golem', 'sphinx-of-wonder']),
+    palier(5, 'Les gardiens de grès', 'Des statues de grès bloquent l’allée, et leurs yeux de verre vous suivent.', [['gargoyle', 'animated-armor']], ['gargoyle', 'animated-armor', 'animated-flying-sword', 'flesh-golem']),
+    palier(7, 'L’allée des sphinx', 'Les statues de l’allée tournent la tête, puis l’une d’elles descend de son socle.', [['sphinx-of-wonder', 'gargoyle'], ['flesh-golem', 'gargoyle']], ['gargoyle', 'animated-armor', 'flesh-golem', 'clay-golem', 'sphinx-of-wonder']),
   ] },
 ]
 
@@ -141,7 +141,7 @@ export const RENCONTRES_FORGE: Rencontre[] = [
   { id: 'forge-braises', paliers: [
     palier(11, 'Les gardiens de braise', 'De petits êtres de bronze et de flamme battent le fer sans jamais lever la tête.', [['fire-elemental', 'azer-sentinel'], ['azer-sentinel', 'azer-sentinel']], ['magmin', 'magma-mephit', 'azer-sentinel', 'salamander', 'fire-elemental']),
     palier(14, 'La coulée vivante', 'La lave s’est levée, et elle a des poings.', [['fire-elemental', 'azer-sentinel'], ['salamander']], ['azer-sentinel', 'magmin', 'salamander', 'fire-elemental']),
-    palier(17, 'Les seigneurs de la flamme', 'Un éfrit commande à la forge, et tout ce qui brûle lui obéit.', [['efreeti', 'salamander'], ['efreeti'], ['fire-elemental', 'salamander']], ['salamander', 'fire-elemental', 'efreeti', 'azer-sentinel']),
+    palier(17, 'Les seigneurs de la flamme', 'Ici, le feu a ses princes, et tout ce qui brûle leur obéit.', [['efreeti', 'salamander'], ['efreeti'], ['fire-elemental', 'salamander']], ['salamander', 'fire-elemental', 'efreeti', 'azer-sentinel']),
   ] },
   { id: 'forge-diables', paliers: [
     palier(11, 'Les contremaîtres', 'Des diables surveillent les galeries, un fouet de chaîne à la main.', [['barbed-devil', 'bearded-devil'], ['chain-devil', 'imp']], ['bearded-devil', 'imp', 'barbed-devil', 'chain-devil', 'quasit']),
@@ -149,9 +149,9 @@ export const RENCONTRES_FORGE: Rencontre[] = [
     palier(17, 'Les maîtres de forge', 'Les grands diables ont quitté leurs bureaux pour surveiller la dernière coulée.', [['horned-devil', 'bone-devil'], ['horned-devil', 'vrock'], ['bone-devil', 'vrock']], ['horned-devil', 'bone-devil', 'vrock', 'barbed-devil']),
   ] },
   { id: 'forge-golems', paliers: [
-    palier(11, 'Les marteaux mécaniques', 'Les marteaux s’abattent sans ouvrier : un golem de pierre guide leur cadence.', [['golem-pierre'], ['clay-golem', 'animated-armor']], ['animated-armor', 'clay-golem', 'flesh-golem', 'golem-pierre']),
-    palier(14, 'Les golems de fer', 'Ils sortent du four, encore rouges, et leur seule consigne est de frapper.', [['golem-fer'], ['golem-pierre', 'golem-pierre'], ['clay-golem', 'golem-pierre']], ['golem-pierre', 'clay-golem', 'animated-armor', 'flesh-golem']),
-    palier(17, 'La chaîne de montage', 'Les golems se succèdent sans fin sur le tapis de fer, tous identiques.', [['golem-fer', 'golem-fer'], ['golem-fer', 'golem-pierre'], ['golem-fer']], ['golem-fer', 'golem-pierre', 'clay-golem']),
+    palier(11, 'Les marteaux mécaniques', 'Les marteaux s’abattent sans ouvrier : un golem guide leur cadence.', [['golem-pierre'], ['clay-golem', 'animated-armor']], ['animated-armor', 'clay-golem', 'flesh-golem', 'golem-pierre']),
+    palier(14, 'Les golems du four', 'Ils sortent du four, encore rouges, et leur seule consigne est de frapper.', [['golem-fer'], ['golem-pierre', 'golem-pierre'], ['clay-golem', 'golem-pierre']], ['golem-pierre', 'clay-golem', 'animated-armor', 'flesh-golem']),
+    palier(17, 'La chaîne de montage', 'Les golems se succèdent sans fin sur le tapis de fer.', [['golem-fer', 'golem-fer'], ['golem-fer', 'golem-pierre'], ['golem-fer']], ['golem-fer', 'golem-pierre', 'clay-golem']),
   ] },
   { id: 'forge-chiens', paliers: [
     palier(11, 'Les chiens de la forge', 'Des molosses à la gueule de braise rôdent entre les enclumes.', [['vrock', 'hell-hound'], ['hell-hound', 'hell-hound']], ['hell-hound', 'magmin', 'vrock', 'salamander']),
@@ -159,9 +159,9 @@ export const RENCONTRES_FORGE: Rencontre[] = [
     palier(17, 'Les molosses du maître', 'Un vrock hurle, et la meute avance dans le feu.', [['vrock', 'hell-hound', 'hell-hound'], ['vrock']], ['hell-hound', 'vrock', 'horned-devil', 'salamander']),
   ] },
   { id: 'forge-geants', paliers: [
-    palier(11, 'Le géant au marteau', 'Un géant du feu forge une épée grande comme une porte.', [['geant-feu'], ['hell-hound', 'azer-sentinel']], ['hell-hound', 'magmin', 'azer-sentinel', 'geant-feu']),
-    palier(14, 'Le jeune dragon de la forge', 'Il a chauffé les fours pendant des siècles, et il se croit chez lui.', [['jeune-dragon-rouge', 'geant-feu'], ['jeune-dragon-rouge'], ['geant-feu', 'geant-feu']], ['geant-feu', 'jeune-dragon-rouge', 'hell-hound', 'salamander']),
-    palier(17, 'Le dragon du volcan', 'Le dragon sort du cratère, et le ciel devient rouge.', [['dragon-rouge-adulte'], ['geant-feu', 'geant-feu'], ['jeune-dragon-rouge', 'geant-feu']], ['jeune-dragon-rouge', 'geant-feu', 'dragon-rouge-adulte', 'salamander']),
+    palier(11, 'La grande enclume', 'Une épée grande comme une porte refroidit sur l’enclume, et elle est bien gardée.', [['geant-feu'], ['hell-hound', 'azer-sentinel']], ['hell-hound', 'magmin', 'azer-sentinel', 'geant-feu']),
+    palier(14, 'Les fours hauts', 'Géants et dragons se partagent ces fours, et ils n’aiment pas les visites.', [['jeune-dragon-rouge', 'geant-feu'], ['jeune-dragon-rouge'], ['geant-feu', 'geant-feu']], ['geant-feu', 'jeune-dragon-rouge', 'hell-hound', 'salamander']),
+    palier(17, 'Le bord du cratère', 'Une ombre immense se lève du cratère, et le ciel devient rouge.', [['dragon-rouge-adulte'], ['geant-feu', 'geant-feu'], ['jeune-dragon-rouge', 'geant-feu']], ['jeune-dragon-rouge', 'geant-feu', 'dragon-rouge-adulte', 'salamander']),
   ] },
 ]
 

@@ -78,6 +78,13 @@ Demande du propriétaire.
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
 - [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».
 
+## Après les campagnes écrites
+Les deux pistes que le propriétaire avait mises derrière les campagnes écrites (29 décembre 2026). L'ordre est proposé, il peut le changer.
+- [ ] **Créer ses propres campagnes** : écrire une campagne maison et la jouer comme les autres. Découpage, un ticket par ligne, dans cet ordre :
+  1. L'éditeur et la partie : un nom, une phrase d'accroche, une ouverture et deux fins, huit lieux avec leur scène, les combats de chaque lieu choisis parmi les troupes du jeu et « Mes rencontres », un boss au choix, une plage de niveaux. Elle paraît dans « Campagne » avec les histoires écrites, et se joue jusqu'au bout. Un texte laissé vide ne montre rien.
+  2. Copier une histoire écrite pour partir d'elle, et mettre ses campagnes dans le fichier d'« Options » pour les donner à une autre personne, avec les rencontres et les monstres maison dont elles ont besoin.
+- [ ] **Des monstres plus fidèles au SRD** : 170 monstres sur 331 sont marqués `simplifie`, avec la capacité qui leur manque. Commencer par les capacités partagées par le plus de monstres, en mesurant l'équilibrage avant et après. Découper par famille de capacités.
+
 ## À décider par le propriétaire avant tout ticket
 - **Lien avec un bot Discord** : récupérer les personnages, renvoyer PV et sorts restants après le combat.
 
