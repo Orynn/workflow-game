@@ -111,6 +111,26 @@ export function rencontresDeDifficulte(liste: RencontreMaison[], niveaux: number
   return liste.filter((x) => difficulte(niveaux, x.monstres) === voulue)
 }
 
+/** Comment « Mes rencontres » range l'affichage : l'ordre enregistré, le nom, ou la difficulté pour le groupe. */
+export type TriRencontres = 'enregistre' | 'nom' | 'difficulte'
+
+/**
+ * Les rencontres rangées pour l'affichage ; la liste reçue n'est jamais modifiée.
+ * `'enregistre'` rend la même liste (même objet). `'nom'` : sans accents ni majuscules, nombres dans l'ordre, selon `langue`.
+ * `'difficulte'` : de faible à extrême ; sans héros (`niveaux` vide), liste inchangée. À égalité, l'ordre enregistré décide (tri stable).
+ */
+export function rencontresTriees(liste: RencontreMaison[], niveaux: number[], tri: TriRencontres, langue: string): RencontreMaison[] {
+  if (tri === 'nom') {
+    const cle = new Map(liste.map((x) => [x, sansAccents(x.nom)]))
+    return [...liste].sort((a, b) => cle.get(a)!.localeCompare(cle.get(b)!, langue, { numeric: true }))
+  }
+  if (tri === 'difficulte' && niveaux.length) {
+    const cle = new Map(liste.map((x) => [x, DIFFICULTES.indexOf(difficulte(niveaux, x.monstres))]))
+    return [...liste].sort((a, b) => cle.get(a)! - cle.get(b)!)
+  }
+  return liste
+}
+
 /** Les mots cherchés : sans accents ni majuscules, séparés par des espaces. Texte vide ou d'espaces : aucun mot. */
 export const motsCherches = (texte: string): string[] => sansAccents(texte).split(' ').filter(Boolean)
 

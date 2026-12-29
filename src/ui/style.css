@@ -49,10 +49,6 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .titre p { max-width: 56ch; font-size: 19px }
 .entete { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-bottom: 18px }
 .entete h3 { margin-inline-end: auto }
-.entete .choix-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0 }
-.entete .recherche-rencontres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0 }
-.entete .recherche-rencontres input { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; min-width: 0; max-width: 100% }
-.entete .choix-liste select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; min-width: 0; max-width: 100% }
 .tarots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px }
 .tarot { display: grid; justify-items: center }
 .tarot .face { width: 100%; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; display: grid; justify-items: center; gap: 3px; box-shadow: 0 8px 0 #16040b; transition: transform .15s }
@@ -78,7 +74,10 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .compteurs button { background: var(--fond); height: 44px; font-size: 22px }
 .compteurs output { text-align: center; font-weight: 700 }
 .filtres { display: flex; flex-wrap: wrap; gap: 10px 14px }
+.filtres-rencontres { margin: -6px 0 14px }
 .filtres label { flex: 1 1 180px; display: grid; gap: 4px }
+/* Sur téléphone, « Difficulté » et « Trier par » tiennent côte à côte. */
+.filtres-rencontres label { flex-basis: 140px }
 .filtres :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
 .compte { margin: 14px 0 8px; color: var(--doux) }
 #trouves > .secondaire { margin-top: 14px }

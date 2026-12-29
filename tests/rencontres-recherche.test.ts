@@ -90,7 +90,7 @@ describe('Vue', () => {
     rechercheListe.texte = 'o'
     const html = vue()
     expect(html).toMatch(/data-a="rencontre-monter"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-ordre"/)
-    expect(html).toContain('id="rencontre-raison-ordre">Affichez toutes les rencontres pour changer l’ordre.')
+    expect(html).toContain('id="rencontre-raison-ordre">« Monter » et « Descendre » attendent la liste entière, dans l’ordre enregistré.')
     rechercheListe.texte = '  '
     const apres = vue()
     expect(apres).not.toContain('rencontre-raison-ordre')
