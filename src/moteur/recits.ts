@@ -1,9 +1,9 @@
 // Les campagnes avec une histoire : niveaux, rencontres, boss et nombre de lieux. Les textes (créations originales) sont dans `src/ui/textes-recits.ts`.
 import { RENCONTRES, type Rencontre } from './monstres'
-import { RENCONTRE_BOSS_MARE, RENCONTRES_GIVRE, RENCONTRES_GOUFFRE, RENCONTRES_MARE, RENCONTRES_NUIT } from './rencontres-recits'
+import { RENCONTRE_BOSS_FORGE, RENCONTRE_BOSS_MARE, RENCONTRE_BOSS_TOMBEAU, RENCONTRES_FORGE, RENCONTRES_GIVRE, RENCONTRES_GOUFFRE, RENCONTRES_MARE, RENCONTRES_NUIT, RENCONTRES_TOMBEAU } from './rencontres-recits'
 import type { Fiche } from './types'
 
-export type IdRecit = 'mare' | 'givre' | 'nuit' | 'gouffre'
+export type IdRecit = 'mare' | 'givre' | 'nuit' | 'gouffre' | 'tombeau' | 'forge'
 /** `libre` : la campagne sans histoire, pour n'importe quel groupe. */
 export type IdCampagne = IdRecit | 'libre'
 
@@ -24,6 +24,8 @@ export const RECITS: Recit[] = [
   { id: 'givre', niveaux: [1, 2, 4, 5], rencontres: RENCONTRES_GIVRE, boss: { rencontre: 'dragon', monstre: 'jeune-dragon-blanc', renforts: ['chef-gobelin', 'dragon-blanc'] } },
   { id: 'nuit', niveaux: [5, 7, 9, 11], rencontres: RENCONTRES_NUIT, boss: { rencontre: 'crypte', monstre: 'vampire' } },
   { id: 'gouffre', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_GOUFFRE, boss: { rencontre: 'crypte', monstre: 'liche' } },
+  { id: 'tombeau', niveaux: [5, 7, 9, 11], rencontres: RENCONTRES_TOMBEAU, boss: { rencontre: 'tombeau-seigneur', monstre: 'seigneur-momie' }, rencontreBoss: RENCONTRE_BOSS_TOMBEAU },
+  { id: 'forge', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_FORGE, boss: { rencontre: 'forge-balor', monstre: 'balor' }, rencontreBoss: RENCONTRE_BOSS_FORGE },
 ]
 
 export const recitDe = (id: IdCampagne): Recit | undefined => RECITS.find((r) => r.id === id)
