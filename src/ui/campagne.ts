@@ -102,7 +102,7 @@ function ecranOuverture(c: Campagne, l: Langue): string {
 function ecranChemin(c: Campagne, l: Langue): string {
   const boss = c.etape >= REGLES.etapes
   // La scène du lieu, courte, au-dessus du choix : elle ne demande aucun clic.
-  const scene = c.id === 'libre' ? '' : `<p class="recit scene" data-scene="${c.etape}">${t(l, `recit.${c.id}.scene.${c.etape}` as Cle)}</p>`
+  const scene = c.id === 'libre' ? '' : `<div class="scene-lieu"><p class="recit" data-scene="${c.etape}">${t(l, `recit.${c.id}.scene.${c.etape}` as Cle)}</p></div>`
   return `${scene}${repos(c, l)}<section aria-labelledby="t-chemins"><h2 id="t-chemins">${t(l, boss ? 'campagne.chemin.boss' : 'campagne.chemin.titre')}</h2>
     <ul class="chemins">${c.chemins.map((x, i) => carteChemin(c, x, i, l)).join('')}</ul></section>`
 }
