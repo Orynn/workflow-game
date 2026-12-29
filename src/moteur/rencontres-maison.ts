@@ -131,6 +131,19 @@ export function rencontresTriees(liste: RencontreMaison[], niveaux: number[], tr
   return liste
 }
 
+/**
+ * Le nouvel ordre enregistré : la liste rangée comme `affichees` (par identifiant). Une rencontre absente de `affichees` va à la fin, dans l'ordre enregistré ;
+ * un identifiant d'`affichees` absent de la liste est ignoré. Déjà dans cet ordre : la même liste (même objet). Aucun argument n'est modifié.
+ */
+export function garderOrdre(liste: RencontreMaison[], affichees: RencontreMaison[]): RencontreMaison[] {
+  const rang = new Map<string, number>()
+  for (const x of affichees) if (!rang.has(x.id)) rang.set(x.id, rang.size)
+  const dedans = liste.filter((x) => rang.has(x.id)).sort((a, b) => rang.get(a.id)! - rang.get(b.id)!)
+  const dehors = liste.filter((x) => !rang.has(x.id))
+  const suite = [...dedans, ...dehors]
+  return suite.every((x, i) => x === liste[i]) ? liste : suite
+}
+
 /** Les mots cherchés : sans accents ni majuscules, séparés par des espaces. Texte vide ou d'espaces : aucun mot. */
 export const motsCherches = (texte: string): string[] => sansAccents(texte).split(' ').filter(Boolean)
 
