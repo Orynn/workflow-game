@@ -19,7 +19,8 @@ import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from '.
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { groupeAdmis, RECITS, troupesDe, type IdRecit } from '../moteur/recits'
+import { groupeAdmis, RECITS, troupesDe, type IdCampagne, type IdRecit } from '../moteur/recits'
+import { versRecit } from '../moteur/campagnes-maison'
 import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
@@ -31,6 +32,8 @@ import { defDeSaisie, vueEditeurMonstre } from './monstres-maison'
 import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, departEnRencontre, motsCherches, tirerRencontre, deplacerRencontre, garderOrdre, nouvelIdentifiant as nouvelIdRencontre, remplacerRencontre, renommerRencontre, terrainDeRencontre, validerRencontre } from '../moteur/rencontres-maison'
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
+import { BORNES as BORNES_CAMPAGNES, campagneVide, lireCampagnesMaison, monstresDe, nouvelIdentifiant as nouvelIdCampagne, validerCampagne, type CampagneMaison } from '../moteur/campagnes-maison'
+import { defDeSaisie as campagneDeSaisie, erreursDe as erreursCampagne, idChamp, vueEditeurCampagne } from './campagnes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
 import { descriptionDe, nomAttaque, nomMonstre } from './noms'
 import { vueDialogueImage } from './zone-image'
@@ -573,8 +576,34 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'campagne-partir': ({ id }) => {
     const pret = groupePret(r)
     const recit = RECITS.find((x) => x.id === id)
+    // Une campagne maison : elle doit être prête (rien de supprimé entre-temps) et le groupe dans sa plage. La partie en garde une copie.
+    const maison = r.campagnesMaison.find((x) => x.id === id)
+    if (id && id.startsWith('maison-') && (!maison || erreursCampagne(maison).length || !groupeAdmis(versRecit(maison), pret.slice(0, GROUPE_MAX)))) return
     if (r.campagne || !pret.length || (recit && !groupeAdmis(recit, pret.slice(0, GROUPE_MAX)))) return
-    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0], recit?.id, r.meneurCampagne))
+    majCampagne(nouvelleCampagne(pret, crypto.getRandomValues(new Int32Array(1))[0], maison ? (maison.id as IdCampagne) : recit?.id, r.meneurCampagne, maison))
+  },
+  // Les campagnes maison : écrire, modifier, supprimer.
+  'campagne-creer': () => {
+    if (r.campagnesMaison.length >= BORNES_CAMPAGNES.total) return montrerMessageCampagne('campagneMaison.complet', { max: BORNES_CAMPAGNES.total })
+    ouvrirCampagne(campagneVide(nouvelIdCampagne(r.campagnesMaison)), [], true)
+  },
+  'campagne-modifier': ({ id }) => {
+    const def = r.campagnesMaison.find((x) => x.id === id)
+    if (def) ouvrirCampagne(structuredClone(def), erreursCampagne(def), false)
+  },
+  'campagne-supprimer': ({ id }) => {
+    const def = r.campagnesMaison.find((x) => x.id === id)
+    if (!def) return
+    const nom = esc(def.nom.trim())
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'campagneMaison.supprimer.titre', { nom })}</h2><p>${t(r.langue, 'campagneMaison.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="campagne-effacer" data-id="${esc(def.id)}">${t(r.langue, 'maison.supprimer')}</button></div>`)
+  },
+  'campagne-effacer': ({ id }) => {
+    // Une partie en cours garde sa propre copie : la supprimer ne la touche pas.
+    r.campagnesMaison = r.campagnesMaison.filter((x) => x.id !== id)
+    sauver(r)
+    dialogue.close()
+    afficher()
+    poserFocus(racine.querySelector<HTMLElement>('[data-cle="campagne-creer"]:not(:disabled)') ?? racine.querySelector<HTMLElement>('main h1'))
   },
   'campagne-commencer': () => majCampagne(commencer(r.campagne!)),
   'campagne-ouvrir': () => {
@@ -585,7 +614,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   /** Le bouton « Menu » : la campagne est gardée. */
   menu: () => allerA('menu'),
   aller: ({ id }) => {
-    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
+    if (id && ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'mescampagnes', 'cartes', 'lectures', 'options'].includes(id)) allerA(id as Ecran)
   },
   // Les monstres maison : créer, modifier, supprimer, et les attaques du formulaire.
   'monstre-creer': () => {
@@ -607,23 +636,25 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   'monstre-modifier': ({ id }) => {
     const def = r.monstresMaison.find((m) => m.id === id)
     if (!def) return
-    if (monstreUtilise(def.id)) return montrerMessage('maison.utilise')
+    if (monstreUtilise(def.id)) return montrerMessage(cleUtilise(def.id))
     ouvrirMonstre(structuredClone(def), [], false, [])
   },
   'monstre-supprimer': ({ id }) => {
     const def = r.monstresMaison.find((m) => m.id === id)
     if (!def) return
-    if (monstreUtilise(def.id)) return montrerMessage('maison.utilise')
+    if (monstreUtilise(def.id)) return montrerMessage(cleUtilise(def.id))
     const nom = esc(def.nom)
     montrer(`<h2 id="titre-dialogue">${t(r.langue, 'maison.supprimer.titre', { nom })}</h2><p>${t(r.langue, 'maison.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="monstre-effacer" data-id="${esc(def.id)}">${t(r.langue, 'maison.supprimer')}</button></div>`)
   },
   'monstre-effacer': ({ id }) => {
-    if (!id || monstreUtilise(id)) return montrerMessage('maison.utilise')
+    if (!id || monstreUtilise(id)) return montrerMessage(cleUtilise(id ?? ''))
     r.monstresMaison = r.monstresMaison.filter((m) => m.id !== id)
     enregistrerMonstresMaison(r.monstresMaison)
     r.libre = r.libre.filter((x) => x !== id)
     // Les rencontres enregistrées perdent ce monstre ; une rencontre vidée disparaît.
     r.rencontresMaison = rencontresVisibles(r)
+    // Les campagnes écrites qui le nommaient ont un champ à refaire (« Choisir un combat ») ; la partie en cours n'est pas touchée (le monstre y est protégé).
+    r.campagnesMaison = lireCampagnesMaison(r.campagnesMaison, (m) => Object.hasOwn(PROFILS, m))
     // « Rejouer ce combat » ne peut plus nommer ce monstre.
     if (r.depart?.monstres.includes(id)) r.depart = null
     void enleverImage(cleImage('monstre', id))
@@ -1328,10 +1359,13 @@ function ouvrirFiche(fiche: Fiche, options: OptionsFiche, relire?: Relire, sorts
 /** Le formulaire de monstre ouvert : l'identifiant et l'état « pas encore enregistré ». */
 let editeurMonstre: { id: string; nouveau: boolean; avis: Laisse[] } | null = null
 
-/** Un monstre du combat en cours ne peut être ni modifié ni supprimé. */
-const monstreUtilise = (id: string) => utiliseParPartie(r.partie, id)
+/** Un monstre du combat en cours, ou nommé par la copie de la campagne maison en cours, ne peut être ni modifié ni supprimé. */
+const monstreUtilise = (id: string) => utiliseParPartie(r.partie, id) || (!!r.campagne?.maison && monstresDe(r.campagne.maison).includes(id))
 
-function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise' | 'maison.copie.refus', valeurs: Record<string, number> = {}) {
+/** Le message du refus : le monstre est dans le combat en cours, ou dans la campagne maison en cours. */
+const cleUtilise = (id: string) => (utiliseParPartie(r.partie, id) ? 'maison.utilise' : 'campagneMaison.utilise') as 'maison.utilise' | 'campagneMaison.utilise'
+
+function montrerMessage(cleTexte: 'maison.complet' | 'maison.utilise' | 'campagneMaison.utilise' | 'maison.copie.refus', valeurs: Record<string, number> = {}) {
   editeurMonstre = null
   montrer(`<h2 id="titre-dialogue">${t(r.langue, 'maison.creer')}</h2><p role="status">${t(r.langue, cleTexte, valeurs)}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
 }
@@ -1366,7 +1400,7 @@ function enregistrerMonstre() {
   const def = monstreSaisi()
   const erreurs = validerMonstre(def, r.monstresMaison.filter((m) => m.id !== id))
   if (nouveau && r.monstresMaison.length >= BORNES.total) return montrerMessage('maison.complet', { max: BORNES.total })
-  if (monstreUtilise(id)) return montrerMessage('maison.utilise')
+  if (monstreUtilise(id)) return montrerMessage(cleUtilise(id))
   if (erreurs.length) {
     const position = dialogue.scrollTop
     ouvrirMonstre(def, erreurs, nouveau)
@@ -1378,6 +1412,50 @@ function enregistrerMonstre() {
   const propre: DefMonstre = { ...def, nom: def.nom.trim(), description: def.description.trim(), attaques: def.attaques.map((a) => ({ ...a, nom: a.nom.trim() })) }
   r.monstresMaison = nouveau ? [...r.monstresMaison, propre] : r.monstresMaison.map((m) => (m.id === id ? propre : m))
   enregistrerMonstresMaison(r.monstresMaison)
+  sauver(r)
+  dialogue.close()
+  afficher()
+}
+
+// ---------- Campagnes maison ----------
+
+/** Le formulaire de campagne ouvert : la campagne telle qu'elle était à l'ouverture (d'où vient « copie gardée ») et l'état « pas encore enregistrée ». */
+let editeurCampagne: { def: CampagneMaison; nouveau: boolean } | null = null
+
+function montrerMessageCampagne(cleTexte: 'campagneMaison.complet', valeurs: Record<string, number> = {}) {
+  editeurCampagne = null
+  montrer(`<h2 id="titre-dialogue">${t(r.langue, 'campagneMaison.creer')}</h2><p role="status">${t(r.langue, cleTexte, valeurs)}</p><div class="actions"><button class="principal" data-a="fermer">${t(r.langue, 'fiche.fermer')}</button></div>`)
+}
+
+/** `def` : ce que le formulaire montre (à l'ouverture, la campagne ; après une erreur, la saisie, avec les copies de combat gardées). */
+function ouvrirCampagne(def: CampagneMaison, erreurs: ReturnType<typeof validerCampagne>, nouveau: boolean) {
+  editeurCampagne = { def: structuredClone(def), nouveau }
+  ouverte = null
+  montrer(vueEditeurCampagne(def, erreurs, r, r.langue, nouveau))
+}
+
+/** Enregistre la campagne du formulaire, ou le montre avec ses erreurs : rien n'est gardé tant qu'un champ est faux. */
+function enregistrerCampagne() {
+  if (!editeurCampagne) return
+  const { def: avant, nouveau } = editeurCampagne
+  const saisie = campagneDeSaisie(new FormData(dialogue.querySelector<HTMLFormElement>('#form-campagne')!), avant.id, avant, r.rencontresMaison)
+  const autres = r.campagnesMaison.filter((x) => x.id !== avant.id)
+  const erreurs = validerCampagne(saisie, (m) => Object.hasOwn(PROFILS, m), nouveau ? autres : [])
+  if (erreurs.length) {
+    const position = dialogue.scrollTop
+    // Le menu montre maintenant les copies de la saisie : « copie gardée » doit s'y retrouver.
+    editeurCampagne = { def: saisie, nouveau }
+    montrer(vueEditeurCampagne(saisie, erreurs, r, r.langue, nouveau))
+    dialogue.scrollTop = position
+    poserFocus(dialogue.querySelector<HTMLElement>('[aria-invalid="true"]') ?? document.getElementById(idChamp(erreurs[0].champ)) ?? dialogue.querySelector<HTMLElement>('#erreurs-campagne'))
+    return
+  }
+  const propre: CampagneMaison = {
+    ...saisie, nom: saisie.nom.trim(), accroche: saisie.accroche.trim(), ouverture: saisie.ouverture.trim(), victoire: saisie.victoire.trim(), defaite: saisie.defaite.trim(),
+    lieux: saisie.lieux.map((x) => ({ nom: x.nom.trim(), scene: x.scene.trim() })),
+  }
+  r.campagnesMaison = nouveau ? [...r.campagnesMaison, propre] : r.campagnesMaison.map((x) => (x.id === propre.id ? propre : x))
+  editeurCampagne = null
   sauver(r)
   dialogue.close()
   afficher()
@@ -1853,6 +1931,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault()
   if ((e.target as HTMLElement).id === 'form-monstre') return enregistrerMonstre()
   if ((e.target as HTMLElement).id === 'form-carte') return enregistrerCarte()
+  if ((e.target as HTMLElement).id === 'form-campagne') return enregistrerCampagne()
   if ((e.target as HTMLElement).id === 'form-rencontre') return enregistrerRencontre()
   if ((e.target as HTMLElement).id === 'form-renommer') return renommerRencontreSaisie()
   if (!ouverte) return
