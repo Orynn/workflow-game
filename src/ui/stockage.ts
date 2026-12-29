@@ -1,8 +1,9 @@
+import { histoireDe } from '../moteur/recits'
 import { lireCampagne, type Campagne } from '../moteur/campagne'
 import { CARTES } from '../moteur/cartes'
 import { CLASSES_DEPART } from '../moteur/classes'
 import { GROUPE_MAX, INFOS, normaliser, nouvelleFiche } from '../moteur/fiches'
-import { MONSTRES_MAX, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { MONSTRES_MAX, PROFILS, type Difficulte } from '../moteur/monstres'
 import { enregistrerCartesMaison, fichesConnues, lireCartesMaison, partieConnue, type DefCarte } from '../moteur/cartes-maison'
 import { enregistrerMonstresMaison, lireMonstresMaison, type DefMonstre } from '../moteur/monstres-maison'
 import { lireRencontresMaison, type RencontreMaison } from '../moteur/rencontres-maison'
@@ -110,7 +111,7 @@ export function charger(): Reglages {
   return {
     fiches,
     groupe: groupe.length ? groupe : fiches.filter((f) => f.id !== 'roublard').slice(0, GROUPE_MAX).map((f) => f.id),
-    rencontre: lu.rencontre === 'libre' || RENCONTRES.some((r) => r.id === lu.rencontre) ? lu.rencontre! : 'embuscade',
+    rencontre: lu.rencontre === 'libre' || histoireDe(lu.rencontre ?? '') !== undefined ? lu.rencontre! : 'embuscade',
     difficulte: DIFFICULTES.includes(lu.difficulte!) ? lu.difficulte! : 'modérée',
     libre: libre.length ? libre : ['gobelin', 'gobelin', 'loup'],
     terrainLibre: lireTerrainLibre(lu.terrainLibre),

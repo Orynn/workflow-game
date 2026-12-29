@@ -32,6 +32,11 @@ export const recitDe = (id: IdCampagne): Recit | undefined => RECITS.find((r) =>
 /** Une rencontre par son identifiant : les rencontres générales, puis celles des histoires (y compris celle d'un boss). */
 export const rencontreParId = (id: string): Rencontre | undefined =>
   RENCONTRES.find((r) => r.id === id) ?? RECITS.flatMap((r) => [...r.rencontres, ...(r.rencontreBoss ? [r.rencontreBoss] : [])]).find((r) => r.id === id)
+/** Les troupes proposées en « Combat libre » : les rencontres générales, ou celles d'une histoire (sans son boss). */
+export const troupesDe = (id: IdRecit | 'generales'): Rencontre[] => (id === 'generales' ? RENCONTRES : (RECITS.find((r) => r.id === id)?.rencontres ?? []))
+/** L'histoire d'une troupe de « Combat libre » (`generales` pour une rencontre générale) ; `undefined` pour un boss ou un identifiant inconnu. */
+export const histoireDe = (idRencontre: string): IdRecit | 'generales' | undefined =>
+  RENCONTRES.some((r) => r.id === idRencontre) ? 'generales' : RECITS.find((r) => r.rencontres.some((x) => x.id === idRencontre))?.id
 /** Niveaux permis au départ. */
 export const plageDe = (r: Recit): [number, number] => [r.niveaux[0], r.niveaux[3]]
 /** Tous les héros ont un niveau de la plage. */

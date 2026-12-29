@@ -3,12 +3,13 @@
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
 import { attaquesDe, bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe } from '../moteur/combat'
 import { CARACS, INFOS } from '../moteur/fiches'
-import { composer, PROFILS, RENCONTRES, type Difficulte } from '../moteur/monstres'
+import { composer, PROFILS, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
 import { OBJETS } from '../moteur/objets'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Camp } from '../moteur/terrain'
 import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
 import type { Carte, Etat, EtatActif, Fiche, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import { rencontreParId } from '../moteur/recits'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
 import { BASE, DEGATS, degatsZone, detailAttaque, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
@@ -205,7 +206,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     if (genre === 'profil' || genre === 'troupe') return PROFILS[id] ? bulleProfil(PROFILS[id], undefined, undefined, l) : null
     if (genre === 'fiche') { const f = r.fiches.find((x) => x.id === id); return f ? bulleFiche(f, l) : null }
     if (genre === 'rencontre' || genre === 'difficulte') {
-      const x = RENCONTRES.find((y) => y.id === (genre === 'rencontre' ? id : r.rencontre))
+      const x = rencontreParId(genre === 'rencontre' ? id : r.rencontre)
       if (!x) return null
       return { titre: genre === 'rencontre' ? rencontreTraduite(x.id, niveauxDuGroupe(r), l).nom : t(l, 'bulle.difficulte', { nom: t(l, `difficulte.${id}` as Cle) }), lignes: [[t(l, 'bulle.pourGroupe'), troupe(composer(x, niveauxDuGroupe(r), genre === 'rencontre' ? r.difficulte : (id as Difficulte)), l)]] }
     }

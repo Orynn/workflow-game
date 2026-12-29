@@ -54,6 +54,9 @@ const FR = {
 
   'rencontre.titre': 'La rencontre',
   'rencontre.groupe': 'Rencontre',
+  'rencontre.histoire': 'Histoire',
+  'rencontre.histoire.generales': 'Rencontres générales',
+  'rencontre.histoire.niveaux': 'niveaux {bas} à {haut}',
   'rencontre.libre.nom': 'Rencontre libre',
   'rencontre.libre.texte': 'Choisissez vous-même les monstres.',
   'rencontre.lancer': 'Lancer le combat',
@@ -832,6 +835,9 @@ const EN: Record<Cle, string> = {
 
   'rencontre.titre': 'The encounter',
   'rencontre.groupe': 'Encounter',
+  'rencontre.histoire': 'Story',
+  'rencontre.histoire.generales': 'General encounters',
+  'rencontre.histoire.niveaux': 'levels {bas} to {haut}',
   'rencontre.libre.nom': 'Custom encounter',
   'rencontre.libre.texte': 'Pick the monsters yourself.',
   'rencontre.lancer': 'Start combat',
