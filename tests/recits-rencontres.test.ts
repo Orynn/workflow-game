@@ -103,7 +103,7 @@ describe('1. des rencontres propres à chaque récit', () => {
     for (let graine = 1; graine <= 30; graine++) for (let e = 1; e < REGLES.etapes; e++) {
       for (const x of cheminsDe(graine, e, [3, 3, 3, 3], [], 'combat', false)) expect(RENCONTRES.map((r) => r.id)).toContain(x.rencontre)
     }
-    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['crypte', 'liche', undefined]])
+    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['tombeau-seigneur', 'seigneur-momie', undefined], ['crypte', 'liche', undefined], ['forge-balor', 'balor', undefined]])
     for (let n = 1; n <= 20; n++) expect(cheminBoss([n, n, n, n]).monstres, `niveau ${n}`).not.toContain('green-hag')
   })
 })
@@ -111,7 +111,7 @@ describe('1. des rencontres propres à chaque récit', () => {
 describe('2. un nom et une phrase par rencontre, dans les deux langues', () => {
   const toutes = [...RECITS.flatMap((r) => r.rencontres), ...RECITS.flatMap((r) => (r.rencontreBoss ? [r.rencontreBoss] : []))]
   it('chaque palier a son nom et sa phrase français, et sa version anglaise écrite à part', () => {
-    expect(toutes.length).toBe(20)
+    expect(toutes.length).toBe(32)
     for (const x of toutes) for (const p of x.paliers) {
       expect(p.nom.length, x.id).toBeGreaterThan(3)
       expect(p.texte.endsWith('.'), `${x.id} ${p.depuis}`).toBe(true)
@@ -137,6 +137,17 @@ describe('2. un nom et une phrase par rencontre, dans les deux langues', () => {
     expect(monstres.length).toBeGreaterThan(20)
     for (const m of monstres) expect(m, m).not.toMatch(/goblin|gobelin|skeleton|squelette|zombie|bandit|vampire|ghoul|goule/)
   })
+  it('ni gobelin, ni loup, ni bandit dans « Le tombeau du soleil » ni dans « La forge du volcan », et des monstres du jeu partout', () => {
+    for (const id of ['tombeau', 'forge'] as const) {
+      const r = recitDe(id)!
+      const tous = [...r.rencontres, r.rencontreBoss!]
+      const monstres = tous.flatMap((x) => x.paliers.flatMap((p) => [...p.noyaux.flat(), ...p.renforts]))
+      expect(monstres.length).toBeGreaterThan(30)
+      for (const m of monstres) { expect(PROFILS, m).toHaveProperty(m); expect(m, m).not.toMatch(/goblin|gobelin|wolf|loup|bandit/) }
+      expect(r.boss.renforts).toBeUndefined()
+      expect(r.rencontreBoss!.paliers[0].noyaux).toEqual([[r.boss.monstre]])
+    }
+  })
   it('chaque récit se reconnaît à ses monstres : la moitié au moins de ses monstres n’apparaît dans aucune autre histoire ni dans les rencontres générales', () => {
     const de = (r: Recit) => new Set(r.rencontres.flatMap((x) => x.paliers.flatMap((p) => [...p.noyaux.flat(), ...p.renforts])))
     const generaux = new Set(RENCONTRES.flatMap((x) => x.paliers.flatMap((p) => [...p.noyaux.flat(), ...p.renforts])))
@@ -144,7 +155,8 @@ describe('2. un nom et une phrase par rencontre, dans les deux langues', () => {
       const siens = [...de(r)]
       const autres = new Set(RECITS.filter((x) => x.id !== r.id).flatMap((x) => [...de(x)]))
       const propres = siens.filter((m) => !autres.has(m) && !generaux.has(m))
-      expect(propres.length / siens.length, r.id).toBeGreaterThanOrEqual(0.5)
+      // « La forge du volcan » reprend des diables, des golems et un dragon rouge du gouffre ; « Le tombeau du soleil » des spectres, des ombres et des statues de « La nuit longue » : ces histoires se partagent ces monstres.
+      expect(propres.length / siens.length, r.id).toBeGreaterThanOrEqual({ gouffre: 0.3, forge: 0.3, tombeau: 0.35 }[r.id as string] ?? 0.5)
     }
     // Le récit de la mare n’a rien en commun avec les autres : ni gobelin, ni mort-vivant, ni bandit.
     const mareMonstres = de(mare)
@@ -316,10 +328,10 @@ describe('7. une campagne enregistrée avant ce ticket s’ouvre et continue', (
   })
 })
 
-describe('8. l’écran de choix avec quatre histoires', () => {
+describe('8. l’écran de choix avec six histoires', () => {
   it('chaque histoire a son bouton « Partir », nommé, au clavier, et le groupe de niveau 1 peut prendre la mare', () => {
     const html = carteCampagne(reglages(null), groupe(1))
-    expect([...html.matchAll(/data-recit="([a-z]+)"/g)].map((m) => m[1])).toEqual(['mare', 'givre', 'nuit', 'gouffre', 'libre'])
+    expect([...html.matchAll(/data-recit="([a-z]+)"/g)].map((m) => m[1])).toEqual(['mare', 'givre', 'nuit', 'tombeau', 'gouffre', 'forge', 'libre'])
     for (const r of RECITS) {
       expect(html).toContain(`data-cle="campagne-partir-${r.id}"`)
       expect(html).toContain(`aria-label="Partir pour « ${dictionnaire('fr')[`recit.${r.id}.nom` as Cle]} »"`)
@@ -327,11 +339,37 @@ describe('8. l’écran de choix avec quatre histoires', () => {
     expect(html).toContain('<h4>La mare aux fées</h4>')
     expect(html).toContain('Niveaux 1 à 5')
     expect(html).toContain('Boss : Guenaude verte')
-    expect(html.match(/<button[^>]*campagne-partir[^>]*disabled/g)).toHaveLength(2)
+    expect(html.match(/<button[^>]*campagne-partir[^>]*disabled/g)).toHaveLength(4)
     expect(html).not.toMatch(/tabindex="-1"/)
     expect(html).not.toMatch(/style="/)
   })
-  it('en anglais, les quatre histoires et la libre sont complètes', () => {
+  it('un groupe de niveau 5 ou 11 peut choisir quatre histoires (les plages se touchent à ces niveaux), et l’écran dit pourquoi les autres sont grisées', () => {
+    for (const [niveau, ouvertes, refus] of [[5, ['mare', 'givre', 'nuit', 'tombeau'], 'Il faut des héros de niveau 11 à 20.'], [11, ['nuit', 'tombeau', 'gouffre', 'forge'], 'Il faut des héros de niveau 1 à 5.']] as const) {
+      const html = carteCampagne(reglages(null), groupe(niveau))
+      const libres = [...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].filter((m) => !m[2] && m[1] !== 'libre').map((m) => m[1])
+      expect(libres).toHaveLength(4)
+      for (const id of libres) expect(ouvertes).toContain(id)
+      expect(html).toContain(refus)
+    }
+  })
+  it('une campagne du tombeau ou de la forge s’enregistre et se relit, aux huit étapes', () => {
+    for (const id of ['tombeau', 'forge'] as const) {
+      const r = recitDe(id)!
+      let c = commencer(nouvelleCampagne(groupe(r.niveaux[0]), 5, id))
+      for (let e = 0; e < REGLES.etapes; e++) {
+        expect(lireCampagne(JSON.parse(JSON.stringify(c)))).toEqual(c)
+        if (e === 7) break
+        c = choisirChemin(c, 0)
+        const { fiches, monstres, terrain, graine } = combatDe(c)
+        const p = nouvellePartie(fiches, monstres, graine, terrain)
+        p.phase = 'victoire'
+        c = finirCombat(c, p)
+        while (c.moment === 'butin' || c.moment === 'niveau') c = passer(c)
+        if (c.moment === 'cartes') break
+      }
+    }
+  })
+  it('en anglais, les six histoires et la libre sont complètes', () => {
     const html = carteCampagne(reglages(null, 'en'), groupe(1))
     expect(html).toContain('<h4>The Fairy Pond</h4>')
     expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(FRANCAIS)

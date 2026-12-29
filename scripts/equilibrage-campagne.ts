@@ -1,6 +1,6 @@
 // Campagnes entières jouées par le joueur automatique.
 // Usage : npm run equilibrage campagne [parties] [niveaux de départ séparés par des virgules] [classes séparées par des virgules] [combats|sans] [options]
-// Une histoire (`givre`, `nuit`, `gouffre`) à la place des niveaux la joue depuis son niveau de départ ; `recits` les joue toutes.
+// Une histoire (`mare`, `givre`, `nuit`, `gouffre`, `tombeau`, `forge`) à la place des niveaux la joue depuis son niveau de départ ; `recits` les joue toutes.
 // `combats` refuse les étapes sans combat (le chemin « modérée » reste un combat partout) ; `sans` les prend quand elles sont proposées (par défaut).
 // Options (séparées par des virgules) : `moderee` ne joue que le chemin « modérée » ; `sanscartes` retire les choix de cartes, pour mesurer leur effet.
 import { CLASSES_DEPART } from '../src/moteur/classes'

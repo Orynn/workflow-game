@@ -20,9 +20,9 @@ Demande du propriétaire, à faire avant tous les autres points restants.
   1. Une campagne jouable du début à la fin : huit étapes, deux chemins au choix, blessures et sorts gardés d'un combat à l'autre, repos courts et long, butin, montées de niveau, boss final, sauvegarde. Livré (ticket #93).
   2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet). Livré (ticket #95).
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin. Livré (ticket #98).
-- [ ] **De nouvelles campagnes écrites** : choix du propriétaire (29 décembre 2026), à faire avant tout autre point, y compris avant d'autres ajouts à « Mes rencontres ». Découpage, un ticket par ligne, dans cet ordre :
+- [x] **De nouvelles campagnes écrites** : choix du propriétaire (29 décembre 2026), à faire avant tout autre point, y compris avant d'autres ajouts à « Mes rencontres ». Découpage, un ticket par ligne, dans cet ordre :
   1. Des histoires qui se distinguent en jeu : chaque histoire a ses propres rencontres (monstres de son thème) et une courte scène à chaque lieu, y compris pour les trois histoires existantes ; et une première nouvelle campagne, « La mare aux fées » (niveaux 1 à 5, dans un marais, boss : une guenaude verte). Livré (ticket #184).
-  2. Deux autres campagnes : « Le tombeau du soleil » (niveaux 5 à 11, dans un désert, boss : le seigneur momie) et « La forge du volcan » (niveaux 11 à 20, sous une montagne de feu, boss : le balor), chacune avec ses rencontres et ses scènes.
+  2. Deux autres campagnes : « Le tombeau du soleil » (niveaux 5 à 11, dans un désert, boss : le seigneur momie) et « La forge du volcan » (niveaux 11 à 20, sous une montagne de feu, boss : le balor), chacune avec ses rencontres et ses scènes. Livré (ticket #185).
 
 ## Jouer au clavier
 Demande du propriétaire.
@@ -77,6 +77,13 @@ Demande du propriétaire.
 ## L'envie de rejouer
 - [x] **Personnalisation du paquet** de chaque héros (ticket #120) : mettre de côté jusqu'à 3 cartes de classe et en prendre autant d'autres de la même classe, sur la fiche.
 - [x] **Habillage** (ticket #123) : animations des coups et sons synthétisés (Web Audio, sans fichier audio), réglables dans « Options ».
+
+## Après les campagnes écrites
+Les deux pistes que le propriétaire avait mises derrière les campagnes écrites (29 décembre 2026). L'ordre est proposé, il peut le changer.
+- [ ] **Créer ses propres campagnes** : écrire une campagne maison et la jouer comme les autres. Découpage, un ticket par ligne, dans cet ordre :
+  1. L'éditeur et la partie : un nom, une phrase d'accroche, une ouverture et deux fins, huit lieux avec leur scène, les combats de chaque lieu choisis parmi les troupes du jeu et « Mes rencontres », un boss au choix, une plage de niveaux. Elle paraît dans « Campagne » avec les histoires écrites, et se joue jusqu'au bout. Un texte laissé vide ne montre rien.
+  2. Copier une histoire écrite pour partir d'elle, et mettre ses campagnes dans le fichier d'« Options » pour les donner à une autre personne, avec les rencontres et les monstres maison dont elles ont besoin.
+- [ ] **Des monstres plus fidèles au SRD** : 170 monstres sur 331 sont marqués `simplifie`, avec la capacité qui leur manque. Commencer par les capacités partagées par le plus de monstres, en mesurant l'équilibrage avant et après. Découper par famille de capacités.
 
 ## À décider par le propriétaire avant tout ticket
 - **Lien avec un bot Discord** : récupérer les personnages, renvoyer PV et sorts restants après le combat.

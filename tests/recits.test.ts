@@ -46,9 +46,10 @@ const FRANCAIS = /[éèàùêçœ]|\b(le|la|les|des|une|vous|votre|du|niveau|ét
 const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace('Français', '')
 
 describe('définitions', () => {
-  it('quatre histoires : niveaux croissants qui s’enchaînent, boss présent dans sa rencontre', () => {
-    expect(RECITS.map((r) => r.id)).toEqual(['mare', 'givre', 'nuit', 'gouffre'])
-    expect(RECITS.map((r) => plageDe(r))).toEqual([[1, 5], [1, 5], [5, 11], [11, 20]])
+  it('six histoires : niveaux croissants qui s’enchaînent, boss présent dans sa rencontre', () => {
+    expect(RECITS.map((r) => r.id)).toEqual(['mare', 'givre', 'nuit', 'tombeau', 'gouffre', 'forge'])
+    expect(RECITS.map((r) => plageDe(r))).toEqual([[1, 5], [1, 5], [5, 11], [5, 11], [11, 20], [11, 20]])
+    expect(RECITS.filter((r) => r.id === 'tombeau' || r.id === 'forge').map((r) => [r.niveaux, r.boss.monstre, r.boss.rencontre])).toEqual([[[5, 7, 9, 11], 'seigneur-momie', 'tombeau-seigneur'], [[11, 14, 17, 20], 'balor', 'forge-balor']])
     for (const r of RECITS) {
       expect([...r.niveaux].sort((a, b) => a - b)).toEqual(r.niveaux)
       expect(REGLES.niveauApres).toHaveLength(r.niveaux.length - 1)
@@ -67,13 +68,17 @@ describe('définitions', () => {
   })
   it('la plage de niveaux se vérifie héros par héros', () => {
     const admis = (...n: number[]) => RECITS.map((r) => groupeAdmis(r, n.map((niveau) => ({ niveau }))))
-    expect(admis(1)).toEqual([true, true, false, false])
-    expect(admis(5)).toEqual([true, true, true, false])
-    expect(admis(11)).toEqual([false, false, true, true])
-    expect(admis(20)).toEqual([false, false, false, true])
-    expect(admis(3, 5)).toEqual([true, true, false, false])
-    expect(admis(4, 6)).toEqual([false, false, false, false])
-    expect(admis()).toEqual([false, false, false, false])
+    expect(admis(1)).toEqual([true, true, false, false, false, false])
+    expect(admis(5)).toEqual([true, true, true, true, false, false])
+    expect(admis(6)).toEqual([false, false, true, true, false, false])
+    expect(admis(11)).toEqual([false, false, true, true, true, true])
+    expect(admis(12)).toEqual([false, false, false, false, true, true])
+    expect(admis(20)).toEqual([false, false, false, false, true, true])
+    expect(admis(3, 5)).toEqual([true, true, false, false, false, false])
+    expect(admis(4, 6)).toEqual([false, false, false, false, false, false])
+    expect(admis(5, 6)).toEqual([false, false, true, true, false, false])
+    expect(admis(11, 12)).toEqual([false, false, false, false, true, true])
+    expect(admis()).toEqual([false, false, false, false, false, false])
     expect(() => depart('gouffre', 5)).toThrow()
   })
 })
@@ -175,9 +180,9 @@ describe('sauvegarde', () => {
 })
 
 describe('écrans', () => {
-  it('l’accueil montre les quatre histoires et la campagne libre, et dit pourquoi l’une est grisée', () => {
+  it('l’accueil montre les six histoires et la campagne libre, et dit pourquoi l’une est grisée', () => {
     const html = carteCampagne(reglages(null), groupe(3))
-    expect([...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['mare', false], ['givre', false], ['nuit', true], ['gouffre', true], ['libre', false]])
+    expect([...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['mare', false], ['givre', false], ['nuit', true], ['tombeau', true], ['gouffre', true], ['forge', true], ['libre', false]])
     expect(html).toContain('Il faut des héros de niveau 11 à 20.')
     expect(html).not.toContain('Il faut des héros de niveau 1 à 5.')
     const encours = carteCampagne(reglages(jusqua(depart('givre'), 3)), groupe(3))

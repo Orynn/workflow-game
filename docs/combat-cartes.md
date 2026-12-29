@@ -769,8 +769,8 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Hypothèses : le repos court est simplifié ; les valeurs se règlent dans `REGLES` ; les réactions automatiques suivent les héros (mêmes identifiants que les fiches). Hors périmètre, prévu plus tard : mode meneur.
 
 **Histoires**
-- Quatre campagnes ont un récit, huit lieux, un boss et deux fins : « La mare aux fées » (niveaux 1 à 5, guenaude verte), « Le dernier col » (niveaux 1 à 5, jeune dragon blanc), « La nuit longue » (5 à 11, vampire), « Le gouffre sans fond » (11 à 20, liche). Une « Campagne libre » garde la campagne sans histoire, pour tout groupe. Définitions : `src/moteur/recits.ts` ; textes, tous originaux : `src/ui/textes-recits.ts`. Les rencontres et la scène de chaque lieu sont décrites plus bas, à « Rencontres et scènes des histoires (ticket #184) ».
-- Une histoire n'accepte qu'un groupe dont tous les héros ont un niveau de sa plage ; l'accueil dit pourquoi elle est grisée. Les quatre sont ouvertes dès le départ.
+- Six campagnes ont un récit, huit lieux, un boss et deux fins : « La mare aux fées » (niveaux 1 à 5, guenaude verte), « Le dernier col » (niveaux 1 à 5, jeune dragon blanc), « La nuit longue » (5 à 11, vampire), « Le gouffre sans fond » (11 à 20, liche), « Le tombeau du soleil » (5 à 11, seigneur momie), « La forge du volcan » (11 à 20, balor). Une « Campagne libre » garde la campagne sans histoire, pour tout groupe. Définitions : `src/moteur/recits.ts` ; textes, tous originaux : `src/ui/textes-recits.ts`. Les rencontres et la scène de chaque lieu sont décrites plus bas, à « Rencontres et scènes des histoires (ticket #184) ».
+- Une histoire n'accepte qu'un groupe dont tous les héros ont un niveau de sa plage ; l'accueil dit pourquoi elle est grisée. Les six sont ouvertes dès le départ. Voir aussi « Le tombeau du soleil » et « La forge du volcan » (ticket #185).
 - Elle commence par son ouverture (`moment` `ouverture`, puis `commencer`). Après les étapes 2, 4 et 6, les héros montent au niveau prévu (`Recit.niveaux`), parfois de plusieurs niveaux d'un coup ; un héros déjà à ce niveau ou plus haut ne bouge pas.
 - Le boss est fixé. Il est complété par des renforts jusqu'au budget « extrême » : jusqu'à « élevée », le joueur automatique gagnait 93 à 99 % des campagnes, car le groupe arrive reposé, équipé et avec ses cartes gagnées. Le premier boss a des renforts plus faibles, choisis à la main.
 - Le bilan ajoute la fin de l'histoire, le lieu atteint si elle est perdue, et pour chaque héros le nombre de chutes à 0 PV (`Bilan.chutes`, lu dans le journal du combat).
@@ -834,6 +834,40 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Le boss de la mare, seul au niveau 5 (« extrême », groupe de départ) : 83 % de victoires, contre 46 % pour la rencontre « dragon » au même niveau  ; le boss de la mare est donc plus doux, et ses combats de chemin un peu plus durs, pour que la campagne entière soit aussi difficile que « Le dernier col ».
 
 **Tests** : `tests/recits-rencontres.test.ts` (rencontres par histoire : nombre, identifiants, niveaux couverts, mêlée à l'avant, tirages sur 60 graines, familles de la mare, noms et phrases dans les deux langues ; scènes : longueur, anglais, boss annoncé, place au-dessus du choix, aucun bouton de plus ; mare : boss, renforts, phase du chaudron, campagne jouée ; sauvegarde d'avant le ticket ; écran de choix à quatre histoires) ; `tests/recits.test.ts`, `tests/phases*.test.ts`, `tests/invocations.test.ts` et `tests/langue-*.test.ts` mis à jour pour la quatrième histoire et la phase de la guenaude.
+
+### « Le tombeau du soleil » et « La forge du volcan » (ticket #185)
+
+**Cadrage**
+- Besoin : deux campagnes de plus pour les groupes qui ont grandi, dans le même cadre que les autres : une ouverture, huit lieux avec leur scène, des combats de leur thème, un boss, deux fins.
+- Critères : (1) `RECITS` compte six histoires, rangées par niveau ; les deux nouvelles : `tombeau` (niveaux 5, 7, 9, 11, boss `seigneur-momie`) et `forge` (11, 14, 17, 20, boss `balor`) ; (2) ouverture, huit lieux, huit scènes, accroche, deux fins, nom et phrase de chaque rencontre, en français et en anglais ; (3) assez de troupes pour que les deux chemins diffèrent et qu'une troupe ne revienne pas deux étapes de suite, sur tous les niveaux, par `composer` ; (4) thèmes : désert, momies, morts du sable, bêtes, gnolls, statues ; feu, diables, golems de fer, créatures de feu ; ni gobelin, ni loup, ni bandit ; (5) le seigneur momie et le balor gardent leurs phases, « Combat libre » ne change pas ; (6) équilibre mesuré avant et après, à dix points de « La nuit longue » et de « Le gouffre sans fond », les quatre autres à dix points de leurs chiffres ; (7) une campagne enregistrée avant s'ouvre et continue ; (8) six histoires et la campagne libre, lisibles à 360 px et au clavier, admission par plage ; (9) textes originaux, écrits dans chaque langue.
+- Hypothèses : seuls les monstres déjà dans le jeu servent ; les niveaux de montée suivent `[départ, après l'étape 2, après 4, après 6]`.
+- Hors périmètre : choix de dialogue, embranchements, éditeur de campagnes, autres histoires, nouveaux monstres, objets ou règles.
+- Préparation reprise du ticket, avec trois corrections : (a) un groupe de niveau 5 peut choisir **quatre** histoires (la mare, le dernier col, la nuit longue et le tombeau, car les plages se touchent à 5) ; il en va de même au niveau 11 (la nuit longue, le gouffre, le tombeau, la forge) ; l'écran dit pourquoi les autres sont grisées ; (b) le boss de chaque histoire a une rencontre à lui (`rencontreBoss`, comme la mare) : `tombeau-seigneur` et `forge-balor`, et non la rencontre « crypte » ou « La brèche des démons » ; (c) le palier fort du tombeau commence à 7, pas à 9 (voir plus bas).
+
+**Conception**
+- `src/moteur/recits.ts` : `IdRecit` reçoit `'tombeau' | 'forge'`, `RECITS` les deux entrées, chacune avec `rencontres` et `rencontreBoss`. Aucun nouveau calcul : `cheminsDe` et `composer` servent tels quels. Les renforts du boss sont ceux de sa rencontre (pas de `boss.renforts`).
+- `src/moteur/rencontres-recits.ts` : cinq troupes pour le tombeau (momies, morts du sable, bêtes du désert, gnolls, statues ; paliers 5 et 7) et cinq pour la forge (braises, diables, golems, chiens infernaux, géants et dragons ; paliers 11, 14 et 17), plus les rencontres des deux boss. Textes français dans les données, anglais dans `RENCONTRES_RECITS_EN`.
+- `src/ui/textes-recits.ts` : clés `recit.tombeau.*` et `recit.forge.*`.
+- L'écran de choix est une liste de cartes qui se replie à 360 px : six cartes tiennent sans changer `campagne-carte.ts`, `campagne.ts` ni le CSS.
+- `scripts/equilibrage-campagne.ts` : l'en-tête cite les six identifiants.
+
+**Équilibre** (`npm run equilibrage campagne 100 recits`, groupe de départ guerrier, roublard, clerc, magicien, campagnes gagnées, chemin « modérée » / « élevée »)
+
+| Histoire (niveau de départ) | Avant | Après |
+|---|---|---|
+| La mare aux fées (1) | 78 % / 78 % | 78 % / 78 % |
+| Le dernier col (1) | 82 % / 71 % | 82 % / 71 % |
+| La nuit longue (5) | 75 % / 66 % | 75 % / 66 % |
+| Le gouffre sans fond (11) | 91 % / 81 % | 91 % / 81 % |
+| Le tombeau du soleil (5) | — | 81 % / 65 % |
+| La forge du volcan (11) | — | 93 % / 77 % |
+
+- Les quatre histoires existantes ne bougent pas. Le tombeau est à 6 et 1 point de « La nuit longue » ; la forge à 2 et 4 points de « Le gouffre sans fond ».
+- Réglages faits pour y arriver : un premier jet du tombeau était trop facile (89 % / 84 % : gnolls, bêtes et morts du sable battus à 100 % dès le niveau 9) ; on a ajouté des âmes en peine, une lamie, une manticore et un sphinx aux troupes de niveau 7 et plus, et on a fait commencer le palier fort à 7 ; le boss du tombeau a des renforts de morts-vivants. Un premier jet de la forge était trop dur (60 % / 61 %) à cause du balor : seul au niveau 20, il gagnait 30 % des combats avec des renforts de vrock et d'éfrit ; avec des renforts faibles (diablotin, quasit, lémure, magmin), la campagne remonte.
+- Le seigneur momie et le balor ont déjà leurs phases : rien n'est ajouté, et « Combat libre » ne change pas.
+
+**Tests** : `tests/recits.test.ts` (six histoires, plages `[5, 11]` et `[11, 20]`, admission aux niveaux 5, 6, 11, 12, 20, groupe mélangé et groupe vide, campagne entière par `jouerCampagne`, huit niveaux, boss, textes dans les deux langues) ; `tests/recits-rencontres.test.ts` (troupes, couverture des niveaux, chemins sur 60 graines, noms et phrases, aucun gobelin, loup ni bandit, rencontres de boss, relecture d'une campagne enregistrée, écran de choix à six histoires et refus affiché au niveau 5 et 11, anglais).
+- La part de monstres propres à une histoire (`la moitié au moins`) baisse pour deux histoires qui partagent des monstres avec leurs voisines : seuil de 0,3 pour « Le gouffre sans fond » et « La forge du volcan » (diables, golems, dragon), de 0,35 pour « Le tombeau du soleil » (spectres, ombres, statues de « La nuit longue »).
 
 ## Mode meneur
 
