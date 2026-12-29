@@ -171,7 +171,13 @@ export function vueListeRencontres(r: Reglages, filtreListe: Difficulte | 'toute
   const sansGroupe = !niveaux.length
   const effacer = cherche ? ` <button type="button" class="lien" data-a="rencontre-recherche-effacer" data-cle="rencontre-recherche-effacer">${t(l, 'rencontreMaison.recherche.effacer')}</button>` : ''
   const raisonOrdre = `<span id="rencontre-raison-ordre">${t(l, 'rencontreMaison.liste.ordre')}</span>`
-  const phraseTri = trie ? `<p class="aide-groupe" role="status">${t(l, `rencontreMaison.tri.statut.${tri as 'nom' | 'difficulte'}`)}${actif ? '' : ` ${raisonOrdre}`}</p>` : ''
+  // Dans la partie redessinée pendant la frappe : le bouton se grise dès qu'une recherche est tapée.
+  const dejaRange = affichees.length === gardees.length && affichees.every((x, i) => x.id === gardees[i].id)
+  const raisonOrdonner = actif ? 'rencontreMaison.ordonner.filtre' : dejaRange ? 'rencontreMaison.ordonner.deja' : ''
+  const ordonner = trie
+    ? `<button type="button" class="lien" data-a="rencontre-ordonner" data-cle="rencontre-ordonner" ${raisonOrdonner ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-garder-ordre"' : ''}>${t(l, 'rencontreMaison.ordonner')}</button>`
+    : ''
+  const phraseTri = trie ? `<p class="aide-groupe" role="status">${t(l, `rencontreMaison.tri.statut.${tri as 'nom' | 'difficulte'}`)}${actif ? '' : ` ${raisonOrdre}`} ${ordonner}${raisonOrdonner ? ` <span id="rencontre-raison-garder-ordre">${t(l, raisonOrdonner)}</span>` : ''}</p>` : ''
   const phraseListe = !actif ? '' : affichees.length
     ? `<p class="aide-groupe" role="status">${t(l, affichees.length === 1 ? 'rencontreMaison.liste.compte.un' : 'rencontreMaison.liste.compte', { n: affichees.length, total: gardees.length })} ${raisonOrdre}${effacer}</p>`
     : `<p class="aide-groupe" id="rencontre-raison-hasard" role="status">${cherche
@@ -206,12 +212,7 @@ export function vueRencontresMaison(r: Reglages, filtreListe: Difficulte | 'tout
   const niveaux = groupePret(r).map((f) => f.niveau)
   const sansGroupe = !niveaux.length
   const nombres = compterParDifficulte(gardees, niveaux)
-  const { tri, filtrees, actif, affichees } = rencontresAffichees(r, filtreListe)
-  const dejaRange = affichees.length === gardees.length && affichees.every((x, i) => x.id === gardees[i].id)
-  const raisonOrdonner = actif ? 'rencontreMaison.ordonner.filtre' : dejaRange ? 'rencontreMaison.ordonner.deja' : ''
-  const ordonner = tri !== 'enregistre'
-    ? `<button type="button" class="secondaire" data-a="rencontre-ordonner" data-cle="rencontre-ordonner" ${raisonOrdonner ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-garder-ordre"' : ''}>${t(l, 'rencontreMaison.ordonner')}</button>`
-    : ''
+  const { tri, filtrees } = rencontresAffichees(r, filtreListe)
   const sansAffichage = !sansGroupe && !filtrees.length
   const menuListe = gardees.length && !sansGroupe
     ? `<label>${t(l, 'rencontreMaison.liste.afficher')}<select data-liste data-cle="rencontre-liste-difficulte"><option value="toutes" ${filtreListe === 'toutes' ? 'selected' : ''}>${t(l, 'rencontreMaison.liste.toutes', { n: gardees.length })}</option>${DIFFICULTES.map((d) => `<option value="${d}" ${filtreListe === d ? 'selected' : ''}>${t(l, 'rencontreMaison.liste.option', { difficulte: t(l, `difficulte.${d}`), n: nombres[d] })}</option>`).join('')}</select></label>`
@@ -226,8 +227,7 @@ export function vueRencontresMaison(r: Reglages, filtreListe: Difficulte | 'tout
   const etat = plein ? t(l, 'rencontreMaison.complet', { max: RENCONTRES_BORNES.total }) : gardees.length ? t(l, 'rencontreMaison.compte', { n: gardees.length, max: RENCONTRES_BORNES.total }) : t(l, 'rencontreMaison.vide')
   return `<section class="mes-rencontres" aria-labelledby="t-mes-rencontres">
     <div class="entete"><h3 id="t-mes-rencontres">${t(l, 'rencontreMaison.titre')}</h3><button class="secondaire" data-a="rencontre-enregistrer" data-cle="rencontre-enregistrer" ${raison ? `disabled aria-describedby="${raison}"` : ''}>${t(l, 'rencontreMaison.enregistrer')}</button>${gardees.length ? `<button class="secondaire" data-a="rencontre-hasard" data-cle="rencontre-hasard" title="${esc(t(l, 'rencontreMaison.hasard.aide'))}" ${sansGroupe ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-jouer"' : sansAffichage ? 'disabled aria-disabled="true" aria-describedby="rencontre-raison-hasard"' : ''}>${t(l, 'rencontreMaison.hasard')}</button>` : ''}</div>
-    ${gardees.length ? `<div class="filtres filtres-rencontres">${menuListe}${menuTri}${champ}${ordonner}</div>` : ''}
-    ${ordonner && raisonOrdonner ? `<p class="aide-groupe" id="rencontre-raison-garder-ordre">${t(l, raisonOrdonner)}</p>` : ''}
+    ${gardees.length ? `<div class="filtres filtres-rencontres">${menuListe}${menuTri}${champ}</div>` : ''}
     <p class="aide-groupe" ${plein ? 'id="rencontre-etat" ' : ''}role="status">${etat}</p>
     <p class="aide-groupe" id="rencontre-copiee" role="status"></p>
     ${!plein && sansTroupe ? `<p class="aide-groupe" id="rencontre-raison">${t(l, 'rencontreMaison.enregistrer.vide')}</p>` : ''}

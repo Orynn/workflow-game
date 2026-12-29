@@ -1264,7 +1264,7 @@ Cadrage et conception préparés pendant le ticket #173, vérifiés contre le co
 Cadrage et conception préparés pendant le ticket #176, vérifiés contre le code : `triListe`, `TriRencontres`, `rencontresTriees`, le menu `data-tri`, la raison `rencontre-raison-ordre`, le tri effectif et le gabarit de la boîte « Supprimer » (`montrer`, `ouvreur`) existent avec ces noms ; préparation reprise telle quelle.
 
 **Cadrage.**
-1. Près du menu « Trier par », un bouton « Garder cet ordre » (`data-a="rencontre-ordonner"`), présent seulement quand le tri effectif n'est pas « Ordre enregistré ».
+1. Dans la phrase « Liste triée par … », redessinée pendant la frappe dans « Chercher », un bouton « Garder cet ordre » (`data-a="rencontre-ordonner"`), présent seulement quand le tri effectif n'est pas « Ordre enregistré ».
 2. Grisé (`disabled`, `aria-disabled`, `aria-describedby="rencontre-raison-garder-ordre"`) avec sa raison quand un niveau ou une recherche est actif, ou quand l'affichage est déjà l'ordre enregistré.
 3. Il ouvre une boîte de confirmation (« Garder l'ordre par nom ? » ou « … par difficulté ? », « Votre ordre actuel sera remplacé. Il ne pourra pas être retrouvé. », « Annuler », « Garder cet ordre »). `Échap` et « Annuler » ne laissent aucune trace ; le focus revient sur le bouton.
 4. Valider remplace l'ordre de `Reglages.rencontresMaison` par l'ordre affiché ; identifiants, noms, troupes et terrains ne changent pas ; la sauvegarde et le fichier gardent le même format.
