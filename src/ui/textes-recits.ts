@@ -282,7 +282,7 @@ export const EN_RECITS: Record<keyof typeof FR_RECITS, string> = {
   'recit.tombeau.scene.1': 'The bucket goes down for a long time and comes back full of fine sand. On the rim, someone scratched forty marks, then stopped counting. Far off, the dunes have a shape you did not notice yesterday.',
   'recit.tombeau.scene.2': 'The wind makes the sand sing, one low note, then another. In a hollow, an empty legionary’s helmet faces east. The singing stops when you stop.',
   'recit.tombeau.scene.3': 'A black pool, fallen palm trunks, and camel bones in the mud. The water is clean, but nobody has drunk it for a long time. Vultures do not land here.',
-  'recit.tombeau.scene.4': 'Whole streets of sand houses, perfect down to the shutters. One gust should undo them, yet they hold. On every doorstep, a cup of cold tea.',
+  'recit.tombeau.scene.4': 'Whole streets of sand houses, perfect down to the shutters. One gust would undo them, yet they hold. On every doorstep, a cup of cold tea.',
   'recit.tombeau.scene.5': 'Stalls without merchants, under rotting awnings. Every scale leans the same way. On a counter lies a faceless gold coin, warm as a pebble in the sun.',
   'recit.tombeau.scene.6': 'Two rows of human-headed lions line the avenue, worn by the sand. They do not move. But with every step, you feel they have crept the same distance closer.',
   'recit.tombeau.scene.7': 'The temple is cut into a red cliff, and its columns hold up a dead golden disc. The walls tell of a king who offers his people to the sun, and a sun that accepts. Beyond, a bronze door has been left ajar.',
