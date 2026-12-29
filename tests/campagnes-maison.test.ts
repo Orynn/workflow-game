@@ -200,6 +200,13 @@ describe('3, 4 et 5. combats et boss', () => {
     expect(cheminsDe(1, 1, niveaux, [], 'combat', false, r)[0].rencontre).toBe('pont')
     expect(cheminsDe(1, 2, niveaux, ['pont'], 'combat', false, r)[0].rencontre).toBe('pont')
   })
+  it('la même troupe deux fois dans le même lieu : les deux chemins existent, composés pour deux difficultés', () => {
+    const v = valide()
+    v.combats[0] = [{ troupe: 'pont' }, { troupe: 'pont' }]
+    const c = cheminsDe(1, 1, niveaux, [], 'combat', false, versRecit(v))
+    expect(c.map((x) => x.rencontre)).toEqual(['pont', 'pont'])
+    expect(c.map((x) => x.difficulte)).toEqual(['modérée', 'élevée'])
+  })
   it('une rencontre maison garde ses monstres et son terrain, tels quels, à tout niveau', () => {
     const v = valide()
     v.combats[0][0] = { nom: 'Mon embuscade', monstres: ['gobelin', 'gobelin', 'loup'], terrain: { monstres: { arriere: 'tonneaux' } } }

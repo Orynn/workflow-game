@@ -136,7 +136,7 @@ export function defDeSaisie(donnees: Pick<FormData, 'get'>, id: string, preceden
     if (v.startsWith('troupe:')) return { troupe: v.slice(7) }
     if (v === 'garde') return structuredClone(precedent?.combats[i]?.[j] ?? combatVide())
     const x = v.startsWith('maison:') ? rencontres.find((y) => y.id === v.slice(7)) : undefined
-    return x ? { nom: x.nom, monstres: [...x.monstres], ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) } : combatVide()
+    return x ? { nom: x.nom.slice(0, BORNES.lieuMax), monstres: [...x.monstres], ...(x.terrain ? { terrain: structuredClone(x.terrain) } : {}) } : combatVide()
   }
   const renforts = texte('renforts')
   return {
