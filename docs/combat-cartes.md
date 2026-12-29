@@ -769,8 +769,8 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - Hypothèses : le repos court est simplifié ; les valeurs se règlent dans `REGLES` ; les réactions automatiques suivent les héros (mêmes identifiants que les fiches). Hors périmètre, prévu plus tard : mode meneur.
 
 **Histoires**
-- Trois campagnes ont un récit, huit lieux, un boss et deux fins : « Le dernier col » (niveaux 1 à 5, jeune dragon blanc), « La nuit longue » (5 à 11, vampire), « Le gouffre sans fond » (11 à 20, liche). Une « Campagne libre » garde la campagne sans histoire, pour tout groupe. Définitions : `src/moteur/recits.ts` ; textes, tous originaux : `src/ui/textes-recits.ts`.
-- Une histoire n'accepte qu'un groupe dont tous les héros ont un niveau de sa plage ; l'accueil dit pourquoi elle est grisée. Les trois sont ouvertes dès le départ.
+- Quatre campagnes ont un récit, huit lieux, un boss et deux fins : « La mare aux fées » (niveaux 1 à 5, guenaude verte), « Le dernier col » (niveaux 1 à 5, jeune dragon blanc), « La nuit longue » (5 à 11, vampire), « Le gouffre sans fond » (11 à 20, liche). Une « Campagne libre » garde la campagne sans histoire, pour tout groupe. Définitions : `src/moteur/recits.ts` ; textes, tous originaux : `src/ui/textes-recits.ts`. Les rencontres et la scène de chaque lieu sont décrites plus bas, à « Rencontres et scènes des histoires (ticket #184) ».
+- Une histoire n'accepte qu'un groupe dont tous les héros ont un niveau de sa plage ; l'accueil dit pourquoi elle est grisée. Les quatre sont ouvertes dès le départ.
 - Elle commence par son ouverture (`moment` `ouverture`, puis `commencer`). Après les étapes 2, 4 et 6, les héros montent au niveau prévu (`Recit.niveaux`), parfois de plusieurs niveaux d'un coup ; un héros déjà à ce niveau ou plus haut ne bouge pas.
 - Le boss est fixé. Il est complété par des renforts jusqu'au budget « extrême » : jusqu'à « élevée », le joueur automatique gagnait 93 à 99 % des campagnes, car le groupe arrive reposé, équipé et avec ses cartes gagnées. Le premier boss a des renforts plus faibles, choisis à la main.
 - Le bilan ajoute la fin de l'histoire, le lieu atteint si elle est perdue, et pour chaque héros le nombre de chutes à 0 PV (`Bilan.chutes`, lu dans le journal du combat).
@@ -799,6 +799,41 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 - `src/ui/stockage.ts` : `Reglages.campagne`, lue par `lireCampagne` (fiches relues par `normaliser`). `src/ui/textes-campagne.ts` : les textes dans les deux langues.
 - Équilibre : `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières (repos dès qu'un héros passe sous la moitié de ses PV, chemin « modérée » seulement puis « élevée » seulement). Mesure faite avec 100 campagnes par ligne, groupe de départ guerrier, roublard, clerc, magicien : chemin « modérée », 62 % de campagnes gagnées au niveau 1, 65 % au niveau 3, 72 % au niveau 5, 90 % au niveau 10 ; chemin « élevée », 12 %, 7 %, 19 % et 54 %.
 - Tests : `tests/campagne.test.ts`, un ou plusieurs par critère et par cas limite.
+
+### Rencontres et scènes des histoires (ticket #184)
+
+**Cadrage**
+- Besoin : les combats en chemin étaient les mêmes dans toutes les campagnes (gobelins, bandits, morts-vivants partout) et l'histoire se taisait entre l'ouverture et la fin. Chaque histoire doit se reconnaître à ses monstres et raconter quelque chose à chaque lieu ; et une première nouvelle campagne, « La mare aux fées », est ajoutée.
+- Critères : (1) un récit a ses rencontres, assez nombreuses pour que les deux chemins diffèrent et qu'une troupe ne revienne pas deux étapes de suite, sur tous ses niveaux, avec le budget de `composer` ; (2) les quatre histoires ont chacune leurs rencontres, un nom et une phrase par rencontre, la campagne libre et le combat libre ne changent pas ; (3) une scène de deux ou trois phrases à chaque lieu, au-dessus du choix, sans clic de plus, la dernière annonce le boss ; (4) « La mare aux fées » : ouverture, huit lieux, rencontres du marais et des fées, guenaude verte avec des renforts choisis à la main, deux fins ; (5) une phase propre pour la guenaude ; (6) équilibre mesuré avant et après ; (7) une campagne enregistrée avant s'ouvre et continue ; (8) quatre histoires et la campagne libre lisibles à 360 px et au clavier ; (9) français et anglais écrits chacun pour soi.
+- Hypothèses : « une troupe » est une `Rencontre` (ses paliers suivent le niveau moyen du groupe, comme les rencontres générales) ; les boss des trois histoires existantes ne changent pas ; « la même dureté » se compare aux chiffres de « Le dernier col » mesurés après ce ticket, et on donne aussi ceux d'avant.
+- Hors périmètre : choix de dialogue, embranchements, éditeur de campagnes, « Le tombeau du soleil » et « La forge du volcan » (tranche suivante).
+
+**Conception**
+- `Recit.rencontres` (`src/moteur/recits.ts`) : les troupes de l'histoire, définies dans `src/moteur/rencontres-recits.ts`. `cheminsDe` tire les deux chemins d'une étape parmi elles (au lieu des `RENCONTRES` générales) et écarte celles de l'étape d'avant ; la campagne libre garde les rencontres générales, avec le même tirage qu'avant. `nouvelleCampagne` passe aussi le récit au premier tirage.
+- `Rencontre.famille` : quand les troupes d'une histoire ont une famille, les deux chemins viennent de deux familles différentes. « La mare aux fées » en a deux : `marais` et `fees`, trois troupes chacune. Les trois autres histoires n'en ont pas.
+- `rencontreParId` (`recits.ts`) retrouve une rencontre générale, d'une histoire ou d'un boss d'histoire : elle sert à `combatDe` (terrain), au boss, à la relecture de la sauvegarde (`lireChemin`) et aux noms affichés (`rencontreTraduite`).
+- Chaque troupe a un palier par tranche de niveaux de l'histoire (« Le dernier col » et « La mare aux fées » : 1 et 4 ; « La nuit longue » : 5 et 9 ; « Le gouffre sans fond » : 11, 14 et 17). Les noms et phrases français sont dans les données ; les noms et phrases anglais, écrits à part, dans `RENCONTRES_RECITS_EN` (`textes-recits.ts`), par `<id>-<niveau de départ>`.
+- Quatre troupes pour « Le dernier col » (meute de loups, ours, gobelins du col, méphites de glace), quatre pour « La nuit longue » (serviteurs du manoir, morts, bêtes de la nuit, gardiens de pierre), cinq pour « Le gouffre sans fond » (spectres, gardes de pierre et de fer, profondeurs, trésor du dragon, diables), six pour « La mare aux fées » (crapauds, serpents, vase ; lutins, dryades, feux follets). Aucun gobelin, squelette ni bandit dans la mare.
+- Scènes : `recit.<id>.scene.<n>` (n de 1 à 8), deux ou trois phrases de 260 caractères au plus. `ecranChemin` (`src/ui/campagne.ts`) les montre à l'arrivée à l'étape, au-dessus des repos et du choix (`p.recit.scene`, `data-scene`), sans bouton. Elles ne paraissent pas à l'écran d'ouverture ni en campagne libre. Style : `.recit.scene` (`style.css`), retour à la ligne normal, une colonne, lisible dès 360 px.
+- « La mare aux fées » : niveaux `[1, 2, 4, 5]`, boss `green-hag` et rencontre `mare-guenaude` (`Recit.rencontreBoss`), renforts choisis à la main : crocodile géant, feu follet, crapaud géant. Textes : nom, accroche, ouverture, huit lieux, huit scènes, deux fins, en français et en anglais.
+- **Phase de la guenaude verte** : « Chaudron de la mare » (id `chaudron`) sous 50 % des PV, deux grenouilles géantes rejoignent le combat. Elle est ajoutée au profil converti (`PHASES_AJOUTEES`, `monstres.ts`) : **elle s'applique partout où la guenaude combat**, donc aussi en Combat libre et dans une rencontre maison. La guenaude verte n'est dans aucune rencontre générale, et `BOSS_DE_RECIT_SEUL` l'écarte du choix du boss en campagne libre (sinon une guenaude seule aurait remplacé les boss de la campagne libre aux niveaux 3 à 8). Phrases du journal : `journal.phase.chaudron`.
+- Sauvegarde : une campagne enregistrée avant ce ticket est relue sans changement (ses rencontres générales restent valides). Ses étapes suivantes se tirent parmi les troupes de son histoire.
+- `npm run equilibrage <parties> <classes> <niveaux> <difficultés> <rencontres>` connaît maintenant les identifiants des troupes des histoires (`givre-meute`, `mare-lutins`, `mare-guenaude`…) quand on donne une liste.
+
+**Équilibre** (`npm run equilibrage campagne 100 recits`, groupe de départ guerrier, roublard, clerc, magicien, campagnes gagnées, chemin « modérée » / « élevée »)
+
+| Histoire (niveau de départ) | Avant | Après |
+|---|---|---|
+| Le dernier col (1) | 80 % / 64 % | 82 % / 71 % |
+| La nuit longue (5) | 73 % / 69 % | 75 % / 66 % |
+| Le gouffre sans fond (11) | 86 % / 74 % | 91 % / 81 % |
+| La mare aux fées (1) | — | 78 % / 78 % |
+
+- Les trois histoires existantes bougent de 7 points au plus. La mare est à 4 points (modérée) et 7 points (élevée) de « Le dernier col » après le ticket ; par rapport à ses chiffres d'avant, elle est à 2 et 14 points : sa voie « élevée » est donc plus facile que celle de « Le dernier col » d'avant, et la même qu'après.
+- Réglages faits pour y arriver : les méphites et les serpents du niveau 1 étaient trop durs (38 à 60 % de victoires seuls) ; la voie « élevée » du gouffre était trop facile (88 à 90 % : le joueur automatique bat très bien les morts-vivants) et a reçu des gardes de pierre et de fer et un dragon ; pour le boss de la mare, des renforts avec un tertre errant le menaient à 32 % de victoires seul, avec une gelée ocre à 64 % (et la campagne à 69-71 %, trop dure à côté du « dernier col ») ; les renforts gardés (crocodile géant, feu follet, crapaud géant) donnent 83 %.
+- Le boss de la mare, seul au niveau 5 (« extrême », groupe de départ) : 83 % de victoires, contre 46 % pour la rencontre « dragon » au même niveau  ; le boss de la mare est donc plus doux, et ses combats de chemin un peu plus durs, pour que la campagne entière soit aussi difficile que « Le dernier col ».
+
+**Tests** : `tests/recits-rencontres.test.ts` (rencontres par histoire : nombre, identifiants, niveaux couverts, mêlée à l'avant, tirages sur 60 graines, familles de la mare, noms et phrases dans les deux langues ; scènes : longueur, anglais, boss annoncé, place au-dessus du choix, aucun bouton de plus ; mare : boss, renforts, phase du chaudron, campagne jouée ; sauvegarde d'avant le ticket ; écran de choix à quatre histoires) ; `tests/recits.test.ts`, `tests/phases*.test.ts`, `tests/invocations.test.ts` et `tests/langue-*.test.ts` mis à jour pour la quatrième histoire et la phase de la guenaude.
 
 ## Mode meneur
 

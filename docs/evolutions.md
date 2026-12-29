@@ -21,7 +21,7 @@ Demande du propriétaire, à faire avant tous les autres points restants.
   2. Choix de nouvelles cartes après un combat (une parmi trois par héros, gardée jusqu'à la fin de la campagne) et étapes sans combat (marchand, sanctuaire, événement avec un jet). Livré (ticket #95).
   3. Trois campagnes avec leur histoire, leurs lieux et leur boss, aux niveaux 1 à 5, 5 à 11 et 11 à 20, et un bilan de fin. Livré (ticket #98).
 - [ ] **De nouvelles campagnes écrites** : choix du propriétaire (29 décembre 2026), à faire avant tout autre point, y compris avant d'autres ajouts à « Mes rencontres ». Découpage, un ticket par ligne, dans cet ordre :
-  1. Des histoires qui se distinguent en jeu : chaque histoire a ses propres rencontres (monstres de son thème) et une courte scène à chaque lieu, y compris pour les trois histoires existantes ; et une première nouvelle campagne, « La mare aux fées » (niveaux 1 à 5, dans un marais, boss : une guenaude verte).
+  1. Des histoires qui se distinguent en jeu : chaque histoire a ses propres rencontres (monstres de son thème) et une courte scène à chaque lieu, y compris pour les trois histoires existantes ; et une première nouvelle campagne, « La mare aux fées » (niveaux 1 à 5, dans un marais, boss : une guenaude verte). Livré (ticket #184).
   2. Deux autres campagnes : « Le tombeau du soleil » (niveaux 5 à 11, dans un désert, boss : le seigneur momie) et « La forge du volcan » (niveaux 11 à 20, sous une montagne de feu, boss : le balor), chacune avec ses rencontres et ses scènes.
 
 ## Jouer au clavier
