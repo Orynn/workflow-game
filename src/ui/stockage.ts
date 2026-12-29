@@ -7,6 +7,7 @@ import { MONSTRES_MAX, PROFILS, type Difficulte } from '../moteur/monstres'
 import { enregistrerCartesMaison, fichesConnues, lireCartesMaison, partieConnue, type DefCarte } from '../moteur/cartes-maison'
 import { enregistrerMonstresMaison, lireMonstresMaison, type DefMonstre } from '../moteur/monstres-maison'
 import { lireRencontresMaison, type RencontreMaison } from '../moteur/rencontres-maison'
+import { lireCampagnesMaison, type CampagneMaison } from '../moteur/campagnes-maison'
 import { equipementDe } from '../moteur/objets'
 import { lireTouches, type TouchesChoisies } from './clavier'
 import { LECONS } from '../moteur/tutoriel'
@@ -30,6 +31,8 @@ export interface Reglages {
   monstresMaison: DefMonstre[]
   /** Les troupes de « Rencontre libre » gardées sous un nom (20 au plus). Absent d'une ancienne sauvegarde : liste vide. */
   rencontresMaison: RencontreMaison[]
+  /** Les campagnes écrites par le joueur (10 au plus). Absent d'une ancienne sauvegarde : liste vide. */
+  campagnesMaison: CampagneMaison[]
   /** Les cartes inventées par le joueur (30 au plus) : le jeu les met dans `CARTES` à la lecture et à chaque changement. */
   cartesMaison: DefCarte[]
   rapide: boolean
@@ -104,6 +107,8 @@ export function charger(): Reglages {
   const monstresMaison = lireMonstresMaison(lu.monstresMaison)
   enregistrerMonstresMaison(monstresMaison)
   const rencontresMaison = lireRencontresMaison(lu.rencontresMaison, (id) => Object.hasOwn(PROFILS, id))
+  // Les campagnes maison nomment des monstres : après eux.
+  const campagnesMaison = lireCampagnesMaison(lu.campagnesMaison, (id) => Object.hasOwn(PROFILS, id))
   reparer(lu.partie)
   // Une campagne abîmée est écartée : les fiches de l'accueil sont lues à part.
   const campagne = lireCampagne(lu.campagne)
@@ -117,6 +122,7 @@ export function charger(): Reglages {
     terrainLibre: lireTerrainLibre(lu.terrainLibre),
     monstresMaison,
     rencontresMaison,
+    campagnesMaison,
     cartesMaison,
     rapide: lu.rapide === true,
     meneur: lu.meneur === true,

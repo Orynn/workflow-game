@@ -1364,6 +1364,48 @@ Cadrage et conception préparés pendant le ticket #156, vérifiés contre le co
 
 **Tests.** `tests/rencontres-maison.test.ts` : l'étiquette change avec le groupe (deux langues), absence de ligne, troupe de 8, nom avec `<` et `&`, clés.
 
+## Campagnes maison
+
+Ticket #191 (premier ticket de « Créer ses propres campagnes » ; le suivant copiera une histoire écrite et mettra les campagnes dans le fichier d'« Options »). Cadrage et conception préparés pendant le ticket #188, vérifiés contre le code.
+
+### Cadrage
+
+Écrire sa campagne de huit lieux et la jouer comme les histoires du jeu, du premier lieu à la dernière fin.
+
+1. L'écran « Mes campagnes » (entrée du menu, groupe « créer », avec « Mes monstres » et « Mes cartes ») liste les campagnes, avec « Nouvelle campagne », « Modifier » et « Supprimer » (après confirmation). Dix au plus.
+2. Le formulaire : nom, accroche, ouverture, fin de victoire, fin de défaite ; huit lieux (nom et scène) ; les combats de chaque lieu ; un boss ; une plage de niveaux de B à H (de 1 à 20, B ≤ H).
+3. Les lieux 1, 2, 4 et 6 ont deux combats (les deux chemins), les lieux 3, 5 et 7 un seul (l'autre chemin est l'étape sans combat tirée avec la graine, comme dans les histoires), le lieu 8 est le boss. Un combat se choisit dans un menu à deux groupes : « Troupes du jeu » (rencontres générales, puis celles des histoires, jamais un boss) et « Mes rencontres ».
+4. Une troupe du jeu est composée par `composer` selon le niveau du groupe (« modérée » au premier chemin, « élevée » au second ; « élevée » aux deux après une étape sans combat, comme partout). Une rencontre maison garde ses monstres et son terrain, tels quels, à tout niveau.
+5. Le boss : un monstre (SRD ou maison), seul ; en option, une troupe du jeu dont viennent ses renforts. Combat composé par `bossDuRecit`, comme celui des histoires.
+6. Niveaux : le groupe part au niveau B et monte après les étapes 2, 4 et 6 : `[B, B+⌊(H−B)/3⌉, B+⌊2(H−B)/3⌉, H]`. Si B = H, il ne monte pas. La plage de départ est celle de la campagne (un groupe hors plage est refusé, avec la raison dite).
+7. Enregistrer exige un nom, un boss connu et tous les combats choisis. Chaque erreur est dite près du champ (`aria-invalid`, `aria-describedby`), en français et en anglais. Les textes sont facultatifs et limités : nom 60 caractères, accroche 160, scène 260, ouverture et fins 600, nom de lieu 40. Un texte vide ne montre rien (ni titre, ni paragraphe vide). Un lieu sans nom s'appelle « Lieu n ». Une ouverture vide : la campagne commence directement au premier lieu.
+8. Dans « Campagne », la campagne maison paraît après les six histoires et avant la campagne libre, avec la même carte (nom, niveaux, accroche, boss, « Partir », refus hors plage). Elle se joue jusqu'à la fin : ouverture, lieux et scènes, combats, repos, butin, boss, fins, bilan.
+9. Une campagne en cours garde une **copie** de sa définition : la modifier ou la supprimer ensuite ne change pas la partie. La copie est relue après un rechargement.
+10. Ce qui est supprimé entre-temps ne casse rien : un monstre qui n'existe plus remet le champ à « à choisir » (la campagne reste, marquée « À compléter avant de partir », et ne s'enregistre ni ne part tant qu'il n'est pas refait). Une rencontre maison supprimée n'a pas d'effet : le choix en avait pris une copie.
+11. Les histoires écrites, la campagne libre, « Combat libre » et « Mes rencontres » ne changent pas. Une sauvegarde d'avant le ticket s'ouvre sans changement (`campagnesMaison` : liste vide).
+12. Lisible à 360 px, au clavier, pour un lecteur d'écran ; textes du jeu en français et en anglais, textes du joueur dans sa langue.
+
+Hypothèses : l'écran est un nouvel écran ; le choix d'une rencontre maison la **copie** à ce moment (monstres, terrain, nom) : la campagne ne suit pas ses changements ; pas de traduction des textes du joueur ; pas de mesure d'équilibre. Hors périmètre : copier une histoire écrite, fichier d'« Options », choix de dialogue, embranchements, nombre de lieux libre, étapes sans combat au choix, images de campagne.
+
+### Conception
+
+Corrections apportées à la préparation après lecture du code :
+- les combats sont rangés en **sept** listes (lieux 1 à 7) : le lieu 8 est le boss, il n'a pas de liste ;
+- `Recit.parcours` ne contient pas des `Chemin` déjà composés mais des `CombatParcours { rencontre, fixe? }` : la composition se fait à l'étape voulue, avec le niveau du groupe d'alors (`cheminsDuParcours`) ; une rencontre maison est une `Rencontre` à un seul palier dont le noyau est sa troupe, avec `fixe` ;
+- le boss passe par `Recit.rencontreBoss` (un palier, noyau `[monstre]`, renforts de la troupe choisie réunis sur tous ses paliers) ; `bossDuRecit` reçoit maintenant le `Recit` entier et cherche sa rencontre par `rencontreDeRecit` (qui cherche d'abord dans les combats et le boss de la campagne maison, puis dans `rencontreParId`, inchangé) ;
+- un monstre supprimé ne casse pas la partie en cours parce qu'il ne peut plus l'être : le monstre nommé par la copie de la campagne en cours est protégé comme celui du combat en cours (`monstreUtilise`, message `campagneMaison.utilise`). `lireCampagne` refuse une copie abîmée, ou qui nomme un monstre inconnu ;
+- un combat pas encore choisi est `{ troupe: '' }` : c'est aussi ce que devient un combat qui nomme un monstre ou une troupe disparus, à la relecture (`lireCampagnesMaison`).
+
+Fichiers :
+- `src/moteur/campagnes-maison.ts` (nouveau, pur) : `CampagneMaison`, `Combat`, `BORNES`, `COMBATS_PAR_LIEU`, `campagneVide`, `niveauxDe`, `validerCampagne` (erreurs par champ : `nom`, `accroche`, `ouverture`, `victoire`, `defaite`, `niveaux`, `lieu-<n>-nom`, `lieu-<n>-scene`, `combat-<lieu>-<chemin>`, `boss`, `plein`), `lireCampagnesMaison`, `nouvelIdentifiant`, `monstresDe`, `versRecit`, `combatDeRencontre`.
+- `src/moteur/recits.ts` : `IdCampagne` accepte `maison-<n>` ; `Recit.parcours` et `Recit.maison` ; `rencontreDeRecit`.
+- `src/moteur/campagne.ts` : `Campagne.maison` (la copie), `recitDeCampagne`, `nouvelleCampagne(…, maison?)`, `cheminsDe` avec parcours, `combatDe` (terrain pris dans l'histoire jouée), `lireCampagne` (relit et valide la copie).
+- `src/ui/campagnes-maison.ts` (écran et formulaire, menu à deux groupes `<optgroup>`), `src/ui/texte-recit.ts` (`texteRecit` : lit la copie, échappée, ou le dictionnaire ; `rencontreAffichee`), `src/ui/textes-campagne-maison.ts` (français et anglais), `campagne.ts` et `campagne-carte.ts` (aucun `recit.<id>.…` direct pour une campagne maison ; texte vide : l'élément n'est pas écrit), `menu.ts`, `main.ts` (commandes `campagne-creer`, `-modifier`, `-supprimer`, `-effacer`, `-partir`, formulaire `#form-campagne`), `stockage.ts` (`Reglages.campagnesMaison`, relue après les monstres maison), `style.css` (formulaire d'une colonne).
+
+### Tests
+
+`tests/campagnes-maison.test.ts` (53) : validation et limites, niveaux, lecture prudente, sauvegarde d'avant le ticket, combats (deux chemins, troupe composée, rencontre maison gardée avec son terrain, boss seul ou avec renforts, boss maison), campagne jouée en victoire et en défaite, copie gardée et relecture, textes vides, échappement, formulaire (champs, menu à deux groupes, erreurs liées, lecture de la saisie), deux langues. `tests/menu.test.ts` : la nouvelle entrée.
+
 ## Sauvegarde dans un fichier
 
 Ticket #129. Cadrage et conception préparés pendant le ticket #126, vérifiés contre le code : `lireCartesMaison`, `lireMonstresMaison`, `nouvelIdentifiant` (cartes et monstres), `enregistrer…Maison`, `normaliser`, `FICHES_MAX` (24), 30 cartes, 30 monstres et 4 cartes maison par héros n'ont pas changé ; `Reglages` a bien `meneurCampagne` et `vueOptions` n'avait pas bougé ; aucun `Blob` ni `download` n'existait.

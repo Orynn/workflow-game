@@ -7,20 +7,21 @@ import { PROFILS } from '../moteur/monstres'
 import { OBJETS } from '../moteur/objets'
 import { rareteDe } from '../moteur/raretes'
 import type { Fiche } from '../moteur/types'
-import { barreMenu, rencontreTraduite } from './accueil'
+import { barreMenu } from './accueil'
 import { ariaRaccourci as aks } from './clavier'
 import { esc, icone, signe, visage } from './html'
 import { nomCarac, nomCarte, nomClasse, nomHeros, nomMonstre, nomSrd } from './noms'
 import { FICHES_MAX, type Reglages } from './stockage'
 import { descriptionObjet, texteCarte } from './textes-cartes'
 import { nb, t, type Cle, type Langue } from './textes'
+import { rencontreAffichee, texteRecit } from './texte-recit'
 
 const nomObjet = (id: string, l: Langue) => esc(nomSrd(OBJETS[id], l))
 const ICONES_GENRE: Record<Genre, string> = { combat: 'crossed-swords', marchand: 'two-coins', sanctuaire: 'campfire', evenement: 'perspective-dice-six-faces-random' }
 const piece = (l: Langue, n: number) => nb(l, n, 'campagne.piece')
 
 /** Le lieu d'une étape, dans une histoire. */
-const lieuDe = (c: Campagne, n: number, l: Langue) => (c.id === 'libre' ? '' : t(l, `recit.${c.id}.lieu.${n}` as Cle))
+const lieuDe = (c: Campagne, n: number, l: Langue, brut = false) => (c.id === 'libre' ? '' : texteRecit(c, `lieu.${n}`, l, brut))
 
 /** Les huit étapes : faites, en cours, à venir, et le boss. */
 function cheminDesEtapes(c: Campagne, l: Langue): string {
@@ -34,7 +35,7 @@ function cheminDesEtapes(c: Campagne, l: Langue): string {
     const sans = !boss && genre !== 'combat'
     const nomGenre = t(l, `campagne.genre.${genre}` as Cle)
     const etatTexte = t(l, `campagne.etape.${e}` as Cle)
-    const lieu = lieuDe(c, n, l)
+    const lieu = lieuDe(c, n, l, true)
     const aria = lieu ? t(l, boss ? 'recit.etape.aria.boss' : sans ? 'recit.etape.aria.genre' : 'recit.etape.aria', { n, lieu, genre: nomGenre, etat: etatTexte }) : boss ? t(l, 'campagne.etape.aria.boss', { n, etat: etatTexte }) : sans ? t(l, 'campagne.etape.aria.genre', { n, genre: nomGenre, etat: etatTexte }) : t(l, 'campagne.etape.aria', { n, etat: etatTexte })
     const legende = boss ? t(l, 'campagne.etape.boss') : `${t(l, 'campagne.etape.nom', { n })}${sans ? `<br>${icone(ICONES_GENRE[genre])}${nomGenre}` : ''}`
     return `<li data-etat="${e}"${lieu ? ` title="${esc(lieu)}"` : ''}${boss ? ' data-boss' : ''}${sans ? ` data-genre="${genre}"` : ''}${e === 'encours' ? ' aria-current="step"' : ''} aria-label="${esc(aria)}"><span class="numero" aria-hidden="true">${boss ? icone('crowned-skull') : n}</span><span class="legende" aria-hidden="true">${legende}</span></li>`
@@ -73,14 +74,14 @@ function carteChemin(c: Campagne, x: Chemin, i: number, l: Langue): string {
   </li>`
   }
   const niveaux = c.heros.map((f) => f.niveau)
-  const { nom, texte } = rencontreTraduite(x.rencontre, niveaux, l)
+  const { nom, texte } = rencontreAffichee(c, x, niveaux, l)
   const compte = new Map<string, number>()
   for (const m of x.monstres) compte.set(m, (compte.get(m) ?? 0) + 1)
   const troupe = [...compte].map(([id, n]) => `<li>${visage('monstre', id, PROFILS[id].icone)}<span>${n} × ${esc(nomMonstre(PROFILS[id], l))}</span></li>`).join('')
   const butin = x.boss ? t(l, 'campagne.chemin.butin.boss') : t(l, `campagne.chemin.butin.${x.difficulte}` as Cle)
   return `<li class="chemin">
     <h3>${esc(nom)}</h3>
-    <p>${esc(texte)}</p>
+    ${texte ? `<p>${esc(texte)}</p>` : ''}
     <p class="difficulte"><strong>${t(l, 'campagne.chemin.difficulte', { difficulte: t(l, `difficulte.${x.difficulte}` as Cle) })}</strong></p>
     <ul class="troupe">${troupe}</ul>
     <p>${butin}</p>
@@ -95,14 +96,17 @@ function repos(c: Campagne, l: Langue): string {
 
 function ecranOuverture(c: Campagne, l: Langue): string {
   if (c.id === 'libre') return ''
-  return `<section aria-labelledby="t-ouverture"><h2 id="t-ouverture">${lieuDe(c, 1, l)}</h2><p class="recit">${t(l, `recit.${c.id}.ouverture`)}</p>
+  const ouverture = texteRecit(c, 'ouverture', l)
+  return `<section aria-labelledby="t-ouverture"><h2 id="t-ouverture">${lieuDe(c, 1, l)}</h2>${ouverture ? `<p class="recit">${ouverture}</p>` : ''}
     <div class="actions"><button class="principal" data-a="campagne-commencer" data-cle="campagne-commencer">${t(l, 'recit.commencer')}</button></div></section>`
 }
 
 function ecranChemin(c: Campagne, l: Langue): string {
   const boss = c.etape >= REGLES.etapes
   // La scène du lieu, courte, au-dessus du choix : elle ne demande aucun clic.
-  const scene = c.id === 'libre' ? '' : `<div class="scene-lieu"><p class="recit" data-scene="${c.etape}">${t(l, `recit.${c.id}.scene.${c.etape}` as Cle)}</p></div>`
+  // Une scène vide n'écrit rien : ni bloc, ni paragraphe vide.
+  const texteScene = c.id === 'libre' ? '' : texteRecit(c, `scene.${c.etape}`, l)
+  const scene = texteScene ? `<div class="scene-lieu"><p class="recit" data-scene="${c.etape}">${texteScene}</p></div>` : ''
   return `${scene}${repos(c, l)}<section aria-labelledby="t-chemins"><h2 id="t-chemins">${t(l, boss ? 'campagne.chemin.boss' : 'campagne.chemin.titre')}</h2>
     <ul class="chemins">${c.chemins.map((x, i) => carteChemin(c, x, i, l)).join('')}</ul></section>`
 }
@@ -110,7 +114,7 @@ function ecranChemin(c: Campagne, l: Langue): string {
 function ecranCombat(c: Campagne, l: Langue): string {
   const x = c.chemins[c.choisi ?? 0]
   return `<section aria-labelledby="t-combat-campagne"><h2 id="t-combat-campagne">${t(l, 'campagne.combat.titre')}</h2>
-    <p>${t(l, 'campagne.combat.texte', { n: c.etape, nom: esc(rencontreTraduite(x.rencontre, c.heros.map((f) => f.niveau), l).nom) })}</p>
+    <p>${t(l, 'campagne.combat.texte', { n: c.etape, nom: esc(rencontreAffichee(c, x, c.heros.map((f) => f.niveau), l).nom) })}</p>
     <div class="actions"><button class="principal" data-a="campagne-reprendre" data-cle="campagne-reprendre">${t(l, 'campagne.combat.reprendre')}</button></div></section>`
 }
 
@@ -231,7 +235,7 @@ function ecranFin(c: Campagne, r: Reglages, l: Langue): string {
   const place = Math.max(0, FICHES_MAX - r.fiches.length)
   const objets = b.objets.length ? t(l, 'campagne.bilan.objets', { n: b.objets.length }) : t(l, 'campagne.bilan.objets.aucun')
   return `<section aria-labelledby="t-fin"><h2 id="t-fin">${t(l, gagne ? 'campagne.fin.victoire' : 'campagne.fin.defaite')}</h2>
-    ${c.id === 'libre' ? '' : `<p class="recit">${t(l, `recit.${c.id}.fin.${gagne ? 'victoire' : 'defaite'}`)}</p>${gagne ? '' : `<p>${t(l, 'recit.fin.lieu', { lieu: lieuDe(c, c.etape, l) })}</p>`}`}
+    ${c.id === 'libre' ? '' : `${texteRecit(c, gagne ? 'fin.victoire' : 'fin.defaite', l) ? `<p class="recit">${texteRecit(c, gagne ? 'fin.victoire' : 'fin.defaite', l)}</p>` : ''}${gagne ? '' : `<p>${t(l, 'recit.fin.lieu', { lieu: lieuDe(c, c.etape, l) })}</p>`}`}
     <h3>${t(l, 'campagne.bilan.titre')}</h3>
     <ul class="puces bilan"><li>${t(l, 'campagne.bilan.etape', { n: c.etape, total: REGLES.etapes })}</li><li>${t(l, 'campagne.bilan.combats', { n: b.combats })}</li><li>${t(l, 'campagne.bilan.manches', { n: b.manches })}</li>
     <li>${objets}${b.objets.length ? ` (${b.objets.map((id) => nomObjet(id, l)).join(', ')})` : ''}</li><li>${t(l, 'campagne.bilan.niveaux', { n: b.niveaux })}</li>
@@ -252,7 +256,7 @@ export function vueCampagne(r: Reglages): string {
   }
   const corps = moment[c.moment](c, l)
   return `<main class="accueil campagne" lang="${l}">
-  <header class="titre">${barreMenu(l, 'campagne.accueil', 'campagne.accueil.nom')}<h1>${t(l, c.id === 'libre' ? 'campagne.titre' : `recit.${c.id}.nom`)}</h1>
+  <header class="titre">${barreMenu(l, 'campagne.accueil', 'campagne.accueil.nom')}<h1>${c.id === 'libre' ? t(l, 'campagne.titre') : texteRecit(c, 'nom', l)}</h1>
     <div class="lectures"><button class="secondaire" data-a="campagne-abandonner" data-cle="campagne-abandonner" aria-label="${esc(t(l, 'campagne.abandonner.nom'))}">${t(l, 'campagne.abandonner')}</button><button class="secondaire" data-a="raccourcis" data-cle="raccourcis"${aks('raccourcis')}>${t(l, 'accueil.raccourcis')}</button></div>
   </header>
   ${c.meneur ? `<p class="meneur-etat"><span aria-hidden="true">${t(l, 'campagne.meneur.etat')}</span><span class="sr">${t(l, 'campagne.meneur.nom')}</span></p>` : ''}

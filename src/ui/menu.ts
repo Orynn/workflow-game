@@ -6,14 +6,16 @@ import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, v
 import { vueCampagnes } from './campagne-carte'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
+import { vueCampagnesMaison } from './campagnes-maison'
+import { texteRecit } from './texte-recit'
 import { esc } from './html'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
 /** Les écrans hors combat, hors campagne en cours et tutoriel : un seul à la fois, en mémoire seulement. */
-export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'mescampagnes' | 'cartes' | 'lectures' | 'options'
 
-export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'mescampagnes' | 'cartes' | 'lectures' | 'options'
 
 export interface Entree {
   id: IdEntree
@@ -31,7 +33,7 @@ export interface Entree {
 /** Les groupes du menu, dans l'ordre où on les voit. L'entrée mise en avant sort de son groupe et passe au-dessus. */
 export const GROUPES_MENU = {
   jouer: ['continuer', 'campagnes', 'libre', 'tutoriel'],
-  creer: ['heros', 'monstres', 'cartes'],
+  creer: ['heros', 'monstres', 'cartes', 'mescampagnes'],
   regler: ['lectures', 'options'],
 } as const satisfies Record<string, readonly IdEntree[]>
 
@@ -42,13 +44,13 @@ export function entrees(r: Reglages): Entree[] {
   const neuf = r.tutoriel.propose && !c
   const liste: Entree[] = []
   if (c) {
-    const nom = t(l, (c.id === 'libre' ? 'recit.libre.nom' : `recit.${c.id}.nom`) as Cle)
+    const nom = c.id === 'libre' ? t(l, 'recit.libre.nom') : texteRecit(c, 'nom', l, true)
     liste.push({ id: 'continuer', titre: t(l, 'menu.continuer'), texte: t(l, 'menu.continuer.texte', { nom, n: c.etape, total: REGLES.etapes }), vedette: true, action: 'campagne-ouvrir' })
   }
   const aller = (id: Exclude<Ecran, 'menu'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
   liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'))
   liste.push({ id: 'tutoriel', titre: t(l, 'menu.tutoriel'), texte: t(l, neuf ? 'menu.tutoriel.neuf' : 'menu.tutoriel.texte'), vedette: neuf, action: 'tuto-lancer' })
-  liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('cartes', 'menu.cartes', 'menu.cartes.texte'),aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
+  liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('cartes', 'menu.cartes', 'menu.cartes.texte'), aller('mescampagnes', 'menu.mescampagnes', 'menu.mescampagnes.texte'), aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
   // Un nouveau joueur trouve le tutoriel tout de suite.
   return neuf ? [liste.find((e) => e.id === 'tutoriel')!, ...liste.filter((e) => e.id !== 'tutoriel')] : liste
 }
@@ -78,6 +80,7 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'heros': return 'importer'
     case 'monstres': return 'monstre-creer'
     case 'cartes': return 'carte-creer'
+    case 'mescampagnes': return 'campagne-creer'
     case 'lectures': return 'regles'
     case 'options': return `langue-${r.langue}`
   }
@@ -113,6 +116,7 @@ export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): stri
     case 'heros': return vueHeros(r)
     case 'monstres': return vueMonstres(r)
     case 'cartes': return vueCartes(r)
+    case 'mescampagnes': return vueCampagnesMaison(r)
     case 'lectures': return vueLectures(r)
     case 'options': return vueOptions(r, fichier)
   }

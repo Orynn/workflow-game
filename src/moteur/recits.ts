@@ -4,8 +4,11 @@ import { RENCONTRE_BOSS_FORGE, RENCONTRE_BOSS_MARE, RENCONTRE_BOSS_TOMBEAU, RENC
 import type { Fiche } from './types'
 
 export type IdRecit = 'mare' | 'givre' | 'nuit' | 'gouffre' | 'tombeau' | 'forge'
-/** `libre` : la campagne sans histoire, pour n'importe quel groupe. */
-export type IdCampagne = IdRecit | 'libre'
+/** `libre` : la campagne sans histoire, pour n'importe quel groupe. `maison-<n>` : une campagne écrite par le joueur (`campagnes-maison.ts`). */
+export type IdCampagne = IdRecit | 'libre' | `maison-${string}`
+
+/** Un combat fixé d'avance à un lieu d'une campagne maison : sa rencontre. Avec `fixe`, la troupe du premier noyau est jouée telle quelle (une rencontre maison) ; sinon la rencontre est composée selon le niveau du groupe. */
+export interface CombatParcours { rencontre: Rencontre; fixe?: true }
 
 export interface Recit {
   id: IdRecit
@@ -17,6 +20,10 @@ export interface Recit {
   boss: { rencontre: string; monstre: string; /** À la place des renforts de la rencontre. */ renforts?: string[] }
   /** La rencontre du boss, quand elle est propre à l'histoire. Absente : `boss.rencontre` est une des `RENCONTRES` générales. */
   rencontreBoss?: Rencontre
+  /** Campagne maison : les combats fixes des étapes 1 à 7 (un ou deux par étape), à la place du tirage dans `rencontres`. */
+  parcours?: CombatParcours[][]
+  /** Campagne maison : les textes viennent de la copie gardée dans la campagne, pas du dictionnaire. */
+  maison?: true
 }
 
 export const RECITS: Recit[] = [
@@ -32,6 +39,9 @@ export const recitDe = (id: IdCampagne): Recit | undefined => RECITS.find((r) =>
 /** Une rencontre par son identifiant : les rencontres générales, puis celles des histoires (y compris celle d'un boss). */
 export const rencontreParId = (id: string): Rencontre | undefined =>
   RENCONTRES.find((r) => r.id === id) ?? RECITS.flatMap((r) => [...r.rencontres, ...(r.rencontreBoss ? [r.rencontreBoss] : [])]).find((r) => r.id === id)
+/** Comme `rencontreParId`, mais cherche d'abord parmi les combats et le boss d'une campagne maison. */
+export const rencontreDeRecit = (recit: Recit | undefined, id: string): Rencontre | undefined =>
+  recit?.parcours?.flat().find((p) => p.rencontre.id === id)?.rencontre ?? (recit?.rencontreBoss?.id === id ? recit.rencontreBoss : undefined) ?? rencontreParId(id)
 /** Les troupes proposées en « Combat libre » : les rencontres générales, ou celles d'une histoire (sans son boss). */
 export const troupesDe = (id: IdRecit | 'generales'): Rencontre[] => (id === 'generales' ? RENCONTRES : (RECITS.find((r) => r.id === id)?.rencontres ?? []))
 /** L'histoire d'une troupe de « Combat libre » (`generales` pour une rencontre générale) ; `undefined` pour un boss ou un identifiant inconnu. */

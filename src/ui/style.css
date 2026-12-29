@@ -566,6 +566,10 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   .editeur-monstre .actions button { flex: 1 1 100% }
 }
 .champs .champ-boite { display: grid; gap: 3px; align-content: start }
+/* L'éditeur de campagne : une colonne partout (huit lieux, des textes longs) ; seuls les deux niveaux se côtoient. */
+.editeur-monstre.editeur-campagne .champs { grid-template-columns: minmax(0, 1fr) }
+.editeur-monstre.editeur-campagne .niveaux-maison .champs { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.editeur-campagne select { max-width: 100% }
 
 /* Habillage du combat : bond de l'auteur, tremblement de la cible, éclat de soin, chute. Seulement `transform` et `opacity` : la mise en page ne bouge pas.
    Toutes ces durées restent sous celles de la scène (`DUREES`, src/ui/main.ts) ; `--vitesse` les raccourcit en vitesse rapide (scènes 2,5 fois plus courtes). */
