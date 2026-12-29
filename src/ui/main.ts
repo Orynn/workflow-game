@@ -19,7 +19,7 @@ import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from '.
 import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { groupeAdmis, RECITS } from '../moteur/recits'
+import { groupeAdmis, RECITS, troupesDe, type IdRecit } from '../moteur/recits'
 import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
 import { brancher, bulle } from './bulles'
@@ -1217,6 +1217,18 @@ racine.addEventListener('change', (e) => {
   choixListe.difficulte = difficulteDuMenu(champ.value)
   afficher()
   poserFocus(racine.querySelector<HTMLElement>('[data-cle="rencontre-liste-difficulte"]'))
+})
+
+/** « Histoire » de « Combat libre » : choisit la première troupe de la liste, et le focus reste sur le menu. */
+racine.addEventListener('change', (e) => {
+  const champ = e.target as HTMLSelectElement
+  if (!champ.matches?.('select[data-histoire]')) return
+  const troupe = troupesDe(champ.value as IdRecit | 'generales')[0]
+  if (!troupe) return
+  r.rencontre = troupe.id
+  sauver(r)
+  afficher()
+  poserFocus(racine.querySelector<HTMLElement>('[data-cle="histoire-libre"]'))
 })
 
 /** « Trier par » de « Mes rencontres » : range le choix (jamais enregistré), redessine, et le focus reste sur le menu. */

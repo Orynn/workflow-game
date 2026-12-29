@@ -869,6 +869,14 @@ Demande du propriétaire (ticket #93) : le même groupe traverse huit étapes. L
 **Tests** : `tests/recits.test.ts` (six histoires, plages `[5, 11]` et `[11, 20]`, admission aux niveaux 5, 6, 11, 12, 20, groupe mélangé et groupe vide, campagne entière par `jouerCampagne`, huit niveaux, boss, textes dans les deux langues) ; `tests/recits-rencontres.test.ts` (troupes, couverture des niveaux, chemins sur 60 graines, noms et phrases, aucun gobelin, loup ni bandit, rencontres de boss, relecture d'une campagne enregistrée, écran de choix à six histoires et refus affiché au niveau 5 et 11, anglais).
 - La part de monstres propres à une histoire (`la moitié au moins`) baisse pour deux histoires qui partagent des monstres avec leurs voisines : seuil de 0,3 pour « Le gouffre sans fond » et « La forge du volcan » (diables, golems, dragon), de 0,35 pour « Le tombeau du soleil » (spectres, ombres, statues de « La nuit longue »).
 
+### Les troupes des histoires en « Combat libre » (ticket #188)
+
+**Cadrage.** Le joueur veut lancer tout de suite un combat de n'importe quelle histoire, avec son groupe. Un menu « Histoire » (vrai `select` étiqueté) est placé au-dessus des rencontres prêtes : « Rencontres générales » (choix de départ), puis les six histoires dans l'ordre de `RECITS`, chacune avec sa plage (« niveaux 5 à 11 »). Aucune histoire n'est grisée : hors plage, la ligne « Difficulté réelle » dit ce que cela donne. Hypothèses : la première troupe est choisie en changeant de menu ; les troupes d'histoire n'ont pas de couvert (terrain `{}`) ; les boss ne sont pas proposés ; « Rencontre libre » reste avec les générales. Hors périmètre : boss en combat libre, menu enregistré à part, grisage, nouvelle troupe.
+
+**Conception.** Aucun calcul nouveau : `composer`, `palierDe` et `difficulte` sont inchangés. `troupesDe` et `histoireDe` (`src/moteur/recits.ts`) donnent la liste affichée et l'histoire d'une troupe. `monstresChoisis`, `terrainChoisi`, l'infobulle `rencontre|…` / `difficulte|…` et la relecture de la sauvegarde passent par `rencontreParId` / `histoireDe` ; un identifiant inconnu ou de boss retombe sur `embuscade`. Le choix est gardé dans `Reglages.rencontre` (aucun champ nouveau). Le menu est géré dans `src/ui/main.ts` (écouteur `change` sur `select[data-histoire]`, focus gardé sur le menu).
+
+**Tests** : `tests/rencontres-histoires.test.ts`.
+
 ## Mode meneur
 
 Ticket #100. Une personne, le meneur, joue les monstres ; les autres jouent les héros, autour d'un seul écran.

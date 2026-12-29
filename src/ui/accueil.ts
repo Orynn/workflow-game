@@ -1,8 +1,8 @@
 import { emplacementsMax, GROUPE_MAX, INFOS } from '../moteur/fiches'
-import { composer, difficulte, type Difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
+import { composer, difficulte, type Difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS } from '../moteur/monstres'
 import { COUVERTS, decrireTerrain, lieuDeZone, ZONES, type Camp, type Terrain } from '../moteur/terrain'
 import { lanceur } from '../moteur/classes'
-import { rencontreParId } from '../moteur/recits'
+import { histoireDe, plageDe, RECITS, rencontreParId, troupesDe } from '../moteur/recits'
 import type { Fiche, ProfilMonstre, Rang } from '../moteur/types'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc, visage } from './html'
 import { boutonImage } from './zone-image'
@@ -26,11 +26,11 @@ export const niveauxDuGroupe = (r: Reglages) => {
 
 /** Monstres de la rencontre choisie, adaptés au groupe. */
 export const monstresChoisis = (r: Reglages): string[] =>
-  r.rencontre === 'libre' ? r.libre : composer(RENCONTRES.find((x) => x.id === r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
+  r.rencontre === 'libre' ? r.libre : composer(rencontreParId(r.rencontre)!, niveauxDuGroupe(r), r.difficulte)
 
 /** Terrain de la rencontre prête choisie ; en rencontre libre, celui que le joueur a réglé, ou `null` (tiré au sort au lancement). Une rencontre prête sans couvert donne un terrain vide. */
 export const terrainChoisi = (r: Reglages): Terrain | null =>
-  r.rencontre === 'libre' ? (r.terrainLibre.mode === 'choisi' ? r.terrainLibre.terrain : null) : (RENCONTRES.find((x) => x.id === r.rencontre)?.terrain ?? {})
+  r.rencontre === 'libre' ? (r.terrainLibre.mode === 'choisi' ? r.terrainLibre.terrain : null) : (rencontreParId(r.rencontre)?.terrain ?? {})
 
 const RANGS_LIBRES: [Camp, Rang][] = [['heros', 'avant'], ['heros', 'arriere'], ['monstres', 'avant'], ['monstres', 'arriere']]
 
@@ -423,10 +423,13 @@ export function vueCombatLibre(r: Reglages): string {
   const pret = groupePret(r)
   const liste = monstresChoisis(r)
   const reelle = pret.length && liste.length ? difficulte(pret.map((f) => f.niveau), liste) : null
-  const choixRencontre = [...RENCONTRES.map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), { id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }]
+  const histoire = histoireDe(r.rencontre) ?? 'generales'
+  const menuHistoire = `<div class="choix-histoire"><label for="histoire-libre">${t(l, 'rencontre.histoire')}</label><select id="histoire-libre" data-histoire data-cle="histoire-libre"><option value="generales"${histoire === 'generales' ? ' selected' : ''}>${t(l, 'rencontre.histoire.generales')}</option>${RECITS.map((h) => `<option value="${h.id}"${histoire === h.id ? ' selected' : ''}>${esc(t(l, `recit.${h.id}.nom` as Cle))} (${t(l, 'rencontre.histoire.niveaux', { bas: plageDe(h)[0], haut: plageDe(h)[1] })})</option>`).join('')}</select></div>`
+  const choixRencontre = [...troupesDe(histoire).map((x) => ({ id: x.id, ...rencontreTraduite(x.id, niveauxDuGroupe(r), l) })), ...(histoire === 'generales' ? [{ id: 'libre', nom: t(l, 'rencontre.libre.nom'), texte: t(l, 'rencontre.libre.texte') }] : [])]
   return coque(r, 'menu.libre', 'menu.libre.intro', `${blocGroupe(r, false)}
   <section class="ennemis" aria-labelledby="t-rencontre">
     <h2 id="t-rencontre">${t(l, 'rencontre.titre')}</h2>
+    ${menuHistoire}
     <div class="rencontres" role="group" aria-label="${t(l, 'rencontre.groupe')}">
       ${choixRencontre.map((x) => `<button data-a="rencontre" data-id="${x.id}" data-cle="r-${x.id}" data-bulle="rencontre|${x.id}" aria-pressed="${r.rencontre === x.id}"><strong>${x.nom}</strong><span>${x.texte}</span></button>`).join('')}
     </div>
