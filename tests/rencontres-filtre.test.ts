@@ -61,7 +61,7 @@ describe('Filtre de difficulté de « Mes rencontres » (ticket #170)', () => {
     const f = vue({}, 'faible')
     expect(f).toMatch(/data-a="rencontre-monter"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-ordre"/)
     expect(f).toMatch(/data-a="rencontre-descendre"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-ordre"/)
-    expect(f).toContain('id="rencontre-raison-ordre">Affichez toutes les rencontres dans l’ordre enregistré pour changer l’ordre.')
+    expect(f).toContain('id="rencontre-raison-ordre">« Monter » et « Descendre » attendent la liste entière, dans l’ordre enregistré.')
     const toutes = vue()
     expect(toutes).not.toMatch(/data-a="rencontre-descendre"[^>]*maison-rencontre-1[^>]*disabled/)
     expect(toutes).not.toContain('rencontre-raison-ordre')

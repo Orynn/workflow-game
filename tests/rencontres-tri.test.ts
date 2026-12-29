@@ -107,7 +107,7 @@ describe('Vue', () => {
     expect(html).toMatch(/data-a="rencontre-monter"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-ordre"/)
     expect(html).toMatch(/data-a="rencontre-descendre"[^>]*disabled aria-disabled="true" aria-describedby="rencontre-raison-ordre"/)
     expect(html.match(/id="rencontre-raison-ordre"/g)).toHaveLength(1)
-    expect(html).toContain('Affichez toutes les rencontres dans l’ordre enregistré pour changer l’ordre.')
+    expect(html).toContain('« Monter » et « Descendre » attendent la liste entière, dans l’ordre enregistré.')
   })
   it('raison présente une seule fois avec une recherche et un tri', () => {
     triListe.tri = 'nom'
