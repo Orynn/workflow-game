@@ -55,7 +55,7 @@ export const RENCONTRES_GOUFFRE: Rencontre[] = [
   { id: 'gouffre-garde', paliers: [
     palier(11, 'Les sentinelles', 'Les gardes de pierre de la ville montent toujours la garde.', [['golem-pierre'], ['clay-golem', 'shield-guardian'], ['flesh-golem', 'shield-guardian']], ['shield-guardian', 'clay-golem', 'flesh-golem', 'gargoyle']),
     palier(14, 'La garnison de fer', 'Les gardes de fer n’ont jamais reçu l’ordre de s’arrêter.', [['golem-fer'], ['golem-pierre', 'golem-pierre'], ['clay-golem', 'shield-guardian']], ['golem-pierre', 'clay-golem', 'shield-guardian', 'gargoyle']),
-    palier(17, 'La garde du dernier roi', 'Un roi momie ne dort jamais, et sa garde non plus.', [['seigneur-momie', 'golem-fer'], ['golem-fer'], ['seigneur-momie']], ['golem-fer', 'seigneur-momie', 'vampirien']),
+    palier(17, 'La garde du dernier roi', 'Les gardes du dernier roi n’ont jamais quitté leur poste.', [['seigneur-momie', 'golem-fer'], ['golem-fer'], ['seigneur-momie']], ['golem-fer', 'seigneur-momie', 'vampirien']),
   ] },
   { id: 'gouffre-profondeurs', paliers: [
     palier(11, 'Les galeries du fond', 'Quelque chose creuse sous la ville, et il a faim.', [['roper', 'otyugh'], ['cloaker']], ['grick', 'otyugh', 'roper', 'chuul', 'cloaker', 'gibbering-mouther']),
@@ -65,7 +65,7 @@ export const RENCONTRES_GOUFFRE: Rencontre[] = [
   { id: 'gouffre-tresor', paliers: [
     palier(11, 'Le trésor de la ville', 'Un dragon rouge a élu domicile dans la salle du trésor engloutie.', [['jeune-dragon-rouge', 'dragon-blanc'], ['jeune-dragon-rouge']], ['dragon-blanc', 'jeune-dragon-rouge']),
     palier(14, 'La couche du dragon', 'Il dort sur l’or d’une ville entière, et son sommeil est léger.', [['dragon-rouge-adulte'], ['jeune-dragon-rouge', 'jeune-dragon-rouge']], ['jeune-dragon-rouge', 'dragon-rouge-adulte']),
-    palier(17, 'Le dragon blanchi', 'Des siècles sans soleil ont blanchi ses écailles. Il n’a pas oublié l’or.', [['dragon-blanc-ancien'], ['dragon-rouge-adulte', 'dragon-rouge-adulte'], ['dragon-rouge-adulte']], ['jeune-dragon-rouge', 'geant-feu', 'dragon-rouge-adulte']),
+    palier(17, 'Le dragon des profondeurs', 'Il est vieux comme la ville, et des siècles sans soleil lui ont appris la patience.', [['dragon-blanc-ancien'], ['dragon-rouge-adulte', 'dragon-rouge-adulte'], ['dragon-rouge-adulte']], ['jeune-dragon-rouge', 'geant-feu', 'dragon-rouge-adulte']),
   ] },
   { id: 'gouffre-diables', paliers: [
     palier(11, 'Les créanciers', 'Des diables viennent réclamer ce que la ville leur doit.', [['barbed-devil', 'bearded-devil']], ['bearded-devil', 'imp', 'barbed-devil', 'chain-devil', 'quasit']),
@@ -78,7 +78,7 @@ export const RENCONTRES_GOUFFRE: Rencontre[] = [
 export const RENCONTRES_MARE: Rencontre[] = [
   { id: 'mare-crapauds', famille: 'marais', paliers: [
     palier(1, 'Les crapauds de la berge', 'Des grenouilles grosses comme des chiens bondissent hors des roseaux.', [['giant-toad', 'giant-frog'], ['giant-frog', 'giant-frog']], ['giant-frog', 'frog', 'giant-toad']),
-    palier(4, 'Le chant des crapauds', 'Les crapauds énormes tiennent le gué, et ils ont de l’appétit.', [['giant-crocodile'], ['giant-toad', 'giant-toad']], ['giant-toad', 'crocodile', 'ochre-jelly', 'giant-crocodile']),
+    palier(4, 'Le chant des crapauds', 'Ça croasse, ça mord, et quelque chose de bien plus gros attend dans l’eau.', [['giant-crocodile'], ['giant-toad', 'giant-toad']], ['giant-toad', 'crocodile', 'ochre-jelly', 'giant-crocodile']),
   ] },
   { id: 'mare-serpents', famille: 'marais', paliers: [
     palier(1, 'Les serpents des roseaux', 'Quelque chose glisse sous la vase, et siffle.', [['giant-constrictor-snake'], ['constrictor-snake', 'constrictor-snake']], ['venomous-snake', 'flying-snake', 'constrictor-snake']),

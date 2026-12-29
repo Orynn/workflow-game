@@ -91,6 +91,14 @@ describe('1. des rencontres propres à chaque récit', () => {
     const preparees = cheminsDe(5, 4, [1, 1, 1, 1], [], 'combat', true, RECITS[1])
     expect(preparees.map((x) => x.difficulte)).toEqual(['élevée', 'élevée'])
   })
+  it('après une étape sans combat (une seule troupe écartée, plus « »), les deux chemins diffèrent encore', () => {
+    for (const r of RECITS) for (let graine = 1; graine <= 40; graine++) {
+      const avant = cheminsDe(graine, 3, Array(4).fill(r.niveaux[1]), [], 'marchand', false, r)
+      const apres = cheminsDe(graine, 4, Array(4).fill(r.niveaux[1]), avant.map((x) => x.rencontre), 'combat', true, r)
+      expect(new Set(apres.map((x) => x.rencontre)).size).toBe(2)
+      for (const x of apres) expect(avant.map((y) => y.rencontre)).not.toContain(x.rencontre)
+    }
+  })
   it('la campagne libre garde les rencontres générales, et les boss existants ne changent pas', () => {
     for (let graine = 1; graine <= 30; graine++) for (let e = 1; e < REGLES.etapes; e++) {
       for (const x of cheminsDe(graine, e, [3, 3, 3, 3], [], 'combat', false)) expect(RENCONTRES.map((r) => r.id)).toContain(x.rencontre)
