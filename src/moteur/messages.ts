@@ -128,6 +128,7 @@ export const GABARITS: Record<string, string> = {
   'journal.phase.danse': '{c} entame la danse des lames.',
   'journal.phase.embrasement': '{c} s’embrase.',
   'journal.phase.forge': '{c} rallume son cœur de forge.',
+  'journal.phase.chaudron': '{c} agite son chaudron : des grenouilles en jaillissent.',
   'journal.invoque': '{n} {n#renfort arrive|renforts arrivent} : {liste}.',
   'journal.invoque.aucun': 'Il n’y a plus de place : aucun renfort n’arrive.',
   'journal.mourant.releve': '{c} se relève avec 1 PV.',

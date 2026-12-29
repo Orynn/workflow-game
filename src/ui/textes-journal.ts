@@ -122,6 +122,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.phase.danse': '{c} begins its dance of blades.',
   'journal.phase.embrasement': '{c} bursts into flames.',
   'journal.phase.forge': '{c} rekindles its forge heart.',
+  'journal.phase.chaudron': '{c} stirs the cauldron, and frogs leap out of it.',
   'journal.invoque': '{n} {n#reinforcement arrives|reinforcements arrive}: {liste}.',
   'journal.invoque.aucun': 'There is no room left: no reinforcement arrives.',
   'journal.mourant.releve': '{c} gets up with 1 HP.',

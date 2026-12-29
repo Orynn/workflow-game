@@ -358,6 +358,8 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne .lieu { font: 600 26px/1.2 var(--titre) }
 .reperes { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; justify-content: space-between }
 .recit { max-width: 62ch; font-size: 20px; line-height: 1.5 }
+/* La scène du lieu : deux ou trois phrases au-dessus du choix, pleine largeur et à la ligne dès 360 px. */
+.scene-lieu .recit { font-size: 18px; margin: 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--accent); overflow-wrap: break-word }
 .campagne .titre { grid-template-columns: minmax(0, 1fr); }
 .campagne .lectures { margin-top: 4px }
 .etapes { display: flex; flex-wrap: wrap; gap: 10px 14px; background: var(--fond) }

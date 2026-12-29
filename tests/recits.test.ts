@@ -4,7 +4,7 @@ import { jouerCampagne } from '../src/moteur/campagne-auto'
 import { nouvellePartie } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { PROFILS, RENCONTRES } from '../src/moteur/monstres'
-import { groupeAdmis, type IdCampagne, plageDe, RECITS } from '../src/moteur/recits'
+import { groupeAdmis, type IdCampagne, plageDe, RECITS, rencontreParId } from '../src/moteur/recits'
 import type { Classe, Partie } from '../src/moteur/types'
 import { vueCampagne } from '../src/ui/campagne'
 import { carteCampagne } from '../src/ui/campagne-carte'
@@ -46,18 +46,19 @@ const FRANCAIS = /[éèàùêçœ]|\b(le|la|les|des|une|vous|votre|du|niveau|ét
 const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace('Français', '')
 
 describe('définitions', () => {
-  it('trois histoires : niveaux croissants qui s’enchaînent, boss présent dans sa rencontre', () => {
-    expect(RECITS.map((r) => plageDe(r))).toEqual([[1, 5], [5, 11], [11, 20]])
+  it('quatre histoires : niveaux croissants qui s’enchaînent, boss présent dans sa rencontre', () => {
+    expect(RECITS.map((r) => r.id)).toEqual(['mare', 'givre', 'nuit', 'gouffre'])
+    expect(RECITS.map((r) => plageDe(r))).toEqual([[1, 5], [1, 5], [5, 11], [11, 20]])
     for (const r of RECITS) {
       expect([...r.niveaux].sort((a, b) => a - b)).toEqual(r.niveaux)
       expect(REGLES.niveauApres).toHaveLength(r.niveaux.length - 1)
-      expect(RENCONTRES.find((x) => x.id === r.boss.rencontre)!.paliers.some((p) => p.noyaux.some((n) => n.includes(r.boss.monstre)))).toBe(true)
+      expect(rencontreParId(r.boss.rencontre)!.paliers.some((p) => p.noyaux.some((n) => n.includes(r.boss.monstre)))).toBe(true)
       for (const m of r.boss.renforts ?? []) expect(PROFILS).toHaveProperty(m)
     }
   })
-  it('chaque texte existe dans les deux langues, avec huit lieux', () => {
+  it('chaque texte existe dans les deux langues, avec huit lieux et huit scènes', () => {
     for (const r of RECITS) {
-      for (const k of ['nom', 'accroche', 'ouverture', 'fin.victoire', 'fin.defaite', ...Array.from({ length: REGLES.etapes }, (_, i) => `lieu.${i + 1}`)]) {
+      for (const k of ['nom', 'accroche', 'ouverture', 'fin.victoire', 'fin.defaite', ...Array.from({ length: REGLES.etapes }, (_, i) => `lieu.${i + 1}`), ...Array.from({ length: REGLES.etapes }, (_, i) => `scene.${i + 1}`)]) {
         const cle = CLES.find((c) => c === `recit.${r.id}.${k}`)!
         expect(cle, k).toBeTruthy()
         expect(dictionnaire('en')[cle]).not.toBe(dictionnaire('fr')[cle])
@@ -65,15 +66,14 @@ describe('définitions', () => {
     }
   })
   it('la plage de niveaux se vérifie héros par héros', () => {
-    const [givre, nuit, gouffre] = RECITS
-    const admis = (...n: number[]) => [givre, nuit, gouffre].map((r) => groupeAdmis(r, n.map((niveau) => ({ niveau }))))
-    expect(admis(1)).toEqual([true, false, false])
-    expect(admis(5)).toEqual([true, true, false])
-    expect(admis(11)).toEqual([false, true, true])
-    expect(admis(20)).toEqual([false, false, true])
-    expect(admis(3, 5)).toEqual([true, false, false])
-    expect(admis(4, 6)).toEqual([false, false, false])
-    expect(admis()).toEqual([false, false, false])
+    const admis = (...n: number[]) => RECITS.map((r) => groupeAdmis(r, n.map((niveau) => ({ niveau }))))
+    expect(admis(1)).toEqual([true, true, false, false])
+    expect(admis(5)).toEqual([true, true, true, false])
+    expect(admis(11)).toEqual([false, false, true, true])
+    expect(admis(20)).toEqual([false, false, false, true])
+    expect(admis(3, 5)).toEqual([true, true, false, false])
+    expect(admis(4, 6)).toEqual([false, false, false, false])
+    expect(admis()).toEqual([false, false, false, false])
     expect(() => depart('gouffre', 5)).toThrow()
   })
 })
@@ -112,10 +112,11 @@ describe('déroulement', () => {
     const haut = commencer(depart('gouffre', 20))
     expect(monterNiveau({ ...haut, etape: 2 })).toEqual({ ...haut, etape: 2 })
   })
-  it('les tirages ne dépendent pas de l’histoire', () => {
+  it('le genre des étapes ne dépend pas de l’histoire ; la campagne libre garde les rencontres générales', () => {
     const [a, b] = [depart('givre', 3), depart('libre', 3)]
-    expect(a.chemins).toEqual(b.chemins)
     expect(a.genres).toEqual(b.genres)
+    for (const x of b.chemins.filter((y) => y.genre === 'combat')) expect(RENCONTRES.map((r) => r.id)).toContain(x.rencontre)
+    for (const x of a.chemins.filter((y) => y.genre === 'combat')) expect(RECITS[1].rencontres.map((r) => r.id)).toContain(x.rencontre)
   })
   it.each(RECITS)('$id : le joueur automatique la finit, même graine même suite', (r) => {
     const c = jouerCampagne(depart(r.id), { chemin: 0 })
@@ -174,9 +175,9 @@ describe('sauvegarde', () => {
 })
 
 describe('écrans', () => {
-  it('l’accueil montre les trois histoires et la campagne libre, et dit pourquoi l’une est grisée', () => {
+  it('l’accueil montre les quatre histoires et la campagne libre, et dit pourquoi l’une est grisée', () => {
     const html = carteCampagne(reglages(null), groupe(3))
-    expect([...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['givre', false], ['nuit', true], ['gouffre', true], ['libre', false]])
+    expect([...html.matchAll(/data-a="campagne-partir" data-id="([a-z]+)"[^>]*?(disabled)?>/g)].map((m) => [m[1], !!m[2]])).toEqual([['mare', false], ['givre', false], ['nuit', true], ['gouffre', true], ['libre', false]])
     expect(html).toContain('Il faut des héros de niveau 11 à 20.')
     expect(html).not.toContain('Il faut des héros de niveau 1 à 5.')
     const encours = carteCampagne(reglages(jusqua(depart('givre'), 3)), groupe(3))

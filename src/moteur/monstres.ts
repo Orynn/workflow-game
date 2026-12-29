@@ -1,6 +1,6 @@
 import donnees from '../donnees/monstres.json'
 import type { Terrain } from './terrain'
-import type { Etat, Mods, ProfilMonstre, TypeMonstre } from './types'
+import type { Etat, Mods, PhaseMonstre, ProfilMonstre, TypeMonstre } from './types'
 
 const mods = (f: number, d: number, c: number, i: number, s: number, ch: number): Mods => ({ for: f, dex: d, con: c, int: i, sag: s, cha: ch })
 /** Un mort-vivant ne dort pas et ne craint pas le poison. */
@@ -337,8 +337,18 @@ function decrire(p: Omit<ProfilMonstre, 'description'>): string {
   return `${NOMS_TYPES[p.type]} de puissance ${p.fp}. ${ALLURES[allure](n)}.`
 }
 
+/**
+ * Phases ajoutées à des monstres convertis. Elles valent partout où le monstre combat (rencontre libre, rencontres maison, campagnes) :
+ * la guenaude verte est le boss de « La mare aux fées », et sa phase la suit en combat libre.
+ */
+const PHASES_AJOUTEES: Record<string, PhaseMonstre[]> = {
+  'green-hag': [{ sous: 0.5, id: 'chaudron', nom: 'Chaudron de la mare', invoque: { profil: 'giant-frog', nombre: 2 } }],
+}
+/** Monstres à phases qui ne sont boss que dans une histoire : la campagne libre ne les prend jamais pour boss. */
+export const BOSS_DE_RECIT_SEUL = ['green-hag']
+
 /** Les autres monstres du SRD, convertis par `npm run monstres`. */
-const CONVERTIS = (donnees as Omit<ProfilMonstre, 'description'>[]).map((p): ProfilMonstre => ({ ...p, description: decrire(p) }))
+const CONVERTIS = (donnees as Omit<ProfilMonstre, 'description'>[]).map((p): ProfilMonstre => ({ ...p, description: decrire(p), ...(PHASES_AJOUTEES[p.id] && { phases: PHASES_AJOUTEES[p.id] }) }))
 
 export const MONSTRES: ProfilMonstre[] = [...ECRITS, ...CONVERTIS]
 
@@ -358,7 +368,7 @@ export interface Palier {
   noyaux: string[][]
   renforts: string[]
 }
-export interface Rencontre { id: string; paliers: Palier[]; /** Couvert posé au début du combat. Absent : tout le monde est à découvert. */ terrain?: Terrain }
+export interface Rencontre { id: string; paliers: Palier[]; /** Les deux chemins d'une étape d'histoire viennent de deux familles différentes, quand les rencontres en ont une. */ famille?: string; /** Couvert posé au début du combat. Absent : tout le monde est à découvert. */ terrain?: Terrain }
 
 export const RENCONTRES: Rencontre[] = [
   { id: 'embuscade', paliers: [

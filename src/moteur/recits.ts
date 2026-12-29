@@ -1,7 +1,9 @@
-// Les campagnes avec une histoire : niveaux, boss et nombre de lieux. Les textes (créations originales) sont dans `src/ui/textes-recits.ts`.
+// Les campagnes avec une histoire : niveaux, rencontres, boss et nombre de lieux. Les textes (créations originales) sont dans `src/ui/textes-recits.ts`.
+import { RENCONTRES, type Rencontre } from './monstres'
+import { RENCONTRE_BOSS_MARE, RENCONTRES_GIVRE, RENCONTRES_GOUFFRE, RENCONTRES_MARE, RENCONTRES_NUIT } from './rencontres-recits'
 import type { Fiche } from './types'
 
-export type IdRecit = 'givre' | 'nuit' | 'gouffre'
+export type IdRecit = 'mare' | 'givre' | 'nuit' | 'gouffre'
 /** `libre` : la campagne sans histoire, pour n'importe quel groupe. */
 export type IdCampagne = IdRecit | 'libre'
 
@@ -9,17 +11,25 @@ export interface Recit {
   id: IdRecit
   /** Niveau des héros au départ (le plus bas permis), puis niveau atteint après chacune des étapes de `REGLES.niveauApres`. Le dernier est aussi le plus haut permis au départ. */
   niveaux: [number, number, number, number]
+  /** Les troupes de l'histoire : les deux chemins de chaque étape en viennent, à la place des rencontres générales. */
+  rencontres: Rencontre[]
   /** Combat de la dernière étape : le monstre, et la rencontre d'où il vient avec ses renforts. */
   boss: { rencontre: string; monstre: string; /** À la place des renforts de la rencontre. */ renforts?: string[] }
+  /** La rencontre du boss, quand elle est propre à l'histoire. Absente : `boss.rencontre` est une des `RENCONTRES` générales. */
+  rencontreBoss?: Rencontre
 }
 
 export const RECITS: Recit[] = [
-  { id: 'givre', niveaux: [1, 2, 4, 5], boss: { rencontre: 'dragon', monstre: 'jeune-dragon-blanc', renforts: ['chef-gobelin', 'dragon-blanc'] } },
-  { id: 'nuit', niveaux: [5, 7, 9, 11], boss: { rencontre: 'crypte', monstre: 'vampire' } },
-  { id: 'gouffre', niveaux: [11, 14, 17, 20], boss: { rencontre: 'crypte', monstre: 'liche' } },
+  { id: 'mare', niveaux: [1, 2, 4, 5], rencontres: RENCONTRES_MARE, boss: { rencontre: 'mare-guenaude', monstre: 'green-hag', renforts: ['giant-crocodile', 'will-o-wisp', 'giant-toad'] }, rencontreBoss: RENCONTRE_BOSS_MARE },
+  { id: 'givre', niveaux: [1, 2, 4, 5], rencontres: RENCONTRES_GIVRE, boss: { rencontre: 'dragon', monstre: 'jeune-dragon-blanc', renforts: ['chef-gobelin', 'dragon-blanc'] } },
+  { id: 'nuit', niveaux: [5, 7, 9, 11], rencontres: RENCONTRES_NUIT, boss: { rencontre: 'crypte', monstre: 'vampire' } },
+  { id: 'gouffre', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_GOUFFRE, boss: { rencontre: 'crypte', monstre: 'liche' } },
 ]
 
 export const recitDe = (id: IdCampagne): Recit | undefined => RECITS.find((r) => r.id === id)
+/** Une rencontre par son identifiant : les rencontres générales, puis celles des histoires (y compris celle d'un boss). */
+export const rencontreParId = (id: string): Rencontre | undefined =>
+  RENCONTRES.find((r) => r.id === id) ?? RECITS.flatMap((r) => [...r.rencontres, ...(r.rencontreBoss ? [r.rencontreBoss] : [])]).find((r) => r.id === id)
 /** Niveaux permis au départ. */
 export const plageDe = (r: Recit): [number, number] => [r.niveaux[0], r.niveaux[3]]
 /** Tous les héros ont un niveau de la plage. */

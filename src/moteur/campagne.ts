@@ -6,10 +6,10 @@ import { cartesProposees, CARTES } from './cartes'
 import { CARTES_PLUS_MAX, NIVEAU_MAX, normaliser, peutPrendre, recevoirObjet, reposLong, suivreConseils } from './fiches'
 import { EVENEMENTS, type GainEvenement } from './evenements'
 import { alea, melanger } from './hasard'
-import { composer, type Difficulte, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES } from './monstres'
+import { BOSS_DE_RECIT_SEUL, composer, type Difficulte, difficulte, MONSTRES, MONSTRES_MAX, PROFILS, RENCONTRES, type Rencontre } from './monstres'
 import { OBJETS } from './objets'
 import { rareteDe, type Rarete } from './raretes'
-import { groupeAdmis, recitDe, type IdCampagne, type Recit } from './recits'
+import { groupeAdmis, recitDe, rencontreParId, type IdCampagne, type Recit } from './recits'
 import type { Terrain } from './terrain'
 import type { Fiche, Partie } from './types'
 
@@ -150,12 +150,12 @@ function semer(graine: number, ...reperes: number[]): { graine: number } {
 
 /** Le monstre à phases le plus fort que le groupe peut affronter (au plus « élevée »), sinon rien. */
 function bossAPhases(niveaux: number[]): string | undefined {
-  return MONSTRES.filter((m) => m.phases?.length && ['modérée', 'élevée'].includes(difficulte(niveaux, [m.id]))).sort((a, b) => b.xp - a.xp || a.id.localeCompare(b.id))[0]?.id
+  return MONSTRES.filter((m) => m.phases?.length && !BOSS_DE_RECIT_SEUL.includes(m.id) && ['modérée', 'élevée'].includes(difficulte(niveaux, [m.id]))).sort((a, b) => b.xp - a.xp || a.id.localeCompare(b.id))[0]?.id
 }
 
 /** Combat final d'une histoire : son boss, complété par les renforts de sa rencontre. */
 function bossDuRecit({ boss }: Recit, niveaux: number[]): Chemin {
-  const rencontre = RENCONTRES.find((r) => r.id === boss.rencontre)!
+  const rencontre = rencontreParId(boss.rencontre)!
   const palier = rencontre.paliers.find((p) => p.noyaux.some((n) => n.includes(boss.monstre)))!
   const monstres = composer({ ...rencontre, paliers: [{ ...palier, noyaux: [[boss.monstre]], renforts: boss.renforts ?? palier.renforts }] }, niveaux, REGLES.difficulteBoss)
   return { genre: 'combat', rencontre: boss.rencontre, difficulte: difficulte(niveaux, monstres) === 'extrême' ? 'extrême' : 'élevée', monstres, boss: true }
@@ -173,11 +173,14 @@ export function cheminBoss(niveaux: number[], recit?: Recit): Chemin {
 /** Les deux combats au choix d'une étape de 1 à 7, ou le boss de l'étape 8. Jamais deux fois la même rencontre, ni une de celles proposées à l'étape d'avant. `prepares` : l'étape d'avant était sans combat, les ennemis ont eu le temps de s'organiser et les deux combats sont « élevée ». */
 export function cheminsDe(graine: number, etape: number, niveaux: number[], precedents: string[] = [], genre: Genre = 'combat', prepares = false, recit?: Recit): Chemin[] {
   if (etape >= REGLES.etapes) return [cheminBoss(niveaux, recit)]
-  const libres = RENCONTRES.map((r) => r.id).filter((id) => !precedents.includes(id))
-  const deux = melanger(semer(graine, etape, 0), libres.length >= 2 ? libres : RENCONTRES.map((r) => r.id)).slice(0, 2)
-  const combats = deux.map((id, i): Chemin => {
+  const pool: Rencontre[] = recit?.rencontres ?? RENCONTRES
+  const libres = pool.filter((r) => !precedents.includes(r.id))
+  const tirees = melanger(semer(graine, etape, 0), libres.length >= 2 ? libres : pool)
+  // Une histoire dont les troupes ont une famille (marais, fées) propose une troupe de chaque famille.
+  const deux = [tirees[0], tirees.slice(1).find((r) => !tirees[0].famille || r.famille !== tirees[0].famille) ?? tirees[1]]
+  const combats = deux.map((r, i): Chemin => {
     const difficulte = prepares ? 'élevée' : REGLES.difficultes[i]
-    return { genre: 'combat', rencontre: id, difficulte, monstres: composer(RENCONTRES.find((r) => r.id === id)!, niveaux, difficulte) }
+    return { genre: 'combat', rencontre: r.id, difficulte, monstres: composer(r, niveaux, difficulte) }
   })
   // Une étape sans combat : un combat « modérée » d'un côté, l'étape sans combat de l'autre.
   return genre === 'combat' ? combats : [combats[0], { genre, rencontre: '', difficulte: REGLES.difficultes[0], monstres: [] }]
@@ -200,7 +203,7 @@ export function nouvelleCampagne(fiches: Fiche[], graine: number, id: IdCampagne
   if (recit && !groupeAdmis(recit, heros)) throw new Error('Niveaux du groupe hors de la campagne.')
   const genres = genresDe(graine)
   return {
-    id, graine: graine | 0, etape: 1, moment: recit ? 'ouverture' : 'chemin', heros, morts: [], avant: null, chemins: cheminsDe(graine, 1, niveauxDe(heros), [], genres[0]), choisi: null, butin: null, montees: [],
+    id, graine: graine | 0, etape: 1, moment: recit ? 'ouverture' : 'chemin', heros, morts: [], avant: null, chemins: cheminsDe(graine, 1, niveauxDe(heros), [], genres[0], false, recit), choisi: null, butin: null, montees: [],
     or: 0, genres, cartes: [], boutique: null, evenement: null, evenements: [],
     repos: { courts: REGLES.courts, long: REGLES.longs }, secondeChance: true, bilan: { combats: 0, manches: 0, objets: [], niveaux: 0, orGagne: 0, orDepense: 0, cartes: [], sansCombat: 0, chutes: {} },
     ...(meneur && { meneur: true as const }),
@@ -261,7 +264,7 @@ export function graineCombat(c: Campagne): number {
 /** Ce qu'il faut pour lancer le combat de l'étape : les fiches des héros vivants, les monstres et le terrain. */
 export function combatDe(c: Campagne): { fiches: Fiche[]; monstres: string[]; terrain: Terrain; graine: number; meneur: boolean } {
   const chemin = c.chemins[c.choisi ?? 0]
-  return { fiches: vivants(c), monstres: [...chemin.monstres], terrain: RENCONTRES.find((r) => r.id === chemin.rencontre)?.terrain ?? {}, graine: graineCombat(c), meneur: c.meneur === true }
+  return { fiches: vivants(c), monstres: [...chemin.monstres], terrain: rencontreParId(chemin.rencontre)?.terrain ?? {}, graine: graineCombat(c), meneur: c.meneur === true }
 }
 
 /** Les deux raretés du niveau du groupe : commun et peu commun aux niveaux 1 à 4, puis peu commun et rare (5 à 10), rare et très rare (11 à 16), très rare et légendaire (17 et plus). */
@@ -580,7 +583,7 @@ function lireChemin(lu: unknown): Chemin | null {
   const genre = x.genre === undefined ? 'combat' : x.genre
   if (!GENRES.includes(genre)) return null
   if (genre !== 'combat') return { genre, rencontre: '', difficulte: REGLES.difficultes[0], monstres: [] }
-  if (!texte(x.rencontre) || !RENCONTRES.some((r) => r.id === x.rencontre) || !(REGLES.difficultes.includes(x.difficulte as 'élevée') || (x.boss === true && x.difficulte === 'extrême'))) return null
+  if (!texte(x.rencontre) || !rencontreParId(x.rencontre) || !(REGLES.difficultes.includes(x.difficulte as 'élevée') || (x.boss === true && x.difficulte === 'extrême'))) return null
   const monstres = liste(x.monstres)
   if (!monstres.length || monstres.length > MONSTRES_MAX || !monstres.every((m) => texte(m) && Object.hasOwn(PROFILS, m))) return null
   return { genre: 'combat', rencontre: x.rencontre, difficulte: x.difficulte, monstres: monstres as string[], ...(x.boss === true && { boss: true as const }) }

@@ -2,6 +2,7 @@ import { emplacementsMax, GROUPE_MAX, INFOS } from '../moteur/fiches'
 import { composer, difficulte, type Difficulte, MONSTRES, MONSTRES_MAX, NOMS_TYPES, palierDe, PROFILS, RENCONTRES } from '../moteur/monstres'
 import { COUVERTS, decrireTerrain, lieuDeZone, ZONES, type Camp, type Terrain } from '../moteur/terrain'
 import { lanceur } from '../moteur/classes'
+import { rencontreParId } from '../moteur/recits'
 import type { Fiche, ProfilMonstre, Rang } from '../moteur/types'
 import { ATTRIBUTION, ATTRIBUTION_EN, esc, visage } from './html'
 import { boutonImage } from './zone-image'
@@ -322,7 +323,7 @@ export const choixLangue = (l: Langue) => `<div class="langues" role="group" ari
 
 /** Nom et texte d'une rencontre prête, dans la langue choisie. */
 export function rencontreTraduite(id: string, niveaux: number[], l: Langue): { nom: string; texte: string } {
-  const palier = palierDe(RENCONTRES.find((x) => x.id === id)!, niveaux)
+  const palier = palierDe(rencontreParId(id)!, niveaux)
   return l === 'fr' ? palier : (RENCONTRES_EN[`${id}-${palier.depuis}`] ?? palier)
 }
 
