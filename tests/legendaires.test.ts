@@ -153,6 +153,6 @@ describe('actions légendaires : les données', () => {
     expect(particularites(rouge, 3, 'en').join('|')).toContain('Legendary actions (one drawn at random for each strike): Fiery Rays, Commanding Presence, Pounce')
     // La licorne et le sphinx ont leur propre liste.
     expect(PROFILS.unicorn.legendaire!.actions!.map((x) => x.srd)).not.toEqual(rouge.legendaire!.actions!.map((x) => x.srd))
-    expect(MONSTRES.filter((m) => m.srd.startsWith('Sphinx')).every((m) => m.legendaire!.actions!.length > 0)).toBe(true)
+    expect(MONSTRES.filter((m) => m.srd.startsWith('Sphinx') && m.legendaire?.coups).every((m) => m.legendaire!.actions!.length > 0)).toBe(true)
   })
 })

@@ -87,7 +87,7 @@ Choix du propriétaire (30 décembre 2026), à faire avant tout autre point.
   2. **Ce qui affaiblit les héros** (38 monstres), en deux tickets :
      - vider la vie (ticket #198) : vie drainée, soins bloqués, PV maximum réduits. Livré (ticket #198) : 4 monstres de plus se jouent comme dans le SRD, il en reste 115 avec une capacité notée dans `simplifie` ;
      - diminuer : lenteur, coups affaiblis, puanteur, lycanthropie, corrosion. Livré (ticket #203) : 15 monstres de plus se jouent comme dans le SRD, il en reste 100 avec une capacité notée dans `simplifie` ; la famille « Ce qui affaiblit les héros » est livrée.
-  3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale.
+  3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale. Livré (ticket #205) : les 30 ont leur liste ; 2 monstres de plus se jouent comme dans le SRD (il en reste 98 avec une capacité notée dans `simplifie`) ; les actions à effet propre (sauvegardes, déplacements) restent notées, avec leur raison, dans `docs/combat-cartes.md`.
   4. **La défense et les sorts** (49 monstres) : fuite agile, pas brumeux, division des gelées, absorption d'un élément, nuages, ténèbres, contresort, bénédiction, et la différence entre coups tranchants et perforants.
   5. **Les capacités uniques** qui restent (les têtes de l'hydre et la redirection du chef gobelin, entre autres), et celles qui n'ont pas d'usage dans ce combat, à retirer de `simplifie` avec leur raison.
 

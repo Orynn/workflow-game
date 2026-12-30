@@ -4,7 +4,7 @@ import { agir, nouvellePartie } from '../src/moteur/combat'
 import { CLASSES_DEPART } from '../src/moteur/classes'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
-import { composer, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
+import { composer, MONSTRES, RENCONTRES, type Difficulte } from '../src/moteur/monstres'
 import { RECITS } from '../src/moteur/recits'
 import type { Classe } from '../src/moteur/types'
 
@@ -15,10 +15,12 @@ if (CAMPAGNE) await import('./equilibrage-campagne')
 if (process.argv[2] === 'cartes') await import('./compte-cartes')
 // `npm run equilibrage echange [parties]` compare le groupe de départ avec et sans échange de cartes : voir `equilibrage-echange.ts`.
 if (process.argv[2] === 'echange') await import('./equilibrage-echange')
+// Dernier argument `sans-actions` : les monstres légendaires répètent leur attaque principale (le jeu d'avant le ticket #205), pour comparer.
+if (process.argv.includes('sans-actions')) for (const m of MONSTRES) if (m.legendaire) delete m.legendaire.actions
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
-const CHOISIES = process.argv[6]?.split(',')
+const CHOISIES = process.argv[6] && process.argv[6] !== 'sans-actions' ? process.argv[6].split(',') : undefined
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
 for (const voulue of CAMPAGNE || process.argv[2] === 'cartes' || process.argv[2] === 'echange' ? [] : DIFFICULTES) {
   for (const niveau of NIVEAUX) {
