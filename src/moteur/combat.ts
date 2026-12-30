@@ -1304,7 +1304,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     case 'fougue': h.action = true; h.sournoise = false; break
     case 'arret-temps': h.action = h.bonus = true; piocher(p, h, 3); break
     case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); break
-    case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: 1, succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
+    case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: Math.min(1, herosDe(p, cible!)!.pvMax), succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
     case 'stabiliser': Object.assign(herosDe(p, cible!)!, { succes: 3, echecs: 0 }); break
     case 'chance': poserEtat(p, h, { etat: 'chance', duree: 0 }, 0); break
     case 'aura': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'aura', duree: null }, 0, h.id); break
@@ -2205,7 +2205,8 @@ export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {
     for (const id of h.consommes) if (objets.includes(id)) objets.splice(objets.indexOf(id), 1)
     // La vie drainée reste sur la fiche jusqu'au prochain repos long ; la fiche garde son vrai maximum.
     const { pvMaxPerdus: _avant, ...sans } = f
-    const perdus = h.pvMaxPerdus ?? 0
+    // Un héros garde au moins 1 PV maximum sur sa fiche : à 0, il ne pourrait plus ni combattre ni se relever avant un repos long.
+    const perdus = Math.min(h.pvMaxPerdus ?? 0, Math.max(0, f.pvMax - 1))
     return { ...sans, pv: Math.min(h.pv, f.pvMax - perdus), ...(perdus && { pvMaxPerdus: perdus }), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
   })
 }

@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { choisirChemin, combatDe, finirCombat, nouvelleCampagne, reposCourt, reposLongCampagne } from '../src/moteur/campagne'
 import { agir, attaquesDe, choixDuMeneur, nouvellePartie, reporter } from '../src/moteur/combat'
-import { normaliser, nouvelleFiche, reposLong } from '../src/moteur/fiches'
+import { CARTES } from '../src/moteur/cartes'
+import { normaliser, nouvelleFiche, rendreVieDrainee, reposLong } from '../src/moteur/fiches'
 import { MONSTRES, PROFILS } from '../src/moteur/monstres'
 import type { Classe, Monstre, Partie } from '../src/moteur/types'
 import { detailAttaque, vueCombat } from '../src/ui/combat'
@@ -248,15 +249,34 @@ describe('campagne : la vie drainée', () => {
     expect(long.pvMaxPerdus).toBeUndefined()
     expect(long.pv).toBe(long.pvMax)
   })
-  it('un héros dont le maximum est tombé à 0 ne combat plus, sans erreur', () => {
+  it('un héros dont le maximum est tombé à 0 se relève à 1 PV en fin de combat : 1 PV maximum au moins sur sa fiche', () => {
     const { c, p } = combat()
     p.phase = 'victoire'
     const h = p.heros[0]
     Object.assign(h, { pvMax: 0, pvMaxPerdus: h.pvMax, pv: 0 })
     const apres = finirCombat(c, p)
     const f = apres.heros.find((x) => x.id === h.id)!
-    expect(f.pv).toBe(0)
-    expect(f.pvMaxPerdus).toBe(groupe[0].pvMax)
+    expect(f).toMatchObject({ pv: 1, pvMaxPerdus: groupe[0].pvMax - 1 })
+    // Il combat encore au prochain combat.
+    expect(nouvellePartie([f], ['gobelin'], 3).heros).toHaveLength(1)
+  })
+  it('en combat libre, la vie drainée n’est pas gardée', () => {
+    const { p } = combat()
+    const h = p.heros[0]
+    Object.assign(h, { pvMax: h.pvMax - 6, pvMaxPerdus: 6 })
+    const f = reporter(p, groupe).map(rendreVieDrainee).find((x) => x.id === h.id)!
+    expect(f.pvMaxPerdus).toBeUndefined()
+    expect(f.pvMax).toBe(groupe[0].pvMax)
+  })
+  it('ranimer ne rend pas plus de PV que le maximum', () => {
+    const p = partie(['gobelin'], ['clerc', 'guerrier'])
+    p.monstres[0].intention = null
+    Object.assign(p.heros[1], { pv: 0, pvMax: 0, mort: true })
+    const carte = Object.values(CARTES).find((c) => c.special === 'ranimer' && c.classe === 'clerc') ?? Object.values(CARTES).find((c) => c.special === 'ranimer')!
+    p.heros[0].main.push({ uid: 'r-1', carte: carte.id })
+    const q = agir(p, { type: 'carte', heros: 'clerc', uid: 'r-1', cible: 'guerrier' })
+    expect(q.heros[1].mort).toBe(false)
+    expect(q.heros[1].pv).toBeLessThanOrEqual(q.heros[1].pvMax)
   })
   it('un repos long de fiche, et un fichier d’avant (sans pvMaxPerdus), s’ouvrent sans erreur', () => {
     expect(reposLong({ ...groupe[0], pvMaxPerdus: 3, pv: 1 })).toMatchObject({ pv: groupe[0].pvMax })

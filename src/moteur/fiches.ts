@@ -140,6 +140,12 @@ export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
   return { ...apres, mods: { ...mods }, ca, pvMax, pv: apres.pv === apres.pvMax ? pvMax : Math.min(apres.pv, pvMax) }
 }
 
+/** Fin d'un combat libre : la vie drainée n'est pas gardée, la fiche retrouve son maximum (ses PV restent ceux de la fin du combat). */
+export const rendreVieDrainee = (f: Fiche): Fiche => {
+  const { pvMaxPerdus: _perdus, ...sans } = f
+  return sans
+}
+
 /** Un repos long rend tous les PV et les PV maximum perdus (vie drainée). */
 export const reposLong = (f: Fiche): Fiche => {
   const { pvMaxPerdus: _perdus, ...sans } = f
