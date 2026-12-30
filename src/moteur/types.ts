@@ -50,6 +50,7 @@ export type Etat =
   | 'marque' // « valeur » de plus à chaque touche de l'auteur
   | 'amorce' // une conclusion d'un autre héros, du même `combo`, profite de la cible
   | 'ronge' // « valeur » de dégâts à chaque manche (sur un héros : `durables`)
+  | 'sansSoin' // aucun soin : un soin ne rend rien
   // États donnés par les monstres qui tiennent un héros
   | 'etreint' // agrippé par un monstre : entravé, jusqu'à ce qu'il se libère ou que le monstre lâche
   | 'avale' // avalé par un monstre : entravé, à l'abri des autres coups, jusqu'à ce qu'il soit recraché ou que le monstre tombe
@@ -297,6 +298,8 @@ export interface Fiche {
   cartesRetirees?: string[]
   /** Cartes de la même classe, à venir, prises à leur place (au plus autant que de cartes mises de côté). Une copie de chacune. */
   cartesPrises?: string[]
+  /** PV maximum perdus à cause d'un monstre (vie drainée) : `pvMax` reste le maximum de la fiche, le héros joue avec `pvMax - pvMaxPerdus`. Un repos long les rend. */
+  pvMaxPerdus?: number
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */
@@ -345,6 +348,8 @@ export interface Heros extends Combattant {
   equipement: Equipement
   /** Consommables utilisés pendant ce combat. */
   consommes: string[]
+  /** PV maximum perdus (vie drainée) : `pvMax` est déjà réduit de ce nombre. Reporté sur la fiche à la fin du combat. */
+  pvMaxPerdus?: number
   /** Déjà blessé cette manche. */
   blesse?: boolean
   /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
@@ -455,6 +460,12 @@ export interface AttaqueMonstre {
   surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
   /** Tenir, avaler ou ronger, quand le coup porte ou que la sauvegarde est ratée. */
   prise?: PriseMonstre
+  /** Vie drainée : quand le coup porte (ou la sauvegarde est ratée), les PV maximum du héros baissent des dégâts subis (la part `element` si elle existe). `rend` : le monstre regagne autant de PV. */
+  drain?: { rend?: true }
+  /** Pas de soin pour le héros touché tant que dure l'état de `surTouche` (empoisonné, maudit) ; sans `surTouche`, jusqu'à la fin du combat. */
+  sansSoin?: true
+  /** Ne vise qu'un héros entravé, agrippé, paralysé, étourdi ou endormi (morsure du vampire : cible consentante ou immobilisée). */
+  siEntrave?: true
   /** Ne vise qu'un héros que ce monstre tient déjà (Swallow, Pummel). */
   tenu?: true
   /** Un héros qui a ce nombre de PV ou moins subit tout de suite l'effet, au lieu des dégâts : il tombe à 0 PV (`chute`) ou est entravé (`entrave`). */

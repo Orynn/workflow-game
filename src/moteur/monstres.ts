@@ -88,49 +88,55 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'necrophage', srd: 'Wight', fp: '3', simplifie: ['Life Drain'], nom: 'Nécrophage', icone: 'skeletal-hand', ca: 14, pv: 82, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(2, 2, 3, 0, 1, 2),
+    id: 'necrophage', srd: 'Wight', fp: '3', nom: 'Nécrophage', icone: 'skeletal-hand', ca: 14, pv: 82, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(2, 2, 3, 0, 1, 2),
     immunites: ['poison'], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: mortVivant, description: 'Guerrier mort-vivant, aussi sûr à l’épée qu’à l’arc.',
     attaques: [
       { nom: 'Épée nécrotique', icone: 'crossed-swords', type: 'melee', nombre: 2, bonus: 4, des: 9, plus: 2, element: { des: 4.5, degats: 'necrotique' }, poids: 2 },
       { nom: 'Arc nécrotique', icone: 'bow-arrow', type: 'distance', nombre: 2, bonus: 4, des: 9, plus: 2, element: { des: 4.5, degats: 'necrotique' }, poids: 1 },
+      // Le SRD : une Absorption de vie à la place d'une des deux attaques ; ici, une manche sur sa propre action.
+      { nom: 'Absorption de vie', icone: 'death-zone', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 6.5, plus: 0, element: { degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 13 }, drain: {}, poids: 1 },
     ],
   },
   {
-    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
+    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Drain'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], description: 'Lente, mais son poing pourrit la chair. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [1], poids: 2 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, sansSoin: true, puis: [1], poids: 2 },
       { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 11 }, recharge: 1 / 3, surTouche: { etat: 'effraye', duree: 1 }, ensuite: true, poids: 1 },
     ],
   },
   {
-    id: 'ame-en-peine', srd: 'Wraith', fp: '5', simplifie: ['Drain', 'Create Specter'], nom: 'Âme-en-peine', icone: 'spectre', ca: 13, pv: 67, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(-2, 3, 3, 1, 2, 2),
+    id: 'ame-en-peine', srd: 'Wraith', fp: '5', simplifie: ['Create Specter'], nom: 'Âme-en-peine', icone: 'spectre', ca: 13, pv: 67, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(-2, 3, 3, 1, 2, 2),
     immunites: ['necrotique', 'poison'], resistances: ['acide', 'arme', 'contondant', 'feu', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'aTerre', 'entrave', 'fascine', 'paralyse'], description: 'Sans corps : les armes et le feu ne lui font que la moitié des dégâts.',
     attaques: [
-      { nom: 'Absorption de vie', icone: 'spectre', type: 'melee', nombre: 1, bonus: 6, des: 18, plus: 3, element: { degats: 'necrotique' }, poids: 1 },
+      { nom: 'Absorption de vie', icone: 'spectre', type: 'melee', nombre: 1, bonus: 6, des: 18, plus: 3, element: { degats: 'necrotique' }, drain: {}, poids: 1 },
     ],
   },
   {
-    id: 'vampirien', srd: 'Vampire Spawn', fp: '5', simplifie: ['Drain', 'Deathless Agility'], nom: 'Vampirien', icone: 'vampire-cape', ca: 16, pv: 90, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 6, 3, 0, 3, 1),
+    id: 'vampirien', srd: 'Vampire Spawn', fp: '5', simplifie: ['Deathless Agility'], nom: 'Vampirien', icone: 'vampire-cape', ca: 16, pv: 90, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 6, 3, 0, 3, 1),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], description: 'Serviteur d’un vampire, rapide et résistant.',
     attaques: [
       { nom: 'Griffes et morsure', icone: 'fangs', type: 'melee', nombre: 3, bonus: 6, des: 7, plus: 3, poids: 1 },
+      // Le SRD : seulement sur une cible consentante, agrippée, neutralisée ou entravée ; PV maximum de la cible réduits des dégâts nécrotiques, PV rendus au vampirien.
+      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 16, plus: 0, element: { des: 10.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 14 }, drain: { rend: true }, siEntrave: true, poids: 4 },
     ],
   },
   {
-    id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Drain', 'Charm', 'Legendary Actions'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
+    id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Charm', 'Legendary Actions'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Seigneur de la nuit. Frappe encore entre vos tours.',
     attaques: [
       { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 3, bonus: 9, des: 12, plus: 4, element: { des: 7, degats: 'necrotique' }, poids: 1 },
+      // Le SRD : seulement sur une cible consentante, agrippée, neutralisée ou entravée ; PV maximum de la cible réduits des dégâts nécrotiques, PV rendus au vampire.
+      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 20, plus: 0, element: { des: 13.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 17 }, drain: { rend: true }, siEntrave: true, poids: 4 },
     ],
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
       // Le SRD : un Poing putréfiant ou une Énergie négative, puis le Regard terrifiant dans la même manche.
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 1, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [4], poids: 2 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 1, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, sansSoin: true, puis: [4], poids: 2 },
       { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 1, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, puis: [4], poids: 1 },
       { nom: 'Contamination', icone: 'death-zone', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 49, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Fléau d’insectes', icone: 'bee', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 33, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, fois: 1, poids: 1 },

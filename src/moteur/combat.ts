@@ -19,7 +19,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
   esquive: 'sur ses gardes', avantage: 'en position', bouclier: 'bouclier +5', beni: 'béni', foi: 'foi +2',
   fascine: 'fasciné', paralyse: 'paralysé', aveugle: 'aveuglé', invisible: 'invisible', aura: 'aura sacrée', chance: 'coup de chance',
   interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
-  affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
+  affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', sansSoin: 'soins bloqués', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
   armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
   etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
 }
@@ -154,8 +154,13 @@ function visables(p: Partie, melee: boolean): Heros[] {
 
 /** Héros qu'une attaque de monstre peut viser : ceux que ce monstre tient pour Swallow et Pummel, sinon ceux qui sont à portée. */
 function ciblesDe(p: Partie, m: Monstre, a: AttaqueMonstre): Heros[] {
-  return a.tenu ? tenusPar(p, m).filter((h) => !h.etats.avale) : visables(p, auContact(a))
+  if (a.tenu) return tenusPar(p, m).filter((h) => !h.etats.avale)
+  const l = visables(p, auContact(a))
+  return a.siEntrave ? l.filter(immobilise) : l
 }
+
+/** Entravé, agrippé, paralysé, étourdi, endormi ou avalé : une cible que la morsure du vampire peut prendre. */
+const immobilise = (h: Heros) => !!(h.etats.entrave || h.etats.etreint || h.etats.paralyse || h.etats.etourdi || h.etats.endormi || h.etats.avale)
 
 /** Sort de concentration en cours, qui se rejoue sans emplacement. */
 const enMaintien = (h: Heros, carte: Carte) => !!carte.maintien && h.concentration === carte.id
@@ -952,21 +957,23 @@ function invoquer(p: Partie, { profil, nombre }: { profil: string; nombre: numbe
   noter(p, { genre: 'info', ...msg('journal.invoque', { n: arrives, liste: `c:${neufs.map((x) => x.id).join(',')}` }) })
 }
 
-function blesserHeros(p: Partie, h: Heros, montant: number) {
-  if (montant <= 0) return
+/** Dégâts que le héros a subis (ceux que ses PV temporaires ont absorbés comptent aussi) : ce que la vie drainée prend en PV maximum. */
+function blesserHeros(p: Partie, h: Heros, montant: number): number {
+  if (montant <= 0) return 0
   const lie = h.etats.lien?.auteur && herosDe(p, h.etats.lien.auteur)
   if (lie && lie !== h && debout(lie)) {
     montant = Math.floor(montant / 2)
     noter(p, { genre: 'info', cible: h.id, ...msg('journal.lien', { c: C(lie) }) })
     blesserHeros(p, lie, montant)
-    if (montant <= 0) return
+    if (montant <= 0) return 0
   }
+  const subis = montant
   const absorbe = Math.min(h.temporaires, montant)
   if (absorbe) {
     h.temporaires -= absorbe
     montant -= absorbe
     noter(p, { genre: 'info', cible: h.id, ...msg('journal.temporaires.perdus', { c: C(h), n: absorbe }) })
-    if (!montant) return
+    if (!montant) return subis
   }
   h.pv = Math.max(0, h.pv - montant)
   h.blesse = true
@@ -981,16 +988,52 @@ function blesserHeros(p: Partie, h: Heros, montant: number) {
     h.implacable = (h.implacable ?? 0) + 1
   }
   noter(p, { genre: 'degats', cible: h.id, montant, ...msg('journal.degats', { c: C(h), n: montant }) })
-  if (h.pv === 0) {
-    finConcentration(p, h)
-    h.etats = gardes(h)
-    h.succes = 0
-    h.echecs = 0
-    noter(p, { genre: 'chute', cible: h.id, ...msg('journal.inconscient', { c: C(h) }) })
-  } else if (h.concentration && !(h.classe === 'rodeur' && h.niveau >= 13 && marques(CARTES[h.concentration])) && !sauver(p, h, 'con', Math.max(10, Math.floor(montant / 2)), W('concentration'))) finConcentration(p, h)
+  if (h.pv === 0) tomber(p, h)
+  else if (h.concentration && !(h.classe === 'rodeur' && h.niveau >= 13 && marques(CARTES[h.concentration])) && !sauver(p, h, 'con', Math.max(10, Math.floor(montant / 2)), W('concentration'))) finConcentration(p, h)
+  return subis
+}
+
+/** Le héros tombe à 0 PV : concentration et états perdus, jet de mort à refaire. */
+function tomber(p: Partie, h: Heros) {
+  finConcentration(p, h)
+  h.etats = gardes(h)
+  h.succes = 0
+  h.echecs = 0
+  noter(p, { genre: 'chute', cible: h.id, ...msg('journal.inconscient', { c: C(h) }) })
+}
+
+/** Vie drainée : les PV maximum du héros baissent de `n` (jamais sous 0), ses PV suivent le nouveau maximum, et à 0 PV maximum il tombe. Rend ce qui a été perdu. */
+function reduirePvMax(p: Partie, h: Heros, n: number): number {
+  const perte = Math.min(Math.floor(n), h.pvMax)
+  if (!(perte > 0)) return 0
+  const vivait = h.pv > 0
+  h.pvMax -= perte
+  h.pvMaxPerdus = (h.pvMaxPerdus ?? 0) + perte
+  h.pv = Math.min(h.pv, h.pvMax)
+  noter(p, { genre: 'info', cible: h.id, ...msg('journal.pvmax.perdus', { c: C(h), n: perte, max: h.pvMax }) })
+  if (vivait && h.pv === 0) tomber(p, h)
+  return perte
+}
+
+/** Part des dégâts d'un coup qui prend les PV maximum : celle de l'élément (le SRD parle des dégâts nécrotiques, acides…), ou tout. */
+const partDrain = (a: AttaqueMonstre) => {
+  const entier = a.des + a.plus
+  return a.element?.des && entier ? Math.min(1, a.element.des / entier) : 1
+}
+
+/** Le coup qui draine a porté : PV maximum perdus, puis PV rendus au monstre si le SRD le dit. `subis` : les dégâts que le héros a subis. */
+function drainer(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis: number) {
+  if (!a.drain || h.mort) return
+  const perte = reduirePvMax(p, h, subis * partDrain(a))
+  if (a.drain.rend && perte > 0 && debout(m) && m.pv < m.pvMax) {
+    const gain = Math.min(perte, m.pvMax - m.pv)
+    m.pv += gain
+    noter(p, { genre: 'soin', auteur: m.id, cible: m.id, montant: gain, ...msg('journal.draine', { c: C(m), n: gain }) })
+  }
 }
 
 function soigner(p: Partie, h: Heros, montant: number) {
+  if (h.etats.sansSoin) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.soin.bloque', { c: C(h) }) })
   const gain = Math.min(h.etats.espoir ? Math.floor(montant * 1.5) : montant, h.pvMax - h.pv)
   h.pv += gain
   h.succes = 0
@@ -1296,6 +1339,7 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: Atta
   if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
   if (a.prise?.unSeul && tenusPar(p, m).length) return false
   // Le coup qui précède peut justement agripper le héros que ce coup-ci va frapper.
+  if (a.siEntrave && !ciblesDe(p, m, a).length) return false
   if (a.tenu && ((!ciblesDe(p, m, a).length && !apres?.prise) || (a.prise?.genre === 'avalement' && avalesPar(p, m).length))) return false
   // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
   if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
@@ -1439,10 +1483,10 @@ function conclureCoup(p: Partie, x: Attente) {
   const a = attaquesDe(m)[x.coup.attaque]
   const touche = x.resultat === 'touche' || x.resultat === 'critique'
   const etaitBlesse = blesse(h)
-  blesserHeros(p, h, x.degats)
+  const subis = blesserHeros(p, h, x.degats)
   if (!x.coup.opportunite && touche) m.touche = h.id
   if (touche && (x.degats > 0 || a.prise)) {
-    infliger(p, h, a, m)
+    infliger(p, h, a, m, subis)
     // Élan : le héros touché tombe à terre.
     if (x.elan && conditionsDuCoup(h, a, true).chute && debout(h)) poserEtat(p, h, { etat: 'aTerre', duree: null }, 0)
   }
@@ -1552,12 +1596,15 @@ function finTourHeros(p: Partie) {
 }
 
 /** Effet d'une attaque de monstre qui a porté. */
-function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre) {
+function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis = 0) {
   const s = a.surTouche
   if (a.prise && debout(h)) prendre(p, m, h, a.prise)
-  if (!s || !debout(h)) return
-  if (s.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
-  poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
+  drainer(p, h, a, m, subis)
+  if (!debout(h)) return
+  if (s?.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
+  if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
+  // Les soins sont bloqués aussi longtemps que l'état du coup : « tant qu'il est empoisonné », « tant qu'il est maudit ». Si le héros y a échappé, rien n'est bloqué.
+  if (a.sansSoin && (!s || h.etats[s.etat])) poserEtat(p, h, { etat: 'sansSoin', duree: s ? h.etats[s.etat]!.jusqua === null ? null : s.duree : null }, 0)
 }
 
 /** Un champ protège ce héros de ce sort. */
@@ -1581,8 +1628,8 @@ function subir(p: Partie, m: Monstre, x: Heros, a: AttaqueMonstre, affaibli: num
   const recus = Math.max(0, entier - affaibli) * (ok ? (agile || a.toutOuRien ? 0 : 0.5) : agile ? 0.5 : 1)
   // Seule la part de cet élément profite d'une résistance.
   const part = a.element?.des && entier ? Math.min(1, a.element.des / entier) : 1
-  blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, 1 - part + part * facteurDe(x, a.element?.degats))))
-  if (!ok) infliger(p, x, a, m)
+  const subis = blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, 1 - part + part * facteurDe(x, a.element?.degats))))
+  if (!ok) infliger(p, x, a, m, subis)
 }
 
 /** Héros pris dans un souffle ou un pouvoir, ou seule cible d'une attaque. */
@@ -1643,12 +1690,12 @@ function derouler(p: Partie, opportunite: boolean) {
     // Déchaîné, le monstre frappe le héros que le sort a désigné, et non celui qu'il avait annoncé.
     let h = coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, ciblesDe(p, m, a)) : cibleReelle(p, m)
     // Avaler ou rouer de coups : seulement un héros que ce monstre tient, celui de l'enchaînement si c'est lui, sinon un autre.
-    if (a.tenu && h) {
+    if ((a.tenu || a.siEntrave) && h) {
       const tenus = ciblesDe(p, m, a)
       h = tenus.find((x) => x.id === h!.id) ?? tenus[0]
     }
     if (!h) {
-      if (a.tenu && coup.dernier) finTourMonstre(p, m)
+      if ((a.tenu || a.siEntrave) && coup.dernier) finTourMonstre(p, m)
       continue
     }
     if (coup.suite && !coup.passe) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.enchaine', { c: C(m), a: A(m, a) }) })
@@ -2008,12 +2055,14 @@ function destinee(p: Partie, h: Heros) {
   if (h.mort || h.succes >= 3) return
   const t = tirer(p, 'heros', 0, h)
   const v = t.gardee
-  if (v === 20) h.pv = 1
+  // Sans PV maximum, un 20 ne relève personne : il compte comme une réussite.
+  const releve = v === 20 && h.pvMax > 0
+  if (releve) h.pv = 1
   else if (v >= 10 || possede(h, 'periapt-of-wound-closure')) h.succes++
   else h.echecs += v === 1 ? 2 : 1
   if (h.echecs >= 3) h.mort = true
-  const suite = v === 20 ? msg('journal.mourant.releve', { c: C(h) }) : h.mort ? msg('journal.mourant.meurt', { c: C(h) }) : h.succes >= 3 ? msg('journal.mourant.stable', { c: C(h) }) : msg('journal.mourant.lutte', { c: C(h), succes: h.succes, echecs: h.echecs })
-  if (v === 20) h.succes = h.echecs = 0
+  const suite = releve ? msg('journal.mourant.releve', { c: C(h) }) : h.mort ? msg('journal.mourant.meurt', { c: C(h) }) : h.succes >= 3 ? msg('journal.mourant.stable', { c: C(h) }) : msg('journal.mourant.lutte', { c: C(h), succes: h.succes, echecs: h.echecs })
+  if (releve) h.succes = h.echecs = 0
   noter(p, { genre: 'sauvegarde', cible: h.id, resultat: v >= 10 || possede(h, 'periapt-of-wound-closure') ? 'reussie' : 'manquee', ...suite, destin: { ...t, bonus: 0, total: v, contre: 10, camp: 'heros' } })
 }
 
@@ -2029,6 +2078,8 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
   const deBase = presents.map((f) => new Set(f.cartesPlus?.length ? paquetDe({ ...f, cartesPlus: [] }).map((c) => c.id) : []))
   p.heros = presents.map((f, i) => {
     let n = 0
+    // Les PV maximum perdus en campagne (vie drainée) pèsent encore : le héros joue avec le maximum réduit.
+    const perdus = Math.min(f.pvMaxPerdus ?? 0, Math.max(0, f.pvMax - 1))
     const equipement = equipementDe(f)
     const paquet = paquets[i].flatMap((c) => Array.from({ length: c.copies }, () => ({ uid: `${f.id}-${n++}`, carte: c.id })))
     // Les cartes gagnées en campagne ouvrent le combat en main, en plus de la pioche : elles n'épaississent pas le paquet de départ.
@@ -2036,7 +2087,7 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
     const offertes = (f.cartesPlus ?? []).filter((id) => CARTES[id].emplacement > 0 && !deBase[i].has(id))
     const gagnee = (c: { carte: string }) => !!f.cartesPlus?.includes(c.carte) && !deBase[i].has(c.carte)
     return {
-      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: f.pv, pvMax: f.pvMax, ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
+      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: Math.min(f.pv, f.pvMax - perdus), pvMax: f.pvMax - perdus, ...(perdus && { pvMaxPerdus: perdus }), ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],
       ...(f.arme && { arme: f.arme }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
       // Endurance de l'orc : une chute évitée par combat.
@@ -2152,7 +2203,10 @@ export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {
     if (!h) return f
     const objets = [...(f.objets ?? [])]
     for (const id of h.consommes) if (objets.includes(id)) objets.splice(objets.indexOf(id), 1)
-    return { ...f, pv: Math.min(h.pv, f.pvMax), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
+    // La vie drainée reste sur la fiche jusqu'au prochain repos long ; la fiche garde son vrai maximum.
+    const { pvMaxPerdus: _avant, ...sans } = f
+    const perdus = h.pvMaxPerdus ?? 0
+    return { ...sans, pv: Math.min(h.pv, f.pvMax - perdus), ...(perdus && { pvMaxPerdus: perdus }), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
   })
 }
 
