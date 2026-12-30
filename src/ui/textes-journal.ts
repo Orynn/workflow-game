@@ -20,7 +20,7 @@ export const MOTS_EN: Record<string, string> = {
   critique: 'critical hit', touche: 'hit', effleure: 'graze', rate: 'miss',
   frenesie: 'frenzy', tueur: 'colossus slayer', sournoise: 'sneak attack',
   robustesse: 'Undead Fortitude', recrachage: 'regurgitation', rageImplacable: 'Relentless Rage', concentration: 'concentration', destruction: 'destruction', volDeVie: 'life drain', enduite: 'coated weapon',
-  lavant: 'the front', larriere: 'the back',
+  lavant: 'the front', larriere: 'the back', puanteur: 'stench',
 }
 
 export const JOURNAL_EN: Record<string, string> = {
@@ -114,6 +114,15 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.pvmax.perdus': '{c}’s maximum HP drops by {n}: {max}.',
   'journal.draine': '{c} regains {n} HP, feeding on its victim’s life.',
   'journal.soin.bloque': 'The healing does nothing for {c}: healing is blocked.',
+  'journal.etat.fin': '{c}: {e} ends.',
+  'journal.puanteur.epargne': '{c} no longer smells the stench of {c2}: it has no more effect on them for this combat.',
+  'journal.lycanthropie': '{c} is cursed by the lycanthropy of {c2}: −2 to attacks and saving throws until the campaign’s next long rest, or until the free combat ends.',
+  'journal.lycanthropie.epargne': '{c} resists the curse of {c2} and has nothing more to fear from its lycanthropy during this combat.',
+  'journal.armure.rongee': '{c}’s armor is eaten away by {c2}: AC −{n}, now {ca}, until the end of the combat.',
+  'journal.armure.rongee.max': '{c}’s armor cannot be eaten away any further: AC {ca}.',
+  'journal.arme.rongee': '{c}’s weapon corrodes against {c2}: −{n} to hit until the end of the combat.',
+  'journal.arme.rongee.max': '{c}’s weapon is as corroded as it gets: −{n} to hit until the end of the combat, and it is not destroyed.',
+  'journal.corrosion.mentale': '{c} reacts: {c2} suffers mind corrosion, {n} psychic damage.',
   'journal.plaie.close': 'Healing closes the wound on {c}: the damage stops.',
   'journal.libere.tente': '{c} tries to break free from {c2}.',
   'journal.libere': '{c} breaks free from {c2}.',

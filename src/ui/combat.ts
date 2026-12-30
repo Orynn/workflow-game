@@ -89,6 +89,7 @@ export const MOTIFS: Record<string, Cle> = {
   'proie marquée': 'combat.motif.proie',
   'maîtrise élémentaire': 'combat.motif.maitrise',
   gêné: 'combat.motif.gene',
+  affaibli: 'combat.motif.affaibli',
   empoisonné: 'combat.motif.empoisonne',
   entravé: 'combat.motif.entrave',
   aveuglé: 'combat.motif.aveugle',
@@ -146,7 +147,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const elan = aElan(c, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
     const apres = suiteDe(p, c, a)
     const nomApres = apres === undefined ? '' : balisesFr(protege(profilDe(c), nomAttaque(attaquesDe(c)[apres], profilDe(c), l)), l)
-    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${a.prise ? t(l, `combat.figure.prise.${a.prise.genre === 'etreinte' ? 'etreinte' : a.prise.genre === 'avalement' ? 'avalement' : 'durable'}`) : ''}${elan ? t(l, 'combat.figure.elan.court', { effets: [...(elan.des ? [signeDe(elan.des)] : []), ...(elan.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ') }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
+    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${a.prise ? t(l, `combat.figure.prise.${a.prise.genre === 'etreinte' ? 'etreinte' : a.prise.genre === 'avalement' ? 'avalement' : 'durable'}`) : ''}${a.lycanthropie ? t(l, 'combat.figure.lycanthropie') : ''}${a.rongeArmure ? t(l, 'combat.figure.rongeArmure') : ''}${elan ? t(l, 'combat.figure.elan.court', { effets: [...(elan.des ? [signeDe(elan.des)] : []), ...(elan.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ') }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
     bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : (c as Monstre).furieux ? `<span class="annonce"${lg}>${t(l, 'combat.figure.furieux')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, p.attenteMeneur?.includes(c.id) ? 'combat.figure.attendMeneur' : 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
@@ -220,7 +221,7 @@ export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 
     ...(a.des + a.plus > 0 ? [t(l, 'monstre.attaque.degats', { texte: texteAttaque(a) })] : []),
     a.type !== 'souffle' ? t(l, 'monstre.attaque.toucher', { bonus: signe(a.bonus) }) : a.sauvegarde ? t(l, 'monstre.attaque.sauvegarde', { carac: l === 'fr' && a.sauvegarde.carac === 'int' ? `d’${nomCarac('int', l)}` : l === 'fr' ? `de ${nomCarac(a.sauvegarde.carac, l)}` : nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }) : t(l, 'monstre.attaque.sansSauvegarde'),
     a.type === 'melee' ? t(l, 'monstre.attaque.melee') : a.type === 'distance' ? t(l, 'monstre.attaque.distance') : `${t(l, a.seul ? 'monstre.attaque.heros' : 'monstre.attaque.rang')}${a.proche ? t(l, 'monstre.attaque.proche') : ''}`,
-    ...(effet ? [effet] : []), ...(fois ? [fois] : []),
+    ...(effet ? [effet] : []), ...(a.aussi ? [l === 'en' ? ETATS_EN[a.aussi.etat] : NOMS_ETATS[a.aussi.etat]] : []), ...(fois ? [fois] : []),
     ...conditionsTexte(a, pr, l, m),
   ].join(', ') })
 }
@@ -257,6 +258,11 @@ function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Mo
     else r.push(t(l, s.quand === 'cibleBlessee' ? 'monstre.attaque.cibleBlessee' : 'monstre.attaque.cibleEntravee', { n: n(s.des) }))
   }
   r.push(...priseTexte(a, l))
+  const e = a.surTouche
+  if (e?.etat === 'affaibli' && e.valeur) r.push(t(l, 'monstre.attaque.affaibli', { n: Math.floor(e.valeur) }))
+  if (e?.repete && a.sauvegarde) r.push(t(l, 'monstre.attaque.repete', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }))
+  if (a.lycanthropie) r.push(t(l, 'monstre.attaque.lycanthropie', { carac: nomCarac(a.lycanthropie.carac, l), dd: a.lycanthropie.dd }))
+  if (a.rongeArmure) r.push(t(l, 'monstre.attaque.rongeArmure'))
   if (a.tenu) r.push(t(l, 'monstre.attaque.tenu'))
   if (a.siEntrave) r.push(t(l, 'monstre.attaque.siEntrave'))
   if (a.drain) r.push(t(l, a.drain.rend ? 'monstre.attaque.drain.rend' : 'monstre.attaque.drain'))
@@ -284,6 +290,9 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.reactif ? [t(l, 'monstre.part.reactif')] : []),
     ...(pr.riposte ? [t(l, 'monstre.part.riposte', { nom: nomAttaque({ nom: pr.riposte.nom }, pr, l), bonus: signe(pr.riposte.bonus), degats: Math.floor(pr.riposte.des + pr.riposte.plus) })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
+    ...(pr.puanteur ? [t(l, pr.puanteur.unique ? 'monstre.part.puanteur.unique' : 'monstre.part.puanteur', { carac: nomCarac(pr.puanteur.carac, l), dd: pr.puanteur.dd })] : []),
+    ...(pr.rongeArmes ? [t(l, 'monstre.part.rongeArmes')] : []),
+    ...(pr.corrosionMentale ? [t(l, 'monstre.part.corrosionMentale', { n: Math.floor(pr.corrosionMentale) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
     ...(pr.phases ?? []).map((f, i) => t(l, f.invoque ? 'monstre.part.phase.invoque' : 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100), ...(f.invoque && { nombre: f.invoque.nombre, monstre: nomMonstre(PROFILS[f.invoque.profil], l) }) })),
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),

@@ -84,6 +84,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     pvMax,
     pv: borne(f.pv, 0, pvMax - perdus, pvMax - perdus),
     ...(perdus && { pvMaxPerdus: perdus }),
+    ...(f.lycanthropie === true && { lycanthropie: true as const }),
     ca: borne(f.ca, BORNES.caMin, BORNES.caMax, base.ca),
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], BORNES.modMin, BORNES.modMax, base.mods[c])])) as Mods,
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
@@ -140,15 +141,15 @@ export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
   return { ...apres, mods: { ...mods }, ca, pvMax, pv: apres.pv === apres.pvMax ? pvMax : Math.min(apres.pv, pvMax) }
 }
 
-/** Fin d'un combat libre : la vie drainée n'est pas gardée, la fiche retrouve son maximum (ses PV restent ceux de la fin du combat). */
+/** Fin d'un combat libre : la vie drainée et la lycanthropie ne sont pas gardées, la fiche retrouve son maximum (ses PV restent ceux de la fin du combat). */
 export const rendreVieDrainee = (f: Fiche): Fiche => {
-  const { pvMaxPerdus: _perdus, ...sans } = f
+  const { pvMaxPerdus: _perdus, lycanthropie: _lycanthropie, ...sans } = f
   return sans
 }
 
-/** Un repos long rend tous les PV et les PV maximum perdus (vie drainée). */
+/** Un repos long rend tous les PV, les PV maximum perdus (vie drainée) et guérit la lycanthropie. */
 export const reposLong = (f: Fiche): Fiche => {
-  const { pvMaxPerdus: _perdus, ...sans } = f
+  const { pvMaxPerdus: _perdus, lycanthropie: _lycanthropie, ...sans } = f
   return { ...sans, pv: f.pvMax, emplacements: emplacementsMax(f.classe, f.niveau) }
 }
 

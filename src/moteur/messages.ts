@@ -23,7 +23,7 @@ export const MOTS = {
   critique: 'coup critique', touche: 'touche', effleure: 'effleure', rate: 'raté',
   frenesie: 'frénésie', tueur: 'tueur de colosses', sournoise: 'attaque sournoise',
   robustesse: 'robustesse', recrachage: 'recrachage', rageImplacable: 'rage implacable', concentration: 'concentration', destruction: 'destruction', volDeVie: 'vol de vie', enduite: 'arme enduite',
-  lavant: 'l’avant', larriere: 'l’arrière',
+  lavant: 'l’avant', larriere: 'l’arrière', puanteur: 'puanteur',
 } as const
 
 export const msg = (cle: string, params?: Valeurs): Message => (params ? { cle, params } : { cle })
@@ -120,6 +120,15 @@ export const GABARITS: Record<string, string> = {
   'journal.pvmax.perdus': 'Les PV maximum de {c} baissent de {n} : {max}.',
   'journal.draine': '{c} regagne {n} PV : il a bu la vie de sa victime.',
   'journal.soin.bloque': 'Le soin ne rend rien à {c} : ses soins sont bloqués.',
+  'journal.etat.fin': '{c} : {e} prend fin.',
+  'journal.puanteur.epargne': '{c} ne sent plus la puanteur de {c2} : elle n’aura plus d’effet sur lui pendant ce combat.',
+  'journal.lycanthropie': '{c} est maudit par la lycanthropie de {c2} : −2 aux attaques et aux sauvegardes jusqu’au prochain repos long de la campagne, ou jusqu’à la fin du combat libre.',
+  'journal.lycanthropie.epargne': '{c} résiste à la malédiction de {c2} et n’a plus rien à craindre de sa lycanthropie pendant ce combat.',
+  'journal.armure.rongee': 'L’armure de {c} est rongée par {c2} : CA −{n}, soit {ca}, jusqu’à la fin du combat.',
+  'journal.armure.rongee.max': 'L’armure de {c} ne peut pas être plus rongée : CA {ca}.',
+  'journal.arme.rongee': 'L’arme de {c} se ronge contre {c2} : −{n} pour toucher jusqu’à la fin du combat.',
+  'journal.arme.rongee.max': 'L’arme de {c} est rongée au plus : −{n} pour toucher jusqu’à la fin du combat, elle ne se détruit pas.',
+  'journal.corrosion.mentale': '{c} réagit : {c2} subit la corrosion mentale, {n} dégâts psychiques.',
   'journal.plaie.close': 'Le soin referme la plaie de {c} : ses dégâts cessent.',
   'journal.libere.tente': '{c} tente de se libérer de {c2}.',
   'journal.libere': '{c} se libère de {c2}.',

@@ -54,6 +54,9 @@ export type Etat =
   // États donnés par les monstres qui tiennent un héros
   | 'etreint' // agrippé par un monstre : entravé, jusqu'à ce qu'il se libère ou que le monstre lâche
   | 'avale' // avalé par un monstre : entravé, à l'abri des autres coups, jusqu'à ce qu'il soit recraché ou que le monstre tombe
+  // États donnés par les monstres qui rongent le matériel d'un héros, jusqu'à la fin du combat (la fiche ne change pas)
+  | 'armureRongee' // CA réduite de « valeur », sans passer sous 10
+  | 'armeRongee' // « valeur » de moins pour toucher avec une arme non magique
   // États donnés par les sorts aux héros
   | 'arme' // « valeur » de plus à chaque touche d'arme
   | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme
@@ -302,6 +305,8 @@ export interface Fiche {
   cartesPrises?: string[]
   /** PV maximum perdus à cause d'un monstre (vie drainée) : `pvMax` reste le maximum de la fiche, le héros joue avec `pvMax - pvMaxPerdus`. Un repos long les rend. */
   pvMaxPerdus?: number
+  /** Maudit par la lycanthropie d'un monstre : le héros commence chaque combat maudit (−2 aux attaques et sauvegardes) jusqu'à un repos long. Un combat libre ne la garde pas. */
+  lycanthropie?: true
 }
 
 /** Effets permanents des objets portés, additionnés une fois au début du combat. */
@@ -352,6 +357,8 @@ export interface Heros extends Combattant {
   consommes: string[]
   /** PV maximum perdus (vie drainée) : `pvMax` est déjà réduit de ce nombre. Reporté sur la fiche à la fin du combat. */
   pvMaxPerdus?: number
+  /** Maudit par la lycanthropie : l'état `maudit` revient au début de chaque combat, jusqu'au repos long. Reporté sur la fiche. */
+  lycanthropie?: true
   /** Déjà blessé cette manche. */
   blesse?: boolean
   /** Sauvegardes de Dextérité que l'anneau d'évasion peut encore réussir. */
@@ -438,6 +445,19 @@ export interface PriseMonstre {
   epreuve?: { carac: Carac; dd: number }
 }
 
+/** Un état que le coup d'un monstre pose sur un héros. */
+export interface EffetMonstre {
+  etat: Etat
+  duree: number | null
+  sauvegarde?: { carac: Carac; dd: number }
+  /** Vient d'un charme. */
+  charme?: boolean
+  /** Puissance de l'état (`affaibli` : dégâts retirés à chaque coup). */
+  valeur?: number
+  /** Le héros retente la sauvegarde du souffle à la fin de chacun de ses tours : une réussite met fin à l'état. */
+  repete?: true
+}
+
 export interface AttaqueMonstre {
   nom: string
   icone: string
@@ -459,7 +479,13 @@ export interface AttaqueMonstre {
   ensuite?: true
   /** Déchaînement : après avoir blessé un héros déjà blessé avec cette attaque, un coup de plus, une fois par combat. */
   dechainement?: true
-  surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
+  surTouche?: EffetMonstre
+  /** Un second état posé en même temps que `surTouche` (le nuage du dretch : empoisonné et ralenti). */
+  aussi?: EffetMonstre
+  /** Lycanthropie : si le héros touché rate cette sauvegarde, il est maudit jusqu'au prochain repos long (campagne) ou la fin du combat (combat libre). Une réussite l'en protège jusqu'à la fin du combat. */
+  lycanthropie?: { carac: Carac; dd: number }
+  /** Corrosion : chaque coup qui touche retire 1 point de CA à l'armure du héros, jusqu'à la fin du combat, sans passer sous 10. */
+  rongeArmure?: true
   /** Tenir, avaler ou ronger, quand le coup porte ou que la sauvegarde est ratée. */
   prise?: PriseMonstre
   /** Vie drainée : quand le coup porte (ou la sauvegarde est ratée), les PV maximum du héros baissent des dégâts subis (la part `element` si elle existe). `rend` : le monstre regagne autant de PV. */
@@ -555,6 +581,12 @@ export interface ProfilMonstre {
   berserk?: true
   /** Dégâts à qui le touche en mêlée. */
   epines?: { des: number; degats: TypeDegats }
+  /** Puanteur (Stench) : au début de chaque manche, chaque héros à l'avant fait cette sauvegarde ou est empoisonné jusqu'à la fin de la manche. `unique` : une réussite l'en protège pour le combat. Seulement quand le monstre est à l'avant. */
+  puanteur?: { carac: Carac; dd: number; unique?: true }
+  /** Forme corrosive (Corrosive Form) : chaque touche de mêlée d'une arme non magique retire 1 à ses jets pour toucher, jusqu'à 4 (l'arme n'est jamais détruite). */
+  rongeArmes?: true
+  /** Corrosion mentale (Mind Corrosion) : un héros dont le sort ou l'effet magique est raté par la sauvegarde du monstre subit ces dégâts psychiques. */
+  corrosionMentale?: number
   /** Sauvegarde des héros au contact quand il tombe. */
   explosion?: AttaqueMonstre
   description: string
@@ -592,6 +624,8 @@ export interface Monstre extends Combattant {
   furieux?: true
   /** PV perdus cette manche par les coups d'un héros qu'il a avalé : de quoi le faire recracher. Absent d'un combat enregistré avant l'avalement. */
   dedans?: number
+  /** Héros qui ont résisté à sa puanteur ou à sa malédiction (`puanteur:<héros>`, `lycanthropie:<héros>`) : ils n'ont plus rien à craindre de cet effet pour le combat. */
+  epargnes?: string[]
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'

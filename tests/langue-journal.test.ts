@@ -272,6 +272,15 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.faible.chute', { c: C(h), a: att(g1) }, 'Brunehaut est trop faible : Épée courte le fait tomber à 0 PV.', 'Brunhild is too weak: Shortsword drops them to 0 HP.'],
     ['journal.faible.entrave', { c: C(h), a: att(g1) }, 'Brunehaut est trop faible : Épée courte le laisse inerte, entravé.', 'Brunhild is too weak: Shortsword leaves them helpless, restrained.'],
     ['journal.riposte', { c: C(g1), c2: C(h) }, 'Gobelin 1 riposte contre Brunehaut.', 'Goblin 1 ripostes against Brunhild.'],
+    ['journal.etat.fin', { c: C(h), e: E(h, 'ralenti') }, 'Brunehaut : ralenti prend fin.', 'Brunhild: slowed ends.'],
+    ['journal.puanteur.epargne', { c: C(h), c2: C(g1) }, 'Brunehaut ne sent plus la puanteur de Gobelin 1 : elle n’aura plus d’effet sur lui pendant ce combat.', 'Brunhild no longer smells the stench of Goblin 1: it has no more effect on them for this combat.'],
+    ['journal.lycanthropie', { c: C(h), c2: C(g1) }, 'Brunehaut est maudit par la lycanthropie de Gobelin 1 : −2 aux attaques et aux sauvegardes jusqu’au prochain repos long de la campagne, ou jusqu’à la fin du combat libre.', 'Brunhild is cursed by the lycanthropy of Goblin 1: −2 to attacks and saving throws until the campaign’s next long rest, or until the free combat ends.'],
+    ['journal.lycanthropie.epargne', { c: C(h), c2: C(g1) }, 'Brunehaut résiste à la malédiction de Gobelin 1 et n’a plus rien à craindre de sa lycanthropie pendant ce combat.', 'Brunhild resists the curse of Goblin 1 and has nothing more to fear from its lycanthropy during this combat.'],
+    ['journal.armure.rongee', { c: C(h), c2: C(g1), n: 2, ca: 14 }, 'L’armure de Brunehaut est rongée par Gobelin 1 : CA −2, soit 14, jusqu’à la fin du combat.', 'Brunhild’s armor is eaten away by Goblin 1: AC −2, now 14, until the end of the combat.'],
+    ['journal.armure.rongee.max', { c: C(h), ca: 10 }, 'L’armure de Brunehaut ne peut pas être plus rongée : CA 10.', 'Brunhild’s armor cannot be eaten away any further: AC 10.'],
+    ['journal.arme.rongee', { c: C(h), c2: C(g1), n: 1 }, 'L’arme de Brunehaut se ronge contre Gobelin 1 : −1 pour toucher jusqu’à la fin du combat.', 'Brunhild’s weapon corrodes against Goblin 1: −1 to hit until the end of the combat.'],
+    ['journal.arme.rongee.max', { c: C(h), c2: C(g1), n: 4 }, 'L’arme de Brunehaut est rongée au plus : −4 pour toucher jusqu’à la fin du combat, elle ne se détruit pas.', 'Brunhild’s weapon is as corroded as it gets: −4 to hit until the end of the combat, and it is not destroyed.'],
+    ['journal.corrosion.mentale', { c: C(g1), c2: C(h), n: 3 }, 'Gobelin 1 réagit : Brunehaut subit la corrosion mentale, 3 dégâts psychiques.', 'Goblin 1 reacts: Brunhild suffers mind corrosion, 3 psychic damage.'],
   ]
   it('la liste couvre toutes les clés', () => {
     expect([...new Set(lignes.map((l) => l[0]))].sort()).toEqual(Object.keys(GABARITS).sort())
