@@ -366,6 +366,20 @@ export interface Heros extends Combattant {
   mort: boolean
 }
 
+/**
+ * Un coup du SRD qui change selon une condition. Un seul mécanisme pour toutes ces capacités :
+ * - `elan` : le premier coup de mêlée du monstre dans le combat (voir `Monstre.elanPris`), `des` en plus, et le héros touché tombe à terre si `chute` ;
+ * - `blesse` : le monstre a perdu la moitié de ses PV ou plus ;
+ * - `cibleBlessee` : le héros visé a perdu la moitié de ses PV ou plus ;
+ * - `cibleEntravee` : le héros visé est entravé.
+ */
+export interface ConditionAttaque {
+  quand: 'elan' | 'blesse' | 'cibleBlessee' | 'cibleEntravee'
+  /** Dégâts en plus (en moins si négatif). */
+  des: number
+  chute?: boolean
+}
+
 export interface AttaqueMonstre {
   nom: string
   icone: string
@@ -379,6 +393,14 @@ export interface AttaqueMonstre {
   element?: { des?: number; degats: TypeDegats }
   /** Dégâts ajoutés quand l'attaque a l'avantage. */
   siAvantage?: number
+  /** Dégâts changés (en plus, ou en moins si `des` est négatif) quand une condition du SRD est remplie. Voir `ConditionAttaque`. */
+  si?: ConditionAttaque[]
+  /** Attaques (numéros dans la liste du monstre) qui suivent, dans la même manche, après le dernier coup : la première qui est disponible part, sur la même cible. */
+  puis?: number[]
+  /** Ne part que derrière une attaque qui la nomme dans `puis` : jamais seule. */
+  ensuite?: true
+  /** Déchaînement : après avoir blessé un héros déjà blessé avec cette attaque, un coup de plus, une fois par combat. */
+  dechainement?: true
   surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
   /** Le souffle ne vise qu'un héros. */
   seul?: boolean
@@ -455,6 +477,8 @@ export interface ProfilMonstre {
   bouclier?: boolean
   /** Avantage quand il a perdu la moitié de ses PV, ou contre un héros déjà blessé. */
   fureur?: 'soi' | 'cible'
+  /** Berserk : sous la moitié de ses PV, il peut se déchaîner (1 chance sur 6 au début de chaque manche) et frappe alors n'importe qui, alliés compris. */
+  berserk?: true
   /** Dégâts à qui le touche en mêlée. */
   epines?: { des: number; degats: TypeDegats }
   /** Sauvegarde des héros au contact quand il tombe. */
@@ -486,6 +510,12 @@ export interface Monstre extends Combattant {
   phase?: number
   /** Manche où il a été invoqué : il n'agit pas cette manche-là. Absent d'un monstre présent dès le départ. */
   arrivee?: number
+  /** L'élan est dépensé : son premier coup de mêlée a eu lieu. Absent : il en a encore un. Effacé quand le monstre change de rang. */
+  elanPris?: true
+  /** Le déchaînement de cette partie est déjà joué. */
+  dechaine?: true
+  /** Berserk : il est déchaîné jusqu'à ce qu'il remonte au-dessus de la moitié de ses PV. */
+  furieux?: true
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
@@ -510,7 +540,7 @@ export interface Evenement {
 }
 
 /** Un coup de monstre à résoudre. */
-export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Sort que personne n'a contré. */ passe?: boolean }
+export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Sort que personne n'a contré. */ passe?: boolean; /** Attaque enchaînée après la précédente (`puis`). */ suite?: boolean; /** Coup de plus d'un déchaînement. */ deplus?: boolean }
 
 /** Un coup qui porte, en attente d'une réaction. */
 export interface Attente {
@@ -522,6 +552,8 @@ export interface Attente {
   resultat: Resultat
   degats: number
   options: { heros: string; uid: string }[]
+  /** Le coup profite de l'élan du monstre. */
+  elan?: boolean
   /** Un sort qu'on peut contrer, avant qu'il parte. `degats` en est une estimation. */
   sort?: boolean
 }

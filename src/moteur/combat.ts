@@ -56,7 +56,28 @@ export const profilDe = (m: Monstre) => PROFILS[m.profil]
 /** Phases déjà commencées d'un monstre, dans l'ordre. */
 export const phasesCommencees = (m: Monstre) => profilDe(m).phases?.slice(0, m.phase ?? 0) ?? []
 /** Attaques d'un monstre : celles du profil, puis celles de ses phases commencées. Les numéros d'attaque ne bougent donc jamais. */
-export const attaquesDe = (m: Monstre) => (m.phase ? [...profilDe(m).attaques, ...phasesCommencees(m).flatMap((f) => f.attaques ?? [])] : profilDe(m).attaques)
+const attaquesBrutes = (m: Monstre) => (m.phase ? [...profilDe(m).attaques, ...phasesCommencees(m).flatMap((f) => f.attaques ?? [])] : profilDe(m).attaques)
+/** Un monstre qui a perdu la moitié de ses PV ou plus : le SRD dit qu'il est « blessé » (Bloodied). */
+export const blesse = (c: Combattant) => c.pv > 0 && c.pv <= c.pvMax / 2
+/** Attaques de ce monstre, avec les dégâts qu'il fait en ce moment : sous la moitié de ses PV, les attaques à condition `blesse` changent. */
+export const attaquesDe = (m: Monstre): AttaqueMonstre[] => {
+  const base = attaquesBrutes(m)
+  if (!blesse(m) || !base.some((a) => a.si?.some((s) => s.quand === 'blesse'))) return base
+  return base.map((a) => ({ ...a, des: Math.max(0, a.des + (a.si ?? []).filter((s) => s.quand === 'blesse').reduce((t, s) => t + s.des, 0)) }))
+}
+/** Ce que les conditions du SRD ajoutent à un coup contre ce héros : dégâts (`blesse` est déjà dans `attaquesDe`) et chute. */
+export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { des: number; chute: boolean } {
+  let des = 0
+  let chute = false
+  for (const s of a.si ?? []) {
+    if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !h.etats.entrave : true) continue
+    des += s.des
+    chute ||= !!s.chute
+  }
+  return { des, chute }
+}
+/** Le premier coup de mêlée de ce monstre profiterait de son élan : il en a un, et n'est pas en train de frapper au passage. */
+export const aElan = (m: Monstre, a: AttaqueMonstre) => a.type === 'melee' && !m.elanPris && !!a.si?.some((s) => s.quand === 'elan')
 /** Caractéristique des sorts et du DD : le paladin, le rôdeur et le moine en ont une autre que celle de leurs armes. */
 const magieDe = (h: Heros) => h.magie ?? INFOS[h.classe].magie ?? h.attaque
 /** Caractéristique imposée par un sort d'espèce ou de don. */
@@ -1222,10 +1243,16 @@ const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m
 
 /** L'attaque est disponible, et servirait à quelque chose. */
 function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
-  if (m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
+  if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
   if (a.type === 'soutien') return !!aSoigner(p)
   // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
   return !a.surTouche || a.des + a.plus > 0 || visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
+}
+
+/** Pouvoir qui suivrait cette attaque dans la même manche : le premier de `puis` qui est disponible. Aucun si tous sont épuisés. */
+export function suiteDe(p: Partie, m: Monstre, a: AttaqueMonstre): number | undefined {
+  const attaques = attaquesDe(m)
+  return a.puis?.find((i) => { const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i) })
 }
 
 /** Début de manche d'un monstre : ses attaques se rechargent, l'ancienne intention s'efface. Faux s'il vient d'arriver. */
@@ -1316,8 +1343,8 @@ function finTourMonstre(p: Partie, m: Monstre) {
 const facteurDe = (h: Heros, type?: TypeDegats) => (!type ? 1 : type === 'psychique' && h.etats.esprit ? 0 : h.equipement.immunise.includes(type) ? 0 : h.resistances.includes(type) ? 0.5 : 1)
 
 /** Dégâts d'un coup, une fois passées les protections du héros. */
-function degatsMonstre(m: Monstre, h: Heros, a: AttaqueMonstre, r: Resultat, avantage: boolean) {
-  const n = Math.max(0, degatsSelon(r, a.des + (avantage ? (a.siAvantage ?? 0) : 0), a.plus) - Math.floor(m.etats.affaibli?.valeur ?? 0) - (h.etats.peau?.degats ? 0 : h.etats.peau?.valeur ?? 0))
+function degatsMonstre(m: Monstre, h: Heros, a: AttaqueMonstre, r: Resultat, avantage: boolean, elan = false) {
+  const n = Math.max(0, degatsSelon(r, a.des + (avantage ? (a.siAvantage ?? 0) : 0) + conditionsDuCoup(h, a, elan).des, a.plus) - Math.floor(m.etats.affaibli?.valeur ?? 0) - (h.etats.peau?.degats ? 0 : h.etats.peau?.valeur ?? 0))
   // La part élémentaire du coup, puis ce que chaque protection divise par deux.
   const fois = r === 'critique' ? 2 : r === 'effleure' ? 0.5 : 1
   const element = !a.element ? 0 : Math.min(n, (a.element.des ?? Infinity) * fois)
@@ -1350,12 +1377,25 @@ function conclureCoup(p: Partie, x: Attente) {
   const m = monstreDe(p, x.coup.monstre)!
   const h = herosDe(p, x.cible)!
   const a = attaquesDe(m)[x.coup.attaque]
+  const touche = x.resultat === 'touche' || x.resultat === 'critique'
+  const etaitBlesse = blesse(h)
   blesserHeros(p, h, x.degats)
-  if (!x.coup.opportunite && (x.resultat === 'touche' || x.resultat === 'critique')) m.touche = h.id
-  if (x.degats > 0 && (x.resultat === 'touche' || x.resultat === 'critique')) infliger(p, h, a)
+  if (!x.coup.opportunite && touche) m.touche = h.id
+  if (x.degats > 0 && touche) {
+    infliger(p, h, a)
+    // Élan : le héros touché tombe à terre.
+    if (x.elan && conditionsDuCoup(h, a, true).chute && debout(h)) poserEtat(p, h, { etat: 'aTerre', duree: null }, 0)
+  }
   if (h.etats.epines && a.type === 'melee' && x.degats > 0) blesserMonstre(p, m, Math.floor(h.etats.epines.valeur!), h.etats.epines.degats!)
   if (verifierFin(p)) return
-  if (x.coup.dernier && !x.coup.opportunite) finTourMonstre(p, m)
+  // Déchaînement : un coup de plus sur un héros qui était déjà blessé, une fois par combat.
+  const deplus = !!a.dechainement && !m.dechaine && touche && x.degats > 0 && etaitBlesse && debout(m) && !x.coup.deplus
+  if (deplus) {
+    m.dechaine = true
+    noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.dechaine', { c: C(m), c2: C(h) }) })
+    p.file.unshift({ ...x.coup, premier: false, dernier: x.coup.dernier, deplus: true })
+  }
+  if (x.coup.dernier && !x.coup.opportunite && !deplus) finTourMonstre(p, m)
 }
 
 /** Effet d'une attaque de monstre qui a porté. */
@@ -1429,8 +1469,10 @@ function derouler(p: Partie, opportunite: boolean) {
     }
     const a = attaquesDe(m)[coup.attaque]
     const egare = m.etats.confus && !coup.opportunite && !coup.passe ? alea(p) : 1
-    const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7)
-    if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && !coup.premier && !coup.opportunite)) {
+    // Berserk : le monstre déchaîné frappe n'importe laquelle des créatures qu'il voit, ses alliés compris.
+    const hasard = m.furieux && !coup.opportunite && !coup.passe && a.type !== 'soutien' ? auSort<Heros | Monstre>(p, [...visables(p, auContact(a)), ...p.monstres.filter((x) => x !== m && present(x))]) : undefined
+    const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7) || hasard?.camp === 'monstres'
+    if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && (!coup.premier || coup.suite) && !coup.opportunite)) {
       if (trahit) trahir(p, m, a)
       else noter(p, { genre: 'info', auteur: m.id, ...msg(m.etats.souleve ? 'journal.ne.peut.atteindre' : m.etats.confus ? 'journal.erre' : 'journal.trop.lent', { c: C(m) }) })
       if (verifierFin(p)) return
@@ -1439,6 +1481,7 @@ function derouler(p: Partie, opportunite: boolean) {
     }
     const h = coup.opportunite ? herosDe(p, coup.cible) : coup.legendaire ? auSort(p, visables(p, auContact(a))) : cibleReelle(p, m)
     if (!h) continue
+    if (coup.suite && !coup.passe) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.enchaine', { c: C(m), a: A(m, a) }) })
     if (a.magie && coup.premier && !coup.passe) {
       if (m.etats.silence) {
         noter(p, { genre: 'info', auteur: m.id, ...msg('journal.silence', { c: C(m), a: A(m, a) }) })
@@ -1476,6 +1519,10 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     const c = contexteMonstre(p, m, a, h)
+    // Élan : le premier coup de mêlée du monstre, sauf un coup au passage.
+    const elan = !coup.opportunite && aElan(m, a)
+    if (elan) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.elan', { c: C(m), c2: C(h) }) })
+    if (a.type === 'melee' && !coup.opportunite) m.elanPris = true
     const t = tirer(p, 'monstres', c.mode)
     const bonus = a.bonus - (m.etats.maudit ? 2 : 0)
     const total = t.gardee + bonus
@@ -1495,9 +1542,9 @@ function derouler(p: Partie, opportunite: boolean) {
       if (!--mirage.valeur!) delete h.etats.mirage
       noter(p, { genre: 'info', cible: h.id, ...msg('journal.image', { c: C(h) }) })
     }
-    const degats = degatsMonstre(m, h, a, resultat, c.mode > 0)
+    const degats = degatsMonstre(m, h, a, resultat, c.mode > 0, elan)
     const options = optionsReaction(p, m, a, h, t.gardee, total, resultat, degats)
-    const attente: Attente = { coup, cible: h.id, naturel: t.gardee, total, avantage: c.mode > 0, resultat, degats, options }
+    const attente: Attente = { coup, cible: h.id, naturel: t.gardee, total, avantage: c.mode > 0, resultat, degats, options, ...(elan && { elan }) }
     if (options.length) {
       p.attente = attente
       p.phase = 'reaction'
@@ -1527,7 +1574,7 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
     const m = monstreDe(p, x.coup.monstre)!
     const cible = herosDe(p, x.cible)!
     resultat = resultatPour(x.naturel, x.total, caContre(p, cible, attaquesDe(m)[x.coup.attaque].type === 'distance') + (r.ca as number))
-    degats = degatsMonstre(m, cible, attaquesDe(m)[x.coup.attaque], resultat, x.avantage)
+    degats = degatsMonstre(m, cible, attaquesDe(m)[x.coup.attaque], resultat, x.avantage, x.elan)
   }
   if (r.moitie) degats = Math.floor(degats / 2)
   if (r.reduction) {
@@ -1643,6 +1690,8 @@ function deplacerMonstre(p: Partie, m: Monstre): boolean {
   const veut = rang === 'avant' ? attaquesDe(m).some(auContact) : m.pv <= m.pvMax / 2
   if (!veut) return false
   m.rang = rang
+  // Un nouveau rang, un nouvel élan.
+  delete m.elanPris
   noter(p, { genre: 'info', auteur: m.id, ...msg(rang === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
   delete p.terrain!.piegeMonstres
   const jet = Array.from({ length: PIEGE.des }, () => Math.floor(alea(p) * PIEGE.faces) + 1).reduce((a, b) => a + b, 0)
@@ -1754,6 +1803,14 @@ function debutManche(p: Partie) {
       noter(p, { genre: 'soin', cible: m.id, montant: gain, ...msg('journal.regenere', { c: C(m), n: gain }) })
     }
     m.brule = false
+    // Berserk : sous la moitié de ses PV, une chance sur six de se déchaîner ; il se calme dès qu'il remonte au-dessus.
+    if (debout(m) && profilDe(m).berserk) {
+      if (!blesse(m)) delete m.furieux
+      else if (!m.furieux && alea(p) < 1 / 6) {
+        m.furieux = true
+        noter(p, { genre: 'info', auteur: m.id, ...msg('journal.furieux', { c: C(m) }) })
+      }
+    }
     if (debout(m) && deplacerMonstre(p, m) && verifierFin(p)) return
     if (!debout(m)) continue
     if (p.meneur) preparer(p, m)
@@ -1850,9 +1907,15 @@ export function agir(avant: Partie, a: Action): Partie {
   if (a.type === 'fin') {
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { legendaire } = profilDe(m)
-      const n = attaquesDe(m)[m.intention!.attaque].nombre
+      const attaques = attaquesDe(m)
+      const principale = attaques[m.intention!.attaque]
+      const n = principale.nombre
+      // Attaque et pouvoir dans la même manche : le premier pouvoir enchaîné qui est disponible suit le dernier coup.
+      const suite = suiteDe(p, m, principale)
       const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
-      return Array.from({ length: n }, (_, i) => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1, opportunite: false })).concat(legendes)
+      const coups = Array.from({ length: n }, (_, i): Coup => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1 && suite === undefined, opportunite: false }))
+      if (suite !== undefined) coups.push({ monstre: m.id, attaque: suite, cible: m.intention!.cible, premier: true, dernier: true, opportunite: false, suite: true })
+      return coups.concat(legendes)
     })
     derouler(p, false)
     return p

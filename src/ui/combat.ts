@@ -1,10 +1,10 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, aElan, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
-import type { AttaqueMonstre, Carte, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import type { AttaqueMonstre, Carte, ConditionAttaque, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, imageDe, pourcentDe, signe, visage } from './html'
 import { boutonImage } from './zone-image'
 import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit, protege } from './noms'
@@ -142,8 +142,12 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const attaque = a.des + a.plus > 0 ? texteAttaque(c.etats.ralenti ? { ...a, nombre: 1 } : a) : nomA
     const cibleTexte = a.type === 'souffle' && !a.seul ? t(l, h?.rang === 'avant' ? 'combat.figure.surRang.avant' : 'combat.figure.surRang.arriere') : h ? nomHtml(h, l) : ''
     const phrase = a.type === 'soutien' ? t(l, 'combat.figure.intentionSoutien', { attaque: nomA }) : t(l, 'combat.figure.intention', { attaque, cible: cibleTexte })
-    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
-    bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
+    // Les coups plus forts du SRD : l'élan du premier coup de mêlée, et le pouvoir qui suit dans la même manche.
+    const elan = aElan(c, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
+    const apres = suiteDe(p, c, a)
+    const nomApres = apres === undefined ? '' : balisesFr(protege(profilDe(c), nomAttaque(attaquesDe(c)[apres], profilDe(c), l)), l)
+    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${elan ? t(l, 'combat.figure.elan', { effets: effetsElan(elan, l) }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
+    bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : (c as Monstre).furieux ? `<span class="annonce"${lg}>${t(l, 'combat.figure.furieux')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, p.attenteMeneur?.includes(c.id) ? 'combat.figure.attendMeneur' : 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
   // Phase en cours d'un boss : la dernière commencée, comptée à partir de 2 (la phase 1 est le début du combat).
@@ -207,7 +211,7 @@ export const nomDegats = (x: TypeDegats, l: Langue) => (l === 'fr' ? DEGATS[x] :
  * Une attaque en une ligne : dégâts, façon de l'éviter, portée et suites, dans la langue. Le nom vient de `nomAttaque` :
  * sans nom anglais, il reste français entre les bornes de `marquerFr` (à passer par `balisesFr`).
  */
-export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr'): string {
+export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr', m?: Monstre): string {
   const nom = nomAttaque(a, pr, l)
   const fois = a.fois ? t(l, 'monstre.attaque.fois', { n: a.fois }) : ''
   if (a.type === 'soutien') return t(l, 'monstre.attaque.soutien', { nom, degats: texteAttaque(a), fois: fois ? `, ${fois}` : '' })
@@ -217,7 +221,28 @@ export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 
     a.type !== 'souffle' ? t(l, 'monstre.attaque.toucher', { bonus: signe(a.bonus) }) : a.sauvegarde ? t(l, 'monstre.attaque.sauvegarde', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }) : t(l, 'monstre.attaque.sansSauvegarde'),
     a.type === 'melee' ? t(l, 'monstre.attaque.melee') : a.type === 'distance' ? t(l, 'monstre.attaque.distance') : `${t(l, a.seul ? 'monstre.attaque.heros' : 'monstre.attaque.rang')}${a.proche ? t(l, 'monstre.attaque.proche') : ''}`,
     ...(effet ? [effet] : []), ...(fois ? [fois] : []),
+    ...conditionsTexte(a, pr, l, m),
   ].join(', ') })
+}
+
+const signeDe = (x: number) => signe(x < 0 ? -Math.floor(-x) : Math.floor(x))
+/** Ce que l'élan ajoute au premier coup de mêlée : « +3 dégâts, à terre ». */
+export const effetsElan = (s: ConditionAttaque, l: Langue) => [...(s.des ? [t(l, 'monstre.attaque.elan.degats', { n: signeDe(s.des) })] : []), ...(s.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ')
+
+/** Les coups plus forts du SRD, dits au joueur : élan, monstre ou héros blessé, héros entravé, enchaînement, déchaînement. */
+function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Monstre): string[] {
+  const n = signeDe
+  const r: string[] = []
+  for (const s of a.si ?? []) {
+    if (s.quand === 'elan') r.push(t(l, 'monstre.attaque.elan', { effets: effetsElan(s, l), pris: m?.elanPris ? t(l, 'monstre.attaque.elan.pris') : '' }))
+    // Un monstre en combat a déjà ses dégâts du moment dans `a.des` : seul le profil seul dit ce que « blessé » change.
+    else if (s.quand === 'blesse') r.push(t(l, 'monstre.attaque.blesse', { n: n(s.des) }))
+    else r.push(t(l, s.quand === 'cibleBlessee' ? 'monstre.attaque.cibleBlessee' : 'monstre.attaque.cibleEntravee', { n: n(s.des) }))
+  }
+  if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }))
+  if (a.ensuite) r.push(t(l, 'monstre.attaque.ensuite'))
+  if (a.dechainement) r.push(t(l, 'monstre.attaque.dechainement'))
+  return r
 }
 
 /** Ce qu'il faut savoir d'un monstre avant de choisir ses cartes, dans la langue. */
@@ -231,6 +256,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(trait === 'meute' ? [t(l, 'monstre.part.meute')] : []),
     ...(trait === 'robuste' ? [t(l, 'monstre.part.robuste')] : []),
     ...(fureur ? [t(l, fureur === 'soi' ? 'monstre.part.fureur.soi' : 'monstre.part.fureur.cible')] : []),
+    ...(pr.berserk ? [t(l, 'monstre.part.berserk')] : []),
     ...(parade ? [t(l, bouclier ? 'monstre.part.parade.bouclier' : 'monstre.part.parade.melee', { n: parade })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
@@ -322,7 +348,7 @@ function scene(v: VueCombat): string {
   const m = v.examine && p.monstres.find((x) => x.id === v.examine)
   if (m) {
     const pr = profilDe(m)
-    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${protege(pr, descriptionDe(pr, langue))}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(protege(pr, detailAttaque(a, pr, langue)), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${pr.maison ? '' : lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}<button class="secondaire fermer-examen" data-a="figure" data-id="${m.id}" data-cle="fermer-examen"${l}>${t(langue, 'regles.fermer')}</button></div>`
+    return `<div class="scene examen"><h2${l}>${imageDe('monstre', m.profil)}${esc(nomCombattant(m, langue))}</h2><p${l}>${protege(pr, descriptionDe(pr, langue))}</p><ul>${attaquesDe(m).map((a) => `<li${l}>${balisesFr(protege(pr, detailAttaque(a, pr, langue, m)), langue)}</li>`).join('')}${particularites(pr, m.volontes, langue).map((x) => `<li${l}>${x}</li>`).join('')}</ul>${pr.maison ? '' : lireSrd(pr.srd, t(langue, 'monstre.srd'), l)}${boutonImage('monstre', pr.id, nomMonstre(pr, langue), langue)}<button class="secondaire fermer-examen" data-a="figure" data-id="${m.id}" data-cle="fermer-examen"${l}>${t(langue, 'regles.fermer')}</button></div>`
   }
   const carte = carteChoisie(v)
   const invite = carte ? (carte.cible === 'ennemi' ? 'ennemi' : carte.cible === 'allie' ? 'allie' : 'confirmer') : p.attenteMeneur?.length ? 'meneur' : 'depart'
@@ -421,7 +447,11 @@ export function vueMeneur(v: VueCombat): string {
     const mode = modes.length && modes.every((x) => x === modes[0]) ? modes[0] : 0
     const degats = a.type === 'soutien' ? t(langue, 'meneur.soutien') : a.des + a.plus > 0 ? t(langue, 'meneur.degats', { n: texteAttaque(a) }) : t(langue, 'meneur.sansDegats')
     const nom = balisesFr(protege(pr, nomAttaque(a, pr, langue)), langue)
-    return `<li><button class="option" data-a="meneur-attaque" data-id="${attaque}" data-cle="meneur-attaque-${attaque}" aria-pressed="${attaque === v.meneur}"${reperes(rang + 1).aria}>${reperes(rang + 1).numero}${icone(a.icone)}<span${l}><strong>${nom}</strong> : ${degats}${mode ? `<small>${libelleMode(mode)}</small>` : ''}</span></button></li>`
+    // Le meneur voit venir l'élan et le pouvoir qui suit, comme le joueur.
+    const elan = aElan(m, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
+    const apres = suiteDe(p, m, a)
+    const plus = `${elan ? t(langue, 'combat.figure.elan', { effets: effetsElan(elan, langue) }) : ''}${apres !== undefined ? t(langue, 'combat.figure.puis', { pouvoir: balisesFr(protege(pr, nomAttaque(attaques[apres], pr, langue)), langue) }) : ''}`
+    return `<li><button class="option" data-a="meneur-attaque" data-id="${attaque}" data-cle="meneur-attaque-${attaque}" aria-pressed="${attaque === v.meneur}"${reperes(rang + 1).aria}>${reperes(rang + 1).numero}${icone(a.icone)}<span${l}><strong>${nom}</strong> : ${degats}${plus}${mode ? `<small>${libelleMode(mode)}</small>` : ''}</span></button></li>`
   })
   const cibles = prise?.cibles.length
     ? `<div class="meneur-cibles" role="group" aria-label="${esc(t(langue, 'meneur.cibles', { attaque: nomAttaque(attaques[prise.attaque], pr, langue) }))}"${l}>${prise.cibles.map((id, rang) => {

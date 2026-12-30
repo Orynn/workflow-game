@@ -92,11 +92,11 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Multiattack', 'Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
+    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], description: 'Lente, mais son poing pourrit la chair. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
-      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 11 }, recharge: 1 / 3, surTouche: { etat: 'effraye', duree: 1 }, poids: 1 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [1], poids: 2 },
+      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 11 }, recharge: 1 / 3, surTouche: { etat: 'effraye', duree: 1 }, ensuite: true, poids: 1 },
     ],
   },
   {
@@ -122,13 +122,15 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Multiattack', 'Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
-      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 2, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, poids: 1 },
+      // Le SRD : un Poing putréfiant ou une Énergie négative, puis le Regard terrifiant dans la même manche.
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 1, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [4], poids: 2 },
+      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 1, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, puis: [4], poids: 1 },
       { nom: 'Contamination', icone: 'death-zone', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 49, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Fléau d’insectes', icone: 'bee', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 33, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, fois: 1, poids: 1 },
+      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 25, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, toutOuRien: true, element: { degats: 'psychique' }, surTouche: { etat: 'entrave', duree: 1 }, ensuite: true, poids: 1 },
     ],
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
