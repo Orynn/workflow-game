@@ -339,13 +339,14 @@ Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche p
 
 | Monstres du SRD | Nombre |
 |---|---|
-| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 161 |
-| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 170 |
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 196 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 135 |
 
 Règles communes de conversion :
 - **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
-- **« Attaque et utilise un pouvoir »** : l'un ou l'autre à chaque manche (noté « Multiattack »).
-- **Élan** : sans course préalable, ni dégâts en plus ni chute (noté « Charge »). **Dégâts à chaque tour suivant** : pas joués (noté « Ongoing damage »).
+- **« Attaque et utilise un pouvoir »** : l'attaque, puis le pouvoir dans la même manche, comme dans le SRD (`puis`). Le pouvoir ne part jamais seul (`ensuite`). S'il est épuisé (recharge, une fois par combat), seule l'attaque reste. Voir « Coups plus forts ». Reste noté (« Multiattack ») quand aucun pouvoir nommé n'est joué.
+- **Élan** : le premier coup de mêlée du monstre dans le combat (ou après un changement de rang) fait les dégâts d'élan du SRD en plus et jette le héros à terre. Noté « Charge » quand l'attaque qui le porte n'existe pas dans le jeu. **Dégâts à chaque tour suivant** : pas joués (noté « Ongoing damage »).
+- **Blessé, avantage, déchaînement, berserk** : joués comme les coups ci-dessus (voir « Coups plus forts »).
 - **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
 - **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
 - **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
@@ -354,6 +355,27 @@ Règles communes de conversion :
 - **Parade** : une touche par manche, contre laquelle quelques points de CA auraient suffi, est déviée. L'aperçu en tient compte.
 - **Coups légendaires** : toujours l'attaque principale, au lieu de la liste du SRD.
 - Sans usage ici, donc non comptés : déplacements, sens, langues, camouflage, retour à la vie dans un autre plan.
+
+### Coups plus forts (ticket #196)
+Première moitié de la famille « Les coups » de `docs/evolutions.md` : frapper plus fort. 35 monstres de plus se jouent comme dans le SRD (196 au lieu de 161).
+
+**Cadrage.** Le client veut que six capacités ne soient plus « simplifiées » : élan (Charge), attaque suivie d'un pouvoir (Multiattack), monstre blessé (Bloodied), avantage (Advantage), déchaînement (Rampage), berserk. Valeurs du SRD, jamais inventées ; un seul mécanisme dans le profil ; le joueur voit venir ces coups ; une capacité qui ne peut pas être jouée reste notée, avec sa raison. Hypothèses : le jeu n'a pas de distance, donc l'élan est « le premier coup de mêlée du monstre » ; « 1 fois par jour » devient « une fois par combat » ; les héros sont de taille moyenne ou petite, la condition de taille de l'élan du SRD est donc toujours remplie.
+
+**Les règles.**
+- **Élan** : le premier coup de mêlée d'un monstre dans le combat, ou après un changement de rang (la fosse des monstres), ajoute les dégâts d'élan du SRD et jette le héros touché à terre. Il se dépense au premier coup de mêlée, touché ou raté, même d'une autre attaque ; seuls le coup au passage (un héros quitte l'avant) et les tirs n'en dépensent pas. Un monstre invoqué en cours de combat a son élan. Contre un héros à l'arrière (quand personne n'est à l'avant), la règle est la même. Un monstre garde « Charge » quand l'attaque qui porte l'élan n'est pas dans le jeu : l'allosaure (sa griffe, et la morsure de plus) et le sanglier-garou (ses défenses).
+- **Attaque puis pouvoir** : après le dernier coup de l'attaque, le premier pouvoir de `puis` qui est disponible part sur la même cible. L'aboleth a deux pouvoirs possibles, le premier disponible part. Le rouilleur reste noté « Multiattack » : son pouvoir (Antennae) n'est pas joué. Le seigneur momie suit maintenant le SRD : un poing ou une énergie négative (et non deux), puis le Regard terrifiant (DD 17, 25 dégâts psychiques, entrave).
+- **Blessé** : sous la moitié de ses PV, un essaim mord moins fort (`attaquesDe` rend les dégâts du moment, donc aperçu et infobulle suivent) ; le faucon sanguinaire frappe plus fort un héros blessé ; le mimétisme, un héros entravé. Un soin remet les dégâts d'avant, autant de fois qu'il le faut.
+- **Avantage** : un héros agrippé est entravé, et le jeu donne déjà l'avantage contre un héros entravé : l'avantage « si la cible est agrippée » est joué depuis longtemps (le nom disparaît de `simplifie`). La chimère mord de 2d6 de plus avec l'avantage (`siAvantage`, comme le gobelin).
+- **Déchaînement** : une fois par combat, après avoir blessé un héros déjà blessé avec l'attaque nommée, un coup de plus de cette attaque.
+- **Berserk** (les deux golems) : sous la moitié de ses PV, une chance sur six au début de chaque manche de se déchaîner ; déchaîné, chacun de ses coups frappe au hasard un héros visible ou un autre monstre ; il se calme dès qu'il remonte au-dessus de la moitié.
+
+**Conception.** Un seul mécanisme : `AttaqueMonstre.si` (liste de `ConditionAttaque` : `elan`, `blesse`, `cibleBlessee`, `cibleEntravee`, avec `des` en plus ou en moins et `chute`), plus `puis`/`ensuite` et `dechainement` ; `ProfilMonstre.berserk`. Le monstre en combat garde `elanPris`, `dechaine`, `furieux` (absents d'un combat enregistré avant le ticket : élan encore disponible, rien d'autre). Moteur : `attaquesDe`, `conditionsDuCoup`, `aElan`, `suiteDe`, `derouler`, `conclureCoup` dans `combat.ts`. Conversion : `conditionsDe` dans `scripts/monstres.mjs`, qui lit les phrases du SRD ; `npm run monstres` réécrit `src/donnees/monstres.json`. La momie et le seigneur momie sont écrits à la main dans `monstres.ts`.
+
+**Ce que le joueur voit.** L'annonce du monstre ajoute « , élan : +3 dégâts, à terre » et « , puis Regard terrifiant » ; ou « déchaîné : frappera n'importe qui ». L'infobulle et la fiche donnent la ligne de chaque attaque (élan, blessé, héros blessé ou entravé, enchaînement, déchaînement, « seulement après une autre attaque ») et le berserk. Le bandeau du meneur montre élan et enchaînement ; le pouvoir qui ne part pas seul n'est pas dans ses choix. Le journal dit l'élan, l'enchaînement, le déchaînement et le berserk. Tout en français et en anglais.
+
+**Équilibrage** (100 parties par ligne ; 60 par ligne pour les campagnes). Les six campagnes bougent de 7 points au plus (mare, chemin modéré : 77 % → 70 %). Les rencontres générales bougent de 6 points au plus, sauf une : la crypte de niveau 5 en difficulté extrême, où deux momies enchaînaient leur regard (97 % → 85 % avec le groupe de départ). Réglage de la troupe, pas des valeurs du SRD : au plus une momie et deux nécrophages parmi les renforts de ce palier (98 % avec le groupe de départ ; avec trois héros guerrier, clerc, magicien : 75 % → 84 %).
+
+**Tests** : `tests/coups-plus-forts.test.ts` (élan et ses cas limites, enchaînement, pouvoir épuisé, blessé, déchaînement, berserk, reprise d'un combat sans les nouveaux champs, textes FR et EN) ; `tests/monstres.test.ts` (compte, valeurs du SRD) ; les copies de référence des textes.
 
 ### Contre la magie
 - **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.

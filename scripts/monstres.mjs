@@ -33,7 +33,7 @@ const clair = (e) => brut(e).replace(/damage of the type chosen/g, 'Fire damage'
 /** Élan pris juste avant le coup : sans déplacement libre, il n'existe pas ici. */
 const COURSE = /moved \d+\+ feet/
 /** Suites d'un coup que le jeu ne joue pas. */
-const SUITES = [[/Hit Points? maximum/, 'Hit Point maximum'], [/regains? /, 'Drain'], [/can't regain/, 'No healing'], [/Exhaustion/, 'Exhaustion'], [/swallow/i, 'Swallow'], [/penalty to/, 'Corrosion'], [/\d\)?[^.]*(?:damage|Hit Points) at the (?:start|end) of each/, 'Ongoing damage'], [/becomes? an? Were/, 'Lycanthropy'], [/ is Bloodied/, 'Bloodied'], [/from its damage rolls/, 'Weakening'], [/not both/, 'Slowing'], [/is possessed/, 'Possession'], [/\d+ Hit Points or fewer/, 'Unconscious'], [COURSE, 'Charge'], [/instead if|if the \w+ had Advantage/, 'Advantage']]
+const SUITES = [[/Hit Points? maximum/, 'Hit Point maximum'], [/regains? /, 'Drain'], [/can't regain/, 'No healing'], [/Exhaustion/, 'Exhaustion'], [/swallow/i, 'Swallow'], [/penalty to/, 'Corrosion'], [/\d\)?[^.]*(?:damage|Hit Points) at the (?:start|end) of each/, 'Ongoing damage'], [/becomes? an? Were/, 'Lycanthropy'], [/from its damage rolls/, 'Weakening'], [/not both/, 'Slowing'], [/is possessed/, 'Possession'], [/\d+ Hit Points or fewer/, 'Unconscious'], [COURSE, 'Charge'], [/instead if/, 'Advantage']]
 const nomCourt = (s) => s.replace(/\s*[{(].*$/, '').trim()
 
 const moyenne = (des) => { const m = des.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/); return m ? { des: (Number(m[1]) * (Number(m[2]) + 1)) / 2, plus: m[4] ? Number(m[4]) * (m[3] === '-' ? -1 : 1) : 0 } : undefined }
@@ -91,6 +91,39 @@ function icone(nom, type, element) {
 }
 const traduire = (nom) => { if (nom === 'Burst') return 'Explosion';  if (!ATTAQUES[nom]) throw new Error(`Attaque sans nom français : ${nom}`); return ATTAQUES[nom] }
 
+/** Moyenne d'un nombre du SRD : « 11 (2d8 + 2) » ou « 2 ». */
+const valeur = (total, des) => { const x = des && moyenne(des); return x ? x.des + x.plus : Number(total) }
+/** Un clause de dégâts, puis son autre valeur quand une condition est remplie : « 8 (1d8 + 4) Piercing damage, or 6 (1d4 + 4) Piercing damage if the swarm is Bloodied ». */
+const ALTERNATIVE = /(\d+)(?: \(([^)]*d[^)]*)\))? [A-Z][a-z]+ damage[,—]* ?or (\d+)(?: \(([^)]*d[^)]*)\))? [A-Z][a-z]+ damage if (?:the )?(\w+) (?:is (Bloodied|Grappled)|moved \d+\+ feet|had Advantage)/
+
+/**
+ * Ce que le SRD change selon une condition, joué par `si` (élan, monstre blessé, cible blessée, cible entravée) ou `siAvantage`.
+ * Ce qui n'est pas reconnu reste noté dans `omis`.
+ */
+function conditionsDe(touche, omis) {
+  const si = []
+  let siAvantage
+  // Élan : des dégâts en plus, ou « 9 dégâts, ou 11 si le monstre a couru 20+ pieds », et la chute. Les héros sont de taille moyenne ou petite : la condition de taille du SRD est toujours remplie.
+  const course = touche.split(/(?<=\.) /).find((x) => COURSE.test(x))
+  if (course) {
+    const plus = course.match(/takes an extra (\d+)(?: \(([^)]*d[^)]*)\))? (\w+) damage/)
+    const alt = course.match(ALTERNATIVE)
+    const des = plus ? valeur(plus[1], plus[2]) : alt && /moved/.test(course) ? valeur(alt[3], alt[4]) - valeur(alt[1], alt[2]) : 0
+    const chute = /\bProne\b/.test(course)
+    // Un coup de plus après la chute (« can make one Bite attack against it ») n'est pas joué.
+    if ((des > 0 || chute) && !/can make/.test(course)) si.push({ quand: 'elan', des: Math.round(des * 100) / 100, ...(chute && { chute: true }) })
+  }
+  const alt = touche.match(ALTERNATIVE)
+  if (alt && !/moved/.test(alt[0])) {
+    const delta = Math.round((valeur(alt[3], alt[4]) - valeur(alt[1], alt[2])) * 100) / 100
+    if (/Advantage/.test(alt[0])) siAvantage = delta
+    else if (alt[6] === 'Bloodied') si.push({ quand: alt[5] === 'swarm' ? 'blesse' : 'cibleBlessee', des: delta })
+    else si.push({ quand: 'cibleEntravee', des: delta })
+  }
+  if (/ is Bloodied/.test(touche) && !si.some((s) => s.quand === 'blesse' || s.quand === 'cibleBlessee')) omis.add('Bloodied')
+  return { ...(si.length && { si }), ...(siAvantage && { siAvantage }) }
+}
+
 /** Une attaque avec jet : au corps à corps, à distance, ou les deux. */
 function jetDAttaque(nom, texte, omis) {
   const m = texte.match(/ATK:([\w,]+) \+(\d+)/)
@@ -99,8 +132,9 @@ function jetDAttaque(nom, texte, omis) {
   const formes = m[1].split(',').map((x) => (x.trim() === 'r' ? 'distance' : 'melee'))
   for (const [motif, x] of SUITES) if (motif.test(touche)) omis.add(x)
   const d = degats(touche)
+  const conditions = conditionsDe(touche, omis)
   const e = etatInflige(touche.split(/(?<=\.) /).filter((x) => !COURSE.test(x)).join(' ').replace(/If the target is an? [^.]*?(?=,)/g, ''))
-  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...(e && { surTouche: e }) }))
+  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...conditions, ...(e && { surTouche: e }) }))
 }
 
 /** Un pouvoir qui demande une sauvegarde : sur un rang, ou sur un seul héros. */
@@ -203,9 +237,16 @@ function reunir(liste) {
   const principal = Object.entries(elements).sort((a, b) => b[1] - a[1])[0]?.[0]
   const part = Object.values(elements).reduce((a, b) => a + b, 0) / n
   const noms = [...new Set(liste.map((a) => a.nom))]
-  const { element: _, surTouche: __, ...premiere } = liste[0]
+  const { element: _, surTouche: __, si: ___, siAvantage: ____, ...premiere } = liste[0]
   const etat = liste.map((a) => a.surTouche).find(Boolean)
-  return { ...premiere, compose: liste.map((a) => a.srd), nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }) }
+  // Conditions du SRD : l'élan ne sert qu'au premier coup, il garde donc sa valeur ; les autres se moyennent sur les coups.
+  const quands = [...new Set(liste.flatMap((a) => (a.si ?? []).map((s) => s.quand)))]
+  const si = quands.map((quand) => {
+    const ceux = liste.flatMap((a) => (a.si ?? []).filter((s) => s.quand === quand).map((s) => ({ ...s, nombre: a.nombre })))
+    return quand === 'elan' ? ceux[0] : { quand, des: Math.round((ceux.reduce((s, x) => s + x.des * x.nombre, 0) / n) * 100) / 100 }
+  }).map(({ nombre: _n, ...s }) => s)
+  const siAvantage = Math.round(moy((a) => a.siAvantage ?? 0) * 100) / 100
+  return { ...premiere, compose: liste.map((a) => a.srd), nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }), ...(si.length && { si }), ...(siAvantage && { siAvantage }) }
 }
 
 /** Attaques de remplacement données dans la phrase d'après : « It can replace one attack with a Tail attack ». */
@@ -263,6 +304,7 @@ function profil(m) {
     type: TYPES[typeof m.type === 'string' ? m.type : m.type.type ?? 'fey'] ?? TYPES[m.type.type?.choose?.[0]], sauvegardes, immunites: dommages(m.immune), resistances: dommages(m.resist), vulnerabilites: dommages(m.vulnerable),
     immunitesEtats: [...new Set((m.conditionImmune ?? []).flatMap((x) => (typeof x === 'string' ? ETATS_IMMUNISES[x] : [])))],
   }
+  let dechainement
   for (const t of m.trait ?? []) {
     const nom = nomCourt(t.name)
     const texte = clair(t.entries)
@@ -275,6 +317,8 @@ function profil(m) {
     else if (['Fire Aura', 'Heat Aura', 'Barbed Hide', 'Corrosive Form'].includes(nom) && /\d+ \(\d+d\d+\)|\d+ \w+ damage/.test(texte)) { const d = degats(texte); p.epines = { des: d.des + d.plus, ...(d.element && { degats: d.element.degats }) }; if (!d.element) p.epines.degats = 'arme' }
     else if (/^Death (Burst|Throes)$/.test(nom)) { const d = pouvoir('Burst', texte, '', omis); delete d.srd; p.explosion = { ...d, icone: 'crowned-explosion', poids: 1 } }
     else if (/^(Bloodied Fury|Blood Frenzy|Bloodied Frenzy)$/.test(nom)) p.fureur = /doesn't have all its Hit Points/.test(texte) ? 'cible' : 'soi'
+    else if (nom === 'Berserk') p.berserk = true
+    else if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) dechainement = texte.match(/makes one (\w+) attack/)[1]
     else if (!SANS_USAGE.test(nom)) omis.add(nom)
   }
   const simples = []
@@ -284,10 +328,14 @@ function profil(m) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Déchaînement (1 fois par jour : une fois par combat) : un coup de plus de l'attaque nommée.
+    if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) { dechainement = texte.match(/makes one (\w+) attack/)[1]; continue }
     // Le requin et le piranha mordent mieux une proie blessée ; les autres avantages de ce genre ne sont pas joués.
     if (/with Advantage if the target doesn't have all its Hit Points/.test(texte)) p.fureur = 'cible'
-    else if (/ATK:[^.]*with Advantage if/.test(texte)) omis.add('Advantage')
+    // « Avantage si la cible est agrippée par lui » : un héros agrippé est entravé, et le jeu donne déjà l'avantage contre un héros entravé.
+    else if (/ATK:[^.]*with Advantage if(?! the target is Grappled)/.test(texte)) omis.add('Advantage')
     const jets = jetDAttaque(nom, texte, omis)
+    if (jets && /damage if the \w+ had Advantage on the attack roll/.test(texte) && !jets.some((j) => j.siAvantage)) omis.add('Advantage')
     const x = jets ? undefined : ATTAQUES[nom] ? pouvoir(nom, texte, a.name, omis) : undefined
     if (/First Roar/.test(texte)) for (const rugit of texte.split(/(?:First|Second|Third) Roar\. /).slice(1)) pouvoirs.push({ ...pouvoir(nom, rugit, '', omis), recharge: undefined, fois: 1 })
     else if (jets) simples.push(...jets)
@@ -316,14 +364,32 @@ function profil(m) {
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
   if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
   for (const a of simples) if (a.surTouche && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
-  // « Attaque et utilise X » : le jeu fait l'un ou l'autre.
-  if (multiple && / and (?:uses|it uses|can use|casts)\b/.test(multiple.replace(/uses (?:Spellcasting to cast )?(?:Teleport|Shape-Shift)/g, ''))) omis.add('Multiattack')
   const fortes = [...pouvoirs, ...sorts]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
     ...attaques.sort((a, b) => Number(a.type !== 'melee') - Number(b.type !== 'melee') || degatsDe(b) - degatsDe(a)).map((a) => ({ ...a, poids: degatsDe(a) >= max * 0.8 ? 3 : 1 })),
     ...fortes.map((a) => ({ ...a, poids: a.type === 'souffle' && (a.recharge || a.fois) && a.des ? 4 : a.des && a.type !== 'soutien' && a.des * a.nombre < max * 0.6 ? 1 : 2 })),
   ]
+  // « Attaque et utilise X » : l'attaque est suivie du pouvoir dans la même manche (`puis`). Le pouvoir ne part jamais seul (`ensuite`).
+  // Sans aucun des pouvoirs nommés dans la liste du monstre, la capacité reste notée.
+  if (multiple && / and (?:uses|it uses|can use|casts)\b/.test(multiple.replace(/uses (?:Spellcasting to cast )?(?:Teleport|Shape-Shift)/g, ''))) {
+    const nommes = (multiple.match(/ and (?:uses|it uses|can use|casts) ([^.]*)/)?.[1] ?? '').replace(/\b(?:either|if available|twice)\b/g, '').split(/,? or |, /).map((x) => x.trim()).filter(Boolean)
+    const SYNONYMES = { Charm: 'Dominate Person' }
+    const suite = p.attaques.flatMap((a, i) => (a.type === 'souffle' && nommes.some((n) => (SYNONYMES[n] ?? n) === a.srd) ? [i] : []))
+    const principales = p.attaques.filter((a) => a.compose && a.type !== 'souffle')
+    if (suite.length && principales.length) {
+      for (const a of principales) a.puis = suite
+      for (const i of suite) p.attaques[i].ensuite = true
+    } else omis.add('Multiattack')
+  }
+  // Déchaînement : un coup de plus de l'attaque nommée.
+  if (dechainement) {
+    const a = p.attaques.find((x) => x.srd === dechainement || x.compose?.includes(dechainement))
+    if (a) a.dechainement = true
+    else omis.add('Rampage')
+  }
+  // Élan : joué dès qu'une attaque qui reste dans la liste le porte.
+  if (omis.has('Charge') && p.attaques.some((a) => a.si?.some((s) => s.quand === 'elan'))) omis.delete('Charge')
   // Un monstre dont le meilleur coup part de loin se tient à l'arrière.
   const loin = Math.max(meilleure('distance'), ...sorts.filter((s) => s.type !== 'soutien' && s.des).map((s) => s.des))
   if (loin && loin >= meilleure('melee') && !m.legendary && !m.legendaryActions && (p.pv < 160 || sorts.length) && p.trait !== 'meute') p.rang = 'arriere'

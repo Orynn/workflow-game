@@ -82,7 +82,7 @@ Demande du propriétaire.
 Choix du propriétaire (30 décembre 2026), à faire avant tout autre point.
 - [ ] **Des monstres plus fidèles au SRD** : 170 monstres sur 331 ont au moins une capacité notée dans `simplifie`, que le jeu ne joue pas. Chaque ticket ajoute une famille entière, pour les monstres convertis (`scripts/monstres.mjs`) et pour ceux de `src/moteur/monstres.ts`, et mesure l'équilibrage avant et après. Découpage, un ticket par ligne, dans cet ordre :
   1. **Les coups** (72 monstres touchés), en deux tickets :
-     - frapper plus fort (ticket #196) : élan, attaque suivie d'un pouvoir, attaques avec avantage, monstres plus forts une fois blessés, déchaînement ;
+     - frapper plus fort (ticket #196) : élan, attaque suivie d'un pouvoir, attaques avec avantage, monstres plus forts une fois blessés, déchaînement. Livré (ticket #196) : 35 monstres de plus se jouent comme dans le SRD, il en reste 135 avec une capacité notée dans `simplifie` ;
      - tenir et user : dégâts qui durent, proies avalées, étreinte, têtes multiples et ripostes.
   2. **Ce qui affaiblit les héros** (38 monstres) : vie drainée, soins bloqués, PV maximum réduits, coups affaiblis, lenteur, puanteur, lycanthropie, corrosion.
   3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale.

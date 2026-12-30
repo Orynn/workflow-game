@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 170, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 135, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {
@@ -174,10 +174,17 @@ describe('capacités des monstres', () => {
 
 describe('conversion depuis le SRD', () => {
   const des = (id: string, i = 0) => PROFILS[id].attaques[i]
-  it('ne compte pas les dégâts d’élan, et le note', () => {
-    expect(des('triceratops')).toMatchObject({ nombre: 2, des: 13, plus: 6 })
+  it('joue l’élan à part des dégâts du coup : dégâts en plus et chute, valeurs du SRD', () => {
+    expect(des('triceratops')).toMatchObject({ nombre: 2, des: 13, plus: 6, si: [{ quand: 'elan', des: 9, chute: true }] })
     expect(des('triceratops').surTouche).toBeUndefined()
-    expect(PROFILS.triceratops.simplifie).toContain('Charge')
+    expect(PROFILS.triceratops.simplifie).toBeUndefined()
+    // Sans dégâts en plus : seulement la chute. Avec une autre formule de dés : la différence des moyennes.
+    expect(des('elephant').si).toEqual([{ quand: 'elan', des: 0, chute: true }])
+    expect(des('giant-seahorse').si).toEqual([{ quand: 'elan', des: 2 }])
+  })
+  it('laisse noté l’élan qu’aucune attaque du jeu ne porte', () => {
+    expect(PROFILS.allosaurus.simplifie).toContain('Charge')
+    expect(PROFILS.wereboar.simplifie).toContain('Charge')
   })
   it('garde les sorts à recharge et les attaques de remplacement à effet', () => {
     expect(PROFILS['pit-fiend'].attaques.find((a) => a.nom === 'Boule de feu')).toMatchObject({ niveau: 5, des: 35, recharge: 0.5 })

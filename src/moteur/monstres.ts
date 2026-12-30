@@ -92,11 +92,11 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Multiattack', 'Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
+    id: 'momie', srd: 'Mummy', fp: '3', simplifie: ['Drain', 'No healing'], nom: 'Momie', icone: 'mummy-head', ca: 11, pv: 58, xp: 700, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, -1, 2, -2, 3, 1),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], description: 'Lente, mais son poing pourrit la chair. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
-      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 11 }, recharge: 1 / 3, surTouche: { etat: 'effraye', duree: 1 }, poids: 1 },
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 5, des: 16, plus: 3, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [1], poids: 2 },
+      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 11 }, recharge: 1 / 3, surTouche: { etat: 'effraye', duree: 1 }, ensuite: true, poids: 1 },
     ],
   },
   {
@@ -122,13 +122,15 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Multiattack', 'Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'No healing', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
-      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 2, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, poids: 2 },
-      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 2, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, poids: 1 },
+      // Le SRD : un Poing putréfiant ou une Énergie négative, puis le Regard terrifiant dans la même manche.
+      { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 1, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, puis: [4], poids: 2 },
+      { nom: 'Énergie négative', icone: 'death-zone', type: 'distance', nombre: 1, bonus: 9, des: 21, plus: 4, element: { degats: 'necrotique' }, puis: [4], poids: 1 },
       { nom: 'Contamination', icone: 'death-zone', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 49, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Fléau d’insectes', icone: 'bee', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 33, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, fois: 1, poids: 1 },
+      { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 25, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, toutOuRien: true, element: { degats: 'psychique' }, surTouche: { etat: 'entrave', duree: 1 }, ensuite: true, poids: 1 },
     ],
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
@@ -367,6 +369,8 @@ export interface Palier {
   /** Du plus fort au plus faible : le premier qui tient dans le budget sert de noyau. */
   noyaux: string[][]
   renforts: string[]
+  /** Nombre d'exemplaires d'un renfort au plus, quand il en faut moins que la règle commune (`exemplaires`). */
+  maximum?: Record<string, number>
 }
 export interface Rencontre { id: string; paliers: Palier[]; /** Les deux chemins d'une étape d'histoire viennent de deux familles différentes, quand les rencontres en ont une. */ famille?: string; /** Couvert posé au début du combat. Absent : tout le monde est à découvert. */ terrain?: Terrain }
 
@@ -379,7 +383,7 @@ export const RENCONTRES: Rencontre[] = [
   ] },
   { id: 'crypte', paliers: [
     { depuis: 1, nom: 'La crypte oubliée', texte: 'Les morts se relèvent, lents mais tenaces.', noyaux: [['squelette', 'zombie']], renforts: ['squelette', 'zombie', 'goule'] },
-    { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'] },
+    { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'], maximum: { momie: 1, necrophage: 2 } },
     { depuis: 11, nom: 'La cour du vampire', texte: 'Le maître des lieux reçoit, et il a soif.', noyaux: [['vampire'], ['vampirien', 'vampirien']], renforts: ['momie', 'ame-en-peine', 'vampirien'] },
     { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'] },
   ] },
@@ -437,14 +441,14 @@ export function difficulte(niveaux: number[], monstres: string[]): Difficulte {
 
 /** Complète le noyau d'une rencontre jusqu'au budget du groupe. Le plus faible noyau reste, même s'il le dépasse. */
 export function composer(r: Rencontre, niveaux: number[], voulue: Difficulte): string[] {
-  const { noyaux, renforts, depuis } = palierDe(r, niveaux)
+  const { noyaux, renforts, depuis, maximum } = palierDe(r, niveaux)
   const total = voulue === 'extrême' ? budget(niveaux, 2) * 1.5 : budget(niveaux, ['faible', 'modérée', 'élevée'].indexOf(voulue))
   const liste = [...(noyaux.find((n) => experience(n) <= total) ?? noyaux.at(-1)!)]
   let reste = total - experience(liste)
   while (liste.length < (depuis > 1 ? TAILLE_VISEE : MONSTRES_MAX)) {
     const ideal = reste / Math.max(1, TAILLE_VISEE - liste.length)
     const nombre = (id: string) => liste.filter((x) => x === id).length
-    const [choix] = renforts.filter((id) => PROFILS[id].xp <= reste && nombre(id) < exemplaires(id, depuis))
+    const [choix] = renforts.filter((id) => PROFILS[id].xp <= reste && nombre(id) < Math.min(exemplaires(id, depuis), maximum?.[id] ?? Infinity))
       .sort((a, b) => Math.abs(PROFILS[a].xp - ideal) - Math.abs(PROFILS[b].xp - ideal) || nombre(a) - nombre(b))
     if (!choix) break
     liste.push(choix)
