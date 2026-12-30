@@ -176,12 +176,12 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
     if (a.surTouche) laisse.add('etat')
     if (a.recharge) laisse.add('recharge')
     if (a.fois) laisse.add('fois')
-    if (a.siAvantage || a.proche || a.magie || a.si || a.puis || a.ensuite || a.dechainement) laisse.add('trait')
+    if (a.siAvantage || a.proche || a.magie || a.si || a.puis || a.ensuite || a.dechainement || a.lycanthropie || a.rongeArmure || a.aussi) laisse.add('trait')
   }
   if (profil.phases?.length) laisse.add('phases')
   if (profil.phases?.some((f) => f.invoque)) laisse.add('invocation')
   if (profil.legendaire) laisse.add('legendaire')
-  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.immunitesEtats.length) laisse.add('trait')
+  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.rongeArmes || profil.corrosionMentale || profil.immunitesEtats.length) laisse.add('trait')
 
   const immunites = [...new Set(profil.immunites)]
   const resistances = [...new Set(profil.resistances ?? [])].filter((d) => !immunites.includes(d))

@@ -28,6 +28,9 @@ function effetEtat(c: Heros | Monstre, etat: Etat, e: EtatActif): [string, Recor
   const heros = c.camp === 'heros'
   if (etat === 'effraye' && heros) return ['effraye.heros']
   if (etat === 'aTerre' && heros) return ['aTerre.heros']
+  if ((etat === 'ralenti' || etat === 'affaibli') && heros) return [`${etat}.heros`, { n: v }]
+  if (etat === 'maudit' && heros && (c as Heros).lycanthropie) return ['maudit.lycanthropie']
+  if (etat === 'armureRongee') return [etat, { n: Math.min(v, Math.max(0, c.ca - 10)) }]
   if (etat === 'peau' && e.degats === 'arme') return ['peau.arme']
   if (etat === 'amorce' && e.combo) return [`amorce.${e.combo}`]
   if ((etat === 'geant' || etat === 'enduit') && !v) return [`${etat}.vide`]
@@ -65,7 +68,7 @@ export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat, l: Lang
     effet,
     ...(e.fragile ? [t(l, c.camp === 'heros' ? 'bulle.etat.fin.heros' : 'bulle.etat.fin.monstre')] : []),
     ...(reste > 0 ? [reste === 1 ? t(l, 'bulle.etat.manche') : t(l, 'bulle.etat.reste', { n: reste })] : []),
-    ...(e.sauvegarde && c.camp === 'monstres' ? [t(l, 'bulle.etat.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd })] : []),
+    ...(e.sauvegarde && (c.camp === 'monstres' || etat === 'ralenti' || etat === 'affaibli') ? [t(l, 'bulle.etat.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd })] : []),
     ...(etat === 'amorce' && e.relais ? [t(l, 'bulle.etat.amorce.relais', { nom: nomCombattant(p.heros.find((x) => x.id === e.relais) ?? c, l) })] : []),
     ...(lanceur ? [t(l, 'bulle.etat.concentration', { nom: nomCombattant(lanceur, l) })] : []),
   ].join(' ')

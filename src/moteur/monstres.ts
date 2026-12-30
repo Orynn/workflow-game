@@ -80,7 +80,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'bleme', srd: 'Ghast', fp: '2', simplifie: ['Stench'], nom: 'Blême', icone: 'ghost', ca: 13, pv: 36, xp: 450, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 3, 0, 0, 2, -1),
+    id: 'bleme', srd: 'Ghast', fp: '2', puanteur: { carac: 'con', dd: 10, unique: true }, nom: 'Blême', icone: 'ghost', ca: 13, pv: 36, xp: 450, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 3, 0, 0, 2, -1),
     immunites: ['poison'], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine'], description: 'Cousin affamé de la goule. Ses griffes engourdissent.',
     attaques: [
       { nom: 'Morsure', icone: 'fangs', type: 'melee', nombre: 1, bonus: 5, des: 13.5, plus: 3, element: { des: 9, degats: 'necrotique' }, poids: 1 },
@@ -204,11 +204,13 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'golem-pierre', srd: 'Stone Golem', fp: '10', simplifie: ['Slow'], nom: 'Golem de pierre', icone: 'stone-tower', ca: 18, pv: 220, xp: 5900, rang: 'avant', type: 'artificiel', sauvegardes: mods(6, -1, 5, -4, 0, -5),
+    id: 'golem-pierre', srd: 'Stone Golem', fp: '10', nom: 'Golem de pierre', icone: 'stone-tower', ca: 18, pv: 220, xp: 5900, rang: 'avant', type: 'artificiel', sauvegardes: mods(6, -1, 5, -4, 0, -5),
     immunites: ['poison', 'psychique'], vulnerabilites: [], immunitesEtats: golem, resistanceMagie: true, description: 'Statue animée, protégée contre la magie.',
     attaques: [
       { nom: 'Coup', icone: 'fist', type: 'melee', nombre: 2, bonus: 10, des: 18, plus: 6, element: { des: 9, degats: 'force' }, poids: 2 },
       { nom: 'Trait de force', icone: 'bolt-spell-cast', type: 'distance', nombre: 2, bonus: 9, des: 22, plus: 0, element: { degats: 'force' }, poids: 1 },
+      // Slow (recharge 5-6) : le sort Lenteur, DD 17 ; la sauvegarde est de Sagesse, comme dans le sort. Un rang entier, une sauvegarde retentée à la fin de chaque tour.
+      { nom: 'Lenteur', icone: 'snail', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, surTouche: { etat: 'ralenti', duree: null, repete: true }, recharge: 1 / 3, poids: 1 },
     ],
   },
   {
@@ -288,7 +290,7 @@ const ECRITS: ProfilMonstre[] = [
     }],
   },
   {
-    id: 'hezrou', srd: 'Hezrou', fp: '8', simplifie: ['Stench'], nom: 'Hezrou', icone: 'toad-teeth', ca: 18, pv: 157, xp: 3900, rang: 'avant', type: 'fielon', sauvegardes: mods(7, 3, 8, -3, 4, 1),
+    id: 'hezrou', srd: 'Hezrou', fp: '8', puanteur: { carac: 'con', dd: 16 }, nom: 'Hezrou', icone: 'toad-teeth', ca: 18, pv: 157, xp: 3900, rang: 'avant', type: 'fielon', sauvegardes: mods(7, 3, 8, -3, 4, 1),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon crapaud, protégé contre la magie.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 11.5, plus: 4, element: { des: 9, degats: 'poison' }, poids: 1 },

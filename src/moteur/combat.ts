@@ -21,7 +21,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
   interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
   affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', sansSoin: 'soins bloqués', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
   armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
-  etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
+  armureRongee: 'armure rongée', armeRongee: 'arme rongée', etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
 }
 /** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
 /** Nom d'une amorce selon son combo. */
@@ -114,7 +114,12 @@ const inspiration = (h: Heros) => Math.floor(h.niveau >= 15 ? 6.5 : h.niveau >= 
 const fureur = (niveau: number) => (niveau >= 16 ? 4 : niveau >= 9 ? 3 : 2)
 /** Encore dans le combat : ni à terre à 0 PV, ni banni. */
 const present = (c: Combattant) => debout(c) && !c.etats.banni
-export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + ('profil' in c ? phasesCommencees(c as Monstre).reduce((s, f) => s + (f.ca ?? 0), 0) : 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0)
+export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.valeur ?? 0) + ('profil' in c ? phasesCommencees(c as Monstre).reduce((s, f) => s + (f.ca ?? 0), 0) : 0) + (c.etats.foi ? 2 : 0) + (c.etats.bouclier ? 5 : 0) + (c.etats.hate ? 2 : 0) + (c.etats.lien ? 1 : 0) + (c.etats.abri ? 2 : 0) - (c.etats.ralenti ? 2 : 0) - perteDeCa(c)
+
+/** CA que la corrosion retire à un héros : jamais sous 10 (le SRD détruit l'armure à ce seuil), jamais plus que sa CA de base ne le permet. */
+export const perteDeCa = (c: Combattant) => (c.etats.armureRongee ? Math.max(0, Math.min(Math.floor(c.etats.armureRongee.valeur ?? 0), c.ca - 10)) : 0)
+/** Plus grande baisse de ses jets pour toucher qu'une arme rongée peut subir : l'arme n'est jamais détruite (le SRD la détruit à −5), le héros ne perd pas son attaque. */
+export const ARME_ROUILLE_MAX = 4
 
 /** CA d'une cible contre une attaque : avec le couvert de son rang si l'attaque est un tir ou un sort à cible unique (`vise`). */
 export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActuelle(c) + bonusCouvert(p, c, vise)
@@ -264,13 +269,13 @@ const estMelee = (h: Heros, c: Carte) => c.portee === 'melee' || (c.portee === '
 function sauvegardeDe(c: Heros | Monstre, carac: Carac): number {
   if (c.camp === 'monstres') return profilDe(c).sauvegardes[carac] - (c.etats.maudit ? 2 : 0) - (c.etats.ralenti && carac === 'dex' ? 2 : 0)
   const maitrisee = INFOS[c.classe].sauvegardes.includes(carac) || (c.classe === 'roublard' && c.niveau >= 15 && (carac === 'sag' || carac === 'cha')) || (c.classe === 'moine' && c.niveau >= 14)
-  return c.mods[carac] + (maitrisee ? maitriseDe(c) : 0) + (c.etats.beni ? 2 : 0) - (c.etats.maudit ? 2 : 0) + c.equipement.sauvegardes
+  return c.mods[carac] + (maitrisee ? maitriseDe(c) : 0) + (c.etats.beni ? 2 : 0) - (c.etats.maudit ? 2 : 0) - (c.etats.ralenti && carac === 'dex' ? 2 : 0) + c.equipement.sauvegardes
 }
 
 /** Espèce et objets qui aident contre l'empoisonnement, puis contre les sorts. */
 const CONTRE_POISON = ['nain', 'belt-of-dwarvenkind', 'necklace-of-adaptation', 'periapt-of-health']
 const CONTRE_SORTS = ['mantle-of-spell-resistance', 'ring-of-spell-turning', 'robe-of-the-archmagi', 'scarab-of-protection', 'staff-of-the-magi', 'spellguard-shield', 'vengeresse']
-const modeSauvegarde = (c: Heros | Monstre, magie: boolean, carac?: Carac, etat?: Etat, souffle = false): Mode => (c.camp === 'heros' ? (c.etats.aura || c.etats.espoir || (carac === 'dex' && c.classe === 'barbare' && c.niveau >= 2) || (possede(c, 'gnome') && (carac === 'int' || carac === 'sag' || carac === 'cha')) || (etat === 'empoisonne' && (c.etats.antidote || CONTRE_POISON.some((x) => possede(c, x)))) || (magie && CONTRE_SORTS.some((x) => possede(c, x) || c.equipement.lame === x)) || (souffle && c.traits.some((x) => x.endsWith('-dragon-scale-mail'))) ? 1 : 0) : magie && profilDe(c).resistanceMagie ? 1 : 0)
+const modeSauvegarde = (c: Heros | Monstre, magie: boolean, carac?: Carac, etat?: Etat, souffle = false): Mode => (c.camp === 'heros' ? ((c.etats.affaibli && carac === 'for' ? -1 : 0) + Number(!!(c.etats.aura || c.etats.espoir || (carac === 'dex' && c.classe === 'barbare' && c.niveau >= 2) || (possede(c, 'gnome') && (carac === 'int' || carac === 'sag' || carac === 'cha')) || (etat === 'empoisonne' && (c.etats.antidote || CONTRE_POISON.some((x) => possede(c, x)))) || (magie && CONTRE_SORTS.some((x) => possede(c, x) || c.equipement.lame === x)) || (souffle && c.traits.some((x) => x.endsWith('-dragon-scale-mail')))))) as Mode : magie && profilDe(c).resistanceMagie ? 1 : 0)
 const estMagique = (h: Heros, carte: Carte) => !!carte.srd || !!carte.inne || (!!INFOS[h.classe].progression && !INFOS[h.classe].magie)
 
 /** Aura de protection : le Charisme du meilleur paladin debout, à toutes les sauvegardes du groupe. */
@@ -311,10 +316,19 @@ function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemi
   return { pour, contre }
 }
 
+/** L'arme du héros est magique (lame magique, sort qui la renforce) : la corrosion ne la touche pas. */
+const armeMagique = (h: Heros) => !!(h.equipement.lame || h.etats.armeMagique)
+
+/** Dégâts que l'affaiblissement retire à chaque jet de dégâts du héros. */
+const malusDegats = (h: Heros) => Math.floor(h.etats.affaibli?.valeur ?? 0)
+
+/** Nombre de coups d'une carte : un seul pour un héros ralenti. */
+const coupsDe = (h: Heros, a: Attaque) => (h.etats.ralenti ? Math.min(1, a.nombre) : a.nombre)
+
 /** Bonus pour toucher, avec l'équipement et les sorts en cours. */
 function bonusTotal(h: Heros, a: Attaque, melee: boolean): number {
   const arme = a.genre === 'arme'
-  return bonusAttaque(h, a.genre) + (arme && !melee && possede(h, 'archerie') ? 2 : 0) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0) + Math.floor(h.etats.inspire?.valeur ?? 0) + (arme && h.equipement.lame ? LAMES[h.equipement.lame].toucher ?? 0 : 0) + (arme && !melee ? h.equipement.tirToucher : 0) + (arme ? (h.etats.armeMagique?.valeur ?? 0) + (h.etats.sacree?.valeur ?? 0) : 0)
+  return bonusAttaque(h, a.genre) + (arme && !melee && possede(h, 'archerie') ? 2 : 0) + (h.etats.beni ? 2 : 0) - (h.etats.maudit ? 2 : 0) - (arme && !armeMagique(h) ? Math.floor(h.etats.armeRongee?.valeur ?? 0) : 0) + Math.floor(h.etats.inspire?.valeur ?? 0) + (arme && h.equipement.lame ? LAMES[h.equipement.lame].toucher ?? 0 : 0) + (arme && !melee ? h.equipement.tirToucher : 0) + (arme ? (h.etats.armeMagique?.valeur ?? 0) + (h.etats.sacree?.valeur ?? 0) : 0)
 }
 
 /** Chiffres d'une carte pour ce héros, sans parler d'une cible : ni avantage, ni résistance, ni dégâts sous condition. */
@@ -324,8 +338,8 @@ export function mesures(heros: Heros, base: Carte, emplacement?: number, partie?
   const soutien = partie ? bonusSoutien(partie, h, carte) : undefined
   const { attaque: a, sauvegarde: s, auto, soin } = carte
   return {
-    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: a.nombre, degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0))), type: typeArme(h, a) } }),
-    ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.floor(s.des), type: s.degats, moitie: s.moitie } }),
+    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: coupsDe(h, a), degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0)) - malusDegats(h)), type: typeArme(h, a) } }),
+    ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.max(0, Math.floor(s.des) - malusDegats(h)), type: s.degats, moitie: s.moitie } }),
     ...(auto && { auto: { degats: Math.floor(auto.des), type: auto.degats } }),
     ...(soin && { soin: pvRendus(h, carte), ...(soutien && { combo: soutien.des }) }),
     ...(carte.reaction?.reduction && { epargne: pvEpargnes(h, carte.reaction) }),
@@ -337,6 +351,8 @@ function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: M
   const { pour, contre } = contexteCommun(h, cible, melee, ennemisDevant)
   const arme = a.genre === 'arme'
   if (h.etats.effraye) contre.push('effrayé')
+  // Affaibli : désavantage aux jets de Force, donc aux attaques d'arme qui se font avec la Force.
+  if (arme && h.etats.affaibli && (h.prise ?? h.attaque) === 'for') contre.push('affaibli')
   if (arme && h.etats.temeraire) pour.push('téméraire')
   if (!arme && h.etats.innee) pour.push('sorcellerie innée')
   if (h.classe === 'rodeur' && h.niveau >= 17 && cible.etats.marque?.auteur === h.id) pour.push('proie marquée')
@@ -546,14 +562,15 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     const mode = modeSauvegarde(cible, estMagique(h, carte))
     const contre = [...(volonte ? ['volonté légendaire'] : []), ...(mode ? ['résiste à la magie'] : [])]
     if (!volonte) for (const [v, pr] of distribution(p.destin.monstres, mode)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
-    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.floor(s.des), s.degats), moitie: s.moitie ? selonType(cible, Math.floor(Math.floor(s.des) / 2), s.degats) : 0, contre, sauvegarde: s.carac }
+    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.max(0, Math.floor(s.des) - malusDegats(h)), s.degats), moitie: s.moitie ? selonType(cible, Math.floor(Math.max(0, Math.floor(s.des) - malusDegats(h)) / 2), s.degats) : 0, contre, sauvegarde: s.carac }
   }
   if (!carte.attaque) return vide
   const a = carte.attaque
   const c = contexteHeros(p, h, a, estMelee(h, carte), cible)
   // Un tir ou un sort à cible unique est gêné par le couvert ; la mêlée et les zones, non.
   const ca = caContre(p, cible, !c.melee && !carte.zone)
-  const r = { ...vide, nombre: a.nombre, pour: c.pour, contre: c.contre, couvert: ca - caActuelle(cible) }
+  const coups = coupsDe(h, a)
+  const r = { ...vide, nombre: coups, pour: c.pour, contre: c.contre, couvert: ca - caActuelle(cible) }
   const critiqueOffice = c.melee && sansDefense(cible)
   let premiereDeviee = 0
   for (const [v, pr] of h.etats.chance ? new Map([[20, 1]]) : distributionDe(p, h, c.mode)) {
@@ -569,7 +586,7 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     if (res === 'touche' || res === 'critique') r.touche += pr
     if (res === 'effleure') r.effleure += pr
   }
-  if (a.nombre > 1) {
+  if (coups > 1) {
     const ensuite = sansEtats(cible, (e) => e === 'vise')
     const d = contexteHeros(p, sansEtats(h, (e) => e === 'chance' || e === 'avantage' || e === 'gene' || e === 'inspire'), a, c.melee, ensuite)
     let nette = 0
@@ -582,16 +599,16 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     }
     // La parade ne sert qu'une fois : moyenne des attaques suivantes, selon la chance qu'elle ait déjà servi.
     let servie = premiereDeviee
-    for (let i = 1; i < a.nombre; i++) {
-      r.suite += (nette + deviee * servie) / (a.nombre - 1)
+    for (let i = 1; i < coups; i++) {
+      r.suite += (nette + deviee * servie) / (coups - 1)
       servie += (1 - servie) * deviee
     }
   }
   const plus = a.mod ? modDe(h, a.genre) : 0
   const critique = critiqueOffice || !!h.etats.chance
   r.combo = bonusCombo(p, h, carte, cible)
-  r.degats = selonType(cible, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
-  r.moitie = selonType(cible, degatsSelon('effleure', a.des, plus), typeArme(h, a), h)
+  r.degats = selonType(cible, Math.max(0, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus) - malusDegats(h)), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  r.moitie = selonType(cible, Math.max(0, degatsSelon('effleure', a.des, plus) - malusDegats(h)), typeArme(h, a), h)
   return r
 }
 
@@ -839,10 +856,15 @@ function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?:
   if (deja && deja.jusqua === null && (fin !== null || (deja.source ? !!source && source !== deja.source : !!source))) return
   if (deja && deja.jusqua !== null && fin !== null && deja.jusqua > fin) return
   if (c.camp === 'monstres' && (e.sauvegarde || e.etat === 'banni') && volonte(p, c)) return
-  if (e.sauvegarde && sauver(p, c, e.sauvegarde, dd, E(c, e.etat), magie, e.etat)) return
+  if (e.sauvegarde) {
+    if (sauver(p, c, e.sauvegarde, dd, E(c, e.etat), magie, e.etat)) return
+    if (c.camp === 'monstres' && magie && auteur) corroderEsprit(p, c, auteur)
+  }
   const valeur = puissance(e, auteur, c)
   c.etats[e.etat] = { jusqua: fin, ...(source && { source }), ...(auteur && { auteur: auteur.id }), ...(valeur !== undefined && { valeur }), ...(e.degats && { degats: e.degats }), ...(e.combo && { combo: e.combo }), ...(e.fragile && { fragile: true }), ...(e.suite && { suite: e.suite }), ...(e.epreuve && { epreuve: e.epreuve }), ...(e.repete && { sauvegarde: { carac: e.repete, dd, magie } }) }
   noter(p, { genre: 'etat', cible: c.id, ...(e.etat === 'amorce' && e.combo ? msg(JOURNAL_AMORCE[e.combo], { c: C(c) }) : msg('journal.etat', { c: C(c), e: E(c, e.etat) })) })
+  // Un héros ralenti ne peut plus réagir (le SRD : pas de réaction), même ce tour-ci.
+  if (c.camp === 'heros' && e.etat === 'ralenti') c.reaction = false
 }
 
 function finConcentration(p: Partie, h: Heros) {
@@ -996,7 +1018,9 @@ function blesserHeros(p: Partie, h: Heros, montant: number): number {
 /** Le héros tombe à 0 PV : concentration et états perdus, jet de mort à refaire. */
 function tomber(p: Partie, h: Heros) {
   finConcentration(p, h)
-  h.etats = gardes(h)
+  // Ce qui dure jusqu'à la fin du combat ou du repos long ne s'efface pas : l'armure et l'arme rongées, la malédiction de la lycanthropie.
+  const { armureRongee, armeRongee } = h.etats
+  h.etats = { ...gardes(h), ...(armureRongee && { armureRongee }), ...(armeRongee && { armeRongee }), ...(h.lycanthropie && { maudit: { jusqua: null } }) }
   h.succes = 0
   h.echecs = 0
   noter(p, { genre: 'chute', cible: h.id, ...msg('journal.inconscient', { c: C(h) }) })
@@ -1029,6 +1053,69 @@ function drainer(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis: numb
     const gain = Math.min(perte, m.pvMax - m.pv)
     m.pv += gain
     noter(p, { genre: 'soin', auteur: m.id, cible: m.id, montant: gain, ...msg('journal.draine', { c: C(m), n: gain }) })
+  }
+}
+
+// ---------- Diminuer : lenteur, affaiblissement, puanteur, lycanthropie, corrosion ----------
+
+/** Forme corrosive : l'arme non magique du héros perd 1 point pour toucher, jusqu'à `ARME_ROUILLE_MAX`, jusqu'à la fin du combat. */
+function rongerArme(p: Partie, h: Heros, m: Monstre) {
+  const avant = Math.floor(h.etats.armeRongee?.valeur ?? 0)
+  if (avant >= ARME_ROUILLE_MAX) return
+  h.etats.armeRongee = { jusqua: null, valeur: avant + 1 }
+  noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg(avant + 1 >= ARME_ROUILLE_MAX ? 'journal.arme.rongee.max' : 'journal.arme.rongee', { c: C(h), c2: C(m), n: avant + 1 }) })
+}
+
+/** Corrosion : l'armure du héros perd 1 point de CA, jusqu'à la fin du combat, sans passer sous 10 ; sans armure (CA de 10 ou moins), rien à ronger. */
+function rongerArmure(p: Partie, h: Heros, m: Monstre) {
+  if (h.ca <= 10) return
+  const avant = perteDeCa(h)
+  if (avant >= h.ca - 10) return noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.armure.rongee.max', { c: C(h), ca: caActuelle(h) }) })
+  h.etats.armureRongee = { jusqua: null, valeur: avant + 1 }
+  noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.armure.rongee', { c: C(h), c2: C(m), n: avant + 1, ca: caActuelle(h) }) })
+}
+
+/** Corrosion mentale : un sort que le monstre rate subit son contre-coup, les dégâts psychiques de sa réaction (un monstre hors d'état d'agir ne réagit pas). */
+function corroderEsprit(p: Partie, m: Monstre, h: Heros) {
+  const n = profilDe(m).corrosionMentale
+  if (!n || agitPas(m) || !debout(h)) return
+  const recus = Math.floor(n * facteurDe(h, 'psychique'))
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.corrosion.mentale', { c: C(m), c2: C(h), n: recus }) })
+  blesserHeros(p, h, recus)
+}
+
+/** Lycanthropie : le héros mordu rate sa sauvegarde et est maudit, jusqu'au repos long de la campagne ou la fin du combat libre. Une réussite l'en protège pour le combat. */
+function maudireLycanthrope(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre) {
+  const x = a.lycanthropie!
+  const cle = `lycanthropie:${h.id}`
+  if (h.lycanthropie || m.epargnes?.includes(cle)) return
+  if (sauver(p, h, x.carac, x.dd, A(m, a))) {
+    ;(m.epargnes ??= []).push(cle)
+    return noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.lycanthropie.epargne', { c: C(h), c2: C(m) }) })
+  }
+  poserEtat(p, h, { etat: 'maudit', duree: null }, 0)
+  if (h.etats.maudit?.jusqua !== null || !h.etats.maudit) return
+  h.lycanthropie = true
+  noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.lycanthropie', { c: C(h), c2: C(m) }) })
+}
+
+/** Puanteur : au début de la manche, chaque héros à l'avant tente de résister à celle des monstres qui sont à l'avant ; s'il échoue, il est empoisonné jusqu'à la fin de la manche. */
+function puanteur(p: Partie) {
+  for (const m of p.monstres) {
+    const x = profilDe(m).puanteur
+    if (!x || !present(m) || m.arrivee === p.manche || m.rang !== 'avant') continue
+    for (const h of p.heros) {
+      const cle = `puanteur:${h.id}`
+      if (!debout(h) || h.rang !== 'avant' || h.etats.avale || m.epargnes?.includes(cle)) continue
+      if (sauver(p, h, x.carac, x.dd, W('puanteur'), false, 'empoisonne')) {
+        if (x.unique) {
+          ;(m.epargnes ??= []).push(cle)
+          noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.puanteur.epargne', { c: C(h), c2: C(m) }) })
+        }
+        continue
+      }
+      poserEtat(p, h, { etat: 'empoisonne', duree: 0 }, 0)
+    }
   }
 }
 
@@ -1071,7 +1158,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
   let conclue = false
   // Monstres réactifs qui ont déjà paré pendant cette carte.
   const pareesIci = new Set<string>()
-  for (let i = 0; i < a.nombre; i++) {
+  for (let i = 0; i < coupsDe(h, a); i++) {
     if (!debout(h)) return
     if (!debout(cible)) {
       const autre = plusBlesse(melee ? enMelee(p.monstres) : p.monstres.filter(present))
@@ -1131,7 +1218,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const lame = net && a.genre === 'arme' && h.equipement.lame ? LAMES[h.equipement.lame] : undefined
     const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
     if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
-    const perdus = blesserMonstre(p, cible, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
+    const perdus = blesserMonstre(p, cible, Math.max(0, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0) - malusDegats(h)), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
     if (amorceur && relayeur) {
       const pleins = [amorceur, relayeur].filter((x) => x.main.length >= MAIN_MAX)
       piocher(p, amorceur, 1)
@@ -1179,6 +1266,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
         balayage = undefined
       }
     }
+    // Forme corrosive : une arme non magique qui blesse la vase au contact perd 1 point pour toucher, jusqu'à ARME_ROUILLE_MAX.
+    if (net && melee && perdus > 0 && a.genre === 'arme' && profilDe(touchee).rongeArmes && !armeMagique(h)) rongerArme(p, h, touchee)
     // Frapper une créature de feu ou d'acide au contact coûte des PV, une fois par carte.
     const { epines } = profilDe(touchee)
     if (net && melee && epines && !pique) {
@@ -1220,8 +1309,10 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
       continue
     }
     const reussie = (effets.length > 0 && volonte(p, m)) || sauver(p, m, s.carac, dd, K(carte), estMagique(h, carte))
-    const plein = Math.floor(s.des)
+    const plein = Math.max(0, Math.floor(s.des) - malusDegats(h))
     blesserMonstre(p, m, reussie ? (s.moitie ? Math.floor(plein / 2) : 0) : plein, s.degats)
+    // Corrosion mentale : un sort que le monstre résiste mal retombe sur son lanceur.
+    if (!reussie && estMagique(h, carte)) corroderEsprit(p, m, h)
     // La mort d'une cible peut rompre la concentration : l'effet n'a plus personne pour le maintenir.
     if (!reussie && maintenu(h, carte)) for (const e of effets) poserEtat(p, m, e, dd, carte.concentration ? h.id : undefined, estMagique(h, carte), h)
   }
@@ -1273,8 +1364,11 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     if (lanceur) finConcentration(p, lanceur)
   }
   if (carte.purge) {
-    const { etats } = carte.cible === 'soi' ? h : herosDe(p, cible!)!
+    const traite = carte.cible === 'soi' ? h : herosDe(p, cible!)!
+    const { etats } = traite
     for (const e of carte.purge) delete etats[e]
+    // Une malédiction levée guérit aussi la lycanthropie.
+    if (carte.purge.includes('maudit')) delete traite.lycanthropie
     // Guéri du poison ou de la malédiction qui bloquait ses soins, le héros peut de nouveau être soigné.
     if (etats.sansSoin?.lie && !etats[etats.sansSoin.lie]) delete etats.sansSoin
   }
@@ -1589,6 +1683,13 @@ function finTourHeros(p: Partie) {
       delete h.etats.ronge
       noter(p, { genre: 'info', cible: h.id, ...msg('journal.durable.fin', { c: C(h) }) })
     }
+    // Lenteur et affaiblissement d'un souffle : une sauvegarde réussie à la fin du tour y met fin.
+    for (const e of ['ralenti', 'affaibli'] as const) {
+      const s = h.etats[e]?.sauvegarde
+      if (!s || !debout(h) || !sauver(p, h, s.carac, s.dd, E(h, e), s.magie, e)) continue
+      delete h.etats[e]
+      noter(p, { genre: 'info', cible: h.id, ...msg('journal.etat.fin', { c: C(h), e: E(h, e) }) })
+    }
   }
   for (const m of p.monstres) {
     const proies = avalesPar(p, m)
@@ -1607,7 +1708,12 @@ function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis = 0)
   drainer(p, h, a, m, subis)
   if (!debout(h)) return
   if (s?.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
-  if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
+  if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac, ...(s.valeur !== undefined && { valeur: s.valeur }), ...(s.repete && a.sauvegarde && { repete: a.sauvegarde.carac }) }, s.sauvegarde?.dd ?? a.sauvegarde?.dd ?? 0, undefined, a.magie)
+  // Un second état, posé seulement si le premier a pris (le nuage du dretch : « tant qu'il est empoisonné »).
+  const b = a.aussi
+  if (b && (!s || h.etats[s.etat])) poserEtat(p, h, { etat: b.etat, duree: b.duree, ...(b.valeur !== undefined && { valeur: b.valeur }), ...(b.repete && a.sauvegarde && { repete: a.sauvegarde.carac }) }, a.sauvegarde?.dd ?? 0, undefined, a.magie)
+  if (a.rongeArmure) rongerArmure(p, h, m)
+  if (a.lycanthropie) maudireLycanthrope(p, h, a, m)
   // Les soins sont bloqués aussi longtemps que l'état du coup : « tant qu'il est empoisonné », « tant qu'il est maudit ». Si le héros y a échappé, rien n'est bloqué.
   if (a.sansSoin && (!s || h.etats[s.etat])) {
     poserEtat(p, h, { etat: 'sansSoin', duree: s ? h.etats[s.etat]!.jusqua === null ? null : s.duree : null }, 0)
@@ -1987,7 +2093,9 @@ function debutManche(p: Partie) {
     if (!debout(h) && !h.mort && p.heros.some((x) => debout(x) && x.etats.auraVie)) soigner(p, h, 1)
     if (!debout(h)) destinee(p, h)
     // Un héros inconscient garde ses actions : il peut agir si un soin le relève pendant la manche.
-    h.action = h.bonus = h.reaction = h.mouvement = !h.mort
+    h.action = h.bonus = h.mouvement = !h.mort
+    // Ralenti : plus de réaction jusqu'à la fin de l'état.
+    h.reaction = !h.mort && !h.etats.ralenti
     h.sournoise = h.proie = h.sauvage = h.prouesse = h.blesse = false
     if (!debout(h)) continue
     // Survivant : un guerrier de niveau 18 se remet tant qu'il est sous la moitié de ses PV.
@@ -1999,6 +2107,7 @@ function debutManche(p: Partie) {
     }
     piocher(p, h, p.manche === 1 ? 6 + Number(EVEILLES.some((x) => possede(h, x))) : 2)
   }
+  puanteur(p)
   for (const h of p.heros) {
     if (!debout(h)) continue
     const sorts = [...(h.concentration && CARTES[h.concentration].repete ? [{ carte: h.concentration, niveau: h.concentrationNiveau }] : []), ...h.presences]
@@ -2095,11 +2204,11 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
     const offertes = (f.cartesPlus ?? []).filter((id) => CARTES[id].emplacement > 0 && !deBase[i].has(id))
     const gagnee = (c: { carte: string }) => !!f.cartesPlus?.includes(c.carte) && !deBase[i].has(c.carte)
     return {
-      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: Math.min(f.pv, f.pvMax - perdus), pvMax: f.pvMax - perdus, ...(perdus && { pvMaxPerdus: perdus }), ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
+      camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: Math.min(f.pv, f.pvMax - perdus), pvMax: f.pvMax - perdus, ...(perdus && { pvMaxPerdus: perdus }), ...(f.lycanthropie && { lycanthropie: true as const }), ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],
       ...(f.arme && { arme: f.arme }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
       // Endurance de l'orc : une chute évitée par combat.
-      etats: { ...gardes(f), ...(f.espece === 'orc' && { sursis: { jusqua: null } }) },
+      etats: { ...gardes(f), ...(f.espece === 'orc' && { sursis: { jusqua: null } }), ...(f.lycanthropie && { maudit: { jusqua: null } }) },
       emplacements: [...f.emplacements], main: paquet.filter(gagnee), pioche: melanger(p, paquet.filter((c) => !gagnee(c))), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
       sournoise: false, concentration: null, concentrationNiveau: 0, presences: [], temporaires: 0, inflexible: f.classe === 'guerrier' ? Number(f.niveau >= 9) + Number(f.niveau >= 13) + Number(f.niveau >= 17) : 0, succes: 0, echecs: 0, mort: false,
       ...(offertes.length && { offertes }),
@@ -2212,10 +2321,10 @@ export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {
     const objets = [...(f.objets ?? [])]
     for (const id of h.consommes) if (objets.includes(id)) objets.splice(objets.indexOf(id), 1)
     // La vie drainée reste sur la fiche jusqu'au prochain repos long ; la fiche garde son vrai maximum.
-    const { pvMaxPerdus: _avant, ...sans } = f
+    const { pvMaxPerdus: _avant, lycanthropie: _lycanthropie, ...sans } = f
     // Un héros garde au moins 1 PV maximum sur sa fiche : à 0, il ne pourrait plus ni combattre ni se relever avant un repos long.
     const perdus = Math.min(h.pvMaxPerdus ?? 0, Math.max(0, f.pvMax - 1))
-    return { ...sans, pv: Math.min(h.pv, f.pvMax - perdus), ...(perdus && { pvMaxPerdus: perdus }), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
+    return { ...sans, pv: Math.min(h.pv, f.pvMax - perdus), ...(perdus && { pvMaxPerdus: perdus }), ...(h.lycanthropie && { lycanthropie: true as const }), emplacements: [...h.emplacements], ...(f.objets && { objets }) }
   })
 }
 

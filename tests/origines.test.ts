@@ -101,7 +101,7 @@ describe('espèces en combat', () => {
       const pr = MONSTRES.find((m) => m.id === 'bleme')!.attaques[1]
       const avant = pr.surTouche
       pr.surTouche = s
-      try { return attaque(forcer(p, Array(20).fill(9), [18]), 1, 'guerrier').journal.find((e) => e.genre === 'sauvegarde')!.destin!.tirees.length } finally { pr.surTouche = avant }
+      try { return attaque(forcer(p, Array(20).fill(9), [18]), 1, 'guerrier').journal.find((e) => e.genre === 'sauvegarde' && e.params?.contre !== 'w:puanteur')!.destin!.tirees.length } finally { pr.surTouche = avant }
     }
     expect(tirees('gnome-forets', 'sag', 'entrave')).toBe(2)
     expect(tirees('gnome-forets', 'con', 'entrave')).toBe(1)
