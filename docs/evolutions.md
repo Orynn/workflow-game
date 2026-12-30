@@ -83,11 +83,13 @@ Choix du propriétaire (30 décembre 2026), à faire avant tout autre point.
 - [ ] **Des monstres plus fidèles au SRD** : 170 monstres sur 331 ont au moins une capacité notée dans `simplifie`, que le jeu ne joue pas. Chaque ticket ajoute une famille entière, pour les monstres convertis (`scripts/monstres.mjs`) et pour ceux de `src/moteur/monstres.ts`, et mesure l'équilibrage avant et après. Découpage, un ticket par ligne, dans cet ordre :
   1. **Les coups** (72 monstres touchés), en deux tickets :
      - frapper plus fort (ticket #196) : élan, attaque suivie d'un pouvoir, attaques avec avantage, monstres plus forts une fois blessés, déchaînement. Livré (ticket #196) : 35 monstres de plus se jouent comme dans le SRD, il en reste 135 avec une capacité notée dans `simplifie` ;
-     - tenir et user : dégâts qui durent, proies avalées, étreinte, têtes multiples et ripostes. Livré en partie (ticket #199) : dégâts qui durent, avalement, étreinte, griffe, martèlement, riposte, parade réactive et coups qui laissent sans force se jouent, 16 monstres de plus ; il en reste 119 avec une capacité notée dans `simplifie`. Restent à faire : les têtes multiples de l'hydre (« Multiple Heads », « Reactive Heads ») et la redirection du chef gobelin (« Redirect Attack »). Le point « Des monstres plus fidèles au SRD » reste à cocher plus tard.
-  2. **Ce qui affaiblit les héros** (38 monstres) : vie drainée, soins bloqués, PV maximum réduits, coups affaiblis, lenteur, puanteur, lycanthropie, corrosion.
+     - tenir et user : dégâts qui durent, proies avalées, étreinte, griffe, martèlement et ripostes. Livré (ticket #199) : 16 monstres de plus.
+  2. **Ce qui affaiblit les héros** (38 monstres), en deux tickets :
+     - vider la vie (ticket #198) : vie drainée, soins bloqués, PV maximum réduits ;
+     - diminuer : lenteur, coups affaiblis, puanteur, lycanthropie, corrosion.
   3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale.
   4. **La défense et les sorts** (49 monstres) : fuite agile, pas brumeux, division des gelées, absorption d'un élément, nuages, ténèbres, contresort, bénédiction, et la différence entre coups tranchants et perforants.
-  5. **Les capacités uniques** qui restent, et celles qui n'ont pas d'usage dans ce combat, à retirer de `simplifie` avec leur raison.
+  5. **Les capacités uniques** qui restent (les têtes de l'hydre et la redirection du chef gobelin, entre autres), et celles qui n'ont pas d'usage dans ce combat, à retirer de `simplifie` avec leur raison.
 
 ## À décider par le propriétaire avant tout ticket
 - **Créer ses propres campagnes** : écrire une campagne maison et la jouer comme les autres, copier une histoire écrite, et donner ses campagnes dans le fichier d'« Options ». Mis de côté le 30 décembre 2026 : l'éditeur est déjà écrit dans la PR #195, à reprendre si le propriétaire le demande.
