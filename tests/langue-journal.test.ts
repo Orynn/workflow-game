@@ -251,6 +251,23 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['refus.meneur.monstre', undefined, 'Ce monstre n’attend pas le choix du meneur.', 'This monster is not waiting for the game master.'],
     ['refus.meneur.attaque', undefined, 'Cette attaque n’est pas possible.', 'This attack is not possible.'],
     ['refus.meneur.cible', undefined, 'Cette cible n’est pas possible.', 'This target is not possible.'],
+    // Ticket #199 : tenir et user.
+    ['journal.etreint', { c: C(h), c2: C(g1) }, 'Gobelin 1 agrippe Brunehaut : entravé.', 'Goblin 1 grapples Brunhild: restrained.'],
+    ['journal.avale', { c: C(h), c2: C(g1) }, 'Gobelin 1 avale Brunehaut, qui est entravé et à l’abri des autres coups.', 'Goblin 1 swallows Brunhild, who is restrained and safe from other blows.'],
+    ['journal.durable', { c: C(h), c2: C(g1) }, 'Gobelin 1 ronge Brunehaut : des dégâts à chaque manche.', 'Goblin 1 gnaws at Brunhild: damage every round.'],
+    ['journal.durable.degats', { c: C(h), c2: C(g1), n: 5 }, 'Brunehaut subit 5 dégâts de Gobelin 1.', 'Brunhild takes 5 damage from Goblin 1.'],
+    ['journal.durable.resiste', { c: C(h), c2: C(g1), n: 0 }, 'Brunehaut résiste aux dégâts de Gobelin 1.', 'Brunhild resists the damage from Goblin 1.'],
+    ['journal.durable.fin', { c: C(h) }, 'Les dégâts qui durent sur Brunehaut cessent.', 'The lasting damage on Brunhild stops.'],
+    ['journal.plaie.close', { c: C(h) }, 'Le soin referme la plaie de Brunehaut : ses dégâts cessent.', 'Healing closes the wound on Brunhild: the damage stops.'],
+    ['journal.libere.tente', { c: C(h), c2: C(g1) }, 'Brunehaut tente de se libérer de Gobelin 1.', 'Brunhild tries to break free from Goblin 1.'],
+    ['journal.libere', { c: C(h), c2: C(g1) }, 'Brunehaut se libère de Gobelin 1.', 'Brunhild breaks free from Goblin 1.'],
+    ['journal.lache', { c: C(h), c2: C(g1) }, 'Gobelin 1 ne peut plus tenir Brunehaut : il est libre.', 'Goblin 1 can no longer hold Brunhild: free at last.'],
+    ['journal.recrache', { c: C(h), c2: C(g1) }, 'Gobelin 1 recrache Brunehaut, qui tombe à terre.', 'Goblin 1 spits out Brunhild, who falls prone.'],
+    ['journal.sort.cadavre', { c: C(h), c2: C(g1) }, 'Brunehaut sort du corps de Gobelin 1, à terre.', 'Brunhild climbs out of Goblin 1’s body, prone.'],
+    ['journal.recrache.seuil', { c2: C(g1) }, 'Gobelin 1 a trop souffert de ce qui est dans son ventre.', 'Goblin 1 has suffered too much from what is in its belly.'],
+    ['journal.faible.chute', { c: C(h), a: att(g1) }, 'Brunehaut est trop faible : Épée courte le fait tomber à 0 PV.', 'Brunhild is too weak: Shortsword drops them to 0 HP.'],
+    ['journal.faible.entrave', { c: C(h), a: att(g1) }, 'Brunehaut est trop faible : Épée courte le laisse inerte, entravé.', 'Brunhild is too weak: Shortsword leaves them helpless, restrained.'],
+    ['journal.riposte', { c: C(g1), c2: C(h) }, 'Gobelin 1 riposte contre Brunehaut.', 'Goblin 1 ripostes against Brunhild.'],
   ]
   it('la liste couvre toutes les clés', () => {
     expect([...new Set(lignes.map((l) => l[0]))].sort()).toEqual(Object.keys(GABARITS).sort())

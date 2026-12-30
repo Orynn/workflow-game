@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 135, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 119, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {
@@ -56,7 +56,7 @@ describe('monstres du SRD', () => {
         expect(a.nombre, ou).toBeGreaterThanOrEqual(1)
         if (a.type === 'soutien') expect(a.des, ou).toBeGreaterThan(0)
         else expect(a.des + a.plus > 0 || !!a.surTouche || !!a.prise, ou).toBe(true)
-        if (a.type === 'souffle' && !a.sauvegarde) expect(a.magie, ou).toBe(true)
+        if (a.type === 'souffle' && !a.sauvegarde && !a.tenu) expect(a.magie, ou).toBe(true)
         if (a.type !== 'souffle') expect(a.sauvegarde, ou).toBeUndefined()
       }
     }

@@ -49,7 +49,10 @@ function expliquerPrise(etat: Etat, e: EtatActif, l: Langue): string {
 /** Effet d'un état, puis ce qui y met fin, dans la langue (le nom du lanceur reste tel quel). */
 export function expliquerEtat(p: Partie, c: Heros | Monstre, etat: Etat, l: Langue = 'fr'): string {
   const e = c.etats[etat]!
-  if (etat === 'etreint' || etat === 'avale' || (etat === 'ronge' && e.durables)) return expliquerPrise(etat, e, l)
+  if (etat === 'etreint' || etat === 'avale' || (etat === 'ronge' && e.durables)) {
+    const reste = e.jusqua === null ? 0 : e.jusqua - p.manche + 1
+    return [expliquerPrise(etat, e, l), ...(reste > 0 ? [reste === 1 ? t(l, 'bulle.etat.manche') : t(l, 'bulle.etat.reste', { n: reste })] : [])].join(' ')
+  }
   const [id, valeurs = {}] = effetEtat(c, etat, e)
   const v = valeurs.n ?? 0
   const degats = pv(l, v, e)
