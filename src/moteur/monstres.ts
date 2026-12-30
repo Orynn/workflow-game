@@ -210,7 +210,7 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Coup', icone: 'fist', type: 'melee', nombre: 2, bonus: 10, des: 18, plus: 6, element: { des: 9, degats: 'force' }, poids: 2 },
       { nom: 'Trait de force', icone: 'bolt-spell-cast', type: 'distance', nombre: 2, bonus: 9, des: 22, plus: 0, element: { degats: 'force' }, poids: 1 },
       // Slow (recharge 5-6) : le sort Lenteur, DD 17 ; la sauvegarde est de Sagesse, comme dans le sort. Un rang entier, une sauvegarde retentée à la fin de chaque tour.
-      { nom: 'Lenteur', icone: 'snail', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, surTouche: { etat: 'ralenti', duree: null, repete: true }, recharge: 1 / 3, poids: 2 },
+      { nom: 'Lenteur', icone: 'snail', type: 'souffle', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, surTouche: { etat: 'ralenti', duree: null, repete: true }, recharge: 1 / 3, poids: 1 },
     ],
   },
   {
