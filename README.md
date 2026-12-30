@@ -20,7 +20,7 @@ Chaque exécution de la CI fournit aussi ce fichier (artefact « jeu »).
 - Cartes de classe : `src/moteur/cartes.ts` et `cartes-classes.ts` ; espèces, historiques et dons : `src/moteur/origines.ts` ; armes et objets : `src/moteur/armes.ts` et `objets.ts` ; sorts : `src/moteur/sorts.ts` ; monstres et rencontres : `src/moteur/monstres.ts`
 - `npm test` : tests du moteur et parties complètes simulées
 - `npm run equilibrage` : taux de victoire d'un joueur automatique sur chaque rencontre
-- `npm run monstres -- <données>` : reconvertit les monstres du SRD
+- `npm run monstres` : reconvertit les monstres du SRD
 - `python scripts/srd-texte.py <PDF français> <PDF anglais>` : extrait à nouveau le texte du SRD (voir l'en-tête du script)
 - `npm run icones` : à relancer après l'ajout d'une icône
 
