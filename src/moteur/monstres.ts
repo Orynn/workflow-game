@@ -369,6 +369,8 @@ export interface Palier {
   /** Du plus fort au plus faible : le premier qui tient dans le budget sert de noyau. */
   noyaux: string[][]
   renforts: string[]
+  /** Nombre d'exemplaires d'un renfort au plus, quand il en faut moins que la règle commune (`exemplaires`). */
+  maximum?: Record<string, number>
 }
 export interface Rencontre { id: string; paliers: Palier[]; /** Les deux chemins d'une étape d'histoire viennent de deux familles différentes, quand les rencontres en ont une. */ famille?: string; /** Couvert posé au début du combat. Absent : tout le monde est à découvert. */ terrain?: Terrain }
 
@@ -381,7 +383,7 @@ export const RENCONTRES: Rencontre[] = [
   ] },
   { id: 'crypte', paliers: [
     { depuis: 1, nom: 'La crypte oubliée', texte: 'Les morts se relèvent, lents mais tenaces.', noyaux: [['squelette', 'zombie']], renforts: ['squelette', 'zombie', 'goule'] },
-    { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'] },
+    { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'], maximum: { momie: 1, necrophage: 2 } },
     { depuis: 11, nom: 'La cour du vampire', texte: 'Le maître des lieux reçoit, et il a soif.', noyaux: [['vampire'], ['vampirien', 'vampirien']], renforts: ['momie', 'ame-en-peine', 'vampirien'] },
     { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'] },
   ] },
@@ -439,14 +441,14 @@ export function difficulte(niveaux: number[], monstres: string[]): Difficulte {
 
 /** Complète le noyau d'une rencontre jusqu'au budget du groupe. Le plus faible noyau reste, même s'il le dépasse. */
 export function composer(r: Rencontre, niveaux: number[], voulue: Difficulte): string[] {
-  const { noyaux, renforts, depuis } = palierDe(r, niveaux)
+  const { noyaux, renforts, depuis, maximum } = palierDe(r, niveaux)
   const total = voulue === 'extrême' ? budget(niveaux, 2) * 1.5 : budget(niveaux, ['faible', 'modérée', 'élevée'].indexOf(voulue))
   const liste = [...(noyaux.find((n) => experience(n) <= total) ?? noyaux.at(-1)!)]
   let reste = total - experience(liste)
   while (liste.length < (depuis > 1 ? TAILLE_VISEE : MONSTRES_MAX)) {
     const ideal = reste / Math.max(1, TAILLE_VISEE - liste.length)
     const nombre = (id: string) => liste.filter((x) => x === id).length
-    const [choix] = renforts.filter((id) => PROFILS[id].xp <= reste && nombre(id) < exemplaires(id, depuis))
+    const [choix] = renforts.filter((id) => PROFILS[id].xp <= reste && nombre(id) < Math.min(exemplaires(id, depuis), maximum?.[id] ?? Infinity))
       .sort((a, b) => Math.abs(PROFILS[a].xp - ideal) - Math.abs(PROFILS[b].xp - ideal) || nombre(a) - nombre(b))
     if (!choix) break
     liste.push(choix)
