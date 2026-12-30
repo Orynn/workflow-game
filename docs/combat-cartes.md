@@ -335,7 +335,7 @@ Le SRD 5.2.1 a 9 espèces (28 choix avec les lignées), 4 historiques et 17 dons
 - **Laissés de côté** : ce qui fait quitter le combat, les pièges pour leur porteur, et les armures qui séparent coups tranchants, perforants et contondants. La fiche donne la raison pour chacun.
 
 ### Monstres
-Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche par nom (français ou anglais), famille et puissance. 34 sont écrits dans `monstres.ts` pour les rencontres prêtes ; les 297 autres sont convertis par `npm run monstres` (`scripts/monstres.mjs`, noms français dans `monstres-noms.mjs`) vers `src/donnees/monstres.json`. Un test compare la CA, les PV et la puissance de chacun au SRD.
+Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche par nom (français ou anglais), famille et puissance. 34 sont écrits dans `monstres.ts` pour les rencontres prêtes ; les 297 autres sont convertis par `npm run monstres` (`scripts/monstres.mjs`, qui lit leurs entrées du SRD en anglais dans `scripts/srd-monstres.json`, noms français dans `monstres-noms.mjs`) vers `src/donnees/monstres.json`. Un test compare la CA, les PV et la puissance de chacun au SRD.
 
 | Monstres du SRD | Nombre |
 |---|---|

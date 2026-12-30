@@ -1,14 +1,11 @@
 // Convertit les monstres du SRD 5.2.1 (données de 5etools, entrées marquées « srd52 ») en profils du jeu.
-// Usage : npm run monstres -- <dossier data de 5etools>. Écrit src/donnees/monstres.json.
+// Usage : npm run monstres. Lit scripts/srd-monstres.json (les seules entrées du SRD, gardées dans le dépôt) et écrit src/donnees/monstres.json.
 // Ce que le jeu ne sait pas jouer est relevé dans « simplifie », jamais perdu en silence.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { ATTAQUES, NOMS, PROPRES } from './monstres-noms.mjs'
 
-const dossier = process.argv[2]
-if (!dossier) throw new Error('Indiquez le dossier « data » de 5etools.')
-const lire = (f) => JSON.parse(readFileSync(join(dossier, f), 'utf8'))
-const tous = lire('bestiary/bestiary-xmm.json').monster.filter((m) => m.srd52)
+const srd = JSON.parse(readFileSync(new URL('./srd-monstres.json', import.meta.url), 'utf8'))
+const tous = srd.monster
 const nomSrd = (m) => (typeof m.srd52 === 'string' ? m.srd52 : m.name)
 
 /** Déjà écrits à la main dans monstres.ts, avec leurs rencontres. */
@@ -159,7 +156,7 @@ const SORTS = {
   'Dominate Person': () => ({ nom: 'Domination', icone: 'evil-eyes', carac: 'sag', etat: 'entrave', duree: 2, charme: true, seul: true }), Telekinesis: () => ({ nom: 'Télékinésie', icone: 'psychic-waves', carac: 'for', etat: 'entrave', seul: true }),
   'Cure Wounds': (n) => ({ nom: 'Soins', icone: 'healing', soin: D(2 * n, 8) + 4 }), 'Healing Word': (n) => ({ nom: 'Mot de guérison', icone: 'healing', soin: D(2 * n, 4) + 3 }),
 }
-const NIVEAUX = lire('spells/spells-xphb.json').spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
+const NIVEAUX = srd.spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
 /** Sorts de combat que les monstres du jeu ne lancent pas : relevés comme simplifiés. Les autres ne servent pas dans un combat. */
 const SORTS_OMIS = ['Counterspell', 'Shield', 'Bless', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Darkness', 'Fog Cloud', 'Fly', 'Misty Step', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image', 'Slow', 'Magic Circle', 'Resurrection']
 
