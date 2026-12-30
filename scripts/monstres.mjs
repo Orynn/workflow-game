@@ -335,7 +335,7 @@ function profil(m) {
     // « Avantage si la cible est agrippée par lui » : un héros agrippé est entravé, et le jeu donne déjà l'avantage contre un héros entravé.
     else if (/ATK:[^.]*with Advantage if(?! the target is Grappled)/.test(texte)) omis.add('Advantage')
     const jets = jetDAttaque(nom, texte, omis)
-    if (jets && /had Advantage on the attack roll/.test(texte) && !jets.some((j) => j.siAvantage)) omis.add('Advantage')
+    if (jets && /damage if the \w+ had Advantage on the attack roll/.test(texte) && !jets.some((j) => j.siAvantage)) omis.add('Advantage')
     const x = jets ? undefined : ATTAQUES[nom] ? pouvoir(nom, texte, a.name, omis) : undefined
     if (/First Roar/.test(texte)) for (const rugit of texte.split(/(?:First|Second|Third) Roar\. /).slice(1)) pouvoirs.push({ ...pouvoir(nom, rugit, '', omis), recharge: undefined, fois: 1 })
     else if (jets) simples.push(...jets)
