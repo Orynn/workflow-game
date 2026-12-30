@@ -106,7 +106,7 @@ export const GABARITS: Record<string, string> = {
   'journal.piege.heros.rien': 'Piège ! {c} tombe dans une fosse cachée mais n’a rien. Le piège est utilisé.',
   'journal.piege.monstre': 'Piège ! {c} tombe dans une fosse cachée. Le piège est utilisé.',
   'journal.passe.avant': '{c} passe à l’avant.',
-  'journal.elan': '{c} fonce sur {c2} : son élan ajoute des dégâts et peut le jeter à terre.',
+  'journal.elan': '{c} fonce sur {c2}, avec son élan.',
   'journal.enchaine': '{c} enchaîne avec {a}.',
   'journal.dechaine': '{c} se déchaîne : un coup de plus sur {c2}.',
   'journal.furieux': '{c} devient fou furieux : il frappe n’importe qui.',

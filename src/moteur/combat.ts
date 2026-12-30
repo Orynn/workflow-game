@@ -1252,7 +1252,7 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
 /** Pouvoir qui suivrait cette attaque dans la même manche : le premier de `puis` qui est disponible. Aucun si tous sont épuisés. */
 export function suiteDe(p: Partie, m: Monstre, a: AttaqueMonstre): number | undefined {
   const attaques = attaquesDe(m)
-  return a.puis?.find((i) => { const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i) })
+  return a.puis?.find((i) => { if (!attaques[i]) return false; const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i) })
 }
 
 /** Début de manche d'un monstre : ses attaques se rechargent, l'ancienne intention s'efface. Faux s'il vient d'arriver. */
@@ -1389,7 +1389,7 @@ function conclureCoup(p: Partie, x: Attente) {
   if (h.etats.epines && a.type === 'melee' && x.degats > 0) blesserMonstre(p, m, Math.floor(h.etats.epines.valeur!), h.etats.epines.degats!)
   if (verifierFin(p)) return
   // Déchaînement : un coup de plus sur un héros qui était déjà blessé, une fois par combat.
-  const deplus = !!a.dechainement && !m.dechaine && touche && x.degats > 0 && etaitBlesse && debout(m) && !x.coup.deplus
+  const deplus = !!a.dechainement && !m.dechaine && touche && x.degats > 0 && etaitBlesse && debout(m) && !x.coup.deplus && !x.coup.opportunite && !x.coup.legendaire
   if (deplus) {
     m.dechaine = true
     noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.dechaine', { c: C(m), c2: C(h) }) })
@@ -1448,9 +1448,9 @@ function annulerSort(p: Partie, m: Monstre) {
 }
 
 /** Un monstre dominé ou confus frappe un des siens. */
-function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre) {
+function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre, victime?: Monstre) {
   const a = prevue.type === 'soutien' || prevue.des + prevue.plus <= 0 ? attaquesDe(m)[0] : prevue
-  const autre = plusBlesse(p.monstres.filter((x) => present(x) && x !== m))
+  const autre = victime ?? plusBlesse(p.monstres.filter((x) => present(x) && x !== m))
   if (!autre) return
   noter(p, { genre: 'info', auteur: m.id, cible: autre.id, ...msg('journal.coup.part', { c: C(m), a: A(m, a), c2: C(autre) }) })
   blesserMonstre(p, autre, Math.floor(a.des + a.plus), 'arme')
@@ -1463,7 +1463,7 @@ function derouler(p: Partie, opportunite: boolean) {
     const m = monstreDe(p, coup.monstre)!
     if (!debout(m)) continue
     if (!coup.opportunite && agitPas(m)) {
-      if (coup.premier) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.ne.peut.agir', { c: C(m) }) })
+      if (coup.premier && !coup.suite) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.ne.peut.agir', { c: C(m) }) })
       if (coup.dernier) finTourMonstre(p, m)
       continue
     }
@@ -1473,13 +1473,14 @@ function derouler(p: Partie, opportunite: boolean) {
     const hasard = m.furieux && !coup.opportunite && !coup.passe && a.type !== 'soutien' ? auSort<Heros | Monstre>(p, [...visables(p, auContact(a)), ...p.monstres.filter((x) => x !== m && present(x))]) : undefined
     const trahit = m.etats.domine || (egare >= 0.5 && egare < 0.7) || hasard?.camp === 'monstres'
     if (trahit || egare < 0.5 || (m.etats.souleve && auContact(a)) || (m.etats.ralenti && (!coup.premier || coup.suite) && !coup.opportunite)) {
-      if (trahit) trahir(p, m, a)
+      if (trahit) trahir(p, m, a, hasard?.camp === 'monstres' ? hasard : undefined)
       else noter(p, { genre: 'info', auteur: m.id, ...msg(m.etats.souleve ? 'journal.ne.peut.atteindre' : m.etats.confus ? 'journal.erre' : 'journal.trop.lent', { c: C(m) }) })
       if (verifierFin(p)) return
       if (coup.dernier) finTourMonstre(p, m)
       continue
     }
-    const h = coup.opportunite ? herosDe(p, coup.cible) : coup.legendaire ? auSort(p, visables(p, auContact(a))) : cibleReelle(p, m)
+    // Déchaîné, le monstre frappe le héros que le sort a désigné, et non celui qu'il avait annoncé.
+    const h = coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, visables(p, auContact(a))) : cibleReelle(p, m)
     if (!h) continue
     if (coup.suite && !coup.passe) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.enchaine', { c: C(m), a: A(m, a) }) })
     if (a.magie && coup.premier && !coup.passe) {

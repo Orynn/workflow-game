@@ -127,6 +127,24 @@ describe('attaque et pouvoir dans la même manche', () => {
       for (const i of a.puis!) expect(m.attaques[i], `${m.id} ${i}`).toMatchObject({ type: 'souffle', ensuite: true })
     }
   })
+  it('un monstre qui ne peut pas agir ne dit « ne peut agir » qu’une fois, même avec un pouvoir enchaîné', () => {
+    const p = partie(['momie'])
+    p.monstres[0].etats.endormi = { jusqua: 99 }
+    const q = fin(p)
+    expect(cles(q, 'journal.ne.peut.agir')).toBe(1)
+    expect(cles(q, 'journal.enchaine')).toBe(0)
+    expect(q.heros[0].pv).toBe(q.heros[0].pvMax)
+  })
+  it('le silence n’empêche pas le regard, qui n’est pas un sort', () => {
+    const p = partie(['momie'])
+    p.monstres[0].etats.silence = { jusqua: 99 }
+    expect(cles(fin(p), 'journal.enchaine')).toBe(1)
+  })
+  it('un pouvoir qui pointe une attaque de phase pas encore commencée est ignoré', () => {
+    const p = partie(['momie'])
+    const m = p.monstres[0]
+    expect(suiteDe(p, m, { ...attaquesDe(m)[0], puis: [9] })).toBeUndefined()
+  })
   it('un pouvoir à plusieurs choix : le premier qui est disponible part', () => {
     const p = partie(['aboleth'])
     const m = p.monstres[0]
@@ -187,6 +205,21 @@ describe('déchaînement', () => {
     expect(q.monstres[0].dechaine).toBe(true)
     const r = fin(q)
     expect(cles(r, 'journal.dechaine')).toBe(1)
+  })
+  it('pas de coup de plus pour un coup au passage', () => {
+    let p = partie(['giant-hyena'])
+    p.heros[0].pv = 30
+    p = agir(p, { type: 'rang', heros: p.heros[0].id })
+    expect(cles(p, 'journal.dechaine')).toBe(0)
+    expect(p.monstres[0].dechaine).toBeUndefined()
+  })
+  it('un élan suivi d’un déchaînement : chacun joue son rôle', () => {
+    // La chèvre géante a un élan, la hyène un déchaînement : deux monstres, deux règles, un seul tour.
+    const p = partie(['giant-goat', 'giant-hyena'])
+    p.heros[0].pv = 30
+    const q = fin(p)
+    expect(cles(q, 'journal.elan')).toBe(1)
+    expect(cles(q, 'journal.dechaine')).toBe(1)
   })
   it('sur un héros en pleine forme : rien de plus', () => {
     const q = fin(partie(['giant-hyena']))

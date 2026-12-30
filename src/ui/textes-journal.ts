@@ -100,7 +100,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.piege.heros.rien': 'Trap! {c} falls into a hidden pit but is unharmed. The trap is spent.',
   'journal.piege.monstre': 'Trap! {c} falls into a hidden pit. The trap is spent.',
   'journal.passe.avant': '{c} moves to the front.',
-  'journal.elan': '{c} charges {c2}: the run-up adds damage and can knock them down.',
+  'journal.elan': '{c} charges {c2} at a run.',
   'journal.enchaine': '{c} follows up with {a}.',
   'journal.dechaine': '{c} goes on a rampage: one more blow on {c2}.',
   'journal.furieux': '{c} goes berserk: it strikes anyone.',

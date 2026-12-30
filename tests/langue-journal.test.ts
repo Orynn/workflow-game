@@ -169,7 +169,7 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.piege.heros.rien', { c: C(h) }, 'Piège ! Brunehaut tombe dans une fosse cachée mais n’a rien. Le piège est utilisé.', 'Trap! Brunhild falls into a hidden pit but is unharmed. The trap is spent.'],
     ['journal.piege.monstre', { c: C(g2) }, 'Piège ! Gobelin 2 tombe dans une fosse cachée. Le piège est utilisé.', 'Trap! Goblin 2 falls into a hidden pit. The trap is spent.'],
     ['journal.passe.avant', { c: C(g1) }, 'Gobelin 1 passe à l’avant.', 'Goblin 1 moves to the front.'],
-    ['journal.elan', { c: C(g1), c2: C(h) }, 'Gobelin 1 fonce sur Brunehaut : son élan ajoute des dégâts et peut le jeter à terre.', 'Goblin 1 charges Brunhild: the run-up adds damage and can knock them down.'],
+    ['journal.elan', { c: C(g1), c2: C(h) }, 'Gobelin 1 fonce sur Brunehaut, avec son élan.', 'Goblin 1 charges Brunhild at a run.'],
     ['journal.enchaine', { c: C(g1), a: att(g1) }, 'Gobelin 1 enchaîne avec Épée courte.', 'Goblin 1 follows up with Shortsword.'],
     ['journal.dechaine', { c: C(g1), c2: C(h) }, 'Gobelin 1 se déchaîne : un coup de plus sur Brunehaut.', 'Goblin 1 goes on a rampage: one more blow on Brunhild.'],
     ['journal.furieux', { c: C(g1) }, 'Gobelin 1 devient fou furieux : il frappe n’importe qui.', 'Goblin 1 goes berserk: it strikes anyone.'],

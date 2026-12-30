@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, aElan, agitPas, apercu, attaquesDe, auContact, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, aElan, agitPas, apercu, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
@@ -235,8 +235,8 @@ function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Mo
   const r: string[] = []
   for (const s of a.si ?? []) {
     if (s.quand === 'elan') r.push(t(l, 'monstre.attaque.elan', { effets: effetsElan(s, l), pris: m?.elanPris ? t(l, 'monstre.attaque.elan.pris') : '' }))
-    // Un monstre en combat a déjà ses dégâts du moment dans `a.des` : seul le profil seul dit ce que « blessé » change.
-    else if (s.quand === 'blesse') r.push(t(l, 'monstre.attaque.blesse', { n: n(s.des) }))
+    // Un monstre blessé en combat a déjà ses dégâts du moment dans `a.des` : la ligne le dit, pour ne pas laisser croire à une double baisse.
+    else if (s.quand === 'blesse') r.push(t(l, m && blesse(m) ? 'monstre.attaque.blesse.compte' : 'monstre.attaque.blesse', { n: n(s.des) }))
     else r.push(t(l, s.quand === 'cibleBlessee' ? 'monstre.attaque.cibleBlessee' : 'monstre.attaque.cibleEntravee', { n: n(s.des) }))
   }
   if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }))
