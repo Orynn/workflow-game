@@ -53,6 +53,36 @@ describe('actions légendaires : le tirage', () => {
   })
 })
 
+describe('actions légendaires : sorts et jets multiples', () => {
+  const rayons = (p: Partie) => p.journal.filter((e) => e.cle === 'journal.monstre.legendaire' && String(e.params!.a).endsWith('|Rayon ardent')).length
+  it('Rayons de feu : trois rayons au niveau 2, quatre au niveau 3, chacun avec son jet', () => {
+    for (const [id, n] of [['dragon-rouge-adulte', 3], ['dragon-rouge-ancien', 4]] as const) {
+      const vus = new Set<number>()
+      for (let graine = 1; graine <= 40; graine++) {
+        const p = fin(partie([id], graine))
+        const tires = noms(p).filter((x) => x.endsWith('|Rayons de feu')).length
+        expect(rayons(p)).toBe(tires * n)
+        vus.add(tires)
+      }
+      expect(vus.has(1)).toBe(true)
+    }
+  })
+  it('un monstre réduit au silence ne lance aucun sort légendaire', () => {
+    for (let graine = 1; graine <= 20; graine++) {
+      const p = partie(['dragon-rouge-adulte'], graine)
+      p.monstres[0].etats.silence = { jusqua: null }
+      expect(noms(fin(p)).filter((x) => /Rayons de feu|Présence impérieuse/.test(x))).toEqual([])
+    }
+  })
+  it('un sort légendaire ne consomme ni l’usage ni la recharge du pouvoir du monstre (Rupture vitale de la liche)', () => {
+    const q = partie(['liche'])
+    q.monstres[0].intention = { attaque: 0, cible: q.heros[0].id }
+    const r = fin(q)
+    expect(r.monstres[0].epuisees).not.toContain(1)
+    expect(r.monstres[0].usages[1]).toBeUndefined()
+  })
+})
+
 describe('actions légendaires : conditions', () => {
   const aboleth = (graine: number, tenu: boolean) => {
     const p = partie(['aboleth'], graine, tenu ? 1 : 100)

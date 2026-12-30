@@ -1788,6 +1788,8 @@ export function actionsLegendaires(p: Partie, m: Monstre): number[] {
     if (x.sans === 'charmeOuAgrippe' && !tenusPar(p, m).length) return []
     if (x.soin) return m.pv < m.pvMax ? [i] : []
     const a = x.sort ?? (x.attaque === undefined ? undefined : attaques[x.attaque])
+    // Un monstre réduit au silence ne lance plus de sort.
+    if (m.etats.silence && a?.magie) return []
     return a && ciblesDe(p, m, a).length ? [i] : []
   })
 }
@@ -1810,6 +1812,9 @@ function tirerLegendaire(p: Partie, m: Monstre, coup: Coup): boolean {
   }
   if (x.sort) coup.sort = x.sort
   else coup.attaque = x.attaque!
+  // Plusieurs jets (les rayons d'un sort) : les coups suivants sont les mêmes, tirés sans nouveau tirage.
+  const jets = attaqueDuCoup(m, coup)
+  if (jets.type !== 'souffle' && jets.nombre > 1) p.file.unshift(...Array.from({ length: Math.floor(jets.nombre) - 1 }, () => ({ ...coup })))
   noter(p, { genre: 'info', auteur: m.id, ...msg('journal.legendaire.action', { c: C(m), x: L(m, x) }) })
   return true
 }
@@ -1878,7 +1883,8 @@ function derouler(p: Partie, opportunite: boolean) {
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...(a.seul ? msg('journal.vise.heros', { c: C(m), a: A(m, a), c2: C(h) }) : msg('journal.vise.rang', { c: C(m), a: A(m, a), r: R(h.rang) })) })
       for (const x of visesPar(p, a, h)) subir(p, m, x, a, m.etats.affaibli?.valeur ?? 0)
       if (verifierFin(p)) return
-      finTourMonstre(p, m)
+      // Un sort légendaire ne finit pas le tour du monstre : ses états et ses dégâts durables passent une seule fois par manche.
+      if (!coup.legendaire) finTourMonstre(p, m)
       continue
     }
     if (horsMagie(h, a)) {
