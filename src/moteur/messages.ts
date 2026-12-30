@@ -4,7 +4,7 @@
  *
  * Gabarit : `{nom}` est remplacé par la valeur ; `{n#singulier|pluriel}` choisit selon le nombre `n`.
  * Une valeur qui désigne une donnée du jeu est écrite avec un préfixe, pour être traduite à l'affichage :
- * `c:` combattant, `k:` carte, `e:` état, `a:` attaque de monstre, `z:` zone, `r:` rang, `w:` mot de la table `MOTS`.
+ * `c:` combattant, `k:` carte, `e:` état, `a:` attaque de monstre, `l:` action légendaire, `z:` zone, `r:` rang, `w:` mot de la table `MOTS`.
  */
 import type { Etat, Message, Monstre, Rang } from './types'
 
@@ -14,6 +14,8 @@ export const C = (c: { id: string }) => `c:${c.id}`
 export const K = (c: { id: string; nom: string }) => `k:${c.id}|${c.nom}`
 export const E = (c: { camp: string }, e: Etat) => `e:${e}@${c.camp}`
 export const A = (m: Pick<Monstre, 'profil'>, a: { nom: string }) => `a:${m.profil}|${a.nom}`
+/** Action légendaire d'un monstre, par son nom français. */
+export const L = (m: Pick<Monstre, 'profil'>, x: { nom: string }) => `l:${m.profil}|${x.nom}`
 export const Z = (id: string) => `z:${id}`
 export const R = (rang: Rang) => `r:${rang}`
 export const W = (mot: keyof typeof MOTS) => `w:${mot}`
@@ -94,6 +96,8 @@ export const GABARITS: Record<string, string> = {
   'journal.monstre': '{c}, {a} sur {c2} : {w}.',
   'journal.monstre.opportunite': '{c}, attaque d’opportunité, {a} sur {c2} : {w}.',
   'journal.monstre.legendaire': '{c}, action légendaire, {a} sur {c2} : {w}.',
+  'journal.legendaire.action': '{c}, action légendaire : {x}.',
+  'journal.legendaire.soin': '{c}, action légendaire : {x}, regagne {n} PV.',
   'journal.image': 'Le coup détruit une image de {c}.',
   'journal.reaction.auto': 'Réaction automatique de {c} : {k}.',
   'journal.reaction': '{c} réagit : {k}.',

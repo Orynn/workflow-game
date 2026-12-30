@@ -2,7 +2,10 @@
 // Usage : npm run monstres. Lit scripts/srd-monstres.json (les seules entrées du SRD, gardées dans le dépôt) et écrit src/donnees/monstres.json.
 // Ce que le jeu ne sait pas jouer est relevé dans « simplifie », jamais perdu en silence.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { ATTAQUES, NOMS, PROPRES } from './monstres-noms.mjs'
+import { ATTAQUES, LEGENDAIRES, NOMS, PROPRES } from './monstres-noms.mjs'
+
+/** Actions légendaires que le jeu ne joue pas, par monstre, avec la raison. */
+const MANQUES = {}
 
 const srd = JSON.parse(readFileSync(new URL('./srd-monstres.json', import.meta.url), 'utf8'))
 const tous = srd.monster
@@ -312,14 +315,65 @@ function sortsDe(m, omis) {
       const niveau = Number(ecrit.match(/level (\d) version/)?.[1] ?? NIVEAUX[nom])
       if (!SORTS[nom]) { if (SORTS_OMIS.includes(nom)) omis.add(nom); continue }
       if (!dd) throw new Error(`DD introuvable : ${m.name}, ${texte}`)
-      const x = SORTS[nom](niveau)
-      const commun = { srd: nom, nom: x.nom, icone: x.icone, magie: true, niveau, ...(fois && { fois }) }
-      if (x.soin) r.push({ ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 })
-      else if (x.attaque) r.push({ ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) })
-      else r.push({ ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) })
+      r.push(formeSort(nom, niveau, dd, bonus, fois, recharge))
     }
   }
   return r
+}
+
+/** Un sort de la table `SORTS`, sous la forme d'une attaque de monstre. */
+function formeSort(nom, niveau, dd, bonus, fois, recharge) {
+  const x = SORTS[nom](niveau)
+  const commun = { srd: nom, nom: x.nom, icone: x.icone, magie: true, niveau, ...(fois && { fois }) }
+  if (x.soin) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 }
+  if (x.attaque) return { ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) }
+  return { ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) }
+}
+
+/** DD et bonus d'attaque du premier bloc d'incantation (même calcul que `sortsDe`). */
+function incantation(m) {
+  const s = (m.spellcasting ?? [])[0]
+  if (!s) return undefined
+  const texte = clair(s.headerEntries)
+  const fp = Number(typeof m.cr === 'string' ? m.cr : m.cr.cr) || 0
+  const dd = Number(texte.match(/save (?:DC )?(\d+)/)?.[1] ?? 8 + Math.floor((m[s.ability] - 10) / 2) + Math.max(2, Math.ceil(fp / 4) + 1))
+  return { dd, bonus: Number(texte.match(/\+(\d+) to hit/)?.[1] ?? dd - 8) }
+}
+
+/**
+ * Actions légendaires du SRD que le jeu sait jouer : une attaque du monstre, un sort de la table `SORTS`, un soin.
+ * Renvoie `actions` et, pour chaque action sans équivalent, sa raison.
+ */
+function actionsLegendaires(m, attaques, simples) {
+  const actions = []
+  const manques = []
+  for (const x of m.legendary) {
+    const srdNom = nomCourt(x.name)
+    const texte = clair(x.entries)
+    const unParTour = /can't take this action again/.test(texte)
+    const fr = LEGENDAIRES[srdNom]
+    const nom = fr ?? srdNom
+    const sort = texte.match(/cast ([A-Z][\w' ]*?)(?: \(level (\d) version\))?(?: on itself)?[.,]/)
+    const attaque = texte.match(/makes? (?:one|two) ([\w ]+?) attack/)
+    const soin = texte.match(/regains (\d+) \(/)
+    const garde = (a) => actions.push({ nom, srd: srdNom, ...a, ...((unParTour || a.sort?.magie) && { unParTour: true }) })
+    if (soin && /Charmed or Grappled/.test(texte) && fr) garde({ soin: { des: Number(soin[1]), plus: 0 }, sans: 'charmeOuAgrippe' })
+    else if (sort && SORTS[sort[1]] && incantation(m) && fr) {
+      const { dd, bonus } = incantation(m)
+      const niveau = Number(sort[2] ?? NIVEAUX[sort[1]])
+      garde({ sort: formeSort(sort[1], niveau, dd, bonus) })
+    } else if (sort) manques.push(`${srdNom} : le sort ${sort[1]} n'est pas joué par le jeu`)
+    else if (attaque && fr) {
+      const noms = attaque[1].split(' or ')
+      const unique = noms.map((n) => attaques.findIndex((a) => a.srd === n && a.nombre === 1)).find((i) => i >= 0)
+      const simple = noms.map((n) => simples.find((a) => a.srd === n)).find(Boolean)
+      if (unique !== undefined) garde({ attaque: unique })
+      else if (simple) garde({ sort: { ...simple, poids: 1 } })
+      else manques.push(`${srdNom} : l'attaque ${attaque[1]} n'existe pas dans le jeu`)
+    } else if (fr && /^The \w+ uses [A-Z][\w' -]+\.$/.test(texte) && attaques.some((a) => a.srd === texte.match(/uses ([^.]+)\./)[1])) garde({ attaque: attaques.findIndex((a) => a.srd === texte.match(/uses ([^.]+)\./)[1]) })
+    else manques.push(`${srdNom} : ${fr ? 'effet' : 'action'} sans équivalent dans le jeu (${/SAVE:/.test(texte) ? 'sauvegarde avec effet propre' : /teleport|moves|fly/i.test(texte) ? 'déplacement' : 'effet propre'})`)
+  }
+  return { actions, manques }
 }
 
 // ---------- Attaques multiples ----------
@@ -519,12 +573,20 @@ function profil(m) {
   if (loin && loin >= meilleure('melee') && !m.legendary && !m.legendaryActions && (p.pv < 160 || sorts.length) && p.trait !== 'meute') p.rang = 'arriere'
   if (m.legendary?.length) {
     p.coups = m.legendaryActions ?? 3
-    // Le jeu les joue toutes avec l'attaque principale.
-    if (m.legendary.some((x) => !/makes? (?:one|two)/.test(clair(x.entries)))) omis.add('Legendary Actions')
+    for (const a of p.attaques) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
+    for (const a of simples) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
+    const { actions, manques } = actionsLegendaires(m, p.attaques, simples)
+    if (manques.length) { omis.add('Legendary Actions'); MANQUES[srd] = manques }
+    // Les actions jouées sont gardées ; sans aucune, le monstre répète son attaque principale.
+    if (actions.length) {
+      for (const x of actions) if (x.sort) for (const k of ['srd', 'compose', 'charme', 'carac', 'degats', 'etat', 'duree', 'soin', 'attaque', 'part', 'fois', 'recharge']) delete x.sort[k]
+      p.actions = actions
+    }
   }
   for (const a of p.attaques) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
   for (const a of p.attaques) for (const k of ['srd', 'compose', 'charme', 'carac', 'degats', 'etat', 'duree', 'soin', 'attaque', 'part']) delete a[k]
-  if (p.coups || p.volontes) p.legendaire = { volontes: p.volontes ?? 0, coups: p.coups ?? 0 }
+  if (p.coups || p.volontes) p.legendaire = { volontes: p.volontes ?? 0, coups: p.coups ?? 0, ...(p.actions && { actions: p.actions }) }
+  delete p.actions
   delete p.volontes
   delete p.coups
   // Le jeu ne sépare pas le tranchant du perforant.
@@ -540,4 +602,5 @@ writeFileSync(new URL('../src/donnees/monstres.json', import.meta.url), `[\n${pr
 const omissions = {}
 for (const p of profils) for (const x of p.simplifie ?? []) omissions[x] = (omissions[x] ?? 0) + 1
 console.log(`${profils.length} monstres, dont ${profils.filter((p) => p.simplifie).length} simplifiés et ${profils.filter((p) => !p.attaques.length).length} sans attaque`)
+for (const [k, l] of Object.entries(MANQUES)) console.log(`Actions légendaires non jouées, ${k} : ${l.join(' ; ')}`)
 console.log(Object.entries(omissions).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '))

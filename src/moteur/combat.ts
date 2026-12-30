@@ -5,7 +5,7 @@ import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
 import { equipementDe, modsPortes } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
-import { A, C, E, formater, GABARITS, K, MOTS, msg, R, W, Z } from './messages'
+import { A, C, E, formater, GABARITS, K, L, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
 import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeDegats } from './types'
 
@@ -31,13 +31,13 @@ export const nomEtat = (c: Heros | Monstre, e: Etat) => (e === 'effraye' && c.ca
 /** Une valeur de message (`c:m0`, `k:soin|Soin`, `e:effraye@heros`…) en français ; un nombre reste un nombre. */
 function valeurFrancaise(p: Pick<Partie, 'heros' | 'monstres'>, v: string | number): string | number {
   if (typeof v === 'number') return v
-  const genre = /^([ckeazrw]):(.*)$/s.exec(v)
+  const genre = /^([ckeazrwl]):(.*)$/s.exec(v)
   if (!genre) return v
   const [, g, reste] = genre
   // Plusieurs combattants à la suite : `c:m8,m9`.
   if (g === 'c') return reste.split(',').map((id) => [...p.heros, ...p.monstres].find((x) => x.id === id)?.nom ?? id).join(', ')
   if (g === 'k') return reste.slice(reste.indexOf('|') + 1)
-  if (g === 'a') return reste.slice(reste.indexOf('|') + 1)
+  if (g === 'a' || g === 'l') return reste.slice(reste.indexOf('|') + 1)
   if (g === 'e') { const [etat, camp] = reste.split('@'); return nomEtat({ camp } as Heros, etat as Etat) }
   if (g === 'z') return ZONES[reste].etiquette
   if (g === 'r') return reste === 'avant' ? 'avant' : 'arrière'
@@ -65,6 +65,8 @@ export const attaquesDe = (m: Monstre): AttaqueMonstre[] => {
   if (!blesse(m) || !base.some((a) => a.si?.some((s) => s.quand === 'blesse'))) return base
   return base.map((a) => ({ ...a, des: Math.max(0, a.des + (a.si ?? []).filter((s) => s.quand === 'blesse').reduce((t, s) => t + s.des, 0)) }))
 }
+/** L'attaque que ce coup joue : le sort d'une action légendaire, sinon l'attaque du monstre à ce numéro. */
+export const attaqueDuCoup = (m: Monstre, coup: Pick<Coup, 'attaque' | 'sort'>): AttaqueMonstre => coup.sort ?? attaquesDe(m)[coup.attaque]
 /** Ce que les conditions du SRD ajoutent à un coup contre ce héros : dégâts (`blesse` est déjà dans `attaquesDe`) et chute. */
 export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { des: number; chute: boolean } {
   let des = 0
@@ -1579,7 +1581,7 @@ function optionsReaction(p: Partie, m: Monstre, a: AttaqueMonstre, cible: Heros,
 function conclureCoup(p: Partie, x: Attente) {
   const m = monstreDe(p, x.coup.monstre)!
   const h = herosDe(p, x.cible)!
-  const a = attaquesDe(m)[x.coup.attaque]
+  const a = attaqueDuCoup(m, x.coup)
   const touche = x.resultat === 'touche' || x.resultat === 'critique'
   const etaitBlesse = blesse(h)
   const subis = blesserHeros(p, h, x.degats)
@@ -1778,6 +1780,40 @@ function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre, victime?: Monstre
   blesserMonstre(p, autre, Math.floor(a.des + a.plus), 'arme')
 }
 
+/** Actions légendaires que ce monstre peut jouer maintenant (leur place dans `actions`) : pas reprise cette manche, condition vraie, cible à portée. */
+export function actionsLegendaires(p: Partie, m: Monstre): number[] {
+  const attaques = attaquesDe(m)
+  return (profilDe(m).legendaire?.actions ?? []).flatMap((x, i) => {
+    if (x.unParTour && m.legendairesPrises?.includes(i)) return []
+    if (x.sans === 'charmeOuAgrippe' && !tenusPar(p, m).length) return []
+    if (x.soin) return m.pv < m.pvMax ? [i] : []
+    const a = x.sort ?? (x.attaque === undefined ? undefined : attaques[x.attaque])
+    return a && ciblesDe(p, m, a).length ? [i] : []
+  })
+}
+
+/** Tire l'action de ce coup légendaire. `false` : le coup est perdu ou déjà joué (un soin). Le coup reçoit l'attaque à jouer. */
+function tirerLegendaire(p: Partie, m: Monstre, coup: Coup): boolean {
+  const actions = profilDe(m).legendaire?.actions
+  if (!actions?.length || coup.action !== undefined) return true
+  const choix = actionsLegendaires(p, m)
+  if (!choix.length) return false
+  const i = auSort(p, choix)
+  const x = actions[i]
+  coup.action = i
+  if (x.unParTour) m.legendairesPrises = [...(m.legendairesPrises ?? []), i]
+  if (x.soin) {
+    const gain = Math.min(Math.floor(x.soin.des + x.soin.plus), m.pvMax - m.pv)
+    m.pv += gain
+    noter(p, { genre: 'soin', auteur: m.id, cible: m.id, montant: gain, ...msg('journal.legendaire.soin', { c: C(m), x: L(m, x), n: gain }) })
+    return false
+  }
+  if (x.sort) coup.sort = x.sort
+  else coup.attaque = x.attaque!
+  noter(p, { genre: 'info', auteur: m.id, ...msg('journal.legendaire.action', { c: C(m), x: L(m, x) }) })
+  return true
+}
+
 /** Résout les coups en attente jusqu'à la fin ou jusqu'à une réaction possible. */
 function derouler(p: Partie, opportunite: boolean) {
   while (p.file.length) {
@@ -1789,7 +1825,8 @@ function derouler(p: Partie, opportunite: boolean) {
       if (coup.dernier) finTourMonstre(p, m)
       continue
     }
-    const a = attaquesDe(m)[coup.attaque]
+    if (coup.legendaire && !coup.opportunite && !tirerLegendaire(p, m, coup)) continue
+    const a = attaqueDuCoup(m, coup)
     const egare = m.etats.confus && !coup.opportunite && !coup.passe ? alea(p) : 1
     // Berserk : le monstre déchaîné frappe n'importe laquelle des créatures qu'il voit, ses alliés compris.
     const hasard = m.furieux && !coup.opportunite && !coup.passe && a.type !== 'soutien' ? auSort<Heros | Monstre>(p, [...visables(p, auContact(a)), ...p.monstres.filter((x) => x !== m && present(x))]) : undefined
@@ -1836,7 +1873,7 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     if (a.type === 'souffle') {
-      m.epuisees.push(coup.attaque)
+      if (!coup.legendaire) m.epuisees.push(coup.attaque)
       if (m.etats.invisible?.fragile) delete m.etats.invisible
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...(a.seul ? msg('journal.vise.heros', { c: C(m), a: A(m, a), c2: C(h) }) : msg('journal.vise.rang', { c: C(m), a: A(m, a), r: R(h.rang) })) })
       for (const x of visesPar(p, a, h)) subir(p, m, x, a, m.etats.affaibli?.valeur ?? 0)
@@ -1904,8 +1941,8 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
   if (r.ca) {
     const m = monstreDe(p, x.coup.monstre)!
     const cible = herosDe(p, x.cible)!
-    resultat = resultatPour(x.naturel, x.total, caContre(p, cible, attaquesDe(m)[x.coup.attaque].type === 'distance') + (r.ca as number))
-    degats = degatsMonstre(m, cible, attaquesDe(m)[x.coup.attaque], resultat, x.avantage, x.elan)
+    resultat = resultatPour(x.naturel, x.total, caContre(p, cible, attaqueDuCoup(m, x.coup).type === 'distance') + (r.ca as number))
+    degats = degatsMonstre(m, cible, attaqueDuCoup(m, x.coup), resultat, x.avantage, x.elan)
   }
   if (r.moitie) degats = Math.floor(degats / 2)
   if (r.reduction) {
@@ -1926,7 +1963,7 @@ function contrer(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>, 
     retirer(p, h, enJeu.uid, carte)
     noter(p, { genre: 'info', auteur: h.id, cible: m.id, ...msg(a.auto ? 'journal.reaction.auto' : 'journal.reaction', { c: C(h), k: K(carte) }) })
     echoue = carte.reaction!.contresort !== 'sauvegarde' || !(volonte(p, m) || sauver(p, m, 'con', ddSorts(tenant(h, carte)), K(carte), true))
-    if (echoue) noter(p, { genre: 'info', cible: m.id, ...msg('journal.sort.echoue', { a: A(m, attaquesDe(m)[x.coup.attaque]), c: C(m) }) })
+    if (echoue) noter(p, { genre: 'info', cible: m.id, ...msg('journal.sort.echoue', { a: A(m, attaqueDuCoup(m, x.coup)), c: C(m) }) })
   }
   if (echoue) annulerSort(p, m)
   else p.file.unshift({ ...x.coup, passe: true })
@@ -2262,6 +2299,7 @@ function agirBrut(avant: Partie, a: Action): Partie {
       const n = principale.nombre
       // Attaque et pouvoir dans la même manche : le premier pouvoir enchaîné qui est disponible suit le dernier coup.
       const suite = suiteDe(p, m, principale)
+      delete m.legendairesPrises
       const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
       const coups = Array.from({ length: n }, (_, i): Coup => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1 && suite === undefined, opportunite: false }))
       if (suite !== undefined) coups.push({ monstre: m.id, attaque: suite, cible: m.intention!.cible, premier: true, dernier: true, opportunite: false, suite: true })

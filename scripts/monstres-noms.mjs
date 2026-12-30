@@ -478,6 +478,13 @@ Tusk|Défense
 Shock|Décharge
 Consume Life|Vol de vie`.trim().split('\n').map((l) => l.split('|')))
 
+/** Actions légendaires que le jeu joue : nom du SRD, nom français. Les autres restent notées dans « simplifie ». */
+export const LEGENDAIRES = {
+  Lash: 'Coup de fouet', 'Psychic Drain': 'Drain psychique', Pounce: 'Bond', 'Sonic Boom': 'Déflagration sonore', 'Fiery Rays': 'Rayons de feu', 'Commanding Presence': 'Présence impérieuse',
+  'Blazing Light': 'Lumière embrasée', 'Guiding Light': 'Lumière guide', 'Mind Invasion': 'Intrusion mentale', Chill: 'Frisson', 'Charging Horn': 'Corne chargeante',
+  'Frightful Presence': 'Présence terrifiante', 'Tail Swipe': 'Coup de queue', 'Mind Jolt': 'Secousse mentale', 'Storm Bolt': 'Éclair d’orage', 'Necrotic Strike': 'Frappe nécrotique', 'Arcane Prowl': 'Rôde arcanique', Onslaught: 'Assaut', 'Deathless Strike': 'Frappe immortelle',
+}
+
 /** Noms d'attaque qui changent avec l'anatomie du monstre. */
 const DEFENSES = { Gore: 'Défenses' }
 const PINCE = { Claw: 'Pince' }

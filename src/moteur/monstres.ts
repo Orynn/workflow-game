@@ -1,12 +1,17 @@
 import donnees from '../donnees/monstres.json'
 import type { Terrain } from './terrain'
-import type { Etat, Mods, PhaseMonstre, ProfilMonstre, TypeMonstre } from './types'
+import type { AttaqueMonstre, Etat, Mods, PhaseMonstre, ProfilMonstre, TypeMonstre } from './types'
 
 const mods = (f: number, d: number, c: number, i: number, s: number, ch: number): Mods => ({ for: f, dex: d, con: c, int: i, sag: s, cha: ch })
 /** Un mort-vivant ne dort pas et ne craint pas le poison. */
 const mortVivant: Etat[] = ['empoisonne', 'endormi']
 /** Un golem n'a ni souffle ni esprit. */
 const golem: Etat[] = ['empoisonne', 'endormi', 'fascine', 'paralyse']
+
+/** Rayon ardent (Scorching Ray) d'un dragon rouge : 3 rayons au niveau 2, 4 au niveau 3. */
+const rayonArdent = (niveau: number, bonus: number): AttaqueMonstre => ({ nom: 'Rayon ardent', icone: 'fire-ray', type: 'distance', magie: true, niveau, nombre: 1 + niveau, bonus, des: 7, plus: 0, element: { degats: 'feu' }, poids: 1 })
+/** Injonction (Command) : le héros tombe à terre. */
+const injonction = (dd: number): AttaqueMonstre => ({ nom: 'Injonction', icone: 'sonic-screech', type: 'souffle', magie: true, niveau: 2, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd }, seul: true, surTouche: { etat: 'aTerre', duree: null }, poids: 1 })
 
 /** Caractéristiques reprises du SRD 5.2.1 (CC-BY-4.0) ; dégâts moyens. */
 const ECRITS: ProfilMonstre[] = [
@@ -123,8 +128,12 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Charm', 'Legendary Actions'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
-    immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Seigneur de la nuit. Frappe encore entre vos tours.',
+    id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Charm'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
+    immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: {
+      volontes: 3, coups: 3,
+      // Le SRD : se déplace de la moitié de sa vitesse et fait une Frappe funeste ; le déplacement n'est pas joué.
+      actions: [{ nom: 'Frappe immortelle', srd: 'Deathless Strike', sort: { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 1, bonus: 9, des: 11.5, plus: 4, element: { des: 7, degats: 'necrotique' }, prise: { genre: 'etreinte', libere: 14, agrippe: true }, poids: 1 } }],
+    }, description: 'Seigneur de la nuit. Frappe encore entre vos tours.',
     attaques: [
       // Le SRD : deux frappes qui agrippent, puis la morsure.
       { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 2, bonus: 9, des: 11.5, plus: 4, element: { des: 7, degats: 'necrotique' }, prise: { genre: 'etreinte', libere: 14, agrippe: true }, puis: [1], poids: 1 },
@@ -134,8 +143,12 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead', 'Legendary Actions'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
-    immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: { volontes: 3, coups: 3 }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: {
+      volontes: 3, coups: 3,
+      // Regard terrifiant et Poing putréfiant sont les attaques 4 et 0 ci-dessous.
+      actions: [{ nom: 'Regard', srd: 'Glare', attaque: 4, unParTour: true }, { nom: 'Frappe nécrotique', srd: 'Necrotic Strike', attaque: 0 }],
+    }, description: 'Roi maudit, protégé contre la magie. Craint le feu.',
     attaques: [
       // Le SRD : un Poing putréfiant ou une Énergie négative, puis le Regard terrifiant dans la même manche.
       { nom: 'Poing putréfiant', icone: 'fist', type: 'melee', nombre: 1, bonus: 9, des: 21.5, plus: 4, element: { des: 10.5, degats: 'necrotique' }, surTouche: { etat: 'maudit', duree: null }, sansSoin: true, puis: [4], poids: 2 },
@@ -148,7 +161,11 @@ const ECRITS: ProfilMonstre[] = [
   },
   {
     id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell', 'Legendary Actions'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
-    immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: { volontes: 4, coups: 1 }, parade: 5, bouclier: true, description: 'Mage immortel. Ses sorts atteignent n’importe qui.',
+    immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: {
+      volontes: 4, coups: 1,
+      // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Déplacement et Regard effrayant : pas joués.
+      actions: [{ nom: 'Rupture vitale', srd: 'Disrupt Life', attaque: 1, unParTour: true }],
+    }, parade: 5, bouclier: true, description: 'Mage immortel. Ses sorts atteignent n’importe qui.',
     attaques: [
       { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, element: { degats: 'force' }, poids: 3 },
       { nom: 'Rupture vitale', icone: 'death-zone', type: 'souffle', magie: true, nombre: 1, bonus: 0, des: 31.5, plus: 0, niveau: 9, sauvegarde: { carac: 'con', dd: 20 }, recharge: 1 / 2, element: { degats: 'necrotique' }, poids: 1 },
@@ -241,7 +258,11 @@ const ECRITS: ProfilMonstre[] = [
   },
   {
     id: 'dragon-blanc-adulte', srd: 'Adult White Dragon', fp: '13', simplifie: ['Legendary Actions'], nom: 'Dragon blanc adulte', icone: 'dragon-head', ca: 18, pv: 200, xp: 10000, rang: 'avant', type: 'dragon', sauvegardes: mods(6, 5, 6, -1, 6, 1),
-    immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Terreur des sommets. Frappe encore entre vos tours.',
+    immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: {
+      volontes: 3, coups: 3,
+      // Éclat de givre (Freezing Burst) n'est pas joué : il reste dans « simplifie ». Le déplacement du Bond non plus.
+      actions: [{ nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 1 } }],
+    }, description: 'Terreur des sommets. Frappe encore entre vos tours.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 2 },
       { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 54, plus: 0, sauvegarde: { carac: 'con', dd: 19 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
@@ -252,8 +273,15 @@ const ECRITS: ProfilMonstre[] = [
     }],
   },
   {
-    id: 'dragon-rouge-adulte', srd: 'Adult Red Dragon', fp: '17', simplifie: ['Legendary Actions'], nom: 'Dragon rouge adulte', icone: 'sea-dragon', ca: 19, pv: 256, xp: 18000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 7, 3, 7, 6),
-    immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Tyran des volcans. Frappe encore entre vos tours.',
+    id: 'dragon-rouge-adulte', srd: 'Adult Red Dragon', fp: '17', nom: 'Dragon rouge adulte', icone: 'sea-dragon', ca: 19, pv: 256, xp: 18000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 7, 3, 7, 6),
+    immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: {
+      volontes: 3, coups: 3,
+      actions: [
+        { nom: 'Rayons de feu', srd: 'Fiery Rays', sort: rayonArdent(2, 11), unParTour: true },
+        { nom: 'Présence impérieuse', srd: 'Commanding Presence', sort: injonction(19), unParTour: true },
+        { nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 14, des: 10.5, plus: 8, element: { des: 5, degats: 'feu' }, poids: 1 } },
+      ],
+    }, description: 'Tyran des volcans. Frappe encore entre vos tours.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 10.5, plus: 8, element: { des: 5, degats: 'feu' }, poids: 2 },
       { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 59.5, plus: 0, sauvegarde: { carac: 'dex', dd: 21 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
@@ -266,7 +294,10 @@ const ECRITS: ProfilMonstre[] = [
   },
   {
     id: 'dragon-blanc-ancien', srd: 'Ancient White Dragon', fp: '20', simplifie: ['Legendary Actions'], nom: 'Dragon blanc ancien', icone: 'dragon-head', ca: 20, pv: 333, xp: 25000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 8, 0, 7, 4),
-    immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 4, coups: 3 }, description: 'Des siècles de chasse et de froid.',
+    immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: {
+      volontes: 4, coups: 3,
+      actions: [{ nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 1 } }],
+    }, description: 'Des siècles de chasse et de froid.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 2 },
       { nom: 'Souffle glacial', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 63, plus: 0, sauvegarde: { carac: 'con', dd: 22 }, recharge: 1 / 3, element: { degats: 'froid' }, poids: 2 },
@@ -277,8 +308,15 @@ const ECRITS: ProfilMonstre[] = [
     }],
   },
   {
-    id: 'dragon-rouge-ancien', srd: 'Ancient Red Dragon', fp: '24', simplifie: ['Legendary Actions'], nom: 'Dragon rouge ancien', icone: 'sea-dragon', ca: 22, pv: 507, xp: 62000, rang: 'avant', type: 'dragon', sauvegardes: mods(10, 7, 9, 4, 9, 8),
-    immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 4, coups: 3 }, description: 'La plus terrible des créatures ailées.',
+    id: 'dragon-rouge-ancien', srd: 'Ancient Red Dragon', fp: '24', nom: 'Dragon rouge ancien', icone: 'sea-dragon', ca: 22, pv: 507, xp: 62000, rang: 'avant', type: 'dragon', sauvegardes: mods(10, 7, 9, 4, 9, 8),
+    immunites: ['feu'], vulnerabilites: [], immunitesEtats: [], legendaire: {
+      volontes: 4, coups: 3,
+      actions: [
+        { nom: 'Rayons de feu', srd: 'Fiery Rays', sort: rayonArdent(3, 15), unParTour: true },
+        { nom: 'Présence impérieuse', srd: 'Commanding Presence', sort: injonction(23), unParTour: true },
+        { nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 17, des: 19.5, plus: 10, element: { des: 10.5, degats: 'feu' }, poids: 1 } },
+      ],
+    }, description: 'La plus terrible des créatures ailées.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 17, des: 19.5, plus: 10, element: { des: 10.5, degats: 'feu' }, poids: 2 },
       { nom: 'Souffle de feu', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 91, plus: 0, sauvegarde: { carac: 'dex', dd: 24 }, recharge: 1 / 3, element: { degats: 'feu' }, poids: 2 },
