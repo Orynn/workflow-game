@@ -55,7 +55,7 @@ describe('monstres du SRD', () => {
         expect([a.des, a.plus, a.bonus, a.nombre, a.poids].every(Number.isFinite), ou).toBe(true)
         expect(a.nombre, ou).toBeGreaterThanOrEqual(1)
         if (a.type === 'soutien') expect(a.des, ou).toBeGreaterThan(0)
-        else expect(a.des + a.plus > 0 || !!a.surTouche, ou).toBe(true)
+        else expect(a.des + a.plus > 0 || !!a.surTouche || !!a.prise, ou).toBe(true)
         if (a.type === 'souffle' && !a.sauvegarde) expect(a.magie, ou).toBe(true)
         if (a.type !== 'souffle') expect(a.sauvegarde, ou).toBeUndefined()
       }
@@ -84,7 +84,7 @@ describe('capacités des monstres', () => {
       const q = agir(p, { type: 'fin' })
       expect(q.heros[0].pv).toBe(q.heros[0].pvMax)
       expect(q.heros[1].pv < q.heros[1].pvMax).toBe(blesse)
-      expect(!!q.heros[1].etats.entrave).toBe(blesse)
+      expect(!!q.heros[1].etats.etreint).toBe(blesse)
     }
   })
   it('un pouvoir de contact ne vise que l’avant', () => {

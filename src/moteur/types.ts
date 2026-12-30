@@ -49,7 +49,10 @@ export type Etat =
   | 'illumine' // attaques contre lui avec avantage
   | 'marque' // « valeur » de plus à chaque touche de l'auteur
   | 'amorce' // une conclusion d'un autre héros, du même `combo`, profite de la cible
-  | 'ronge' // « valeur » de dégâts à chaque manche
+  | 'ronge' // « valeur » de dégâts à chaque manche (sur un héros : `durables`)
+  // États donnés par les monstres qui tiennent un héros
+  | 'etreint' // agrippé par un monstre : entravé, jusqu'à ce qu'il se libère ou que le monstre lâche
+  | 'avale' // avalé par un monstre : entravé, à l'abri des autres coups, jusqu'à ce qu'il soit recraché ou que le monstre tombe
   // États donnés par les sorts aux héros
   | 'arme' // « valeur » de plus à chaque touche d'arme
   | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme
@@ -103,6 +106,20 @@ export interface EtatActif {
   combo?: Combo
   /** Amorce relayée : identifiant du héros qui a relayé. */
   relais?: string
+  /** Monstre qui tient le héros (`etreint`, `avale`), ou dont viennent les dégâts qui durent (`ronge`). */
+  monstre?: string
+  /** Dégâts à chaque manche. Sans `degats`, ce sont des PV perdus : aucune résistance n'y change rien. */
+  durables?: { des: number; degats?: TypeDegats }[]
+  /** `fin` : après les coups du monstre ; sinon au début de la manche. */
+  quand?: 'fin'
+  /** Un seul passage de dégâts, puis le monstre lâche le héros. */
+  unTour?: true
+  /** DD pour se libérer ; 0 : une action suffit. */
+  libere?: number
+  /** Un soin met fin aux dégâts. */
+  finSoin?: true
+  /** Avalé : le monstre recrache sa proie s'il perd `seuil` PV ou plus en un tour à cause d'elle, sauf sauvegarde de Constitution. */
+  recrache?: { seuil: number; dd: number }
 }
 
 export interface Effet {
@@ -380,6 +397,36 @@ export interface ConditionAttaque {
   chute?: boolean
 }
 
+/**
+ * Ce que le SRD fait durer après un coup : tenir un héros, l'avaler, ou le ronger.
+ * - `etreinte` : le héros est agrippé (entravé) jusqu'à ce qu'il se libère ou que le monstre ne puisse plus le tenir ;
+ * - `avalement` : le héros est avalé, un seul à la fois par monstre ;
+ * - `durable` : des dégâts à chaque manche sans que le héros soit tenu (poison, plaie infernale).
+ */
+export interface PriseMonstre {
+  genre: 'etreinte' | 'avalement' | 'durable'
+  /** DD pour se libérer ; 0 : une action suffit. */
+  libere?: number
+  /** Dégâts à chaque manche tant que l'effet dure. */
+  durables?: { des: number; degats?: TypeDegats }[]
+  /** `fin` : à la fin du tour du monstre. Sinon au début de la manche. */
+  quand?: 'fin'
+  /** Un seul passage de dégâts, puis le monstre lâche le héros. */
+  unTour?: true
+  /** Sauvegarde que le héros retente à la fin de chaque tour ; une réussite met fin à l'effet. */
+  sauvegarde?: { carac: Carac; dd: number }
+  /** Un soin met fin aux dégâts. */
+  finSoin?: true
+  /** Avalement : le monstre recrache sa proie s'il perd `seuil` PV ou plus en un tour à cause d'elle, sauf sauvegarde de Constitution. */
+  recrache?: { seuil: number; dd: number }
+  /** Avalement : tant qu'il a une proie, le monstre ne mord plus (grenouille, crapaud). */
+  sansMorsure?: true
+  /** Étreinte : le monstre ne tient qu'un héros à la fois, et ne refait pas ce coup tant qu'il le tient. */
+  unSeul?: true
+  /** Sauvegarde que le héros fait quand le coup porte, avant de subir l'effet (une attaque dont la phrase porte son propre jet). */
+  epreuve?: { carac: Carac; dd: number }
+}
+
 export interface AttaqueMonstre {
   nom: string
   icone: string
@@ -402,6 +449,12 @@ export interface AttaqueMonstre {
   /** Déchaînement : après avoir blessé un héros déjà blessé avec cette attaque, un coup de plus, une fois par combat. */
   dechainement?: true
   surTouche?: { etat: Etat; duree: number | null; sauvegarde?: { carac: Carac; dd: number }; /** Vient d'un charme. */ charme?: boolean }
+  /** Tenir, avaler ou ronger, quand le coup porte ou que la sauvegarde est ratée. */
+  prise?: PriseMonstre
+  /** Ne vise qu'un héros que ce monstre tient déjà (Swallow, Pummel). */
+  tenu?: true
+  /** Un héros qui a ce nombre de PV ou moins subit tout de suite l'effet, au lieu des dégâts : il tombe à 0 PV (`chute`) ou est entravé (`entrave`). */
+  siFaible?: { pv: number; effet: 'chute' | 'entrave' }
   /** Le souffle ne vise qu'un héros. */
   seul?: boolean
   /** Le souffle ne porte qu'au contact. */
@@ -475,6 +528,10 @@ export interface ProfilMonstre {
   parade?: number
   /** La parade est le sort Bouclier : elle vaut aussi à distance, et le silence l'empêche. */
   bouclier?: boolean
+  /** Réactif (Reactive) : une parade à chaque coup de mêlée, au lieu d'une seule par manche. */
+  reactif?: true
+  /** Riposte (Riposte) : une parade de mêlée qui fait rater le coup en rend un, au contact, contre l'attaquant. */
+  riposte?: { nom: string; bonus: number; des: number; plus: number }
   /** Avantage quand il a perdu la moitié de ses PV, ou contre un héros déjà blessé. */
   fureur?: 'soi' | 'cible'
   /** Berserk : sous la moitié de ses PV, il peut se déchaîner (1 chance sur 6 au début de chaque manche) et frappe alors n'importe qui, alliés compris. */
@@ -516,6 +573,8 @@ export interface Monstre extends Combattant {
   dechaine?: true
   /** Berserk : il est déchaîné jusqu'à ce qu'il remonte au-dessus de la moitié de ses PV. */
   furieux?: true
+  /** PV perdus cette manche par les coups d'un héros qu'il a avalé : de quoi le faire recracher. Absent d'un combat enregistré avant l'avalement. */
+  dedans?: number
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'

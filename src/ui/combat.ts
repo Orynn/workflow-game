@@ -4,7 +4,7 @@ import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
 import { BONUS_COUVERT, couvertDe, zoneDe, type Couvert, type Zone } from '../moteur/terrain'
-import type { AttaqueMonstre, Carte, ConditionAttaque, Etat, Evenement, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
+import type { AttaqueMonstre, Carte, ConditionAttaque, Etat, Evenement, Heros, Message, Monstre, Partie, PriseMonstre, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { balisesFr, esc, icone, imageDe, pourcentDe, signe, visage } from './html'
 import { boutonImage } from './zone-image'
 import { DEGATS_EN, descriptionDe, ETATS_EN, nomAttaque, nomCarac, nomCarte, nomCarteMarque, nomCombattant, nomEtatDe, nomMonstre, nomPhase, nomTraduit, protege } from './noms'
@@ -146,7 +146,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const elan = aElan(c, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
     const apres = suiteDe(p, c, a)
     const nomApres = apres === undefined ? '' : balisesFr(protege(profilDe(c), nomAttaque(attaquesDe(c)[apres], profilDe(c), l)), l)
-    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${elan ? t(l, 'combat.figure.elan.court', { effets: [...(elan.des ? [signeDe(elan.des)] : []), ...(elan.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ') }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
+    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${a.prise ? t(l, `combat.figure.prise.${a.prise.genre === 'etreinte' ? 'etreinte' : a.prise.genre === 'avalement' ? 'avalement' : 'durable'}`) : ''}${elan ? t(l, 'combat.figure.elan.court', { effets: [...(elan.des ? [signeDe(elan.des)] : []), ...(elan.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ') }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
     bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : (c as Monstre).furieux ? `<span class="annonce"${lg}>${t(l, 'combat.figure.furieux')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, p.attenteMeneur?.includes(c.id) ? 'combat.figure.attendMeneur' : 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
@@ -229,6 +229,23 @@ const signeDe = (x: number) => signe(x < 0 ? -Math.floor(-x) : Math.floor(x))
 /** Ce que l'élan ajoute au premier coup de mêlée : « +3 dégâts, à terre ». */
 export const effetsElan = (s: ConditionAttaque, l: Langue) => [...(s.des ? [t(l, 'monstre.attaque.elan.degats', { n: signeDe(s.des) })] : []), ...(s.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ')
 
+/** « 10 acide + 10 feu » : les dégâts d'une prise ; sans énergie, des PV perdus. */
+export const listeDurables = (d: NonNullable<PriseMonstre['durables']>, l: Langue) =>
+  d.map((x) => `${Math.floor(x.des)} ${x.degats ? nomDegats(x.degats, l) : l === 'fr' ? 'PV' : 'HP'}`).join(' + ')
+
+/** Ce que le coup fait durer : agripper, avaler, ronger, avec ses dégâts, sa fin et ce qui la provoque. */
+function priseTexte(a: AttaqueMonstre, l: Langue): string[] {
+  const x = a.prise
+  if (!x) return []
+  const quand = t(l, x.quand === 'fin' ? 'monstre.attaque.prise.finTour' : 'monstre.attaque.prise.debut')
+  const degats = x.durables ? t(l, 'monstre.attaque.prise.degats', { liste: listeDurables(x.durables, l), quand, un: x.unTour ? t(l, 'monstre.attaque.prise.unTour') : '' }) : ''
+  if (x.genre === 'etreinte') return [t(l, x.libere ? 'monstre.attaque.prise.etreinte' : 'monstre.attaque.prise.etreinte.action', { dd: x.libere ?? 0, degats }), ...(x.unSeul ? [t(l, 'monstre.attaque.unSeul')] : [])]
+  if (x.genre === 'avalement') return [t(l, 'monstre.attaque.prise.avalement', { degats, recrache: x.recrache ? t(l, 'monstre.attaque.prise.recrache', { seuil: x.recrache.seuil, dd: x.recrache.dd }) : '' })]
+  const fin = x.sauvegarde ? t(l, 'monstre.attaque.prise.finSauvegarde', { carac: nomCarac(x.sauvegarde.carac, l), dd: x.sauvegarde.dd }) : x.finSoin ? t(l, 'monstre.attaque.prise.finSoin') : ''
+  const epreuve = x.epreuve ? t(l, 'monstre.attaque.prise.epreuve', { carac: nomCarac(x.epreuve.carac, l), dd: x.epreuve.dd }) : ''
+  return [t(l, 'monstre.attaque.prise.durable', { liste: listeDurables(x.durables ?? [], l), quand, fin }) + epreuve]
+}
+
 /** Les coups plus forts du SRD, dits au joueur : élan, monstre ou héros blessé, héros entravé, enchaînement, déchaînement. */
 function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Monstre): string[] {
   const n = signeDe
@@ -239,6 +256,9 @@ function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Mo
     else if (s.quand === 'blesse') r.push(t(l, m && blesse(m) ? 'monstre.attaque.blesse.compte' : 'monstre.attaque.blesse', { n: n(s.des) }))
     else r.push(t(l, s.quand === 'cibleBlessee' ? 'monstre.attaque.cibleBlessee' : 'monstre.attaque.cibleEntravee', { n: n(s.des) }))
   }
+  r.push(...priseTexte(a, l))
+  if (a.tenu) r.push(t(l, 'monstre.attaque.tenu'))
+  if (a.siFaible) r.push(t(l, a.siFaible.effet === 'chute' ? 'monstre.attaque.siFaible.chute' : 'monstre.attaque.siFaible.entrave', { pv: a.siFaible.pv }))
   if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }))
   if (a.ensuite) r.push(t(l, 'monstre.attaque.ensuite'))
   if (a.dechainement) r.push(t(l, 'monstre.attaque.dechainement'))
@@ -258,6 +278,8 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(fureur ? [t(l, fureur === 'soi' ? 'monstre.part.fureur.soi' : 'monstre.part.fureur.cible')] : []),
     ...(pr.berserk ? [t(l, 'monstre.part.berserk')] : []),
     ...(parade ? [t(l, bouclier ? 'monstre.part.parade.bouclier' : 'monstre.part.parade.melee', { n: parade })] : []),
+    ...(pr.reactif ? [t(l, 'monstre.part.reactif')] : []),
+    ...(pr.riposte ? [t(l, 'monstre.part.riposte', { nom: nomAttaque({ nom: pr.riposte.nom }, pr, l), bonus: signe(pr.riposte.bonus), degats: Math.floor(pr.riposte.des + pr.riposte.plus) })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
     ...(pr.phases ?? []).map((f, i) => t(l, f.invoque ? 'monstre.part.phase.invoque' : 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100), ...(f.invoque && { nombre: f.invoque.nombre, monstre: nomMonstre(PROFILS[f.invoque.profil], l) }) })),
@@ -450,7 +472,7 @@ export function vueMeneur(v: VueCombat): string {
     // Le meneur voit venir l'élan et le pouvoir qui suit, comme le joueur.
     const elan = aElan(m, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
     const apres = suiteDe(p, m, a)
-    const plus = `${elan ? t(langue, 'combat.figure.elan', { effets: effetsElan(elan, langue) }) : ''}${apres !== undefined ? t(langue, 'combat.figure.puis', { pouvoir: balisesFr(protege(pr, nomAttaque(attaques[apres], pr, langue)), langue) }) : ''}`
+    const plus = `${a.prise ? t(langue, `combat.figure.prise.${a.prise.genre === 'etreinte' ? 'etreinte' : a.prise.genre === 'avalement' ? 'avalement' : 'durable'}`) : ''}${elan ? t(langue, 'combat.figure.elan', { effets: effetsElan(elan, langue) }) : ''}${apres !== undefined ? t(langue, 'combat.figure.puis', { pouvoir: balisesFr(protege(pr, nomAttaque(attaques[apres], pr, langue)), langue) }) : ''}`
     return `<li><button class="option" data-a="meneur-attaque" data-id="${attaque}" data-cle="meneur-attaque-${attaque}" aria-pressed="${attaque === v.meneur}"${reperes(rang + 1).aria}>${reperes(rang + 1).numero}${icone(a.icone)}<span${l}><strong>${nom}</strong> : ${degats}${plus}${mode ? `<small>${libelleMode(mode)}</small>` : ''}</span></button></li>`
   })
   const cibles = prise?.cibles.length

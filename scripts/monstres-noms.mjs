@@ -305,6 +305,8 @@ Claws|Griffes
 Slam|Coup
 Slash|Entaille
 Smother|Étouffement
+Swallow|Avalement
+Pummel|Martèlement
 Acid Spray|Jet d’acide
 Tail|Queue
 Fist|Poing
