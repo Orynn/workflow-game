@@ -1289,13 +1289,14 @@ export const auContact = (a: AttaqueMonstre) => a.type === 'melee' || !!a.proche
 const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m.pvMax * 0.67).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0] as Monstre | undefined
 
 /** L'attaque est disponible, et servirait à quelque chose. */
-function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
+function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: AttaqueMonstre): boolean {
   if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
   if (a.type === 'soutien') return !!aSoigner(p)
   // Avaler ou rouer de coups ne vaut que contre un héros déjà tenu ; un monstre n'avale qu'un héros à la fois.
   if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
   if (a.prise?.unSeul && tenusPar(p, m).length) return false
-  if (a.tenu && (!ciblesDe(p, m, a).length || (a.prise?.genre === 'avalement' && avalesPar(p, m).length))) return false
+  // Le coup qui précède peut justement agripper le héros que ce coup-ci va frapper.
+  if (a.tenu && ((!ciblesDe(p, m, a).length && !apres?.prise) || (a.prise?.genre === 'avalement' && avalesPar(p, m).length))) return false
   // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
   if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
   if (a.prise && a.prise.genre !== 'avalement' && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[ETAT_PRISE[a.prise!.genre]])
@@ -1308,7 +1309,7 @@ const ETAT_PRISE = { etreinte: 'etreint', avalement: 'avale', durable: 'ronge' }
 /** Pouvoir qui suivrait cette attaque dans la même manche : le premier de `puis` qui est disponible. Aucun si tous sont épuisés. */
 export function suiteDe(p: Partie, m: Monstre, a: AttaqueMonstre): number | undefined {
   const attaques = attaquesDe(m)
-  return a.puis?.find((i) => { if (!attaques[i]) return false; const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i) })
+  return a.puis?.find((i) => { if (!attaques[i]) return false; const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i, a) })
 }
 
 /** Début de manche d'un monstre : ses attaques se rechargent, l'ancienne intention s'efface. Faux s'il vient d'arriver. */
@@ -1585,7 +1586,7 @@ function subir(p: Partie, m: Monstre, x: Heros, a: AttaqueMonstre, affaibli: num
 }
 
 /** Héros pris dans un souffle ou un pouvoir, ou seule cible d'une attaque. */
-const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang))
+const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang && (!h.etats.avale || h.id === cible.id)))
 
 /** Réactions qui peuvent faire échouer un sort avant qu'il parte. */
 function optionsContresort(p: Partie, a: AttaqueMonstre, cible: Heros): Attente['options'] {
