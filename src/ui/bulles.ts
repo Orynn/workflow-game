@@ -40,7 +40,7 @@ const majuscule = (s: string) => s[0].toUpperCase() + s.slice(1)
 /** Un héros agrippé, avalé ou rongé : ce qui le tient, ce qu'il subit et comment s'en défaire. */
 function expliquerPrise(etat: Etat, e: EtatActif, l: Langue): string {
   const durables = e.durables?.length ? t(l, 'bulle.etat.durables', { liste: listeDurables(e.durables, l), quand: t(l, e.quand === 'fin' ? 'bulle.etat.durables.fin' : 'bulle.etat.durables.debut'), un: e.unTour ? t(l, 'bulle.etat.durables.un') : '' }) : ''
-  if (etat === 'etreint') return t(l, 'bulle.etat.etreint', { libere: t(l, e.libere ? 'bulle.etat.libere.dd' : 'bulle.etat.libere.action', { dd: e.libere ?? 0 }), suite: durables })
+  if (etat === 'etreint') return t(l, e.agrippe ? 'bulle.etat.agrippe' : 'bulle.etat.etreint', { libere: t(l, e.libere ? 'bulle.etat.libere.dd' : 'bulle.etat.libere.action', { dd: e.libere ?? 0 }), suite: durables })
   if (etat === 'avale') return t(l, 'bulle.etat.avale', { suite: durables + (e.recrache ? t(l, 'bulle.etat.recrache', { seuil: e.recrache.seuil, dd: e.recrache.dd }) : '') })
   const fin = (e.sauvegarde ? t(l, 'bulle.etat.ronge.sauvegarde', { carac: nomCarac(e.sauvegarde.carac, l), dd: e.sauvegarde.dd }) : '') + (e.finSoin ? t(l, 'bulle.etat.ronge.soin') : '')
   return t(l, 'bulle.etat.ronge.durables', { liste: listeDurables(e.durables ?? [], l), quand: t(l, e.quand === 'fin' ? 'bulle.etat.durables.fin' : 'bulle.etat.durables.debut'), fin: fin || t(l, 'bulle.etat.ronge.jusque') })

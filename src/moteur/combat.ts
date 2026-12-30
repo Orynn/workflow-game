@@ -120,7 +120,7 @@ export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.vale
 export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActuelle(c) + bonusCouvert(p, c, vise)
 export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse || m.etats.interdit || m.etats.etourdi || m.etats.banni)
 /** Entravé : par un sort ou un coup, agrippé ou avalé par un monstre. */
-export const entrave = (c: Combattant) => !!(c.etats.entrave || (c.etats.etreint && c.etats.etreint.libere !== 0) || c.etats.avale)
+export const entrave = (c: Combattant) => !!(c.etats.entrave || (c.etats.etreint && c.etats.etreint.libere !== 0 && !c.etats.etreint.agrippe) || c.etats.avale)
 /** Un monstre ne tient que s'il est debout, présent et capable d'agir. */
 const retient = (m: Monstre | undefined): m is Monstre => !!m && debout(m) && !m.etats.banni && !agitPas(m)
 /** Héros que ce monstre tient : agrippés ou avalés. */
@@ -1474,8 +1474,8 @@ function prendre(p: Partie, m: Monstre, h: Heros, x: PriseMonstre) {
   if (h.equipement.insensible.includes('entrave')) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.protege', { c: C(h) }) })
   if (x.genre === 'etreinte') {
     if (h.etats.etreint || h.etats.avale) return
-    h.etats.etreint = { jusqua: null, monstre: m.id, libere: x.libere ?? 0, ...duree }
-    noter(p, { genre: 'etat', cible: h.id, ...msg('journal.etreint', { c: C(h), c2: C(m) }) })
+    h.etats.etreint = { jusqua: null, monstre: m.id, libere: x.libere ?? 0, ...(x.agrippe ? { agrippe: true as const } : {}), ...duree }
+    noter(p, { genre: 'etat', cible: h.id, ...msg(x.agrippe ? 'journal.agrippe' : 'journal.etreint', { c: C(h), c2: C(m) }) })
     return
   }
   // Un seul héros avalé à la fois par monstre.

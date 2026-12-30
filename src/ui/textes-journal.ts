@@ -105,6 +105,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.dechaine': '{c} goes on a rampage: one more blow on {c2}.',
   'journal.furieux': '{c} goes berserk: it strikes anyone.',
   'journal.etreint': '{c2} grapples {c}: restrained.',
+  'journal.agrippe': '{c2} grapples {c}, who cannot get away without an effort.',
   'journal.avale': '{c2} swallows {c}, who is restrained and safe from other blows.',
   'journal.durable': '{c2} gnaws at {c}: damage every round.',
   'journal.durable.degats': '{c} takes {n} damage from {c2}.',

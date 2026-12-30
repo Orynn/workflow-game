@@ -116,6 +116,8 @@ export interface EtatActif {
   unTour?: true
   /** DD pour se libérer ; 0 : une action suffit. */
   libere?: number
+  /** Agrippé seulement (le SRD ne dit pas « entravé ») : le héros est tenu, mais pas entravé. */
+  agrippe?: true
   /** Un soin met fin aux dégâts. */
   finSoin?: true
   /** Avalé : le monstre recrache sa proie s'il perd `seuil` PV ou plus en un tour à cause d'elle, sauf sauvegarde de Constitution. */
@@ -407,6 +409,8 @@ export interface PriseMonstre {
   genre: 'etreinte' | 'avalement' | 'durable'
   /** DD pour se libérer ; 0 : une action suffit. */
   libere?: number
+  /** Étreinte : le héros est agrippé seulement, sans être entravé (le SRD ne parle que de « Grappled »). */
+  agrippe?: true
   /** Dégâts à chaque manche tant que l'effet dure. */
   durables?: { des: number; degats?: TypeDegats }[]
   /** `fin` : à la fin du tour du monstre. Sinon au début de la manche. */

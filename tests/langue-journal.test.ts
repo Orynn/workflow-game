@@ -253,6 +253,7 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['refus.meneur.cible', undefined, 'Cette cible n’est pas possible.', 'This target is not possible.'],
     // Ticket #199 : tenir et user.
     ['journal.etreint', { c: C(h), c2: C(g1) }, 'Gobelin 1 agrippe Brunehaut : entravé.', 'Goblin 1 grapples Brunhild: restrained.'],
+    ['journal.agrippe', { c: C(h), c2: C(g1) }, 'Gobelin 1 agrippe Brunehaut : il ne peut plus lui échapper sans effort.', 'Goblin 1 grapples Brunhild, who cannot get away without an effort.'],
     ['journal.avale', { c: C(h), c2: C(g1) }, 'Gobelin 1 avale Brunehaut, qui est entravé et à l’abri des autres coups.', 'Goblin 1 swallows Brunhild, who is restrained and safe from other blows.'],
     ['journal.durable', { c: C(h), c2: C(g1) }, 'Gobelin 1 ronge Brunehaut : des dégâts à chaque manche.', 'Goblin 1 gnaws at Brunhild: damage every round.'],
     ['journal.durable.degats', { c: C(h), c2: C(g1), n: 5 }, 'Brunehaut subit 5 dégâts de Gobelin 1.', 'Brunhild takes 5 damage from Goblin 1.'],

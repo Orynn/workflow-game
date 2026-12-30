@@ -239,7 +239,7 @@ function priseTexte(a: AttaqueMonstre, l: Langue): string[] {
   if (!x) return []
   const quand = t(l, x.quand === 'fin' ? 'monstre.attaque.prise.finTour' : 'monstre.attaque.prise.debut')
   const degats = x.durables ? t(l, 'monstre.attaque.prise.degats', { liste: listeDurables(x.durables, l), quand, un: x.unTour ? t(l, 'monstre.attaque.prise.unTour') : '' }) : ''
-  if (x.genre === 'etreinte') return [t(l, x.libere ? 'monstre.attaque.prise.etreinte' : 'monstre.attaque.prise.etreinte.action', { dd: x.libere ?? 0, degats }), ...(x.unSeul ? [t(l, 'monstre.attaque.unSeul')] : [])]
+  if (x.genre === 'etreinte') return [t(l, x.libere ? (x.agrippe ? 'monstre.attaque.prise.agrippe' : 'monstre.attaque.prise.etreinte') : 'monstre.attaque.prise.etreinte.action', { dd: x.libere ?? 0, degats }), ...(x.unSeul ? [t(l, 'monstre.attaque.unSeul')] : [])]
   if (x.genre === 'avalement') return [t(l, 'monstre.attaque.prise.avalement', { degats, recrache: x.recrache ? t(l, 'monstre.attaque.prise.recrache', { seuil: x.recrache.seuil, dd: x.recrache.dd }) : '' })]
   const fin = x.sauvegarde ? t(l, 'monstre.attaque.prise.finSauvegarde', { carac: nomCarac(x.sauvegarde.carac, l), dd: x.sauvegarde.dd }) : x.finSoin ? t(l, 'monstre.attaque.prise.finSoin') : ''
   const epreuve = x.epreuve ? t(l, 'monstre.attaque.prise.epreuve', { carac: nomCarac(x.epreuve.carac, l), dd: x.epreuve.dd }) : ''

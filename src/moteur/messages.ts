@@ -111,6 +111,7 @@ export const GABARITS: Record<string, string> = {
   'journal.dechaine': '{c} se déchaîne : un coup de plus sur {c2}.',
   'journal.furieux': '{c} devient fou furieux : il frappe n’importe qui.',
   'journal.etreint': '{c2} agrippe {c} : entravé.',
+  'journal.agrippe': '{c2} agrippe {c} : il ne peut plus lui échapper sans effort.',
   'journal.avale': '{c2} avale {c}, qui est entravé et à l’abri des autres coups.',
   'journal.durable': '{c2} ronge {c} : des dégâts à chaque manche.',
   'journal.durable.degats': '{c} subit {n} dégâts de {c2}.',
