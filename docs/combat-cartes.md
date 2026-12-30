@@ -339,14 +339,15 @@ Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche p
 
 | Monstres du SRD | Nombre |
 |---|---|
-| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 196 |
-| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 135 |
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 212 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 119 |
 
 Règles communes de conversion :
 - **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
 - **« Attaque et utilise un pouvoir »** : l'attaque, puis le pouvoir dans la même manche, comme dans le SRD (`puis`). Le pouvoir ne part jamais seul (`ensuite`). S'il est épuisé (recharge, une fois par combat), seule l'attaque reste. Voir « Coups plus forts ». Reste noté (« Multiattack ») quand aucun pouvoir nommé n'est joué.
-- **Élan** : le premier coup de mêlée du monstre dans le combat (ou après un changement de rang) fait les dégâts d'élan du SRD en plus et jette le héros à terre. Noté « Charge » quand l'attaque qui le porte n'existe pas dans le jeu. **Dégâts à chaque tour suivant** : pas joués (noté « Ongoing damage »).
+- **Élan** : le premier coup de mêlée du monstre dans le combat (ou après un changement de rang) fait les dégâts d'élan du SRD en plus et jette le héros à terre. Noté « Charge » quand l'attaque qui le porte n'existe pas dans le jeu.
 - **Blessé, avantage, déchaînement, berserk** : joués comme les coups ci-dessus (voir « Coups plus forts »).
+- **Dégâts qui durent, avalement, étreinte, riposte, coup qui laisse sans force** : joués (voir « Tenir et user »). Restent notés « Multiple Heads » et « Reactive Heads » (l'hydre) et « Redirect Attack » (le chef gobelin).
 - **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
 - **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
 - **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
@@ -376,6 +377,39 @@ Première moitié de la famille « Les coups » de `docs/evolutions.md` : frappe
 **Équilibrage** (100 parties par ligne ; 60 par ligne pour les campagnes). Les six campagnes bougent de 7 points au plus (mare, chemin modéré : 77 % → 70 %). Les rencontres générales bougent de 6 points au plus, sauf une : la crypte de niveau 5 en difficulté extrême, où deux momies enchaînaient leur regard (97 % → 85 % avec le groupe de départ). Réglage de la troupe, pas des valeurs du SRD : au plus une momie et deux nécrophages parmi les renforts de ce palier (98 % avec le groupe de départ ; avec trois héros guerrier, clerc, magicien : 75 % → 84 %).
 
 **Tests** : `tests/coups-plus-forts.test.ts` (élan et ses cas limites, enchaînement, pouvoir épuisé, blessé, déchaînement, berserk, reprise d'un combat sans les nouveaux champs, textes FR et EN) ; `tests/monstres.test.ts` (compte, valeurs du SRD) ; les copies de référence des textes.
+
+### Tenir et user (ticket #199)
+Seconde moitié de la famille « Les coups » de `docs/evolutions.md` : tenir un héros et l'user. 16 monstres de plus se jouent comme dans le SRD (212 au lieu de 196, pour 119 simplifiés au lieu de 135). Trois capacités ne sont pas encore jouées, faute de mécanisme prêt (cinq têtes qui meurent et repoussent pour l'hydre ; échange de place avec un allié de taille petite ou moyenne pour le chef gobelin, qui est dans presque toutes les rencontres de bas niveau et demande son propre réglage) : « Multiple Heads » et « Reactive Heads » (l'hydre), « Redirect Attack » (le chef gobelin). Elles restent notées dans `simplifie`.
+
+**Cadrage.** Le client veut que onze capacités ne soient plus « simplifiées » : dégâts qui durent (Ongoing damage, dix monstres), avalement (Swallow, un héros à la fois par monstre), étreinte (Constrict), griffe (Claw), martèlement (Pummel), riposte (Riposte), parade réactive (Reactive), coup qui laisse sans force (Unconscious), plus les trois de l'hydre et du chef gobelin. Valeurs du SRD (dés, DD, durée) ; le joueur voit venir ces coups ; un héros ne perd jamais son tour (un héros avalé ou agrippé garde au moins sa carte de base) ; les combats et campagnes enregistrés avant le ticket se rouvrent. Hypothèses : les héros sont de taille moyenne ou petite ; le test d'Évasion ou de Médecine du SRD est remplacé par les règles ci-dessous ; « meurt » ou « tombe à 0 » devient « tombe à 0 PV ».
+
+**Les règles.**
+- **Dégâts qui durent** : un héros touché (après la sauvegarde propre au coup, quand le SRD en donne une) subit les dégâts du SRD au début de chaque manche (ou à la fin du tour du monstre, quand le SRD le dit). Ils cessent quand le monstre est mort, banni ou hors d'état d'agir, quand une sauvegarde de fin de tour réussit, quand le SRD fixe une durée, ou au premier soin (plaie infernale : le SRD dit « un sort », le jeu dit « un soin »). Un héros déjà tombé ne subit plus rien.
+- **Étreinte** : le héros est agrippé par le monstre. Agrippé, il est entravé (comme tout état de ce genre), sauf le glabrezu dont les pinces ne font qu'agripper (le SRD ne dit pas « entravé »). Un héros agrippé qui n'a pas joué son action tente de se libérer à la fin de son tour : Force ou Dextérité contre le DD du SRD. Quand le SRD dit qu'une action suffit (la strige), il se libère sans jet. Le monstre ne tient qu'un héros par prise ; la marilith (Constriction) et le glabrezu (Pinces, puis Martèlement) enchaînent sur le héros tenu.
+- **Avalement** : un seul héros avalé à la fois par monstre (le ticket le demande ; le SRD en permet 2 à 6 pour la remorhaz, le ver pourpre, le kraken et la tarasque). Le héros avalé est entravé, subit ses dégâts qui durent, ne peut attaquer que le monstre qui l'a avalé et n'est plus visé par les autres, sauf si tous les héros sont avalés ou tombés. Si le monstre perd le seuil de PV du SRD en un tour à cause de lui, il le recrache (sauvegarde de Constitution) : le héros tombe à terre. Monstre mort, banni, endormi ou hors d'état d'agir : le héros sort, à terre.
+- **Griffe** (la goule), **martèlement** (le glabrezu) et **constriction** (la marilith) : coups de plus, avec leur sauvegarde ; le martèlement ne part qu'après les pinces et contre un héros tenu (y compris celui que les pinces viennent d'agripper dans le même tour), la constriction qu'après les lames.
+- **Riposte et parade réactive** : la parade du monstre (« Reactive ») dévie une touche par carte d'attaque, et non plus une par manche ; après une parade, une riposte (« Riposte ») frappe le héros avec les valeurs du SRD (le capitaine pirate).
+- **Coup qui laisse sans force** (« Unconscious ») : l'incube, la guenaude marine, le solar : un héros sous le seuil de PV du SRD tombe à 0 PV (ou reste entravé selon le texte).
+
+**Conception.** `AttaqueMonstre.prise` (`PriseMonstre` : genre `etreinte`, `avalement` ou `durable`, DD, dégâts qui durent, quand, durée, sauvegarde, soin, recrachage), `tenu` (coup réservé au héros tenu), `siFaible` ; `ProfilMonstre.reactif` et `riposte` ; états `etreint`, `avale` et `ronge` (avec les dégâts qui durent) sur le héros ; `Monstre.dedans` (dégâts reçus de la proie dans la manche). Moteur (`combat.ts`) : `prendre`, `lacher`, `relacher`, `degatsQuiDurent`, `finTourHeros`, `ciblesDe`, `visables`, `riposter`. Conversion : `scripts/monstres.mjs` lit les phrases du SRD (`durablesDe`, `priseDe`, `avalement`, `siFaibleDe`), `npm run monstres` réécrit `src/donnees/monstres.json`. La goule, le glabrezu et la marilith sont écrits à la main dans `monstres.ts`. Un combat enregistré avant le ticket n'a pas ces champs : rien ne change pour lui.
+
+**Ce que le joueur voit.** L'annonce du monstre ajoute « , l'agrippe », « , l'avale » ou « , dégâts qui durent » ; la fiche et l'infobulle de l'attaque disent le DD, les dégâts, quand ils tombent et comment s'en libérer ; l'infobulle de l'état du héros (agrippé, avalé, rongé) dit ce qui le tient et comment s'en défaire ; le bandeau du meneur montre les mêmes lignes et ne propose les coups « tenu » que contre un héros tenu. Le journal dit chaque prise, chaque tour de dégâts, chaque libération, chaque recrachage. Tout en français et en anglais.
+
+**Équilibrage** (100 parties par ligne, groupe de départ). Mesures avant/après avec `npm run equilibrage` :
+
+| Rencontre (niveau, difficulté) | Avant | Après |
+|---|---|---|
+| Crypte, niv. 3, élevée et extrême (goules) | 77 % | 83 % |
+| Crypte, niv. 3, modérée (goule) | 99 % | 99 % |
+| Embuscade, niv. 17, élevée (hezrou ×3, glabrezu ×2) | 88 % | 84 % |
+| Embuscade, niv. 20, modérée (hezrou ×3, glabrezu ×2) | 98 % | 100 % |
+| Embuscade, niv. 20, élevée (hezrou ×3, glabrezu ×3) | 85 % | 91 % |
+| Embuscade, niv. 17, extrême (hezrou ×3, glabrezu ×3) | 61 % | 67 % |
+| Embuscade, niv. 20, extrême (hezrou, marilith ×2, glabrezu ×3) | 31 % | 19 % |
+
+Les autres lignes ne contiennent aucun monstre modifié : elles ne bougent pas. Une ligne bouge de 12 points, au-dessus des 8 permis : l'embuscade de niveau 20 en difficulté extrême, avec deux mariliths (la constriction suit les six lames dans le même tour, comme dans le SRD). Les réglages de troupe essayés (au plus une marilith : +13 points ; au plus deux glabrezu : la marilith prend leur place et la mesure saute de −27 à +12) changent la composition des rencontres et déplacent la mesure autant : ils n'ont pas été gardés. Pour la goule, le poids de la griffe (1 contre 5 pour les morsures) est un réglage de jeu, pas une valeur du SRD. Les six campagnes (`npm run equilibrage campagne 40 recits`, avant et après) bougent de 6 points au plus.
+
+**Tests** : `tests/tenir-et-user.test.ts` (dégâts qui durent, avalement, étreinte, tour jamais perdu, textes, reprise d'une partie sans les nouveaux champs) ; `tests/monstres.test.ts` (compte, valeurs du SRD) ; les copies de référence des textes et des états.
 
 ### Contre la magie
 - **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.

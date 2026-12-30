@@ -92,6 +92,8 @@ export const ATTAQUES_EN: Record<string, string> = {
   'Espadon': 'Greatsword',
   'Esprits gardiens': 'Spirit Guardians',
   'Étouffement': 'Smother',
+  'Avalement': 'Swallow',
+  'Martèlement': 'Pummel',
   'Étreinte et queue': 'Attach and Tail',
   'Feu verdoyant': 'Verdant Wisp',
   'Fil de toile': 'Web Strand',

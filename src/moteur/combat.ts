@@ -7,7 +7,7 @@ import { equipementDe, modsPortes } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
-import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, Rang, Resultat, TypeDegats } from './types'
+import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
 export const EFFORT = 3
@@ -21,7 +21,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
   interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
   affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
   armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
-  isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
+  etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
 }
 /** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
 /** Nom d'une amorce selon son combo. */
@@ -70,7 +70,7 @@ export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { 
   let des = 0
   let chute = false
   for (const s of a.si ?? []) {
-    if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !h.etats.entrave : true) continue
+    if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !entrave(h) : true) continue
     des += s.des
     chute ||= !!s.chute
   }
@@ -119,6 +119,14 @@ export const caActuelle = (c: Combattant) => Math.max(c.ca, c.etats.armure?.vale
 /** CA d'une cible contre une attaque : avec le couvert de son rang si l'attaque est un tir ou un sort à cible unique (`vise`). */
 export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActuelle(c) + bonusCouvert(p, c, vise)
 export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse || m.etats.interdit || m.etats.etourdi || m.etats.banni)
+/** Entravé : par un sort ou un coup, agrippé ou avalé par un monstre. */
+export const entrave = (c: Combattant) => !!(c.etats.entrave || (c.etats.etreint && c.etats.etreint.libere !== 0 && !c.etats.etreint.agrippe) || c.etats.avale)
+/** Un monstre ne tient que s'il est debout, présent et capable d'agir. */
+const retient = (m: Monstre | undefined): m is Monstre => !!m && debout(m) && !m.etats.banni && !agitPas(m)
+/** Héros que ce monstre tient : agrippés ou avalés. */
+export const tenusPar = (p: Pick<Partie, 'heros'>, m: Monstre) => p.heros.filter((h) => debout(h) && (h.etats.etreint?.monstre === m.id || h.etats.avale?.monstre === m.id))
+/** Héros avalés par ce monstre. */
+export const avalesPar = (p: Pick<Partie, 'heros'>, m: Monstre) => p.heros.filter((h) => debout(h) && h.etats.avale?.monstre === m.id)
 /** En mêlée, tout coup qui touche une cible sans défense est critique. */
 const sansDefense = (c: Combattant) => !!(c.etats.endormi || c.etats.paralyse)
 
@@ -135,10 +143,18 @@ export function enMelee<T extends Combattant>(camp: T[]): T[] {
 
 /** Héros qu'un monstre peut prendre pour cible. Un sanctuaire ne protège pas le dernier héros visable. */
 function visables(p: Partie, melee: boolean): Heros[] {
-  const vivants = p.heros.filter(debout)
+  const tous = p.heros.filter(debout)
+  // Un héros avalé est à l'abri des autres coups (abri total), sauf si tous les autres sont tombés ou avalés.
+  const dehors = tous.filter((h) => !h.etats.avale)
+  const vivants = dehors.length ? dehors : tous
   const exposes = vivants.filter((h) => !h.etats.sanctuaire)
   const l = exposes.length ? exposes : vivants
   return melee ? enMelee(l) : l
+}
+
+/** Héros qu'une attaque de monstre peut viser : ceux que ce monstre tient pour Swallow et Pummel, sinon ceux qui sont à portée. */
+function ciblesDe(p: Partie, m: Monstre, a: AttaqueMonstre): Heros[] {
+  return a.tenu ? tenusPar(p, m).filter((h) => !h.etats.avale) : visables(p, auContact(a))
 }
 
 /** Sort de concentration en cours, qui se rejoue sans emplacement. */
@@ -271,7 +287,7 @@ function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemi
   const contre: string[] = []
   if (att.etats.avantage) pour.push('en position')
   if (def.etats.vise) pour.push('cible exposée')
-  if (def.etats.entrave) pour.push('cible entravée')
+  if (entrave(def)) pour.push('cible entravée')
   if (def.etats.endormi) pour.push('cible endormie')
   if (def.etats.paralyse) pour.push('cible paralysée')
   if (def.etats.aveugle) pour.push('cible aveuglée')
@@ -281,7 +297,7 @@ function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemi
   if (def.etats.aTerre) (melee ? pour : contre).push('cible à terre')
   if (att.etats.gene) contre.push('gêné')
   if (att.etats.empoisonne) contre.push('empoisonné')
-  if (att.etats.entrave) contre.push('entravé')
+  if (entrave(att)) contre.push('entravé')
   if (att.etats.aveugle) contre.push('aveuglé')
   if (def.etats.invisible) contre.push('cible invisible')
   if (def.etats.aura) contre.push('aura sacrée')
@@ -432,9 +448,24 @@ function renforts(h: Heros, a: Attaque, cible: Monstre, critique: boolean, melee
 }
 
 /** Le monstre dévie une touche que quelques points de CA auraient évitée, une fois par manche. */
-const devie = (m: Monstre, melee: boolean, r: Resultat, total: number, ca: number) => {
-  const { parade = 0, bouclier } = profilDe(m)
-  return r === 'touche' && (bouclier ? !m.etats.silence : melee) && !m.pare && !agitPas(m) && total < ca + parade
+const devie = (m: Monstre, melee: boolean, r: Resultat, total: number, ca: number, dejaCetteCarte = false) => {
+  const { parade = 0, bouclier, reactif } = profilDe(m)
+  // Réactif : une parade à chaque tour de héros (une par carte d'attaque), au lieu d'une par manche.
+  return r === 'touche' && (bouclier ? !m.etats.silence : melee) && (reactif ? !dejaCetteCarte : !m.pare) && !agitPas(m) && total < ca + parade
+}
+
+/** Riposte du SRD : après une parade de mêlée qui a fait rater le coup, le monstre frappe l'attaquant, une fois. */
+function riposter(p: Partie, m: Monstre, h: Heros) {
+  const { riposte } = profilDe(m)
+  if (!riposte || !debout(m) || !debout(h) || agitPas(m)) return
+  const a: AttaqueMonstre = { nom: riposte.nom, icone: 'crossed-swords', type: 'melee', nombre: 1, bonus: riposte.bonus, des: riposte.des, plus: riposte.plus, poids: 1 }
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.riposte', { c: C(m), c2: C(h) }) })
+  const t = tirer(p, 'monstres', 0)
+  const total = t.gardee + a.bonus
+  const ca = caContre(p, h, false)
+  const r = resultatPour(t.gardee, total, ca)
+  noter(p, { genre: 'attaque', auteur: m.id, cible: h.id, resultat: r, ...msg('journal.monstre', { c: C(m), a: A(m, a), c2: C(h), w: W(r) }), destin: { ...t, bonus: a.bonus, total, contre: ca, camp: 'monstres' } })
+  blesserHeros(p, h, degatsMonstre(m, h, a, r, false))
 }
 
 function degatsSelon(r: Resultat, des: number, plus: number): number {
@@ -581,6 +612,9 @@ export function ciblesDeZone(p: Partie, carte: Carte, cible?: Monstre): Monstre[
 
 export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
   if (carte.cible === 'ennemi') {
+    // Avalé, le héros ne peut frapper que celui qui l'a avalé, quelle que soit la portée : il a toujours au moins sa carte de base.
+    const avaleur = h.etats.avale && monstreDe(p, h.etats.avale.monstre!)
+    if (avaleur) return present(avaleur) && vise(carte, avaleur) && !(marques(carte) && avaleur.etats.marque && avaleur.etats.marque.auteur !== h.id) ? [avaleur.id] : []
     // Un banni revient dès qu'il est le dernier ennemi : le sort serait perdu.
     if (bannit(carte) && p.monstres.filter(present).length < 2) return []
     if (carte.special === 'defi') return p.monstres.filter((m) => debout(m) && m.intention && m.intention.cible !== h.id && (attaquesDe(m)[m.intention.attaque].type === 'distance' || h.rang === 'avant' || enMelee(p.heros).includes(h))).map((m) => m.id)
@@ -822,6 +856,7 @@ function finConcentration(p: Partie, h: Heros) {
 
 function verifierFin(p: Partie): boolean {
   if (p.phase === 'victoire' || p.phase === 'defaite') return true
+  relacher(p)
   if (!p.monstres.some(present) && p.heros.some(debout)) for (const m of p.monstres) if (m.etats.banni) {
     delete m.etats.banni
     noter(p, { genre: 'info', cible: m.id, ...msg('journal.revient', { c: C(m) }) })
@@ -843,6 +878,8 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     return 0
   }
   m.pv -= montant
+  // Les coups d'un héros avalé comptent pour le faire recracher.
+  if (h?.etats.avale?.monstre === m.id) m.dedans = (m.dedans ?? 0) + montant
   noter(p, { genre: 'degats', cible: m.id, montant, ...msg('journal.degats', { c: C(m), n: montant }) })
   delete m.etats.endormi
   delete m.etats.effraye
@@ -959,6 +996,11 @@ function soigner(p: Partie, h: Heros, montant: number) {
   h.succes = 0
   h.echecs = 0
   noter(p, { genre: 'soin', cible: h.id, montant: gain, ...msg('journal.soin', { c: C(h), n: gain }) })
+  // Une plaie infernale se referme au premier soin.
+  if (h.etats.ronge?.finSoin) {
+    delete h.etats.ronge
+    noter(p, { genre: 'info', cible: h.id, ...msg('journal.plaie.close', { c: C(h) }) })
+  }
 }
 
 function piocher(p: Partie, h: Heros, n: number) {
@@ -984,6 +1026,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
   let pique = false
   // Une conclusion à plusieurs attaques ne profite de l'amorce qu'une fois.
   let conclue = false
+  // Monstres réactifs qui ont déjà paré pendant cette carte.
+  const pareesIci = new Set<string>()
   for (let i = 0; i < a.nombre; i++) {
     if (!debout(h)) return
     if (!debout(cible)) {
@@ -996,10 +1040,13 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const bonus = c.bonus + effort * EFFORT
     const ca = caContre(p, cible, !melee && !carte.zone)
     let r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
-    if (devie(cible, melee, r, t.gardee + bonus, ca)) {
+    if (devie(cible, melee, r, t.gardee + bonus, ca, pareesIci.has(cible.id))) {
       r = 'effleure'
       cible.pare = true
+      pareesIci.add(cible.id)
       noter(p, { genre: 'info', auteur: cible.id, ...msg('journal.devie', { c: C(cible) }) })
+      riposter(p, cible, h)
+      if (!debout(h)) return
     }
     if (r === 'touche' && melee && sansDefense(cible)) r = 'critique'
     if ((r === 'rate' || r === 'effleure') && prouesse(h)) {
@@ -1242,17 +1289,27 @@ export const auContact = (a: AttaqueMonstre) => a.type === 'melee' || !!a.proche
 const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m.pvMax * 0.67).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0] as Monstre | undefined
 
 /** L'attaque est disponible, et servirait à quelque chose. */
-function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number): boolean {
+function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: AttaqueMonstre): boolean {
   if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
   if (a.type === 'soutien') return !!aSoigner(p)
+  // Avaler ou rouer de coups ne vaut que contre un héros déjà tenu ; un monstre n'avale qu'un héros à la fois.
+  if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
+  if (a.prise?.unSeul && tenusPar(p, m).length) return false
+  // Le coup qui précède peut justement agripper le héros que ce coup-ci va frapper.
+  if (a.tenu && ((!ciblesDe(p, m, a).length && !apres?.prise) || (a.prise?.genre === 'avalement' && avalesPar(p, m).length))) return false
   // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
-  return !a.surTouche || a.des + a.plus > 0 || visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
+  if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
+  if (a.prise && a.prise.genre !== 'avalement' && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[ETAT_PRISE[a.prise!.genre]])
+  return true
 }
+
+/** État que pose une prise sur un héros. */
+const ETAT_PRISE = { etreinte: 'etreint', avalement: 'avale', durable: 'ronge' } as const
 
 /** Pouvoir qui suivrait cette attaque dans la même manche : le premier de `puis` qui est disponible. Aucun si tous sont épuisés. */
 export function suiteDe(p: Partie, m: Monstre, a: AttaqueMonstre): number | undefined {
   const attaques = attaquesDe(m)
-  return a.puis?.find((i) => { if (!attaques[i]) return false; const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i) })
+  return a.puis?.find((i) => { if (!attaques[i]) return false; const { ensuite: _, ...pouvoir } = attaques[i]; return utile(p, m, pouvoir, i, a) })
 }
 
 /** Début de manche d'un monstre : ses attaques se rechargent, l'ancienne intention s'efface. Faux s'il vient d'arriver. */
@@ -1268,7 +1325,7 @@ function preparer(p: Partie, m: Monstre): boolean {
 /** Attaques que le monstre peut annoncer, avec les héros qu'elles peuvent viser (aucun pour un soutien). Une seule règle, pour l'ordinateur comme pour le meneur. */
 export function choixDuMeneur(p: Partie, m: Monstre): { attaque: number; cibles: string[] }[] {
   const attaques = attaquesDe(m)
-  return attaques.flatMap((a, attaque) => (utile(p, m, a, attaque) ? [{ attaque, cibles: a.type === 'soutien' ? [] : visables(p, auContact(a)).map((h) => h.id) }] : []))
+  return attaques.flatMap((a, attaque) => (utile(p, m, a, attaque) ? [{ attaque, cibles: a.type === 'soutien' ? [] : ciblesDe(p, m, a).map((h) => h.id) }] : []))
 }
 
 function annoncer(p: Partie, m: Monstre) {
@@ -1284,8 +1341,9 @@ function choisirPourLui(p: Partie, m: Monstre) {
   if (!choix.length) return
   const attaque = auSort(p, choix)
   const { surTouche, des, plus } = attaques[attaque]
-  const cibles = visables(p, auContact(attaques[attaque]))
-  const neuves = surTouche && des + plus <= 0 ? cibles.filter((h) => !h.etats[surTouche.etat]) : []
+  const { prise } = attaques[attaque]
+  const cibles = ciblesDe(p, m, attaques[attaque])
+  const neuves = des + plus <= 0 && (surTouche || prise?.genre === 'etreinte') ? cibles.filter((h) => !h.etats[surTouche?.etat ?? 'etreint']) : []
   m.intention = { attaque, cible: auSort(p, neuves.length ? neuves : cibles).id }
 }
 
@@ -1326,7 +1384,7 @@ export function modeContre(p: Partie, m: Monstre, attaque: number, cible: string
 export function cibleReelle(p: Partie, m: Monstre): Heros | undefined {
   if (!m.intention) return undefined
   const a = attaquesDe(m)[m.intention.attaque]
-  const possibles = visables(p, auContact(a))
+  const possibles = ciblesDe(p, m, a)
   return possibles.find((h) => h.id === m.intention!.cible) ?? possibles[0]
 }
 
@@ -1337,6 +1395,8 @@ function finTourMonstre(p: Partie, m: Monstre) {
     const s = m.etats[e]!.sauvegarde
     if (s && sauver(p, m, s.carac, s.dd, E(m, e), s.magie)) delete m.etats[e]
   }
+  // Dégâts qui durent à la fin du tour de ce monstre (le crapaud, la grenouille).
+  degatsQuiDurent(p, 'fin', m)
 }
 
 /** Part des dégâts d'une énergie que le héros subit. */
@@ -1381,8 +1441,8 @@ function conclureCoup(p: Partie, x: Attente) {
   const etaitBlesse = blesse(h)
   blesserHeros(p, h, x.degats)
   if (!x.coup.opportunite && touche) m.touche = h.id
-  if (x.degats > 0 && touche) {
-    infliger(p, h, a)
+  if (touche && (x.degats > 0 || a.prise)) {
+    infliger(p, h, a, m)
     // Élan : le héros touché tombe à terre.
     if (x.elan && conditionsDuCoup(h, a, true).chute && debout(h)) poserEtat(p, h, { etat: 'aTerre', duree: null }, 0)
   }
@@ -1398,9 +1458,103 @@ function conclureCoup(p: Partie, x: Attente) {
   if (x.coup.dernier && !x.coup.opportunite && !deplus) finTourMonstre(p, m)
 }
 
+/** Le monstre tient, avale ou ronge le héros (voir `PriseMonstre`). */
+function prendre(p: Partie, m: Monstre, h: Heros, x: PriseMonstre) {
+  const duree = {
+    ...(x.durables && { durables: x.durables }), ...(x.quand && { quand: x.quand }), ...(x.unTour && { unTour: x.unTour }), ...(x.finSoin && { finSoin: x.finSoin }),
+  }
+  if (h.etats[ETAT_PRISE[x.genre]] || (x.genre === 'avalement' && avalesPar(p, m).length)) return
+  // Une attaque dont la phrase porte son propre jet (la morsure du fiélon des fosses) : une sauvegarde évite l'effet.
+  if (x.epreuve && sauver(p, h, x.epreuve.carac, x.epreuve.dd, E(h, ETAT_PRISE[x.genre]))) return
+  if (x.genre === 'durable') {
+    h.etats.ronge = { jusqua: null, monstre: m.id, ...duree, ...(x.sauvegarde && { sauvegarde: { ...x.sauvegarde, magie: false } }) }
+    noter(p, { genre: 'etat', cible: h.id, ...msg('journal.durable', { c: C(h), c2: C(m) }) })
+    return
+  }
+  if (h.etats.libre) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.libre', { c: C(h) }) })
+  if (h.equipement.insensible.includes('entrave')) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.protege', { c: C(h) }) })
+  if (x.genre === 'etreinte') {
+    if (h.etats.etreint || h.etats.avale) return
+    h.etats.etreint = { jusqua: null, monstre: m.id, libere: x.libere ?? 0, ...(x.agrippe ? { agrippe: true as const } : {}), ...duree }
+    noter(p, { genre: 'etat', cible: h.id, ...msg(x.agrippe ? 'journal.agrippe' : 'journal.etreint', { c: C(h), c2: C(m) }) })
+    return
+  }
+  // Un seul héros avalé à la fois par monstre.
+  if (h.etats.avale || avalesPar(p, m).length) return
+  delete h.etats.etreint
+  h.etats.avale = { jusqua: null, monstre: m.id, ...duree, ...(x.recrache && { recrache: x.recrache }) }
+  noter(p, { genre: 'etat', cible: h.id, ...msg('journal.avale', { c: C(h), c2: C(m) }) })
+}
+
+/** Le héros n'est plus tenu. Un héros avalé sort à terre. */
+function lacher(p: Partie, h: Heros, e: 'etreint' | 'avale', cle: string) {
+  const s = h.etats[e]
+  delete h.etats[e]
+  noter(p, { genre: 'info', cible: h.id, ...msg(cle, { c: C(h), c2: `c:${s?.monstre}` }) })
+  if (e === 'avale' && debout(h)) poserEtat(p, h, { etat: 'aTerre', duree: null }, 0)
+}
+
+/** Un monstre qui tombe, est banni ou ne peut plus agir ne tient plus personne ; un héros tombé n'est plus tenu. */
+function relacher(p: Partie) {
+  for (const h of p.heros) for (const e of ['etreint', 'avale'] as const) {
+    const s = h.etats[e]
+    if (!s) continue
+    if (!debout(h)) delete h.etats[e]
+    else if (!retient(monstreDe(p, s.monstre!))) lacher(p, h, e, e === 'avale' ? 'journal.sort.cadavre' : 'journal.lache')
+  }
+}
+
+/** Dégâts qui durent : au début de la manche, ou à la fin du tour du monstre qui tient. Vrai si le combat est fini. */
+function degatsQuiDurent(p: Partie, quand: 'debut' | 'fin', m?: Monstre): boolean {
+  for (const h of p.heros) for (const e of ['etreint', 'avale', 'ronge'] as const) {
+    const s = h.etats[e]
+    if (!debout(h) || !s?.durables || (s.quand === 'fin') !== (quand === 'fin') || (m && s.monstre !== m.id)) continue
+    const n = s.durables.reduce((t, d) => t + Math.floor(d.des * facteurDe(h, d.degats)), 0)
+    noter(p, { genre: 'info', cible: h.id, ...msg(n > 0 ? 'journal.durable.degats' : 'journal.durable.resiste', { c: C(h), c2: `c:${s.monstre}`, n }) })
+    blesserHeros(p, h, n)
+    // Un seul passage : le monstre relâche le héros après ses dégâts.
+    if (s.unTour && debout(h) && h.etats[e] === s) lacher(p, h, e === 'avale' ? 'avale' : 'etreint', e === 'avale' ? 'journal.recrache' : 'journal.lache')
+    if (verifierFin(p)) return true
+  }
+  return false
+}
+
+/**
+ * Fin du tour des héros : celui qui est agrippé et n'a pas joué son action tente de s'en libérer, une sauvegarde met fin aux
+ * dégâts qui durent, et un monstre qui a perdu trop de PV à cause de sa proie la recrache s'il rate sa sauvegarde.
+ */
+function finTourHeros(p: Partie) {
+  for (const h of p.heros) {
+    if (!debout(h)) continue
+    const s = h.etats.etreint
+    if (s && h.action) {
+      h.action = false
+      noter(p, { genre: 'info', cible: h.id, ...msg('journal.libere.tente', { c: C(h), c2: `c:${s.monstre}` }) })
+      if (!s.libere || sauver(p, h, h.mods.for >= h.mods.dex ? 'for' : 'dex', s.libere, E(h, 'etreint'))) {
+        delete h.etats.etreint
+        noter(p, { genre: 'info', cible: h.id, ...msg('journal.libere', { c: C(h), c2: `c:${s.monstre}` }) })
+      }
+    }
+    const r = h.etats.ronge
+    if (r?.sauvegarde && sauver(p, h, r.sauvegarde.carac, r.sauvegarde.dd, E(h, 'ronge'))) {
+      delete h.etats.ronge
+      noter(p, { genre: 'info', cible: h.id, ...msg('journal.durable.fin', { c: C(h) }) })
+    }
+  }
+  for (const m of p.monstres) {
+    const proies = avalesPar(p, m)
+    const seuil = proies[0]?.etats.avale?.recrache
+    if (!seuil || !debout(m) || (m.dedans ?? 0) < seuil.seuil) continue
+    noter(p, { genre: 'info', cible: m.id, ...msg('journal.recrache.seuil', { c2: C(m) }) })
+    if (!sauver(p, m, 'con', seuil.dd, W('recrachage'))) for (const h of proies) lacher(p, h, 'avale', 'journal.recrache')
+  }
+  for (const m of p.monstres) delete m.dedans
+}
+
 /** Effet d'une attaque de monstre qui a porté. */
-function infliger(p: Partie, h: Heros, a: AttaqueMonstre) {
+function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre) {
   const s = a.surTouche
+  if (a.prise && debout(h)) prendre(p, m, h, a.prise)
   if (!s || !debout(h)) return
   if (s.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
   poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
@@ -1417,15 +1571,22 @@ function subir(p: Partie, m: Monstre, x: Heros, a: AttaqueMonstre, affaibli: num
   // Esquive totale du roublard : rien au lieu de la moitié, la moitié au lieu du plein.
   const agile = (x.classe === 'roublard' || x.classe === 'moine') && x.niveau >= 7 && s?.carac === 'dex' && !a.toutOuRien
   const entier = a.des + a.plus
+  // Trop faible : à ce nombre de PV ou moins, l'effet remplace les dégâts (Slaying Bow, Death Glare, Nightmare).
+  if (!ok && a.siFaible && x.pv <= a.siFaible.pv) {
+    noter(p, { genre: 'info', auteur: m.id, cible: x.id, ...msg(a.siFaible.effet === 'chute' ? 'journal.faible.chute' : 'journal.faible.entrave', { c: C(x), a: A(m, a) }) })
+    if (a.siFaible.effet === 'chute') blesserHeros(p, x, x.pv + x.temporaires)
+    else poserEtat(p, x, { etat: 'entrave', duree: 2 }, 0)
+    return
+  }
   const recus = Math.max(0, entier - affaibli) * (ok ? (agile || a.toutOuRien ? 0 : 0.5) : agile ? 0.5 : 1)
   // Seule la part de cet élément profite d'une résistance.
   const part = a.element?.des && entier ? Math.min(1, a.element.des / entier) : 1
   blesserHeros(p, x, Math.floor(recus * Math.min(x.etats.isole ? 0.5 : 1, 1 - part + part * facteurDe(x, a.element?.degats))))
-  if (!ok) infliger(p, x, a)
+  if (!ok) infliger(p, x, a, m)
 }
 
 /** Héros pris dans un souffle ou un pouvoir, ou seule cible d'une attaque. */
-const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang))
+const visesPar = (p: Partie, a: AttaqueMonstre, cible: Heros) => (a.seul || a.type !== 'souffle' ? [cible] : p.heros.filter((h) => debout(h) && h.rang === cible.rang && (!h.etats.avale || h.id === cible.id)))
 
 /** Réactions qui peuvent faire échouer un sort avant qu'il parte. */
 function optionsContresort(p: Partie, a: AttaqueMonstre, cible: Heros): Attente['options'] {
@@ -1480,8 +1641,16 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     // Déchaîné, le monstre frappe le héros que le sort a désigné, et non celui qu'il avait annoncé.
-    const h = coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, visables(p, auContact(a))) : cibleReelle(p, m)
-    if (!h) continue
+    let h = coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, ciblesDe(p, m, a)) : cibleReelle(p, m)
+    // Avaler ou rouer de coups : seulement un héros que ce monstre tient, celui de l'enchaînement si c'est lui, sinon un autre.
+    if (a.tenu && h) {
+      const tenus = ciblesDe(p, m, a)
+      h = tenus.find((x) => x.id === h!.id) ?? tenus[0]
+    }
+    if (!h) {
+      if (a.tenu && coup.dernier) finTourMonstre(p, m)
+      continue
+    }
     if (coup.suite && !coup.passe) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.enchaine', { c: C(m), a: A(m, a) }) })
     if (a.magie && coup.premier && !coup.passe) {
       if (m.etats.silence) {
@@ -1755,6 +1924,9 @@ function debutManche(p: Partie) {
       if (j !== null && j < p.manche) delete c.etats[e]
     }
   }
+  // Dégâts qui durent (agrippés, avalés, rongés) : ils frappent avant que les héros jouent.
+  relacher(p)
+  if (degatsQuiDurent(p, 'debut')) return
   for (const h of p.heros) {
     if (h.etats.heroisme) h.temporaires = Math.max(h.temporaires, h.etats.heroisme.valeur!)
     if (!debout(h) && !h.mort && p.heros.some((x) => debout(x) && x.etats.auraVie)) soigner(p, h, 1)
@@ -1889,6 +2061,13 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
 
 /** Applique une action et renvoie le nouvel état. Lève une erreur si elle est interdite. */
 export function agir(avant: Partie, a: Action): Partie {
+  const p = agirBrut(avant, a)
+  // Un monstre qui vient de tomber ne tient plus personne.
+  if (p.phase !== 'victoire' && p.phase !== 'defaite') relacher(p)
+  return p
+}
+
+function agirBrut(avant: Partie, a: Action): Partie {
   const raison = refus(avant, a)
   if (raison) throw new Error(raison)
   const p = structuredClone(avant)
@@ -1906,6 +2085,8 @@ export function agir(avant: Partie, a: Action): Partie {
     return p
   }
   if (a.type === 'fin') {
+    finTourHeros(p)
+    relacher(p)
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { legendaire } = profilDe(m)
       const attaques = attaquesDe(m)

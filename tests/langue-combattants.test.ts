@@ -142,8 +142,8 @@ describe('3. noms des héros', () => {
 describe('4. noms des attaques', () => {
   const toutes = MONSTRES.flatMap((m) => m.attaques.map((a) => ({ m, a })))
   const noms = new Set(toutes.map(({ a }) => a.nom))
-  it('258 noms français différents, tous traduits', () => {
-    expect(noms.size).toBe(258)
+  it('260 noms français différents, tous traduits', () => {
+    expect(noms.size).toBe(260)
     for (const { m, a } of toutes) {
       const en = nomAttaque(a, m, 'en')
       // Sans correspondance, `nomAttaque` rendrait le nom français entre les bornes de `marquerFr`.
@@ -212,8 +212,8 @@ describe('4. noms des attaques', () => {
 })
 
 describe('5. descriptions des monstres', () => {
-  it('les 214 textes français sont rendus en anglais, sans mot français', () => {
-    expect(new Set(MONSTRES.map((m) => m.description)).size).toBe(214)
+  it('les 212 textes français sont rendus en anglais, sans mot français', () => {
+    expect(new Set(MONSTRES.map((m) => m.description)).size).toBe(212)
     for (const m of MONSTRES) {
       const d = descriptionDe(m, 'en')
       expect(d, m.id).toBeTruthy()

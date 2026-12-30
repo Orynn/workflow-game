@@ -36,13 +36,69 @@ const COURSE = /moved \d+\+ feet/
 const SUITES = [[/Hit Points? maximum/, 'Hit Point maximum'], [/regains? /, 'Drain'], [/can't regain/, 'No healing'], [/Exhaustion/, 'Exhaustion'], [/swallow/i, 'Swallow'], [/penalty to/, 'Corrosion'], [/\d\)?[^.]*(?:damage|Hit Points) at the (?:start|end) of each/, 'Ongoing damage'], [/becomes? an? Were/, 'Lycanthropy'], [/from its damage rolls/, 'Weakening'], [/not both/, 'Slowing'], [/is possessed/, 'Possession'], [/\d+ Hit Points or fewer/, 'Unconscious'], [COURSE, 'Charge'], [/instead if/, 'Advantage']]
 const nomCourt = (s) => s.replace(/\s*[{(].*$/, '').trim()
 
+// ---------- Tenir et user : dégâts qui durent, prises, avalement ----------
+
+/** « takes 10 (3d6) Acid damage at the start of each of its turns », ou « loses 5 (1d10) Hit Points at the start… ». */
+const DUREE = /(?:takes?|loses?) ((?:\d+ \([^)]*\) (?:\w+ damage|Hit Points)(?:,? plus )?)+) at the (start|end) of each of/
+/** Dégâts à chaque tour de celui qui tient, avec leur énergie (absente pour des PV perdus) et le moment. */
+function durablesDe(texte) {
+  const m = texte.match(DUREE)
+  if (!m) return undefined
+  const durables = [...m[1].matchAll(/(\d+) \(([^)]*)\) (?:(\w+) damage|Hit Points)/g)].map((x) => ({ des: valeur(x[1], x[2]), ...(x[3] && { degats: DEGATS[x[3].toLowerCase()] }) }))
+  return { durables, ...(m[2] === 'end' && { quand: 'fin' }) }
+}
+/**
+ * Ce que le coup fait durer : le héros agrippé ou englouti (`etreinte`, avec le DD pour s'en libérer et les dégâts à chaque tour), ou rongé sans être tenu (`durable` :
+ * poison, plaie infernale). `tient` : le monstre a une capacité qui demande un héros déjà agrippé (Swallow, Pummel), donc l'agrippement compte même sans dégâts.
+ * `jet` : la sauvegarde écrite dans le texte ; `initiale` : elle n'a pas encore été faite par le jeu (une attaque qui la porte dans sa phrase).
+ */
+function priseDe(texte, { tient = false, jet, initiale = false } = {}) {
+  const dur = durablesDe(texte)
+  const attache = /attaches to the target/.test(texte)
+  const libere = attache ? 0 : Number(texte.match(/escape (\d+)/)?.[1] ?? texte.match(/try to escape[^.]*?make a (\d+) Strength/)?.[1] ?? NaN)
+  const tenu = attache || /Grappled|engulfed/.test(texte)
+  // « Peut tenir une seule créature » : tant qu'il tient un héros, il n'en agrippe pas d'autre.
+  const unSeul = /only one creature|can't take this action|can't make \w+ attacks|can only/.test(texte)
+  if (tenu && !Number.isNaN(libere) && (dur || tient)) return { genre: 'etreinte', libere, ...dur, ...(unSeul && { unSeul: true }) }
+  if (dur && !tenu) {
+    const sauvegarde = jet && /repeats the save at the end of each of its turns/.test(texte) ? { carac: CARACS[jet[1]], dd: Number(jet[2]) } : undefined
+    return { genre: 'durable', ...dur, ...(sauvegarde && { sauvegarde }), ...(initiale && jet && { epreuve: { carac: CARACS[jet[1]], dd: Number(jet[2]) } }), ...(/after a spell restores Hit Points/.test(texte) && { finSoin: true }) }
+  }
+  return undefined
+}
+/** Capacités qui demandent un héros déjà tenu par ce monstre. */
+const tientUn = (m) => [...(m.action ?? []), ...(m.bonus ?? [])].some((a) => /^(?:Swallow|Pummel)\b/.test(a.name))
+/** Un nom de capacité ne retire de `simplifie` que ce que le jeu joue : les suites déjà prises en charge par `prise` ne sont pas notées. */
+const noterSuites = (texte, omis, prise, faible) => { for (const [motif, x] of SUITES) if (motif.test(texte) && !(prise && (x === 'Ongoing damage' || x === 'Swallow')) && !(faible && x === 'Unconscious')) omis.add(x) }
+/** « If the target has 20 Hit Points or fewer, it drops to 0 Hit Points » : l'effet remplace les dégâts d'un héros qui a ce nombre de PV ou moins. */
+function siFaibleDe(texte) {
+  const m = texte.match(/If the (?:target|creature) has (\d+) Hit Points? or fewer, it (dies|drops to 0 Hit Points|has the Unconscious)/)
+  return m ? { pv: Number(m[1]), effet: m[2] === 'has the Unconscious' ? 'entrave' : 'chute' } : undefined
+}
+/** Swallow : l'avalement d'un héros déjà agrippé, un seul à la fois, avec ce que le SRD fait subir à l'avalé et ce qui le recrache. */
+function avalement(nom, texte, tient) {
+  const unTour = /At the end of the \w+'s next turn, the swallowed target takes (\d+) \(([^)]*)\) (\w+) damage/.exec(texte)
+  const dur = durablesDe(texte) ?? (unTour && { durables: [{ des: valeur(unTour[1], unTour[2]), degats: DEGATS[unTour[3].toLowerCase()] }], quand: 'fin', unTour: true })
+  if (!dur) return undefined
+  const jet = texte.match(/SAVE:(\w+) (\d+)/)
+  const recrache = texte.match(/takes (\d+) damage or more on a single turn from [^,]*, the \w+ must succeed on a (?:DC )?(\d+) Constitution/)
+  const piercing = jet ? degats(texte.split('FAIL:')[1] ?? '', true) : { des: 0, plus: 0 }
+  return {
+    srd: nom, nom: traduire(nom), icone: 'fangs', type: 'souffle', nombre: 1, bonus: 0, des: piercing.des + piercing.plus, plus: 0, ...(piercing.element && { element: piercing.element }),
+    ...(jet && { sauvegarde: { carac: CARACS[jet[1]], dd: Number(jet[2]) } }), seul: true, proche: true, tenu: true,
+    prise: { genre: 'avalement', ...dur, ...(recrache && { recrache: { seuil: Number(recrache[1]), dd: Number(recrache[2]) } }), ...(/can't use Bite/.test(texte) && { sansMorsure: true }) },
+  }
+}
+
 const moyenne = (des) => { const m = des.match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/); return m ? { des: (Number(m[1]) * (Number(m[2]) + 1)) / 2, plus: m[4] ? Number(m[4]) * (m[3] === '-' ? -1 : 1) : 0 } : undefined }
 /** « 13 (1d10 + 8) Slashing damage plus 5 (2d4) Fire damage » : dés, bonus, et la part qui n'est pas physique. */
-function degats(texte) {
+function degats(texte, sansDurables = false) {
   const r = { des: 0, plus: 0 }
   const elements = {}
   for (const m of texte.matchAll(/(\d+)(?: \(([^)]*d[^)]*)\))? (Acid|Bludgeoning|Cold|Fire|Force|Lightning|Necrotic|Piercing|Slashing|Poison|Psychic|Radiant|Thunder)(?:, [A-Z][a-z]+)*(?:,? or [A-Z][a-z]+)? damage/g)) {
     const avant = texte.slice(Math.max(0, m.index - 60), m.index)
+    // Les dégâts d'une prise (« at the start of each of its turns ») sont joués par `prise`, pas comme un coup de plus.
+    if (sansDurables && /at the (?:start|end) of each of/.test(texte.slice(m.index, m.index + 200).split(/\. /)[0])) continue
     // Ni les dégâts d'une situation à part, ni ceux des tours suivants.
     if (/\bor $|takes an extra $/.test(avant) || /start of each|at the end of each|takes an extra|instead/.test(texte.slice(m.index, m.index + 120).split('.')[0]) && r.des + r.plus) continue
     const x = m[2] ? moyenne(m[2]) : { des: Number(m[1]), plus: 0 }
@@ -125,20 +181,24 @@ function conditionsDe(touche, omis) {
 }
 
 /** Une attaque avec jet : au corps à corps, à distance, ou les deux. */
-function jetDAttaque(nom, texte, omis) {
+function jetDAttaque(nom, texte, omis, tient = false) {
   const m = texte.match(/ATK:([\w,]+) \+(\d+)/)
   if (!m) return undefined
   const touche = texte.split('HIT:')[1] ?? ''
   const formes = m[1].split(',').map((x) => (x.trim() === 'r' ? 'distance' : 'melee'))
-  for (const [motif, x] of SUITES) if (motif.test(touche)) omis.add(x)
-  const d = degats(touche)
+  const prise = priseDe(touche, { tient, jet: touche.match(/SAVE:(\w+) (\d+)/), initiale: true })
+  noterSuites(touche, omis, prise)
+  // « Grappled instead of dealing damage » : le coup agrippe au lieu de blesser.
+  const d = /instead of dealing damage/.test(touche) ? { des: 0, plus: 0 } : degats(touche, !!prise?.durables)
   const conditions = conditionsDe(touche, omis)
-  const e = etatInflige(touche.split(/(?<=\.) /).filter((x) => !COURSE.test(x)).join(' ').replace(/If the target is an? [^.]*?(?=,)/g, ''))
-  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...conditions, ...(e && { surTouche: e }) }))
+  const e0 = etatInflige(touche.split(/(?<=\.) /).filter((x) => !COURSE.test(x)).join(' ').replace(/If the target is an? [^.]*?(?=,)/g, ''))
+  // Agrippé ou englouti : l'état est celui de la prise, pas une simple entrave de deux manches.
+  const e = prise?.genre === 'etreinte' && e0?.etat === 'entrave' ? undefined : e0
+  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...conditions, ...(e && { surTouche: e }), ...(prise && { prise }) }))
 }
 
 /** Un pouvoir qui demande une sauvegarde : sur un rang, ou sur un seul héros. */
-function pouvoir(nom, texte, entete, omis) {
+function pouvoir(nom, texte, entete, omis, tient = false) {
   const m = texte.match(/SAVE:(\w+) (\d+)/)
   if (!m) return undefined
   const cible = texte.slice(m.index, texte.indexOf('FAIL:'))
@@ -146,17 +206,21 @@ function pouvoir(nom, texte, entete, omis) {
   const [rate, reussi = ''] = echec.split('OK:')
   // « La cible a 0 PV », « déjà agrippée » : le jeu s'en passe, sauf quand la cible doit être à 0 PV.
   if (/that has 0 Hit Points/.test(cible)) return undefined
-  const d = degats(rate.split(/\. (?:While|Until|Otherwise)/)[0].concat(/Otherwise, the target takes/.test(rate) ? ` ${rate.split('Otherwise,')[1]}` : ''))
-  const e = etatInflige(rate)
-  if (!d.des && !e) return undefined
+  const prise = priseDe(rate, { tient, jet: m })
+  const d = degats(rate.split(/\. (?:While|Until|Otherwise)/)[0].concat(/Otherwise, the target takes/.test(rate) ? ` ${rate.split('Otherwise,')[1]}` : ''), !!prise?.durables)
+  const faible = siFaibleDe(rate)
+  const e0 = etatInflige(rate)
+  // Agrippé ou englouti : l'état est celui de la prise, pas une simple entrave de deux manches.
+  const e = prise?.genre === 'etreinte' && e0?.etat === 'entrave' ? undefined : e0
+  if (!d.des && !e && !prise && !faible) return undefined
   const recharge = entete.match(/@recharge ?(\d)?/)
   const parJour = entete.match(/(\d)\/Day/)
-  for (const [motif, x] of SUITES) if (motif.test(echec)) omis.add(x)
+  noterSuites(echec, omis, prise, faible)
   const proche = /within (?:5|10|15) feet|Grappled by|in the (?:elemental|cube)'s space/.test(cible)
   const zone = /\beach (creature|enemy|Humanoid)|Area of Effect/.test(cible) && !/Grappled by/.test(cible)
   return {
     srd: nom, nom: traduire(nom), icone: icone(nom, 'souffle', d.element?.degats), type: 'souffle', nombre: 1, bonus: 0, des: d.des + d.plus, plus: 0, ...(d.element && { element: d.element }),
-    sauvegarde: { carac: CARACS[m[1]], dd: Number(m[2]) }, ...(!zone && { seul: true }), ...(proche && { proche: true }), ...(d.des && !/Half damage/.test(reussi) && { toutOuRien: true }), ...(e && { surTouche: e }),
+    sauvegarde: { carac: CARACS[m[1]], dd: Number(m[2]) }, ...((!zone || prise?.genre === 'etreinte') && { seul: true }), ...(proche && { proche: true }), ...(d.des && !/Half damage/.test(reussi) && { toutOuRien: true }), ...(e && { surTouche: e }), ...(prise && { prise }), ...(faible && { siFaible: faible }),
     ...(recharge && { recharge: (7 - Number(recharge[1] ?? 6)) / 6 }), ...(parJour && { fois: Number(parJour[1]) }),
     // Un effet sans dégâts ne se répète pas à chaque tour.
     ...(!d.des && !recharge && !parJour && { recharge: 1 / 3 }),
@@ -237,8 +301,9 @@ function reunir(liste) {
   const principal = Object.entries(elements).sort((a, b) => b[1] - a[1])[0]?.[0]
   const part = Object.values(elements).reduce((a, b) => a + b, 0) / n
   const noms = [...new Set(liste.map((a) => a.nom))]
-  const { element: _, surTouche: __, si: ___, siAvantage: ____, ...premiere } = liste[0]
+  const { element: _, surTouche: __, si: ___, siAvantage: ____, prise: _____, ...premiere } = liste[0]
   const etat = liste.map((a) => a.surTouche).find(Boolean)
+  const prise = liste.map((a) => a.prise).find(Boolean)
   // Conditions du SRD : l'élan ne sert qu'au premier coup, il garde donc sa valeur ; les autres se moyennent sur les coups.
   const quands = [...new Set(liste.flatMap((a) => (a.si ?? []).map((s) => s.quand)))]
   const si = quands.map((quand) => {
@@ -246,7 +311,7 @@ function reunir(liste) {
     return quand === 'elan' ? ceux[0] : { quand, des: Math.round((ceux.reduce((s, x) => s + x.des * x.nombre, 0) / n) * 100) / 100 }
   }).map(({ nombre: _n, ...s }) => s)
   const siAvantage = Math.round(moy((a) => a.siAvantage ?? 0) * 100) / 100
-  return { ...premiere, compose: liste.map((a) => a.srd), nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }), ...(si.length && { si }), ...(siAvantage && { siAvantage }) }
+  return { ...premiere, compose: liste.map((a) => a.srd), nom: noms.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x)).reduce((a, b, i) => a + (i === noms.length - 1 ? ' et ' : ', ') + b), nombre: n, bonus: Math.round(moy((a) => a.bonus)), des: moy((a) => a.des), plus: moy((a) => a.plus), ...(principal && { element: part >= moy((a) => a.des) ? { degats: principal } : { des: Math.round(part * 100) / 100, degats: principal } }), ...(etat && { surTouche: etat }), ...(prise && { prise }), ...(si.length && { si }), ...(siAvantage && { siAvantage }) }
 }
 
 /** Attaques de remplacement données dans la phrase d'après : « It can replace one attack with a Tail attack ». */
@@ -271,7 +336,7 @@ function attaquesMultiples(texte, attaques, tetes) {
         r.push(reunir(choix))
         // Une attaque à effet qui peut en remplacer une autre donne une seconde combinaison.
         const remplace = [...phrase.matchAll(/replace (?:one|any) attacks? with (?:an?|one) ([A-Z][\w' ]*?) attack/g)].map((x) => x[1])
-        const autres = [...new Set([...(melange ?? []), ...remplace, ...suivantes(texte, phrase)])].flatMap((x) => formes(x, type)).filter((a) => a.surTouche && !choix.some((c) => c.srd === a.srd))
+        const autres = [...new Set([...(melange ?? []), ...remplace, ...suivantes(texte, phrase)])].flatMap((x) => formes(x, type)).filter((a) => (a.surTouche || a.prise) && !choix.some((c) => c.srd === a.srd))
         for (const a of autres) {
           const i = choix.findLastIndex((c) => c.nombre > 1)
           r.push(i < 0 ? reunir([...choix.slice(0, -1), { ...a, nombre: 1 }]) : reunir([...choix.map((c, j) => (j === i ? { ...c, nombre: c.nombre - 1 } : c)), { ...a, nombre: 1 }]))
@@ -296,6 +361,7 @@ function profil(m) {
   const srd = nomSrd(m)
   if (!NOMS[srd]) throw new Error(`Monstre sans nom français : ${srd}`)
   const omis = new Set()
+  const tient = tientUn(m)
   const cr = typeof m.cr === 'string' ? m.cr : m.cr.cr
   const mod = (c) => Math.floor((m[c] - 10) / 2)
   const sauvegardes = Object.fromEntries(Object.entries(CARACS).map(([en, fr]) => [fr, m.save?.[en] ? Number(m.save[en]) : mod(en)]))
@@ -328,15 +394,17 @@ function profil(m) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Avalement : un héros déjà agrippé, un seul à la fois.
+    if (nom === 'Swallow') { const s = avalement(nom, texte); if (s) pouvoirs.push(s); else omis.add(nom); continue }
     // Déchaînement (1 fois par jour : une fois par combat) : un coup de plus de l'attaque nommée.
     if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) { dechainement = texte.match(/makes one (\w+) attack/)[1]; continue }
     // Le requin et le piranha mordent mieux une proie blessée ; les autres avantages de ce genre ne sont pas joués.
     if (/with Advantage if the target doesn't have all its Hit Points/.test(texte)) p.fureur = 'cible'
     // « Avantage si la cible est agrippée par lui » : un héros agrippé est entravé, et le jeu donne déjà l'avantage contre un héros entravé.
     else if (/ATK:[^.]*with Advantage if(?! the target is Grappled)/.test(texte)) omis.add('Advantage')
-    const jets = jetDAttaque(nom, texte, omis)
+    const jets = jetDAttaque(nom, texte, omis, tient)
     if (jets && /damage if the \w+ had Advantage on the attack roll/.test(texte) && !jets.some((j) => j.siAvantage)) omis.add('Advantage')
-    const x = jets ? undefined : ATTAQUES[nom] ? pouvoir(nom, texte, a.name, omis) : undefined
+    const x = jets ? undefined : ATTAQUES[nom] ? pouvoir(nom, texte, a.name, omis, tient) : undefined
     if (/First Roar/.test(texte)) for (const rugit of texte.split(/(?:First|Second|Third) Roar\. /).slice(1)) pouvoirs.push({ ...pouvoir(nom, rugit, '', omis), recharge: undefined, fois: 1 })
     else if (jets) simples.push(...jets)
     else if (x) pouvoirs.push(x)
@@ -346,7 +414,11 @@ function profil(m) {
   }
   for (const r of m.reaction ?? []) {
     const parade = nomCourt(r.name) === 'Parry' && clair(r.entries).match(/adds (\d) to its AC/)
+    // Riposte : la même parade, et si le coup rate, un coup de l'attaque nommée contre l'attaquant (valeurs de cette attaque).
+    const riposte = nomCourt(r.name) === 'Riposte' && clair(r.entries).match(/adds (\d) to its AC.*On a miss, the \w+ makes one (\w+) attack/)
+    const coup = riposte && simples.find((a) => a.srd === riposte[2] && a.type === 'melee')
     if (parade) p.parade = Number(parade[1])
+    else if (coup) Object.assign(p, { parade: Number(riposte[1]), riposte: { nom: coup.nom, bonus: coup.bonus, des: coup.des, plus: coup.plus } })
     else omis.add(nomCourt(r.name))
   }
   const groupees = multiple ? attaquesMultiples(multiple, simples, 5) : []
@@ -359,11 +431,11 @@ function profil(m) {
   let attaques = [...meilleures, ...seules]
   const meilleure = (type) => Math.max(0, ...attaques.filter((a) => a.type === type).map(degatsDe))
   // Au contact, une attaque nettement plus faible que la meilleure n'est pas un choix.
-  attaques = attaques.filter((a) => a.type !== 'melee' || degatsDe(a) >= meilleure('melee') * 0.6 || a.surTouche)
+  attaques = attaques.filter((a) => a.type !== 'melee' || degatsDe(a) >= meilleure('melee') * 0.6 || a.surTouche || a.prise)
   // Un monstre qui sait se rendre invisible commence le combat ainsi ; son premier coup le révèle.
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
   if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
-  for (const a of simples) if (a.surTouche && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
+  for (const a of simples) if ((a.surTouche || a.prise) && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
   const fortes = [...pouvoirs, ...sorts]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
@@ -377,6 +449,8 @@ function profil(m) {
     const SYNONYMES = { Charm: 'Dominate Person' }
     const suite = p.attaques.flatMap((a, i) => (a.type === 'souffle' && nommes.some((n) => (SYNONYMES[n] ?? n) === a.srd) ? [i] : []))
     const principales = p.attaques.filter((a) => a.compose && a.type !== 'souffle')
+    // Le pouvoir qui ne vaut que contre un héros déjà tenu (Swallow) passe en premier : sinon un autre pouvoir toujours prêt le précède.
+    suite.sort((i, j) => Number(!!p.attaques[j].tenu) - Number(!!p.attaques[i].tenu))
     if (suite.length && principales.length) {
       for (const a of principales) a.puis = suite
       for (const i of suite) p.attaques[i].ensuite = true

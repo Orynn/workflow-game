@@ -47,9 +47,13 @@ const ECRITS: ProfilMonstre[] = [
     attaques: [{ nom: 'Coup', icone: 'fist', type: 'melee', nombre: 1, bonus: 3, des: 4.5, plus: 1, poids: 1 }],
   },
   {
-    id: 'goule', srd: 'Ghoul', fp: '1', simplifie: ['Claw'], nom: 'Goule', icone: 'bestial-fangs', ca: 12, pv: 22, xp: 200, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(1, 2, 0, -2, 0, -2),
+    id: 'goule', srd: 'Ghoul', fp: '1', nom: 'Goule', icone: 'bestial-fangs', ca: 12, pv: 22, xp: 200, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(1, 2, 0, -2, 0, -2),
     immunites: ['poison'], vulnerabilites: [], immunitesEtats: mortVivant, description: 'Rapide et vorace : deux morsures par manche.',
-    attaques: [{ nom: 'Morsures', icone: 'fangs', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, element: { des: 3.5, degats: 'necrotique' }, poids: 1 }],
+    attaques: [
+      { nom: 'Morsures', icone: 'fangs', type: 'melee', nombre: 2, bonus: 4, des: 7, plus: 2, element: { des: 3.5, degats: 'necrotique' }, poids: 5 },
+      // Une sauvegarde de Constitution (DD 10) évite d'être paralysé jusqu'à la fin de son prochain tour (entravé, comme tout état de ce genre).
+      { nom: 'Griffe', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 4, des: 2.5, plus: 2, surTouche: { etat: 'entrave', duree: 1, sauvegarde: { carac: 'con', dd: 10 } }, poids: 1 },
+    ],
   },
   {
     id: 'ogre', srd: 'Ogre', fp: '2', nom: 'Ogre', icone: 'ogre', ca: 11, pv: 68, xp: 450, rang: 'avant', type: 'geant', sauvegardes: mods(4, -1, 3, -3, -2, -2),
@@ -283,19 +287,23 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Darkness', 'Dispel Magic', 'Fly', 'Pummel'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
+    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Darkness', 'Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon aux grandes pinces, protégé contre la magie.',
     attaques: [
-      { nom: 'Pinces', icone: 'crab-claw', type: 'melee', nombre: 3, bonus: 9, des: 11, plus: 5, poids: 3 },
+      // Deux pinces agrippent (DD 15), puis le martèlement d'un héros tenu : sauvegarde de Dextérité DD 17, la moitié si elle est réussie.
+      { nom: 'Pinces', icone: 'crab-claw', type: 'melee', nombre: 2, bonus: 9, des: 11, plus: 5, prise: { genre: 'etreinte', libere: 15, agrippe: true }, puis: [3], poids: 3 },
       { nom: 'Confusion', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 4, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 16 }, fois: 1, surTouche: { etat: 'effraye', duree: 2 }, poids: 1 },
       { nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 8, seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'con', dd: 16 }, fois: 1, surTouche: { etat: 'entrave', duree: 2 }, poids: 1 },
+      { nom: 'Martèlement', icone: 'fist', type: 'souffle', nombre: 1, bonus: 0, des: 10.5, plus: 5, sauvegarde: { carac: 'dex', dd: 17 }, seul: true, proche: true, tenu: true, ensuite: true, poids: 1 },
     ],
   },
   {
-    id: 'marilith', srd: 'Marilith', fp: '16', simplifie: ['Reactive', 'Constrict'], nom: 'Marilith', icone: 'medusa-head', ca: 16, pv: 220, xp: 15000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 5, 10, 4, 8, 10),
-    immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, parade: 5, description: 'Six bras, six lames.',
+    id: 'marilith', srd: 'Marilith', fp: '16', nom: 'Marilith', icone: 'medusa-head', ca: 16, pv: 220, xp: 15000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 5, 10, 4, 8, 10),
+    immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, parade: 5, reactif: true, description: 'Six bras, six lames.',
     attaques: [
-      { nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 6, bonus: 10, des: 12.5, plus: 5, element: { des: 7, degats: 'necrotique' }, poids: 1 },
+      // Six lames du pacte, puis la constriction : sauvegarde de Force DD 17, agrippé (DD 14 pour se libérer) et entravé.
+      { nom: 'Lames du pacte', icone: 'crossed-swords', type: 'melee', nombre: 6, bonus: 10, des: 12.5, plus: 5, element: { des: 7, degats: 'necrotique' }, puis: [1], poids: 1 },
+      { nom: 'Constriction', icone: 'curled-tentacle', type: 'souffle', nombre: 1, bonus: 0, des: 11, plus: 4, sauvegarde: { carac: 'for', dd: 17 }, seul: true, proche: true, toutOuRien: true, prise: { genre: 'etreinte', libere: 14 }, ensuite: true, poids: 1 },
     ],
     phases: [{
       sous: 0.5, id: 'danse', nom: 'Danse des lames', ca: 2,

@@ -47,7 +47,7 @@ describe('états du combat : langue', () => {
     expect(bulle(`etat|${f.p.monstres[0].id}|effraye`, f.v, reglages('en'))).toContain('>Frightened</strong>')
   })
 
-  it('3. les 66 états ont un texte anglais, sans mot français', () => {
+  it('3. les 68 états ont un texte anglais, sans mot français', () => {
     expect(ETATS).toHaveLength(Object.keys(ETATS_EN).length)
     for (const e of ETATS) for (const nom of Object.keys(VARIANTES)) for (const camp of ['heros', 'monstres'] as const) {
       const h = texte(rendu(e, nom, camp, 'en')).replace(/ (Brunehaut|Ogre) /, ' ')
