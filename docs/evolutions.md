@@ -85,7 +85,7 @@ Choix du propriétaire (30 décembre 2026), à faire avant tout autre point.
      - frapper plus fort (ticket #196) : élan, attaque suivie d'un pouvoir, attaques avec avantage, monstres plus forts une fois blessés, déchaînement. Livré (ticket #196) : 35 monstres de plus se jouent comme dans le SRD, il en reste 135 avec une capacité notée dans `simplifie` ;
      - tenir et user : dégâts qui durent, proies avalées, étreinte, griffe, martèlement et ripostes. Livré (ticket #199) : 16 monstres de plus.
   2. **Ce qui affaiblit les héros** (38 monstres), en deux tickets :
-     - vider la vie (ticket #198) : vie drainée, soins bloqués, PV maximum réduits ;
+     - vider la vie (ticket #198) : vie drainée, soins bloqués, PV maximum réduits. Livré (ticket #198) : 4 monstres de plus se jouent comme dans le SRD, il en reste 115 avec une capacité notée dans `simplifie` ;
      - diminuer : lenteur, coups affaiblis, puanteur, lycanthropie, corrosion.
   3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale.
   4. **La défense et les sorts** (49 monstres) : fuite agile, pas brumeux, division des gelées, absorption d'un élément, nuages, ténèbres, contresort, bénédiction, et la différence entre coups tranchants et perforants.

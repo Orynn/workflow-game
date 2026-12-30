@@ -1,6 +1,6 @@
 // Noms anglais des attaques et des sorts des monstres : celui du SRD 5.2.1. Les données du jeu n'ont que le nom français.
 // Un nom français qui vient de deux noms anglais (« Pince » : Pincer ou Claw) est donné monstre par monstre dans `ATTAQUES_EN_DE`, qui passe en premier.
-// Une attaque réunie (« Griffes et morsure ») est composée des noms de ses parties. Les tests vérifient que chaque nom existe dans le texte du SRD du monstre.
+// Une attaque réunie (« Morsure et griffe ») est composée des noms de ses parties. Les tests vérifient que chaque nom existe dans le texte du SRD du monstre.
 
 export const ATTAQUES_EN: Record<string, string> = {
   'Absorption de vie': 'Life Drain',
@@ -116,7 +116,6 @@ export const ATTAQUES_EN: Record<string, string> = {
   'Griffe et chevelure de serpents': 'Claw and Snake Hair',
   'Griffe et dard infernal': 'Claw and Infernal Sting',
   'Griffes et crocs': 'Rend',
-  'Griffes et morsure': 'Claw and Bite',
   'Griffes et queue': 'Claws and Tail',
   'Griffure': 'Scratch',
   'Hache de bataille et morgenstern': 'Battleaxe and Morningstar',

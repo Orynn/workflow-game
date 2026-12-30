@@ -258,6 +258,9 @@ function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Mo
   }
   r.push(...priseTexte(a, l))
   if (a.tenu) r.push(t(l, 'monstre.attaque.tenu'))
+  if (a.siEntrave) r.push(t(l, 'monstre.attaque.siEntrave'))
+  if (a.drain) r.push(t(l, a.drain.rend ? 'monstre.attaque.drain.rend' : 'monstre.attaque.drain'))
+  if (a.sansSoin) r.push(t(l, a.surTouche ? 'monstre.attaque.sansSoin' : 'monstre.attaque.sansSoin.combat'))
   if (a.siFaible) r.push(t(l, a.siFaible.effet === 'chute' ? 'monstre.attaque.siFaible.chute' : 'monstre.attaque.siFaible.entrave', { pv: a.siFaible.pv }))
   if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }))
   if (a.ensuite) r.push(t(l, 'monstre.attaque.ensuite'))

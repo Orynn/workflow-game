@@ -51,7 +51,7 @@ function groupe(c: Campagne, l: Langue): string {
       <span class="vignette">${visage('heros', f.id, INFOS[f.classe].icone)}</span>
       <span><strong>${esc(nomHeros(f, l))}</strong>
       <span>${t(l, 'groupe.classeNiveau', { classe: nomClasse(f.classe, l), niveau: f.niveau })}</span>
-      <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${INFOS[f.classe].magie || sorts ? `, ${nb(l, sorts, 'groupe.sorts')}` : ''}${objets ? `, ${nb(l, objets, 'campagne.heros.objets')}` : ''}${f.cartesPlus?.length ? `, ${nb(l, f.cartesPlus.length, 'campagne.heros.cartes')}` : ''}</span>
+      <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax - (f.pvMaxPerdus ?? 0), ca: f.ca })}${f.pvMaxPerdus ? t(l, 'groupe.pvmaxPerdus', { n: f.pvMaxPerdus }) : ''}${INFOS[f.classe].magie || sorts ? `, ${nb(l, sorts, 'groupe.sorts')}` : ''}${objets ? `, ${nb(l, objets, 'campagne.heros.objets')}` : ''}${f.cartesPlus?.length ? `, ${nb(l, f.cartesPlus.length, 'campagne.heros.cartes')}` : ''}</span>
       ${c.moment === 'fin' ? `<span>${c.bilan.chutes[f.id] ? nb(l, c.bilan.chutes[f.id], 'recit.heros.chutes') : t(l, 'recit.heros.debout')}</span>` : ''}
       ${mort && c.moment !== 'fin' ? `<span class="mort">${t(l, 'campagne.heros.mort')}</span>` : ''}</span>
     </li>`

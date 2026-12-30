@@ -236,7 +236,8 @@ export function choisirChemin(c: Campagne, i: number): Campagne {
 /** Les PV rendus à chaque héros vivant par un repos court : la moitié des PV max (arrondie à l'inférieur), tous les emplacements de l'occultiste. */
 const soigner = (c: Campagne): Fiche[] => c.heros.map((f) => {
   if (c.morts.includes(f.id)) return f
-  const pv = Math.min(f.pvMax, f.pv + Math.floor(f.pvMax * REGLES.partCourt))
+  // Un repos court ne rend pas la vie drainée : seul un repos long rend les PV maximum.
+  const pv = Math.min(f.pvMax - (f.pvMaxPerdus ?? 0), f.pv + Math.floor(f.pvMax * REGLES.partCourt))
   return { ...f, pv, ...(f.classe === 'occultiste' && { emplacements: emplacementsMax(f.classe, f.niveau) }) }
 })
 
@@ -327,7 +328,7 @@ export function finirCombat(avant: Campagne, partie: Partie): Campagne {
   if (partie.phase === 'defaite') return defaite(c, partie.manche)
   const morts = [...new Set([...c.morts, ...partie.heros.filter((h) => h.mort).map((h) => h.id)])]
   // Un héros à 0 PV à la fin d'un combat gagné se relève à 1 PV ; un mort reste à 0.
-  const heros = reporter(partie, c.heros).map((f) => (morts.includes(f.id) ? { ...f, pv: 0 } : f.pv <= 0 ? { ...f, pv: 1 } : f))
+  const heros = reporter(partie, c.heros).map((f) => (morts.includes(f.id) ? { ...f, pv: 0 } : f.pv <= 0 ? { ...f, pv: Math.min(1, f.pvMax - (f.pvMaxPerdus ?? 0)) } : f))
   const bilan = { ...c.bilan, combats: c.bilan.combats + 1, manches: c.bilan.manches + partie.manche }
   const fait = { ...c, heros, morts, bilan, avant: null }
   if (c.etape >= REGLES.etapes) return { ...fait, moment: 'fin', issue: 'victoire', butin: null }
@@ -455,7 +456,7 @@ export function sanctuaire(c: Campagne, choix: 'repos' | string): Campagne {
   if (choix === 'repos') return etapeFaite({ ...c, heros: soigner(c) })
   const f = c.heros.find((x) => x.id === choix)
   if (!f || !c.morts.includes(choix)) return c
-  return etapeFaite({ ...c, morts: c.morts.filter((m) => m !== choix), heros: c.heros.map((x) => (x.id === choix ? { ...x, pv: Math.max(1, Math.floor(x.pvMax * REGLES.partPriere)) } : x)) })
+  return etapeFaite({ ...c, morts: c.morts.filter((m) => m !== choix), heros: c.heros.map((x) => (x.id === choix ? { ...x, pv: Math.max(Math.min(1, x.pvMax - (x.pvMaxPerdus ?? 0)), Math.min(x.pvMax - (x.pvMaxPerdus ?? 0), Math.floor(x.pvMax * REGLES.partPriere))) } : x)) })
 }
 
 // ---------- Événement ----------
@@ -523,7 +524,7 @@ export function monterNiveau(c: Campagne): Campagne {
     const avant = emplacementsMax(f.classe, f.niveau)
     const gagnes = max.map((m, i) => Math.max(0, m - (avant[i] ?? 0)))
     const gainPv = suivie.pvMax - f.pvMax
-    const neuf = normaliser({ ...suivie, pv: c.morts.includes(f.id) ? 0 : Math.min(suivie.pvMax, f.pv + gainPv), emplacements: max.map((m, i) => Math.min(m, (f.emplacements[i] ?? 0) + gagnes[i])) })
+    const neuf = normaliser({ ...suivie, pv: c.morts.includes(f.id) ? 0 : Math.min(suivie.pvMax - (f.pvMaxPerdus ?? 0), f.pv + gainPv), emplacements: max.map((m, i) => Math.min(m, (f.emplacements[i] ?? 0) + gagnes[i])) })
     montees.push({ id: f.id, de: f.niveau, a: neuf.niveau, pv: neuf.pvMax - f.pvMax, emplacements: gagnes.reduce((s, n) => s + n, 0) })
     return neuf
   })

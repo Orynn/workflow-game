@@ -43,7 +43,7 @@ export const ETATS_EN: Record<Etat, string> = {
   esquive: 'on guard', avantage: 'in position', bouclier: 'shield +5', beni: 'blessed', foi: 'faith +2',
   fascine: 'charmed', paralyse: 'paralyzed', aveugle: 'blinded', invisible: 'invisible', aura: 'holy aura', chance: 'lucky strike',
   interdit: 'loses their turn', etourdi: 'stunned', banni: 'banished', domine: 'dominated', confus: 'confused', souleve: 'held back', ralenti: 'slowed', maudit: 'cursed',
-  affaibli: 'weakened', illumine: 'illuminated', marque: 'marked', amorce: 'primed', ronge: 'gnawed', arme: 'empowered weapon', armeMagique: 'magic weapon', essaim: 'elementals', chatiment: 'smite ready',
+  affaibli: 'weakened', illumine: 'illuminated', marque: 'marked', amorce: 'primed', ronge: 'gnawed', sansSoin: 'healing blocked', arme: 'empowered weapon', armeMagique: 'magic weapon', essaim: 'elementals', chatiment: 'smite ready',
   armure: 'magic armor', hate: 'haste', vol: 'flying', mirage: 'mirror images', sanctuaire: 'sanctuary', epines: 'fire shield', peau: 'resistance', resistance: 'stoneskin',
   etreint: 'grappled', avale: 'swallowed', isole: 'shielded from breath', rage: 'raging', temeraire: 'reckless', inspire: 'inspired', sacree: 'sacred weapon', abri: 'sheltered', innee: 'innate sorcery', intensifie: 'heightened spell', surcharge: 'overchannel', lien: 'warding bond', sursis: 'death ward', heroisme: 'heroism', auraVie: 'aura of life', espoir: 'hope', rempart: 'rampart', geant: 'giant’s might', enduit: 'coated weapon', antidote: 'antidote', tenu: 'held at bay', libre: 'free', silence: 'silenced', globe: 'globe', antimagie: 'antimagic', esprit: 'closed mind',
 }

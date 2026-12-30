@@ -64,6 +64,7 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
   const niveau = borne(f.niveau, 1, NIVEAU_MAX, 3)
   const base = nouvelleFiche(f.classe, niveau)
   const pvMax = borne(f.pvMax, 1, BORNES.pv, base.pvMax)
+  const perdus = borne(f.pvMaxPerdus, 0, pvMax, 0)
   const max = base.emplacements
   const dons = [...new Set(Array.isArray(f.dons) ? f.dons : [])].filter((x) => connu(x, DONS) && (niveau >= NIVEAU_EPIQUE || !DONS[x].epique))
   const arme = connu(f.arme, ARMES)
@@ -81,7 +82,8 @@ export function normaliser(f: Partial<Fiche> & { classe: Classe }): Fiche {
     niveau,
     nom: (typeof f.nom === 'string' ? f.nom.trim().slice(0, 20) : '') || base.nom,
     pvMax,
-    pv: borne(f.pv, 0, pvMax, pvMax),
+    pv: borne(f.pv, 0, pvMax - perdus, pvMax - perdus),
+    ...(perdus && { pvMaxPerdus: perdus }),
     ca: borne(f.ca, BORNES.caMin, BORNES.caMax, base.ca),
     mods: Object.fromEntries(CARACS.map((c) => [c, borne(f.mods?.[c], BORNES.modMin, BORNES.modMax, base.mods[c])])) as Mods,
     attaque: CARACS.includes(f.attaque!) ? f.attaque! : base.attaque,
@@ -138,7 +140,17 @@ export function suivreConseils(avant: Fiche, apres: Fiche): Fiche {
   return { ...apres, mods: { ...mods }, ca, pvMax, pv: apres.pv === apres.pvMax ? pvMax : Math.min(apres.pv, pvMax) }
 }
 
-export const reposLong = (f: Fiche): Fiche => ({ ...f, pv: f.pvMax, emplacements: emplacementsMax(f.classe, f.niveau) })
+/** Fin d'un combat libre : la vie drainée n'est pas gardée, la fiche retrouve son maximum (ses PV restent ceux de la fin du combat). */
+export const rendreVieDrainee = (f: Fiche): Fiche => {
+  const { pvMaxPerdus: _perdus, ...sans } = f
+  return sans
+}
+
+/** Un repos long rend tous les PV et les PV maximum perdus (vie drainée). */
+export const reposLong = (f: Fiche): Fiche => {
+  const { pvMaxPerdus: _perdus, ...sans } = f
+  return { ...sans, pv: f.pvMax, emplacements: emplacementsMax(f.classe, f.niveau) }
+}
 
 /** La fiche compte les bonus d'un objet (CA, caractéristiques) quand elle le reçoit (`sens` 1) ou le perd (-1). L'appelant s'assure que l'objet est bien arrivé ou parti. */
 export function compterObjet(f: Fiche, id: string, sens: 1 | -1): Fiche {

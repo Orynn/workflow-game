@@ -65,10 +65,11 @@ export function choisir(p: Partie): Action {
       if (carte.special === 'foulee' || carte.special === 'pas-brumeux') continue
       if (carte.soin?.temporaire && !carte.attaque) proposer(jouer(), (h.temporaires ? 0 : 4) + primeSoutien(p, h, carte))
       else if (carte.soin?.tous) {
-        const blesses = p.heros.filter((x) => !x.mort && x.pv < x.pvMax / 2)
+        const blesses = p.heros.filter((x) => !x.mort && !x.etats.sansSoin && x.pv < x.pvMax / 2)
         proposer(jouer(), blesses.length * 12 + blesses.filter((x) => x.pv === 0).length * 18)
       } else if (carte.soin && carte.cible !== 'ennemi') {
-        const cibles = carte.cible === 'soi' ? [h] : p.heros.filter((x) => !x.mort)
+        // Un soin ne rend rien à un héros aux soins bloqués : l'ordinateur ne le lui joue pas.
+        const cibles = (carte.cible === 'soi' ? [h] : p.heros.filter((x) => !x.mort)).filter((x) => !x.etats.sansSoin)
         for (const x of cibles) proposer(jouer(carte.cible === 'soi' ? undefined : x.id), (x.pv === 0 ? 30 : x.pv < x.pvMax / 2 ? 9 : 0) + primeSoutien(p, h, carte))
       } else if (carte.special === 'benediction') proposer(jouer(), h.concentration ? 0 : 8)
       else if (carte.special === 'aura') proposer(jouer(), h.concentration ? 0 : 40)

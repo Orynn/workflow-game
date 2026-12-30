@@ -7,7 +7,7 @@ import { agir, carteDe, choixDuMeneur, ciblesDeZone, debout, motifRefus, motifRe
 import { msg } from '../moteur/messages'
 import { autoriser, couper, jouer, sonDe } from './sons'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
-import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, reposLong, suivreConseils } from '../moteur/fiches'
+import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, rendreVieDrainee, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
@@ -381,7 +381,7 @@ function poursuivre(resolue: Partie, action?: Action) {
   } else {
     r.partie = partie
     // En campagne, les fiches de l'accueil ne bougent pas : la campagne reporte l'issue quand le joueur continue.
-    if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches)
+    if ((partie.phase === 'victoire' || partie.phase === 'defaite') && !vue.campagne) r.fiches = reporter(partie, r.fiches).map(rendreVieDrainee)
   }
   sauver(r)
   avancer()
