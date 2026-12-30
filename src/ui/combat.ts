@@ -146,7 +146,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const elan = aElan(c, a) ? a.si!.find((s) => s.quand === 'elan')! : undefined
     const apres = suiteDe(p, c, a)
     const nomApres = apres === undefined ? '' : balisesFr(protege(profilDe(c), nomAttaque(attaquesDe(c)[apres], profilDe(c), l)), l)
-    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${elan ? t(l, 'combat.figure.elan', { effets: effetsElan(elan, l) }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
+    const suite = `${mode ? t(l, mode > 0 ? 'combat.figure.avantage' : 'combat.figure.desavantage') : ''}${elan ? t(l, 'combat.figure.elan.court', { effets: [...(elan.des ? [signeDe(elan.des)] : []), ...(elan.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ') }) : ''}${nomApres ? t(l, 'combat.figure.puis', { pouvoir: nomApres }) : ''}${c.etats.confus ? t(l, 'combat.figure.confus') : ''}${coups ? nb(l, coups, 'combat.figure.legendaire', { n: coups }) : ''}`
     bas = fuit ? `<span class="annonce"${lg}>${t(l, 'combat.figure.nAgiraPas')}</span>` : c.etats.domine ? `<span class="annonce"${lg}>${t(l, 'combat.figure.frappeLesSiens')}</span>` : (c as Monstre).furieux ? `<span class="annonce"${lg}>${t(l, 'combat.figure.furieux')}</span>` : `<span class="annonce">${icone(a.icone)}<span${lg}>${phrase}${suite}</span></span>`
   } else if (!heros && pv > 0 && !v.scene && p.phase === 'heros') bas = `<span class="annonce"${lg}>${t(l, p.attenteMeneur?.includes(c.id) ? 'combat.figure.attendMeneur' : 'combat.figure.nAttaqueraPas')}</span>`
   const nomIcone = heros ? INFOS[c.classe].icone : profilDe(c).icone
@@ -218,7 +218,7 @@ export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 
   const effet = a.surTouche && (l === 'en' ? ETATS_EN[a.surTouche.etat] : a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
   return t(l, 'monstre.attaque.forme', { nom, sort: a.magie ? t(l, 'monstre.attaque.sort') : '', liste: [
     ...(a.des + a.plus > 0 ? [t(l, 'monstre.attaque.degats', { texte: texteAttaque(a) })] : []),
-    a.type !== 'souffle' ? t(l, 'monstre.attaque.toucher', { bonus: signe(a.bonus) }) : a.sauvegarde ? t(l, 'monstre.attaque.sauvegarde', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }) : t(l, 'monstre.attaque.sansSauvegarde'),
+    a.type !== 'souffle' ? t(l, 'monstre.attaque.toucher', { bonus: signe(a.bonus) }) : a.sauvegarde ? t(l, 'monstre.attaque.sauvegarde', { carac: l === 'fr' && a.sauvegarde.carac === 'int' ? `d’${nomCarac('int', l)}` : l === 'fr' ? `de ${nomCarac(a.sauvegarde.carac, l)}` : nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }) : t(l, 'monstre.attaque.sansSauvegarde'),
     a.type === 'melee' ? t(l, 'monstre.attaque.melee') : a.type === 'distance' ? t(l, 'monstre.attaque.distance') : `${t(l, a.seul ? 'monstre.attaque.heros' : 'monstre.attaque.rang')}${a.proche ? t(l, 'monstre.attaque.proche') : ''}`,
     ...(effet ? [effet] : []), ...(fois ? [fois] : []),
     ...conditionsTexte(a, pr, l, m),
