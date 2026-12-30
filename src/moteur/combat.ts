@@ -1272,7 +1272,12 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     const lanceur = etat.source && CARTES[herosDe(p, etat.source)?.concentration ?? '']?.effets?.some((x) => x.etat === e) ? herosDe(p, etat.source)! : null
     if (lanceur) finConcentration(p, lanceur)
   }
-  if (carte.purge) for (const e of carte.purge) delete (carte.cible === 'soi' ? h : herosDe(p, cible!)!).etats[e]
+  if (carte.purge) {
+    const { etats } = carte.cible === 'soi' ? h : herosDe(p, cible!)!
+    for (const e of carte.purge) delete etats[e]
+    // Guéri du poison ou de la malédiction qui bloquait ses soins, le héros peut de nouveau être soigné.
+    if (etats.sansSoin?.lie && !etats[etats.sansSoin.lie]) delete etats.sansSoin
+  }
   if (carte.soin?.temporaire) {
     h.temporaires = Math.max(h.temporaires, pvRendus(h, carte) + soutenir(p, h, carte))
     noter(p, { genre: 'info', cible: h.id, ...msg('journal.temporaires.a', { c: C(h), n: h.temporaires }) })
@@ -1339,7 +1344,7 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: Atta
   if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
   if (a.prise?.unSeul && tenusPar(p, m).length) return false
   // Le coup qui précède peut justement agripper le héros que ce coup-ci va frapper.
-  if (a.siEntrave && !ciblesDe(p, m, a).length) return false
+  if (a.siEntrave && !ciblesDe(p, m, a).length && !apres?.prise) return false
   if (a.tenu && ((!ciblesDe(p, m, a).length && !apres?.prise) || (a.prise?.genre === 'avalement' && avalesPar(p, m).length))) return false
   // Un effet sans dégâts ne se répète pas sur ceux qui le subissent déjà.
   if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
@@ -1604,7 +1609,10 @@ function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis = 0)
   if (s?.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
   if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac }, s.sauvegarde?.dd ?? 0, undefined, a.magie)
   // Les soins sont bloqués aussi longtemps que l'état du coup : « tant qu'il est empoisonné », « tant qu'il est maudit ». Si le héros y a échappé, rien n'est bloqué.
-  if (a.sansSoin && (!s || h.etats[s.etat])) poserEtat(p, h, { etat: 'sansSoin', duree: s ? h.etats[s.etat]!.jusqua === null ? null : s.duree : null }, 0)
+  if (a.sansSoin && (!s || h.etats[s.etat])) {
+    poserEtat(p, h, { etat: 'sansSoin', duree: s ? h.etats[s.etat]!.jusqua === null ? null : s.duree : null }, 0)
+    if (s && h.etats.sansSoin) h.etats.sansSoin.lie = s.etat
+  }
 }
 
 /** Un champ protège ce héros de ce sort. */

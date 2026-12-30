@@ -126,15 +126,29 @@ describe('vie drainée', () => {
 })
 
 describe('la morsure du vampire', () => {
-  it('ne vise qu’un héros entravé, agrippé ou étourdi', () => {
+  it('ne s’annonce jamais seule : elle suit deux griffes', () => {
     const p = partie(['vampirien'])
-    const morsure = () => choixDuMeneur(p, p.monstres[0]).some((c) => attaquesDe(p.monstres[0])[c.attaque].nom === 'Morsure')
-    expect(morsure()).toBe(false)
     p.heros[0].etats.etourdi = { jusqua: null }
-    expect(morsure()).toBe(true)
-    delete p.heros[0].etats.etourdi
-    p.heros[0].etats.etreint = { jusqua: null }
-    expect(morsure()).toBe(true)
+    expect(choixDuMeneur(p, p.monstres[0]).map((c) => attaquesDe(p.monstres[0])[c.attaque].nom)).toEqual(['Griffe'])
+  })
+  it.each([['vampirien', 'Griffe'], ['vampire', 'Frappe funeste']])('%s : les coups agrippent, puis la morsure draine dans la même manche', (id, coup) => {
+    const p = partie([id])
+    p.heros[0].pv = p.heros[0].pvMax = 200
+    p.monstres[0].pv -= 30
+    const avant = p.monstres[0].pv
+    forcer(p, coup)
+    const q = fin(p)
+    expect(q.heros[0].etats.etreint?.monstre).toBe(q.monstres[0].id)
+    expect(q.heros[0].pvMaxPerdus).toBeGreaterThan(0)
+    expect(q.monstres[0].pv).toBeGreaterThan(avant)
+  })
+  it('si les griffes ratent, le héros est libre et la morsure ne part pas', () => {
+    const p = partie(['vampirien'])
+    p.destin.monstres = Array<number>(80).fill(1)
+    forcer(p, 'Griffe')
+    const q = fin(p)
+    expect(q.heros[0]).toMatchObject({ pv: 80, pvMax: 80 })
+    expect(q.heros[0].etats.etreint).toBeUndefined()
   })
 })
 
@@ -157,6 +171,18 @@ describe('soins bloqués', () => {
     p.monstres[0].intention = null
     p.heros[1].pv = 20
     expect(soins(p, 'clerc', 'mot-guerison', 'guerrier').heros[1].pv).toBeGreaterThan(20)
+  })
+  it('guéri du poison qui bloquait ses soins, le héros peut de nouveau être soigné', () => {
+    const p = partie(['bearded-devil'], ['clerc', 'guerrier'])
+    p.monstres[0].intention = null
+    p.heros[1].etats = { empoisonne: { jusqua: 3 }, sansSoin: { jusqua: 3, lie: 'empoisonne' } }
+    const q = soins(p, 'clerc', 's-lesser-restoration', 'guerrier')
+    expect(q.heros[1].etats.sansSoin).toBeUndefined()
+    // Une autre maladie levée ne débloque rien.
+    const r = partie(['momie'], ['clerc', 'guerrier'])
+    r.monstres[0].intention = null
+    r.heros[1].etats = { empoisonne: { jusqua: null }, maudit: { jusqua: null }, sansSoin: { jusqua: null, lie: 'maudit' } }
+    expect(soins(r, 'clerc', 's-lesser-restoration', 'guerrier').heros[1].etats.sansSoin).toBeDefined()
   })
   it('sous « soins bloqués », des PV temporaires se gagnent quand même', () => {
     const p = partie(['gobelin'], ['moine'])

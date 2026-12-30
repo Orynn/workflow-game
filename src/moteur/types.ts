@@ -109,6 +109,8 @@ export interface EtatActif {
   relais?: string
   /** Monstre qui tient le héros (`etreint`, `avale`), ou dont viennent les dégâts qui durent (`ronge`). */
   monstre?: string
+  /** Soins bloqués : état dont ils dépendent. Quand un sort ou une potion l'enlève, les soins reviennent. */
+  lie?: Etat
   /** Dégâts à chaque manche. Sans `degats`, ce sont des PV perdus : aucune résistance n'y change rien. */
   durables?: { des: number; degats?: TypeDegats }[]
   /** `fin` : après les coups du monstre ; sinon au début de la manche. */

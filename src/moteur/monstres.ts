@@ -116,18 +116,20 @@ const ECRITS: ProfilMonstre[] = [
     id: 'vampirien', srd: 'Vampire Spawn', fp: '5', simplifie: ['Deathless Agility'], nom: 'Vampirien', icone: 'vampire-cape', ca: 16, pv: 90, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 6, 3, 0, 3, 1),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], description: 'Serviteur d’un vampire, rapide et résistant.',
     attaques: [
-      { nom: 'Griffes et morsure', icone: 'fangs', type: 'melee', nombre: 3, bonus: 6, des: 7, plus: 3, poids: 1 },
+      // Le SRD : deux griffes qui agrippent, puis la morsure.
+      { nom: 'Griffe', icone: 'claw-slashes', type: 'melee', nombre: 2, bonus: 6, des: 5, plus: 3, prise: { genre: 'etreinte', libere: 13, agrippe: true }, puis: [1], poids: 1 },
       // Le SRD : seulement sur une cible consentante, agrippée, neutralisée ou entravée ; PV maximum de la cible réduits des dégâts nécrotiques, PV rendus au vampirien.
-      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 16, plus: 0, element: { des: 10.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 14 }, drain: { rend: true }, siEntrave: true, poids: 4 },
+      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 16, plus: 0, element: { des: 10.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 14 }, drain: { rend: true }, siEntrave: true, ensuite: true, poids: 1 },
     ],
   },
   {
     id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Charm', 'Legendary Actions'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: { volontes: 3, coups: 3 }, description: 'Seigneur de la nuit. Frappe encore entre vos tours.',
     attaques: [
-      { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 3, bonus: 9, des: 12, plus: 4, element: { des: 7, degats: 'necrotique' }, poids: 1 },
+      // Le SRD : deux frappes qui agrippent, puis la morsure.
+      { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 2, bonus: 9, des: 11.5, plus: 4, element: { des: 7, degats: 'necrotique' }, prise: { genre: 'etreinte', libere: 14, agrippe: true }, puis: [1], poids: 1 },
       // Le SRD : seulement sur une cible consentante, agrippée, neutralisée ou entravée ; PV maximum de la cible réduits des dégâts nécrotiques, PV rendus au vampire.
-      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 20, plus: 0, element: { des: 13.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 17 }, drain: { rend: true }, siEntrave: true, poids: 4 },
+      { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 20, plus: 0, element: { des: 13.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 17 }, drain: { rend: true }, siEntrave: true, ensuite: true, poids: 1 },
     ],
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
