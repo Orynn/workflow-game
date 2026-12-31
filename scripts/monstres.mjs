@@ -548,10 +548,11 @@ function profil(m) {
     const riposte = nomCourt(r.name) === 'Riposte' && clair(r.entries).match(/adds (\d) to its AC.*On a miss, the \w+ makes one (\w+) attack/)
     const coup = riposte && simples.find((a) => a.srd === riposte[2] && a.type === 'melee')
     const corrosion = nomCourt(r.name) === 'Mind Corrosion' && clair(r.entries).match(/The triggering creature takes (\d+) \(([^)]*)\) Psychic damage/)
-    // Division : un coup tranchant ou de foudre partage le monstre debout (10 PV ou plus) en deux, chaque moitié à la moitié des PV.
-    const division = nomCourt(r.name) === 'Split' && clair(r.entries).match(/has (\d+)\+ Hit Points.*subjected to Lightning or Slashing damage/)
+    // Division : un coup tranchant ou de foudre, ou le passage à la moitié des PV, partage le monstre debout (10 PV ou plus) en deux.
+    // Chaque moitié est d'une taille de moins : grande, puis moyenne, puis petite, qui ne se divise plus (deux fois au plus).
+    const division = nomCourt(r.name) === 'Split' && clair(r.entries).match(/is Large or Medium and has (\d+)\+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage/)
     if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
-    else if (division) p.divise = { seuil: Number(division[1]), types: ['tranchant', 'foudre'] }
+    else if (division) p.divise = { seuil: Number(division[1]), types: ['tranchant', 'foudre'], fois: 2 }
     else if (parade) p.parade = Number(parade[1])
     else if (coup) Object.assign(p, { parade: Number(riposte[1]), riposte: { nom: coup.nom, bonus: coup.bonus, des: coup.des, plus: coup.plus } })
     else omis.add(nomCourt(r.name))

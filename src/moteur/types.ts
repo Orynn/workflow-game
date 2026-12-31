@@ -585,8 +585,8 @@ export interface ProfilMonstre {
   vulnerabilites: TypeDegats[]
   /** Immunité, résistance ou vulnérabilité à un seul des deux coups tranchant ou perforant : elle vise seulement ce coup d'arme (« Slashing or Piercing only »). */
   coups?: { immunites?: TypeCoup[]; resistances?: TypeCoup[]; vulnerabilites?: TypeCoup[] }
-  /** Division (Split) : un coup de ces types qui laisse le monstre debout avec au moins `seuil` PV le partage en deux. */
-  divise?: { seuil: number; types: (TypeCoup | 'foudre')[] }
+  /** Division (Split) : un coup de ces types, ou qui le fait passer à la moitié de ses PV, partage en deux le monstre debout avec au moins `seuil` PV, `fois` fois au plus (une taille de moins à chaque fois). */
+  divise?: { seuil: number; types: (TypeCoup | 'foudre')[]; fois: number }
   immunitesEtats: Etat[]
   trait?: 'meute' | 'robuste'
   /** PV regagnés à chaque manche, sauf après une blessure de feu ou d'acide. */
@@ -652,6 +652,8 @@ export interface Monstre extends Combattant {
   brule: boolean
   /** Nombre de phases déjà commencées. Absent d'un combat enregistré avant les phases : 0. */
   phase?: number
+  /** Combien de fois ce monstre a déjà été divisé (chaque moitié est d'une taille de moins). Absent : jamais. */
+  divisions?: number
   /** Manche où il a été invoqué : il n'agit pas cette manche-là. Absent d'un monstre présent dès le départ. */
   arrivee?: number
   /** L'élan est dépensé : son premier coup de mêlée a eu lieu. Absent : il en a encore un. Effacé quand le monstre change de rang. */

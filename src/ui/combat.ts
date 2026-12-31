@@ -155,10 +155,11 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const phase = heros ? undefined : phasesCommencees(c).at(-1)
   const etiquettePhase = phase ? t(l, 'monstre.phase.etiquette', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : ''
   const invoque = !heros && (c as Monstre).arrivee !== undefined
-  const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (invoque ? t(l, 'combat.figure.ariaInvoque') : '')
+  const divise = !heros && !!(c as Monstre).divisions
+  const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (divise ? t(l, 'combat.figure.ariaDivise') : invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}"${s?.cible === c.id && s.genre === 'soin' ? ' data-soigne="true"' : ''}${s?.cible === c.id && s.genre === 'chute' ? ' data-chute="true"' : ''} aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${invoque ? `<span class="phase invoque"${lg}>${t(l, 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${divise || invoque ? `<span class="phase invoque"${lg}>${t(l, divise ? 'monstre.divise.etiquette' : 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -299,7 +300,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
-    ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
+    ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
       const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []
       return liste.length ? [t(l, `monstre.part.coups.${k}` as Cle, { liste: liste.map((x) => t(l, `coup.${x}` as Cle)).join(', ') })] : []

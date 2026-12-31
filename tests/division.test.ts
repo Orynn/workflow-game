@@ -10,7 +10,7 @@ import { defDepuisProfil } from '../src/moteur/monstres-maison'
 import { carteDuSort } from '../src/moteur/sorts'
 import type { Classe, Partie } from '../src/moteur/types'
 import { bulle } from '../src/ui/bulles'
-import { particularites, type VueCombat } from '../src/ui/combat'
+import { particularites, vueCombat, type VueCombat } from '../src/ui/combat'
 import { texteEvenement } from '../src/ui/textes-journal'
 
 /** Un héros solide qui tient la carte voulue ; les cartes du destin sont fixes. */
@@ -72,8 +72,8 @@ describe('type de coup des armes', () => {
 
 describe('division des gelées', () => {
   it('le SRD donne la division au pouding noir et à la gelée ocre, avec son seuil', () => {
-    expect(PROFILS['ochre-jelly'].divise).toEqual({ seuil: 10, types: ['tranchant', 'foudre'] })
-    expect(PROFILS['black-pudding'].divise).toEqual({ seuil: 10, types: ['tranchant', 'foudre'] })
+    expect(PROFILS['ochre-jelly'].divise).toEqual({ seuil: 10, types: ['tranchant', 'foudre'], fois: 2 })
+    expect(PROFILS['black-pudding'].divise).toEqual({ seuil: 10, types: ['tranchant', 'foudre'], fois: 2 })
     expect(MONSTRES.filter((m) => m.divise).map((m) => m.id).sort()).toEqual(['black-pudding', 'ochre-jelly'])
     for (const id of ['ochre-jelly', 'black-pudding']) expect(PROFILS[id].simplifie ?? []).not.toContain('Split')
   })
@@ -87,11 +87,31 @@ describe('division des gelées', () => {
     expect(q.monstres[1].rang).toBe(q.monstres[0].rang)
     expect(q.monstres[1].profil).toBe('ochre-jelly')
   })
-  it('les PV impairs : le monstre garde l’autre moitié, arrondie vers le haut', () => {
+  it('les PV impairs : les deux moitiés sont arrondies vers le bas', () => {
     const p = partie(['ochre-jelly'], 'a-epee-longue')
     p.monstres[0].pv = 31
     const q = jouer(p)
-    expect(q.monstres.map((m) => m.pv)).toEqual([16, 15])
+    expect(q.monstres.map((m) => m.pv)).toEqual([15, 15])
+  })
+  it('un coup d’un autre type divise au moment où le monstre passe à la moitié de ses PV, une seule fois', () => {
+    const p = partie(['ochre-jelly'], 'a-maillet')
+    p.monstres[0].pv = 27
+    const q = jouer(p)
+    expect(debout(q)).toHaveLength(2)
+    expect(q.monstres[0].pv).toBe(q.monstres[1].pv)
+    const r = partie(['ochre-jelly'], 'a-maillet')
+    r.monstres[0].pv = 26
+    expect(jouer(r).monstres).toHaveLength(1)
+  })
+  it('deux divisions de suite au plus : chaque moitié est d’une taille de moins', () => {
+    const p = partie(['ochre-jelly'], 'a-epee-longue')
+    p.monstres[0].divisions = 1
+    const q = jouer(p)
+    expect(q.monstres.map((m) => m.divisions)).toEqual([2, 2])
+    q.heros[0].main = [{ uid: 'c1', carte: 'a-epee-longue' }]
+    q.heros[0].action = true
+    q.monstres[0].pv = 40
+    expect(jouer(q).monstres).toHaveLength(2)
   })
   it('le double n’agit qu’à la manche suivante, comme un renfort', () => {
     const q = jouer(partie(['ochre-jelly'], 'a-epee-longue'))
@@ -166,13 +186,16 @@ describe('division des gelées', () => {
     expect(texteEvenement(e, q, 'en')).toBe('Ochre Jelly 1 splits: 26 HP for Ochre Jelly 1, 26 HP for Ochre Jelly 2, which will act next round.')
   })
   it('la fiche et l’infobulle du monstre disent « se divise », en français et en anglais', () => {
-    expect(particularites(PROFILS['ochre-jelly'], undefined, 'fr').join(' | ')).toMatch(/Se divise : un coup tranchant ou foudre qui le laisse à 10 PV ou plus/)
+    expect(particularites(PROFILS['ochre-jelly'], undefined, 'fr').join(' | ')).toMatch(/Se divise : un coup tranchant ou foudre, ou le passage à la moitié de ses PV/)
     expect(particularites(PROFILS['ochre-jelly'], undefined, 'en').join(' | ')).toMatch(/Splits: a slashing or lightning blow/)
     const p = partie(['ochre-jelly'], 'a-epee-longue')
     const v: VueCombat = { partie: p, actif: p.heros[0].id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [] }
     const reglages = (langue: 'fr' | 'en') => ({ fiches: [], groupe: [], rencontre: 'pont', difficulte: 'modérée', libre: [], partie: null, depart: null, rapide: false, langue, auto: [] }) as never
     expect(JSON.stringify(bulle('figure|m0', v, reglages('fr')))).toMatch(/Se divise/)
     expect(JSON.stringify(bulle('figure|m0', v, reglages('en')))).toMatch(/Splits/)
+    // Les deux moitiés sont marquées « Divisé », jamais « Invoqué ».
+    const q = jouer(p)
+    for (const [langue, mot] of [['fr', 'Divisé'], ['en', 'Split']] as const) expect(vueCombat({ ...v, partie: q, langue }).split(`>${mot}<`)).toHaveLength(3)
   })
   it('la division n’a rien à choisir : elle se fait toute seule, aussi en mode meneur', () => {
     const p = partie(['ochre-jelly'], 'a-epee-longue')

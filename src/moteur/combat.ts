@@ -940,8 +940,8 @@ function verifierFin(p: Partie): boolean {
 function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros, coup?: TypeCoup): number {
   const montant = Math.min(m.pv, selonType(m, brut, type, h, coup) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
   const soin = soinAbsorbe(m, brut, type, plus)
-  // Division : le SRD la joue sur un coup tranchant ou de foudre, même quand l'immunité du monstre en annule les dégâts.
-  const divisee = divise(m, brut, type, plus, coup)
+  // Division : le SRD la joue sur un coup tranchant ou de foudre, même quand l'immunité du monstre en annule les dégâts, et quand le monstre passe à la moitié de ses PV.
+  const divisee = divise(m, brut, type, plus, coup) || (!!profilDe(m).divise && m.pv > m.pvMax / 2 && m.pv - montant <= m.pvMax / 2)
   if (montant <= 0) {
     if (soin > 0) absorber(p, m, soin)
     else if (brut > 0) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
@@ -986,19 +986,20 @@ function divise(m: Monstre, brut: number, type: TypeDegats, plus: { montant: num
 }
 
 /**
- * Division (Split) : le monstre debout, avec au moins `seuil` PV, se partage en deux. Le double prend la moitié des PV (arrondie vers le bas)
- * sur le même rang, comme un renfort : il n'agit qu'à la manche suivante. Il n'y a jamais plus de `MONSTRES_MAX` monstres debout.
+ * Division (Split) : le monstre debout, avec au moins `seuil` PV, se partage en deux. Chacun a la moitié des PV (arrondie vers le bas) et une taille
+ * de moins, donc `fois` divisions au plus. Le double arrive sur le même rang, comme un renfort : il n'agit qu'à la manche suivante. Il n'y a jamais plus de `MONSTRES_MAX` monstres debout.
  */
 function partager(p: Partie, m: Monstre) {
   const d = profilDe(m).divise
-  if (!d || !debout(m) || m.pv < Math.max(1, d.seuil)) return
+  if (!d || !debout(m) || m.pv < Math.max(1, d.seuil) || (m.divisions ?? 0) >= d.fois) return
   if (p.monstres.filter(debout).length >= MONSTRES_MAX) {
     noter(p, { genre: 'info', cible: m.id, ...msg('journal.divise.plein', { c: C(m) }) })
     return
   }
   const moitie = Math.floor(m.pv / 2)
-  m.pv -= moitie
-  const double: Monstre = { ...creerMonstre(`m${p.monstres.length}`, m.profil, PROFILS[m.profil].nom), pv: moitie, pvMax: m.pvMax, rang: m.rang, arrivee: p.manche, ...(m.phase ? { phase: m.phase } : {}) }
+  m.pv = moitie
+  m.divisions = (m.divisions ?? 0) + 1
+  const double: Monstre = { ...creerMonstre(`m${p.monstres.length}`, m.profil, PROFILS[m.profil].nom), pv: moitie, pvMax: m.pvMax, rang: m.rang, arrivee: p.manche, divisions: m.divisions, ...(m.phase ? { phase: m.phase } : {}) }
   p.monstres.push(double)
   numeroter(p, m.profil)
   for (const e of p.journal) if (e.cle) e.texte = texteFrancais(p, { cle: e.cle, params: e.params })
