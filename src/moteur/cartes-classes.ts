@@ -47,7 +47,7 @@ export const CARTES_CLASSES: Carte[] = [
 
   clerc('preservation', 'Préservation de la vie', 3, 1, { type: 'action', unique: true, icone: 'life-tap', texte: 'Soigne les héros sous la moitié de leurs PV, sans dépasser cette moitié : 5 PV par niveau à répartir.', soin: { des: 0, plus: 'reserve', tous: true, partage: true } }),
 
-  druide('forme-sauvage', 'Forme sauvage', 2, 2, { type: 'bonus', cible: 'ennemi', portee: 'souple', unique: true, simplifie: true, icone: 'bear-head', texte: 'Bondit en ours et griffe : attaque, puis des PV temporaires égaux à son niveau.', attaque: arme(d(2, 6)), soin: { des: 0, plus: 'niveau', temporaire: true } }),
+  druide('forme-sauvage', 'Forme sauvage', 2, 2, { type: 'bonus', cible: 'ennemi', portee: 'souple', unique: true, simplifie: true, icone: 'bear-head', texte: 'Bondit en ours et griffe : attaque, puis des PV temporaires égaux à son niveau.', attaque: arme(d(2, 6), { coup: 'tranchant' }), soin: { des: 0, plus: 'niveau', temporaire: true } }),
   druide('aide-terre', 'Aide de la terre', 3, 1, { type: 'action', cible: 'ennemi', portee: 'distance', unique: true, icone: 'vine-flower', zone: 'voisins', texte: 'Trois ennemis voisins : sauvegarde de Constitution, moitié des dégâts si réussie. Soigne le héros le plus blessé.', paliersDes: { 10: d(3, 6), 14: d(4, 6) }, sauvegarde: { carac: 'con', des: d(2, 6), degats: 'necrotique', moitie: true }, soin: { des: d(2, 6), plus: 'rien', plusBlesse: true } }),
   druide('recuperation-naturelle', 'Récupération naturelle', 6, 1, { ...SOI, type: 'libre', icone: 'sprout', texte: 'Récupère un emplacement dépensé, de niveau 5 au plus, et pioche une carte.', special: 'recharge' }),
   druide('resurgence', 'Résurgence sauvage', 5, 1, { ...SOI, type: 'libre', icone: 'paw', texte: 'Récupère un emplacement de niveau 1 dépensé et pioche une carte.', plafond: 1, special: 'recharge' }),
@@ -130,10 +130,10 @@ export const CARTES_CLASSES: Carte[] = [
 
 /** Attaques de base des classes dont l'arme n'est pas un sort mineur. */
 export const BASES_ARMES: Partial<Record<Classe, Carte>> = {
-  barbare: barbare('base-barbare', 'Grande hache', 1, 0, { ...MELEE, icone: 'battered-axe', texte: 'Attaque de mêlée.', attaque: arme(d(1, 12)) }),
-  moine: moine('base-moine', 'Poing', 1, 0, { ...MELEE, arts: true, icone: 'fist', texte: 'Attaque à mains nues.', attaque: arme(d(1, 6), { degats: 'contondant' }) }),
-  paladin: paladin('base-paladin', 'Épée longue', 1, 0, { ...MELEE, icone: 'pointy-sword', texte: 'Attaque de mêlée.', attaque: arme(d(1, 8)) }),
-  rodeur: rodeur('base-rodeur', 'Arc long ou épée', 1, 0, { ...TIR, icone: 'bow-arrow', texte: 'Mêlée à l’avant, distance à l’arrière.', attaque: arme(d(1, 8)) }),
+  barbare: barbare('base-barbare', 'Grande hache', 1, 0, { ...MELEE, icone: 'battered-axe', texte: 'Attaque de mêlée.', attaque: arme(d(1, 12), { coup: 'tranchant' }) }),
+  moine: moine('base-moine', 'Poing', 1, 0, { ...MELEE, arts: true, icone: 'fist', texte: 'Attaque à mains nues.', attaque: arme(d(1, 6), { degats: 'contondant', coup: 'contondant' }) }),
+  paladin: paladin('base-paladin', 'Épée longue', 1, 0, { ...MELEE, icone: 'pointy-sword', texte: 'Attaque de mêlée.', attaque: arme(d(1, 8), { coup: 'tranchant' }) }),
+  rodeur: rodeur('base-rodeur', 'Arc long ou épée', 1, 0, { ...TIR, icone: 'bow-arrow', texte: 'Mêlée à l’avant, distance à l’arrière.', attaque: arme(d(1, 8), { coup: 'perforant' }) }),
 }
 /** Sort mineur qui sert d'attaque de base. */
 export const BASES_SORTS: Partial<Record<Classe, string>> = { barde: 'Vicious Mockery', druide: 'Starry Wisp', ensorceleur: 'Sorcerous Burst', occultiste: 'Eldritch Blast' }

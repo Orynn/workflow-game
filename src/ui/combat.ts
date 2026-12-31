@@ -299,6 +299,11 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
+    ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
+    ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
+      const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []
+      return liste.length ? [t(l, `monstre.part.coups.${k}` as Cle, { liste: liste.map((x) => t(l, `coup.${x}` as Cle)).join(', ') })] : []
+    }),
     ...types('monstre.part.absorbe', pr.absorbe ?? []),
     ...types('monstre.part.immunise', immunites), ...types('monstre.part.resiste', resistances), ...types('monstre.part.vulnerable', vulnerabilites),
   ]

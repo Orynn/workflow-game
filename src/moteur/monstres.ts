@@ -1,6 +1,6 @@
 import donnees from '../donnees/monstres.json'
 import type { Terrain } from './terrain'
-import type { AttaqueMonstre, Etat, Mods, PhaseMonstre, ProfilMonstre, TypeMonstre } from './types'
+import type { AttaqueMonstre, Etat, Mods, PhaseMonstre, ProfilMonstre, TypeCoup, TypeMonstre } from './types'
 
 const mods = (f: number, d: number, c: number, i: number, s: number, ch: number): Mods => ({ for: f, dex: d, con: c, int: i, sag: s, cha: ch })
 /** Un mort-vivant ne dort pas et ne craint pas le poison. */
@@ -413,6 +413,22 @@ const PHASES_AJOUTEES: Record<string, PhaseMonstre[]> = {
 }
 /** Monstres à phases qui ne sont boss que dans une histoire : la campagne libre ne les prend jamais pour boss. */
 export const BOSS_DE_RECIT_SEUL = ['green-hag']
+
+/**
+ * Type de coup des attaques des monstres écrits à la main : pour chaque monstre, le numéro de l'attaque et son coup, lu dans le SRD.
+ * Une attaque qui n'a que des dégâts d'élément (souffle, sort, nécrotique…) n'en a pas. Les monstres convertis le reçoivent de `npm run monstres`.
+ */
+const COUPS_ECRITS: Record<string, Record<number, TypeCoup>> = {
+  gobelin: { 0: 'tranchant' }, 'gobelin-archer': { 0: 'perforant' }, 'chef-gobelin': { 0: 'tranchant', 1: 'perforant' }, loup: { 0: 'perforant' },
+  squelette: { 0: 'perforant', 1: 'perforant' }, zombie: { 0: 'contondant' }, goule: { 0: 'perforant', 1: 'tranchant' }, ogre: { 0: 'contondant', 1: 'perforant' },
+  'dragon-blanc': { 0: 'tranchant' }, manticore: { 0: 'tranchant', 1: 'perforant' }, bleme: { 0: 'perforant', 1: 'tranchant' }, necrophage: { 0: 'tranchant', 1: 'perforant' },
+  momie: { 0: 'contondant' }, vampirien: { 0: 'tranchant' }, vampire: { 0: 'contondant' }, 'seigneur-momie': { 0: 'contondant' }, troll: { 0: 'tranchant' },
+  'geant-collines': { 0: 'contondant', 1: 'contondant' }, 'geant-pierre': { 0: 'contondant', 1: 'contondant' }, 'geant-givre': { 0: 'tranchant', 1: 'perforant' },
+  'geant-feu': { 0: 'tranchant', 1: 'contondant' }, 'golem-pierre': { 0: 'contondant' }, 'golem-fer': { 0: 'tranchant' },
+  'jeune-dragon-blanc': { 0: 'tranchant' }, 'jeune-dragon-rouge': { 0: 'tranchant' }, 'dragon-blanc-adulte': { 0: 'tranchant' }, 'dragon-rouge-adulte': { 0: 'tranchant' },
+  'dragon-blanc-ancien': { 0: 'tranchant' }, 'dragon-rouge-ancien': { 0: 'tranchant' }, hezrou: { 0: 'tranchant' }, glabrezu: { 0: 'tranchant' }, marilith: { 0: 'tranchant' },
+}
+for (const m of ECRITS) for (const [i, coup] of Object.entries(COUPS_ECRITS[m.id] ?? {})) m.attaques[Number(i)].coup = coup
 
 /** Les autres monstres du SRD, convertis par `npm run monstres`. */
 const CONVERTIS = (donnees as Omit<ProfilMonstre, 'description'>[]).map((p): ProfilMonstre => ({ ...p, description: decrire(p), ...(PHASES_AJOUTEES[p.id] && { phases: PHASES_AJOUTEES[p.id] }) }))

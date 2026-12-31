@@ -137,6 +137,8 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.inconscient', { c: C(h) }, 'Brunehaut tombe inconscient.', 'Brunhild falls unconscious.'],
     ['journal.soin', { c: C(h), n: 7 }, 'Brunehaut récupère 7 PV.', 'Brunhild regains 7 HP.'],
     ['journal.devie', { c: C(g1) }, 'Gobelin 1 dévie le coup.', 'Goblin 1 deflects the blow.'],
+    ['journal.divise', { c: C(g1), a: 20, b: 19, d: C(ogre) }, 'Gobelin 1 se divise : 20 PV pour Gobelin 1, 19 PV pour Ogre, qui agira à la manche suivante.', 'Goblin 1 splits: 20 HP for Goblin 1, 19 HP for Ogre, which will act next round.'],
+    ['journal.divise.plein', { c: C(g1) }, 'Il n’y a plus de place : Gobelin 1 ne se divise pas.', 'There is no room left: Goblin 1 does not split.'],
     ['journal.attaque', { c: C(h), k: K(arme), c2: C(g1), w: W('touche') }, 'Brunehaut, Épée longue sur Gobelin 1 : touche.', 'Brunhild, Longsword on Goblin 1: hit.'],
     ['journal.attaque.plus', { c: C(h), k: K(sort), c2: C(ogre), w: W('critique'), plus: W('sournoise') }, 'Brunehaut, Boule de feu sur Ogre : coup critique, attaque sournoise.', 'Brunhild, Fireball on Ogre: critical hit, sneak attack.'],
     ['journal.attaque.plus', { c: C(h), k: K(arme), c2: C(ogre), w: W('effleure'), plus: W('frenesie') }, 'Brunehaut, Épée longue sur Ogre : effleure, frénésie.', 'Brunhild, Longsword on Ogre: graze, frenzy.'],

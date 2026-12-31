@@ -113,7 +113,7 @@ function bulleCarte(p: Partie, h: Heros, c: Carte, niveau: number | undefined, l
     alerte: c.type === 'reaction' ? null : alerteDe(motifRefusCarte(p, h, c), p, l),
     lignes: [
       `${texteCarteMarque(c, l)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`,
-      ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: element(m.attaque.type) }))] : []),
+      ...(m.attaque ? [ligne('bulle.carte.attaque', t(l, 'bulle.carte.attaque.valeur', { toucher: signe(m.attaque.toucher), coups: m.attaque.nombre > 1 ? `${m.attaque.nombre} × ` : '', degats: m.attaque.degats, type: `${element(m.attaque.type)}${m.attaque.coup ? t(l, 'bulle.carte.coup', { coup: t(l, `coup.${m.attaque.coup}` as Cle) }) : ''}` }))] : []),
       ...(m.sauvegarde ? [ligne('bulle.carte.sauvegarde', t(l, 'bulle.carte.sauvegarde.valeur', { carac: nomCarac(m.sauvegarde.carac, l), dd: m.sauvegarde.dd, suite: m.sauvegarde.degats ? t(l, 'bulle.carte.ratee', { degats: m.sauvegarde.degats, type: element(m.sauvegarde.type), moitie: m.sauvegarde.moitie ? t(l, 'bulle.carte.moitie') : '' }) : '' }))] : []),
       ...(m.auto ? [ligne('bulle.carte.auto', `${m.auto.degats}${element(m.auto.type)}`)] : []),
       ...(m.soin ? [ligne(c.soin!.temporaire ? 'bulle.carte.pvTemp' : c.soin!.partage ? 'bulle.carte.pvPartage' : 'bulle.carte.soin', m.soin >= 999 ? t(l, 'bulle.carte.tous') : `${t(l, 'bulle.carte.pv', { n: m.soin })}${m.combo ? ` (${t(l, 'combat.chances.combo', { n: Math.round(m.combo / 3.5) })})` : ''}`)] : []),

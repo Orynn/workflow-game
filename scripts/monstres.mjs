@@ -220,6 +220,10 @@ function conditionsDe(touche, omis) {
   return { ...(si.length && { si }), ...(siAvantage && { siAvantage }) }
 }
 
+/** Type de coup d'une attaque : le premier type physique de ses dégâts (Slashing, Piercing, Bludgeoning). */
+const COUP_SRD = { slashing: 'tranchant', piercing: 'perforant', bludgeoning: 'contondant' }
+const coupDe = (touche) => COUP_SRD[touche.match(/\d+(?: \([^)]*\))? (Slashing|Piercing|Bludgeoning)\b/)?.[1]?.toLowerCase()]
+
 /** Une attaque avec jet : au corps à corps, à distance, ou les deux. */
 function jetDAttaque(nom, texte, omis, tient = false) {
   const m = texte.match(/ATK:([\w,]+) \+(\d+)/)
@@ -236,7 +240,8 @@ function jetDAttaque(nom, texte, omis, tient = false) {
   const e = prise?.genre === 'etreinte' && e0?.etat === 'entrave' ? undefined : e0
   const drain = drainDe(touche)
   const lycanthropie = lycanthropieDe(touche)
-  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...d, ...conditions, ...(e && { surTouche: e }), ...(prise && { prise }), ...(drain && { drain }), ...(sansSoinDe(touche) && { sansSoin: true }), ...(lycanthropie && { lycanthropie }), ...(rongeArmureDe(touche) && { rongeArmure: true }) }))
+  const coup = coupDe(touche)
+  return formes.map((type) => ({ srd: nom, nom: traduire(nom), icone: icone(nom, type, d.element?.degats), type, nombre: 1, bonus: Number(m[2]), ...(coup && { coup }), ...d, ...conditions, ...(e && { surTouche: e }), ...(prise && { prise }), ...(drain && { drain }), ...(sansSoinDe(touche) && { sansSoin: true }), ...(lycanthropie && { lycanthropie }), ...(rongeArmureDe(touche) && { rongeArmure: true }) }))
 }
 
 /** Un pouvoir qui demande une sauvegarde : sur un rang, ou sur un seul héros. */
@@ -543,7 +548,10 @@ function profil(m) {
     const riposte = nomCourt(r.name) === 'Riposte' && clair(r.entries).match(/adds (\d) to its AC.*On a miss, the \w+ makes one (\w+) attack/)
     const coup = riposte && simples.find((a) => a.srd === riposte[2] && a.type === 'melee')
     const corrosion = nomCourt(r.name) === 'Mind Corrosion' && clair(r.entries).match(/The triggering creature takes (\d+) \(([^)]*)\) Psychic damage/)
+    // Division : un coup tranchant ou de foudre partage le monstre debout (10 PV ou plus) en deux, chaque moitié à la moitié des PV.
+    const division = nomCourt(r.name) === 'Split' && clair(r.entries).match(/has (\d+)\+ Hit Points.*subjected to Lightning or Slashing damage/)
     if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
+    else if (division) p.divise = { seuil: Number(division[1]), types: ['tranchant', 'foudre'] }
     else if (parade) p.parade = Number(parade[1])
     else if (coup) Object.assign(p, { parade: Number(riposte[1]), riposte: { nom: coup.nom, bonus: coup.bonus, des: coup.des, plus: coup.plus } })
     else omis.add(nomCourt(r.name))
@@ -617,8 +625,12 @@ function profil(m) {
   delete p.actions
   delete p.volontes
   delete p.coups
-  // Le jeu ne sépare pas le tranchant du perforant.
-  if ([m.immune, m.resist, m.vulnerable].some((l) => l?.includes('slashing') !== l?.includes('piercing'))) omis.add('Slashing or Piercing only')
+  // « Slashing or Piercing only » : l'immunité, la résistance ou la vulnérabilité ne vise que l'un des deux coups, jamais l'ensemble des armes.
+  const COUPS = { slashing: 'tranchant', piercing: 'perforant' }
+  for (const [cle, liste] of [['immunites', m.immune], ['resistances', m.resist], ['vulnerabilites', m.vulnerable]]) {
+    const l = (liste ?? []).filter((x) => typeof x === 'string')
+    if (l.includes('slashing') !== l.includes('piercing')) p.coups = { ...p.coups, [cle]: l.filter((x) => COUPS[x]).map((x) => COUPS[x]) }
+  }
   if (omis.size) p.simplifie = [...omis]
   for (const k of ['resistances']) if (!p[k].length) delete p[k]
   return p

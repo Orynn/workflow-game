@@ -1,4 +1,4 @@
-import type { Attaque, Carte, Effet, Fiche, TypeDegats, TypeMonstre } from './types'
+import type { Attaque, Carte, TypeCoup, Effet, Fiche, TypeDegats, TypeMonstre } from './types'
 import { CLASSES_BOTTES, INFOS } from './classes'
 
 /** Armes, armures et armes magiques du SRD 5.2.1. */
@@ -13,6 +13,8 @@ export interface Arme {
   des: number
   deuxMains?: number
   degats: TypeDegats
+  /** Type de coup de la table des armes du SRD. */
+  coup: TypeCoup
   /** `souple` : se lance aussi, donc sert depuis l'arrière. */
   portee: 'melee' | 'souple' | 'distance'
   botte: Botte
@@ -67,8 +69,17 @@ const TABLE: [string, string, string, string, number, 'c' | 'a', 'melee' | 'soup
   ['pistolet', 'Pistolet', 'Pistol', 'pistol-gun', d(1, 10), 'a', 'distance', 'expose', ''],
 ]
 
+/** Type de coup de chaque arme (table des armes du SRD) : t tranchant, p perforant, c contondant. */
+const COUPS: Record<string, 't' | 'p' | 'c'> = {
+  gourdin: 'c', dague: 'p', massue: 'c', hachette: 't', javeline: 'p', 'marteau-leger': 'c', masse: 'c', baton: 'c', serpe: 't', lance: 'p', flechette: 'p',
+  'arbalete-legere': 'p', 'arc-court': 'p', fronde: 'c', 'hache-bataille': 't', fleau: 'c', coutille: 't', 'grande-hache': 't', espadon: 't', hallebarde: 't',
+  'lance-cavalerie': 'p', 'epee-longue': 't', maillet: 'c', morgenstern: 'p', pique: 'p', rapiere: 'p', cimeterre: 't', 'epee-courte': 'p', trident: 'p',
+  'marteau-guerre': 'c', 'pic-guerre': 'p', fouet: 't', sarbacane: 'p', 'arbalete-poing': 'p', 'arbalete-lourde': 'p', 'arc-long': 'p', mousquet: 'p', pistolet: 'p',
+}
+const COUP: Record<'t' | 'p' | 'c', TypeCoup> = { t: 'tranchant', p: 'perforant', c: 'contondant' }
+
 export const ARMES: Record<string, Arme> = Object.fromEntries(TABLE.map(([id, nom, srd, icone, des, type, portee, botte, notes, deuxMains]) => [id, {
-  nom, srd, icone, des, degats: type === 'c' ? 'contondant' : 'arme', portee, botte, ...(deuxMains && { deuxMains }),
+  nom, srd, icone, des, degats: type === 'c' ? 'contondant' : 'arme', coup: COUP[COUPS[id]], portee, botte, ...(deuxMains && { deuxMains }),
   ...(notes.includes('l') && { legere: true }), ...(notes.includes('f') && { finesse: true }), ...(notes.includes('m') && { moine: true }),
 }]))
 
@@ -100,7 +111,7 @@ export function baseArmee(f: Equipe, base: Carte): Carte {
   const botte = CLASSES_BOTTES.includes(f.classe) ? BOTTES[a.botte] : undefined
   return {
     ...base, nom: a.nom, icone: a.icone, portee: a.portee, arts: moine, carac: moine ? undefined : caracDe(a), texte: [PORTEES[a.portee], botte?.texte].filter(Boolean).join(' '),
-    attaque: { nombre: 1, des, mod: true, genre: 'arme', degats: a.degats, ...botte?.plus?.(a, des) },
+    attaque: { nombre: 1, des, mod: true, genre: 'arme', degats: a.degats, coup: a.coup, ...botte?.plus?.(a, des) },
   }
 }
 
@@ -108,9 +119,9 @@ const commun = (a: Arme) => ({ niveau: 1, emplacement: 0, icone: a.icone, cible:
 
 /** Cartes que donnent les armes : une attaque pour les lanceurs de sorts, une attaque légère pour les armes légères. */
 export const CARTES_ARMES: Carte[] = Object.entries(ARMES).flatMap(([id, a]): Carte[] => [
-  { ...commun(a), id: `a-${id}`, nom: a.nom, type: 'action', copies: 1, texte: PORTEES[a.portee], attaque: { nombre: 1, des: a.deuxMains ?? a.des, mod: true, genre: 'arme', degats: a.degats } },
-  ...(a.legere ? [{ ...commun(a), id: `l-${id}`, nom: 'Attaque légère', type: 'bonus', copies: 1, texte: 'Attaque de plus avec l’arme légère, sans bonus aux dégâts.', attaque: { nombre: 1, des: a.des, mod: false, genre: 'arme', degats: a.degats } } as Carte] : []),
-  ...(a.legere && a.botte === 'vive' ? [{ ...commun(a), id: `v-${id}`, nom: 'Attaque vive', type: 'libre', copies: 1, texte: 'Attaque de plus avec l’arme légère, sans bonus aux dégâts. Ne coûte rien.', attaque: { nombre: 1, des: a.des, mod: false, genre: 'arme', degats: a.degats } } as Carte] : []),
+  { ...commun(a), id: `a-${id}`, nom: a.nom, type: 'action', copies: 1, texte: PORTEES[a.portee], attaque: { nombre: 1, des: a.deuxMains ?? a.des, mod: true, genre: 'arme', degats: a.degats, coup: a.coup } },
+  ...(a.legere ? [{ ...commun(a), id: `l-${id}`, nom: 'Attaque légère', type: 'bonus', copies: 1, texte: 'Attaque de plus avec l’arme légère, sans bonus aux dégâts.', attaque: { nombre: 1, des: a.des, mod: false, genre: 'arme', degats: a.degats, coup: a.coup } } as Carte] : []),
+  ...(a.legere && a.botte === 'vive' ? [{ ...commun(a), id: `v-${id}`, nom: 'Attaque vive', type: 'libre', copies: 1, texte: 'Attaque de plus avec l’arme légère, sans bonus aux dégâts. Ne coûte rien.', attaque: { nombre: 1, des: a.des, mod: false, genre: 'arme', degats: a.degats, coup: a.coup } } as Carte] : []),
 ])
 
 /** Cartes de l'arme portée. */
@@ -212,5 +223,5 @@ export function decrireBase(f: Pick<Fiche, 'classe' | 'arme' | 'bouclier'>): str
   const a = ARMES[f.arme!]
   if (!INFOS[f.classe].armes) return `${a.nom} : une carte d’attaque d’arme dans le paquet.`
   const botte = CLASSES_BOTTES.includes(f.classe) ? ` ${BOTTES[a.botte].texte}` : ''
-  return `${a.nom} : c’est l’attaque de base. ${PORTEES[a.portee]}${botte}${a.legere && !(botte && a.botte === 'vive') ? ' Donne aussi une attaque légère, en action bonus.' : ''}`
+  return `${a.nom} : c’est l’attaque de base. ${PORTEES[a.portee]} Coup ${a.coup}.${botte}${a.legere && !(botte && a.botte === 'vive') ? ' Donne aussi une attaque légère, en action bonus.' : ''}`
 }

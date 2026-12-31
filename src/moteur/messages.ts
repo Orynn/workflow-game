@@ -171,6 +171,8 @@ export const GABARITS: Record<string, string> = {
   'journal.phase.chaudron': '{c} agite son chaudron : des grenouilles en jaillissent.',
   'journal.invoque': '{n} {n#renfort arrive|renforts arrivent} : {liste}.',
   'journal.invoque.aucun': 'Il n’y a plus de place : aucun renfort n’arrive.',
+  'journal.divise': '{c} se divise : {a} PV pour {c}, {b} PV pour {d}, qui agira à la manche suivante.',
+  'journal.divise.plein': 'Il n’y a plus de place : {c} ne se divise pas.',
   'journal.mourant.releve': '{c} se relève avec 1 PV.',
   'journal.mourant.meurt': '{c} meurt.',
   'journal.mourant.stable': '{c} est stable.',
