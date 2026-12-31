@@ -8,6 +8,8 @@ import { composer, MONSTRES, RENCONTRES, type Difficulte } from '../src/moteur/m
 import { RECITS } from '../src/moteur/recits'
 import type { Classe } from '../src/moteur/types'
 
+// Argument `sans-cache` (n'importe où) : les monstres ne tentent plus de se cacher (le jeu d'avant le ticket #209), pour comparer.
+if (process.argv.includes('sans-cache')) for (const m of MONSTRES) delete m.cache
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')
@@ -20,7 +22,7 @@ if (process.argv.includes('sans-actions')) for (const m of MONSTRES) if (m.legen
 const PARTIES = Number(process.argv[2] ?? 100)
 const NIVEAUX = (process.argv[4] ?? '1,3,5,8,11,14,17,20').split(',').map(Number)
 const DIFFICULTES = (process.argv[5] ?? 'modérée,élevée,extrême').split(',') as Difficulte[]
-const CHOISIES = process.argv[6] && process.argv[6] !== 'sans-actions' ? process.argv[6].split(',') : undefined
+const CHOISIES = process.argv[6]?.startsWith('sans-') ? undefined : process.argv[6]?.split(',')
 const groupe: Classe[] = process.argv[3] === '4' ? CLASSES_DEPART : /[a-z]/.test(process.argv[3] ?? '') ? process.argv[3].split(',') as Classe[] : ['guerrier', 'clerc', 'magicien']
 for (const voulue of CAMPAGNE || process.argv[2] === 'cartes' || process.argv[2] === 'echange' ? [] : DIFFICULTES) {
   for (const niveau of NIVEAUX) {

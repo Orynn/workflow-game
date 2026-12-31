@@ -339,8 +339,8 @@ Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche p
 
 | Monstres du SRD | Nombre |
 |---|---|
-| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 241 |
-| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 90 |
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 251 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 80 |
 
 Règles communes de conversion :
 - **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
@@ -350,6 +350,7 @@ Règles communes de conversion :
 - **Vie drainée, soins bloqués** : joués (voir « Vider la vie »). Restent notés « Hit Point maximum » (chien de la mort, otyugh), « Drain » (momies) et « Consume Life » (feu follet).
 - **Dégâts qui durent, avalement, étreinte, riposte, coup qui laisse sans force** : joués (voir « Tenir et user »). Restent notés « Multiple Heads » et « Reactive Heads » (l'hydre) et « Redirect Attack » (le chef gobelin).
 - **Lenteur, affaiblissement, puanteur, lycanthropie, corrosion** : joués (voir « Diminuer »). Restent notés ce que le jeu ne sait pas faire (la rouille du monstre rouilleur, par exemple).
+- **Fuite agile, esquive, absorption** : jouées (voir « Jouer la défense »). Se désengager et foncer (« Disengage », « Dash ») ne sont pas joués : le jeu n'a pas de déplacement libre. Les noms « Nimble Escape », « Cunning Action », « Evasion » et « Acid / Lightning / Fire Absorption » quittent `simplifie`.
 - **Sauvegardes** : une zone frappe tout un rang, un pouvoir à cible unique un seul héros ; ceux de contact ne visent que l'avant.
 - **États** : étourdi, paralysé, pétrifié, inconscient, entravé ou agrippé deviennent une entrave ; charmé donne un désavantage à la prochaine attaque ; effrayé, un désavantage tant qu'il dure ; maudit, −2 aux attaques et sauvegardes. Un héros ne perd jamais son tour.
 - **Sorts** : limités comme dans le SRD. Les sorts de combat les plus courants sont joués, les autres comptent comme simplifiés. Un monstre qui sait se rendre invisible commence le combat ainsi, jusqu'à son premier coup.
@@ -476,6 +477,36 @@ Chacun des 30 monstres légendaires (23 convertis par `scripts/monstres.mjs`, 7 
 **Équilibrage** (`npm run equilibrage 100 guerrier,roublard,clerc,magicien 11,14,17,20 élevée`, « avant » : option `sans-actions`, qui rend aux légendaires leur attaque principale). Les rencontres de boss bougent de 3 points au plus : dragon niv. 11 100 % → 97 %, niv. 14 100 % → 100 %, niv. 17 95 % → 97 %, niv. 20 50 % → 52 % ; les autres rencontres ne changent pas. Campagnes (`npm run equilibrage campagne 20`, niveaux 1 à 10) : sans monstre légendaire, sans changement.
 
 **Tests** : `tests/legendaires.test.ts` (tirage rejoué, sort une fois par manche, Drain psychique avec et sans héros agrippé, dégâts et état de chaque effet propre, monstre étourdi ou abattu, boss en phase, ancien combat et monstre sans `actions`, fiche en français et anglais, données) ; `tests/monstres.test.ts` (compte : 90 simplifiés) ; `tests/langue-journal.test.ts` (deux messages) ; les copies de référence.
+
+### Jouer la défense, 1 sur 2 (ticket #209, ligne 4 de « Des monstres plus fidèles au SRD »)
+Première moitié de la ligne « La défense et les sorts » : ce qui se joue avec les règles que le jeu a déjà. 10 monstres de plus se jouent comme dans le SRD (251 au lieu de 241, pour 80 simplifiés au lieu de 90). La seconde moitié (division des gelées, nuages, ténèbres, pas brumeux, contresort, bénédiction, coups tranchants et perforants) est un autre ticket.
+
+**Cadrage.** Le client veut que trois capacités de défense ne soient plus « simplifiées » : se cacher après l'attaque, l'esquive et l'absorption d'un élément. Valeurs du SRD, jamais inventées ; le joueur voit ce que sait faire le monstre avant de lancer sa carte. Hypothèses : se cacher est une action bonus (aucun coup perdu) ; le DD 15 est celui de l'action « Se cacher » du SRD ; le jeu n'a pas de distance, donc un monstre caché est visé avec un désavantage, sans jet de Perception ; le bonus est la compétence Discrétion du SRD (champ `skill` de `scripts/srd-monstres.json`), sinon le modificateur de Dextérité.
+
+**Les monstres.**
+
+| Capacité | Monstres | Ce qui est joué |
+|---|---|---|
+| Fuite agile (« Nimble Escape », 6) | gobelin sbire, gobelin (guerrier), gobelin archer, chef gobelin, panthère, tigre, tigre à dents de sabre | se cacher. Le gobelin (guerrier), le gobelin archer et le chef gobelin sont écrits dans `monstres.ts` ; le chef garde « Redirect Attack » dans `simplifie` |
+| « Cunning Action » (2) | assassin, espion | se cacher |
+| Esquive (« Evasion », 1) | assassin | esquive |
+| Absorption (4) | golem d'argile (acide), golem de chair (foudre), golem de fer (feu), tertre errant (foudre) | absorption |
+
+(Le SRD compte 6 monstres avec « Nimble Escape » : les 3 gobelins, la panthère et les deux tigres, soit 7 profils avec le gobelin archer ; le ticket en annonçait 7 monstres. Les 10 monstres qui sortent de `simplifie` sont l'assassin, l'espion, le gobelin sbire, le gobelin guerrier, la panthère, les deux tigres, les golems d'argile et de fer et le tertre errant ; le chef gobelin et le golem de chair gardent une autre capacité notée.) Le golem de chair garde « Aversion to Fire » dans `simplifie`. « Deathless Agility » (vampirien et familier du vampire) est laissé de côté, comme prévu au ticket.
+
+**Les règles.**
+- **Se cacher** (`cache: { dd, bonus }` dans le profil) : à la fin du tour du monstre (`finTourMonstre`, donc après son dernier coup, une seule fois par manche, jamais pour un coup légendaire ni un coup au passage), s'il est debout, capable d'agir et pas déjà invisible, il tire une carte du destin des monstres : d20 + `bonus` contre `dd` (15). Réussi, il a l'état `invisible` fragile (le même que celui du début de combat) : les héros le visent avec un désavantage (`cible invisible`) jusqu'à son prochain coup ou jusqu'à ce qu'une zone le touche. Le journal dit « se cache » ou « tente de se cacher, sans y arriver », avec la carte tirée. Un monstre qui n'attaque pas (endormi, étourdi, effrayé…) ne se cache pas. En mode meneur, c'est automatique après l'attaque choisie. Se désengager et foncer (« Disengage », « Dash ») ne sont pas joués : le jeu n'a pas de déplacement libre.
+- **Zone et monstre caché** : une carte de zone (sauvegarde ou dégâts automatiques) qui touche un monstre à l'état fragile le lui retire. Avant ce ticket, seule l'attaque du monstre le retirait.
+- **Esquive** (`esquive: true`) : contre une sauvegarde de Dextérité qui permet la moitié des dégâts (zones de héros, riposte), la réussite ne coûte rien et l'échec la moitié. Les autres sauvegardes ne changent pas. Entravé, étourdi, paralysé ou endormi (inconscient), le monstre perd l'esquive. L'aperçu l'annonce : la moitié des dégâts, sans chance d'effleurer.
+- **Absorption** (`absorbe: TypeDegats[]`) : un coup de cet élément (attaque, sort, zone, piège, renfort d'élément d'une arme) rend au monstre autant de PV que de dégâts, sans dépasser son maximum, au lieu de le blesser. Elle remplace l'immunité ou la résistance au même élément : la conversion retire l'élément de `immunites`. Un coup à deux éléments (arme et feu) blesse avec l'arme et soigne avec le feu : les PV sont rendus après les dégâts, donc après le passage éventuel d'une phase de boss. Un monstre mort n'est pas soigné. C'est `selonType` (qui rend 0 pour un élément absorbé) et `soinAbsorbe` qui portent la règle, pour les coups et pour l'aperçu.
+- **Limites connues** : une zone du terrain (« Zone dangereuse ») qui blesse un monstre caché ne le révèle pas (le ticket parle des cartes de zone) ; l'enduit d'arme à épreuve de Dextérité tient compte de l'esquive, bien qu'aucun objet n'en donne encore ; un monstre égaré, ralenti, soulevé, dominé, sans sort (silence) ou qui soigne n'attaque pas, donc ne se cache pas. Le joueur automatique évite les cartes dont l'élément soigne la cible (`ia.ts`). Copié dans l'éditeur de monstres maison, un monstre qui absorbe devient immunisé à cet élément (il n'absorbe plus, mais n'y est pas vulnérable).
+- **Journal et aperçu** : « Golem de fer absorbe le coup et regagne 12 PV. » (`journal.absorbe`, un événement de genre `soin`) ; l'aperçu de la carte écrit « : soigne 12 PV » à la place de « 0 », plafonné au maximum de la cible. À PV pleins, « regagne 0 PV ».
+- **Fiche et infobulle** : trois lignes de plus dans `particularites` (« Se cache après son attaque (Discrétion +6, DD 15) : … », « Esquive : … », « Absorbe : feu (ces dégâts le soignent…) »), en français et en anglais.
+- **Compatibilité** : sans ces champs (combat enregistré, campagne en cours, monstre maison), rien ne change. Copier un de ces monstres dans l'éditeur de monstres maison est signalé comme capacité laissée de côté (`trait`).
+
+**Équilibrage** (`npm run equilibrage 100 guerrier,roublard,clerc,magicien 1,3,5,8,11 modérée,élevée`, l'argument `sans-cache` rejoue sans la fuite agile). Deux lignes bougent de plus de 2 points, au niveau 3 « élevée » : embuscade 95 % → 85 %, dragon 71 % → 64 %. Histoires (40 parties par ligne) : au plus 10 points, dans les deux sens, car une partie en vaut 2,5. L'embuscade de niveau 3 dépasse les 8 points visés ; elle est gardée, à 85 % de victoires. Piège de lecture : se cacher tire une carte du destin des monstres, donc tous les jets qui suivent dans un combat de gobelins changent.
+
+**Tests** : `tests/defense.test.ts` (se cacher réussi et raté, avec la carte du journal ; coup puis caché ; désavantage ; pas de tentative sans attaque, déjà invisible ou à terre ; zone qui révèle ; mode meneur ; esquive réussie, ratée et entravé, étourdi, paralysé, endormi ; absorption de l'acide, de la foudre et du feu, plafond, PV pleins, arme et feu ; aperçu et journal en français et en anglais ; fiche et infobulle ; combat enregistré et monstre maison ; noms retirés de `simplifie`) ; `tests/monstres.test.ts` (le compte du tableau) ; les copies de référence `tests/langue-*.reference.json` (journaux de combats avec gobelins, fiches des 12 monstres touchés).
 
 ### Contre la magie
 - **Contresort** : le jeu s'arrête quand un monstre lance un sort. S'il rate sa sauvegarde de Constitution, le sort n'a pas lieu, mais il ne perd pas son utilisation. Les pierres ioun et le sceptre d'absorption annulent d'office un sort qui ne vise que leur porteur.

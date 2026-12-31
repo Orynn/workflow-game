@@ -38,7 +38,8 @@ function valeur(p: Partie, h: Heros, carte: Carte, cible?: string, emplacement?:
   const cibles = ciblesDeZone(p, carteDe(h, carte, emplacement), m)
   return cibles.reduce((s, x) => {
     const a = apercu(p, h, carte, x, 0, emplacement)
-    const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv))
+    // Un monstre qui absorbe l'élément de la carte se soigne : à éviter.
+    const attendu = (Math.min(a.nombre * (a.degats * a.touche + a.moitie * a.effleure), x.pv)) - a.soigne * a.touche
     const controle = carte.sauvegarde?.effets && !Object.keys(x.etats).length && !carte.sauvegarde.effets.some((e) => profilDe(x).immunitesEtats.includes(e.etat)) ? Math.max(5, ...attaquesDe(x).slice(0, 1).map((y) => y.nombre * (y.des + y.plus) * 0.8)) * a.touche : 0
     return s + attendu + controle + (a.degats >= x.pv ? 4 * a.touche : 0) + (primeAmorce(p, h, carte, x) + primeRelais(p, h, carte, x)) * a.touche
   }, 0) - (emplacement || carte.emplacement) * 1.5

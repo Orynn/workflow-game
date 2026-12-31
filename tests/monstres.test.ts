@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 90, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 80, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {

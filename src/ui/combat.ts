@@ -132,7 +132,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
     const motifs = [...a.pour.map((x) => t(l, 'combat.chances.avantage', { motif: motifDe(x, l) })), ...a.contre.map((x) => t(l, 'combat.chances.desavantage', { motif: motifDe(x, l) }))].join(', ')
     const pct = (x: number) => pourcentDe(l, x)
-    bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}${a.combo ? `<small${lg}>${t(l, 'combat.chances.combo', { n: Math.round(a.combo / 3.5) })}</small>` : ''}</span>`
+    bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? t(l, 'combat.chances.degats', { pv: a.degats }) : ''}${a.absorbe ? t(l, 'combat.chances.soigne', { pv: a.soigne }) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}${a.combo ? `<small${lg}>${t(l, 'combat.chances.combo', { n: Math.round(a.combo / 3.5) })}</small>` : ''}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = attaquesDe(c)[c.intention.attaque]
     const h = cibleReelle(p, c)
@@ -297,6 +297,9 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
     ...(pr.phases ?? []).map((f, i) => t(l, f.invoque ? 'monstre.part.phase.invoque' : 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100), ...(f.invoque && { nombre: f.invoque.nombre, monstre: nomMonstre(PROFILS[f.invoque.profil], l) }) })),
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
+    ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
+    ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
+    ...types('monstre.part.absorbe', pr.absorbe ?? []),
     ...types('monstre.part.immunise', immunites), ...types('monstre.part.resiste', resistances), ...types('monstre.part.vulnerable', vulnerabilites),
   ]
 }

@@ -257,7 +257,10 @@ describe('berserk', () => {
     expect(fin(calme).monstres[0].furieux).toBeUndefined()
   })
   it('les deux golems sont convertis, sans Berserk dans leurs capacités simplifiées', () => {
-    for (const id of ['clay-golem', 'flesh-golem']) expect(PROFILS[id]).toMatchObject({ berserk: true, simplifie: expect.not.arrayContaining(['Berserk']) })
+    for (const id of ['clay-golem', 'flesh-golem']) {
+      expect(PROFILS[id]).toMatchObject({ berserk: true })
+      expect(PROFILS[id].simplifie ?? []).not.toContain('Berserk')
+    }
   })
 })
 
