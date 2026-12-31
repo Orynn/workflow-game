@@ -125,6 +125,15 @@ describe('division des gelées', () => {
     expect(total(q)).toBeLessThan(52)
     expect(q.monstres[0].pv + q.monstres[1].pv).toBe(total(q))
   })
+  it('un monstre que le coup achève ne se divise pas', () => {
+    const p = partie(['ochre-jelly'], 'a-epee-longue')
+    p.heros[0].equipement.lame = 'langue-feu'
+    p.monstres[0].pv = 1
+    const q = jouer(p)
+    expect(q.monstres).toHaveLength(1)
+    expect(q.monstres[0].pv).toBe(0)
+    expect(q.journal.some((e) => e.cle === 'journal.divise')).toBe(false)
+  })
   it('pas de division sous le seuil de 10 PV', () => {
     const p = partie(['ochre-jelly'], 'a-epee-longue')
     p.monstres[0].pv = 9
@@ -181,6 +190,15 @@ describe('monstres qui ne craignent que certains coups', () => {
     const perdus = (carte: string) => 68 - jouer(partie(['black-pudding'], carte)).monstres.reduce((s, m) => s + m.pv, 0)
     expect(perdus('a-coutille')).toBe(0)
     expect(perdus('a-pique')).toBeGreaterThan(0)
+  })
+  it('la faveur « attaque irrésistible » ignore les résistances, pas l’immunité de coup', () => {
+    const perdus = (carte: string, monstre: string, pvMax: number) => {
+      const p = partie([monstre], carte)
+      p.heros[0].traits = ['irresistible']
+      return pvMax - jouer(p).monstres.reduce((s, m) => s + m.pv, 0)
+    }
+    expect(perdus('a-coutille', 'black-pudding', 68)).toBe(0)
+    expect(perdus('a-pique', 'treant', 138)).toBe(perdus('a-coutille', 'treant', 138))
   })
   it('le tréant résiste au perforant, pas au tranchant', () => {
     const pv = (carte: string) => jouer(partie(['treant'], carte)).monstres[0].pv

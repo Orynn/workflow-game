@@ -515,8 +515,8 @@ const esquive = (m: Monstre, carac: Carac, moitie: boolean) => carac === 'dex' &
 function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros, coup?: TypeCoup): number {
   const pr = profilDe(m)
   if (absorbe(m, type)) return 0
-  if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type)) return montant
   const k = type === 'arme' && coup ? pr.coups : undefined
+  if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type) && !k?.immunites?.includes(coup!) && !k?.vulnerabilites?.includes(coup!)) return montant
   if (pr.immunites.includes(type) || k?.immunites?.includes(coup!)) return 0
   if (pr.vulnerabilites.includes(type) || k?.vulnerabilites?.includes(coup!)) return montant * 2
   return pr.resistances?.includes(type) || k?.resistances?.includes(coup!) ? Math.floor(montant / 2) : montant
@@ -1349,7 +1349,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       for (const e of a.surTouche ?? []) if (!dureDeja(p, cible, e)) poserEtat(p, cible, e, ddSorts(h), undefined, a.genre === 'sort', h)
       if (balayage) {
         const voisin = plusBlesse(p.monstres.filter((m) => present(m) && m.id !== cible.id && m.rang === cible.rang))
-        if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats)
+        if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats, false, [], undefined, coupPhysique(h, a))
         balayage = undefined
       }
     }
