@@ -542,6 +542,8 @@ export interface Apercu {
   moitie: number
   /** PV que le coup rend à la cible qui absorbe son élément (plafonnés à son maximum) ; 0 sinon. */
   soigne: number
+  /** La cible absorbe l'élément du coup : l'aperçu dit « soigne », même à PV pleins (0 PV rendus). */
+  absorbe: boolean
   nombre: number
   /** Dés en plus d'une conclusion de combo qui profiterait de l'amorce de la cible (valeur moyenne) ; 0 sinon. Déjà comptés dans `degats`. */
   combo: number
@@ -564,10 +566,11 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   h = tenant(h, base)
   // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
   if (carte.concentration && !enMaintien(h, base)) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, soigne: 0,nombre: 1, combo: 0, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, soigne: 0, absorbe: false, nombre: 1, combo: 0, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
   if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
   const rendu = (brut: number, type: TypeDegats, plus: { montant: number; type: TypeDegats }[] = []) => Math.min(cible.pvMax - cible.pv, soinAbsorbe(cible, brut, type, plus))
-  if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats), soigne: rendu(carte.auto.des, carte.auto.degats) }
+  const absorbant = (brut: number, type: TypeDegats, plus: { montant: number; type: TypeDegats }[] = []) => soinAbsorbe(cible, brut, type, plus) > 0
+  if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats), soigne: rendu(carte.auto.des, carte.auto.degats), absorbe: absorbant(carte.auto.des, carte.auto.degats) }
   if (carte.sauvegarde) {
     const s = carte.sauvegarde
     if (carte.seuil && cible.pv > carte.seuil) return { ...vide, contre: ['trop de PV'], sauvegarde: s.carac }
@@ -580,8 +583,8 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     if (!volonte) for (const [v, pr] of distribution(p.destin.monstres, mode)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
     const plein = Math.max(0, Math.floor(s.des) - malusDegats(h))
     // Esquive : une sauvegarde réussie ne coûte rien, une ratée coûte la moitié.
-    if (esquive(cible, s.carac, !!s.moitie)) return { ...vide, touche: echec, degats: selonType(cible, Math.floor(plein / 2), s.degats), soigne: rendu(Math.floor(plein / 2), s.degats), contre, sauvegarde: s.carac }
-    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, plein, s.degats), moitie: s.moitie ? selonType(cible, Math.floor(plein / 2), s.degats) : 0, soigne: rendu(plein, s.degats), contre, sauvegarde: s.carac }
+    if (esquive(cible, s.carac, !!s.moitie)) return { ...vide, touche: echec, degats: selonType(cible, Math.floor(plein / 2), s.degats), soigne: rendu(Math.floor(plein / 2), s.degats), absorbe: absorbant(plein, s.degats), contre, sauvegarde: s.carac }
+    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, plein, s.degats), moitie: s.moitie ? selonType(cible, Math.floor(plein / 2), s.degats) : 0, soigne: rendu(plein, s.degats), absorbe: absorbant(plein, s.degats), contre, sauvegarde: s.carac }
   }
   if (!carte.attaque) return vide
   const a = carte.attaque
@@ -630,6 +633,7 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   const renfort = renforts(h, a, cible, critique, c.melee)
   r.degats = selonType(cible, brut, typeArme(h, a), h) + renfort.reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
   r.soigne = rendu(brut, typeArme(h, a), renfort)
+  r.absorbe = absorbant(brut, typeArme(h, a), renfort)
   r.moitie = selonType(cible, Math.max(0, degatsSelon('effleure', a.des, plus) - malusDegats(h)), typeArme(h, a), h)
   return r
 }
@@ -1275,7 +1279,9 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       const s = enduit.epreuve
       const possibles = effetsPossibles(cible, enduit.suite ?? [])
       const evite = !!s && debout(cible) && ((possibles.length > 0 && volonte(p, cible)) || sauver(p, cible, s.carac, s.dd, W('enduite')))
-      if (s && enduit.valeur && (!evite || s.moitie)) blesserMonstre(p, cible, Math.floor(enduit.valeur * (evite ? 0.5 : r === 'critique' ? 2 : 1)), enduit.degats!)
+      // Esquive : réussie, rien ; ratée, la moitié.
+      const esquivee = !!s && esquive(cible, s.carac, !!s.moitie)
+      if (s && enduit.valeur && (!evite || s.moitie)) blesserMonstre(p, cible, Math.floor(enduit.valeur * (esquivee ? (evite ? 0 : 0.5) : evite ? 0.5 : r === 'critique' ? 2 : 1)), enduit.degats!)
       if (!evite) for (const e of enduit.suite ?? []) poserEtat(p, cible, e, s?.dd ?? ddSorts(h), undefined, false, h)
     }
     if (geant) {
@@ -1573,7 +1579,7 @@ export function cibleReelle(p: Partie, m: Monstre): Heros | undefined {
   return possibles.find((h) => h.id === m.intention!.cible) ?? possibles[0]
 }
 
-function finTourMonstre(p: Partie, m: Monstre) {
+function finTourMonstre(p: Partie, m: Monstre, aAttaque = true) {
   if (!debout(m)) return
   delete m.etats.aTerre
   for (const e of Object.keys(m.etats) as Etat[]) {
@@ -1582,7 +1588,8 @@ function finTourMonstre(p: Partie, m: Monstre) {
   }
   // Dégâts qui durent à la fin du tour de ce monstre (le crapaud, la grenouille).
   degatsQuiDurent(p, 'fin', m)
-  seCacher(p, m)
+  // Se cacher suit une attaque : un monstre égaré, ralenti, soulevé, dominé, sans sort (silence) ou qui soigne n'attaque pas.
+  if (aAttaque) seCacher(p, m)
 }
 
 /** Fuite agile : après son attaque, le monstre tente de se cacher (action bonus : elle ne coûte aucun coup). Réussi, il est invisible jusqu'à son prochain coup. */
@@ -1820,7 +1827,7 @@ const enjeu = (a: AttaqueMonstre, h: Heros) => Math.floor(Math.max((a.des + a.pl
 /** Le sort n'a pas lieu : le monstre a perdu son action, pas ses coups légendaires. */
 function annulerSort(p: Partie, m: Monstre) {
   p.file = p.file.filter((c) => c.monstre !== m.id || c.legendaire)
-  finTourMonstre(p, m)
+  finTourMonstre(p, m, false)
 }
 
 /** Un monstre dominé ou confus frappe un des siens. */
@@ -1899,7 +1906,7 @@ function derouler(p: Partie, opportunite: boolean) {
       if (trahit) trahir(p, m, a, hasard?.camp === 'monstres' ? hasard : undefined)
       else noter(p, { genre: 'info', auteur: m.id, ...msg(m.etats.souleve ? 'journal.ne.peut.atteindre' : m.etats.confus ? 'journal.erre' : 'journal.trop.lent', { c: C(m) }) })
       if (verifierFin(p)) return
-      if (coup.dernier) finTourMonstre(p, m)
+      if (coup.dernier) finTourMonstre(p, m, false)
       continue
     }
     // Déchaîné, le monstre frappe le héros que le sort a désigné, et non celui qu'il avait annoncé.
@@ -1933,7 +1940,7 @@ function derouler(p: Partie, opportunite: boolean) {
       const gain = Math.min(Math.floor(a.des + a.plus), x.pvMax - x.pv)
       x.pv += gain
       noter(p, { genre: 'soin', auteur: m.id, cible: x.id, montant: gain, ...msg('journal.soigne', { c: C(m), a: A(m, a), c2: C(x), n: gain }) })
-      finTourMonstre(p, m)
+      finTourMonstre(p, m, false)
       continue
     }
     if (a.type === 'souffle') {

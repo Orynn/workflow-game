@@ -16,17 +16,17 @@ const injonction = (dd: number): AttaqueMonstre => ({ nom: 'Injonction', icone: 
 /** Caractéristiques reprises du SRD 5.2.1 (CC-BY-4.0) ; dégâts moyens. */
 const ECRITS: ProfilMonstre[] = [
   {
-    id: 'gobelin', srd: 'Goblin Warrior', fp: '1/4', cache: { dd: 15, bonus: 2 },nom: 'Gobelin', icone: 'goblin', ca: 15, pv: 10, xp: 50, rang: 'avant', type: 'fee', sauvegardes: mods(-1, 2, 0, 0, -1, -1),
+    id: 'gobelin', srd: 'Goblin Warrior', fp: '1/4', cache: { dd: 15, bonus: 2 }, nom: 'Gobelin',icone: 'goblin', ca: 15, pv: 10, xp: 50, rang: 'avant', type: 'fee', sauvegardes: mods(-1, 2, 0, 0, -1, -1),
     immunites: [], vulnerabilites: [], immunitesEtats: [], description: 'Fragile mais difficile à toucher. Frappe plus fort avec l’avantage.',
     attaques: [{ nom: 'Cimeterre', icone: 'crossed-swords', type: 'melee', nombre: 1, bonus: 4, des: 3.5, plus: 2, siAvantage: 2, poids: 1 }],
   },
   {
-    id: 'gobelin-archer', srd: 'Goblin Warrior', fp: '1/4', cache: { dd: 15, bonus: 2 },nom: 'Gobelin archer', icone: 'goblin-head', ca: 15, pv: 10, xp: 50, rang: 'arriere', type: 'fee', sauvegardes: mods(-1, 2, 0, 0, -1, -1),
+    id: 'gobelin-archer', srd: 'Goblin Warrior', fp: '1/4', cache: { dd: 15, bonus: 2 }, nom: 'Gobelin archer', icone: 'goblin-head', ca: 15, pv: 10, xp: 50, rang: 'arriere', type: 'fee', sauvegardes: mods(-1, 2, 0, 0, -1, -1),
     immunites: [], vulnerabilites: [], immunitesEtats: [], description: 'Tire depuis l’arrière sur n’importe quel héros.',
     attaques: [{ nom: 'Arc court', icone: 'bow-arrow', type: 'distance', nombre: 1, bonus: 4, des: 3.5, plus: 2, siAvantage: 2, poids: 1 }],
   },
   {
-    id: 'chef-gobelin', srd: 'Goblin Boss', fp: '1', cache: { dd: 15, bonus: 2 }, simplifie: ['Redirect Attack'],nom: 'Chef gobelin', icone: 'troll', ca: 17, pv: 21, xp: 200, rang: 'avant', type: 'fee', sauvegardes: mods(0, 2, 0, 0, -1, 0),
+    id: 'chef-gobelin', srd: 'Goblin Boss', fp: '1', cache: { dd: 15, bonus: 2 }, simplifie: ['Redirect Attack'], nom: 'Chef gobelin', icone: 'troll', ca: 17, pv: 21, xp: 200, rang: 'avant', type: 'fee', sauvegardes: mods(0, 2, 0, 0, -1, 0),
     immunites: [], vulnerabilites: [], immunitesEtats: [], description: 'Deux attaques par manche.',
     attaques: [
       { nom: 'Cimeterres', icone: 'crossed-swords', type: 'melee', nombre: 2, bonus: 4, des: 3.5, plus: 2, siAvantage: 2, poids: 3 },

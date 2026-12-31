@@ -183,7 +183,8 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
   if (profil.legendaire) laisse.add('legendaire')
   if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.cache || profil.esquive || profil.absorbe || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.rongeArmes || profil.corrosionMentale || profil.immunitesEtats.length) laisse.add('trait')
 
-  const immunites = [...new Set(profil.immunites)]
+  // La copie n'absorbe pas (capacité laissée de côté) : elle reste au moins immunisée à cet élément, au lieu d'y devenir vulnérable.
+  const immunites = [...new Set([...profil.immunites, ...(profil.absorbe ?? [])])]
   const resistances = [...new Set(profil.resistances ?? [])].filter((d) => !immunites.includes(d))
   const vulnerabilites = [...new Set(profil.vulnerabilites)].filter((d) => !immunites.includes(d) && !resistances.includes(d))
   const mods = CARACS_MAISON.map((k) => profil.sauvegardes[k])

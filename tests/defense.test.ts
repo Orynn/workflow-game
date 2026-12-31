@@ -90,6 +90,14 @@ describe('fuite agile : se cacher', () => {
     const q = fin(p)
     expect(cles(q, 'journal.cache') + cles(q, 'journal.cache.rate')).toBe(0)
   })
+  it('un monstre soulevé qui ne peut pas atteindre son adversaire n’attaque pas : il ne se cache pas', () => {
+    const p = partie(['gobelin'])
+    p.monstres[0].etats.souleve = { jusqua: null }
+    p.destin.monstres = Array<number>(40).fill(20)
+    const q = fin(p)
+    expect(cles(q, 'journal.ne.peut.atteindre')).toBe(1)
+    expect(cles(q, 'journal.cache') + cles(q, 'journal.cache.rate')).toBe(0)
+  })
   it('un monstre abattu avant de se cacher ne se cache pas', () => {
     const p = partie(['gobelin'])
     p.monstres[0].pv = 0
@@ -258,6 +266,31 @@ describe('absorption', () => {
     expect(coups).toBeGreaterThanOrEqual(1)
     expect(q.monstres[0].pv - r.monstres[0].pv).toBe(30 * coups)
   })
+  it('une phase de boss : les dégâts de l’arme la déclenchent, le feu soigne ensuite', () => {
+    const phase = PROFILS['golem-fer'].phases![0]
+    const id = Object.values(CARTES).find((c) => c.classe === 'guerrier' && c.attaque && !c.zone && !c.sauvegarde && c.emplacement === 0 && c.type === 'action')!.id
+    const p = partie(['golem-fer'], ['guerrier'], 12)
+    p.destin.heros = Array<number>(40).fill(15)
+    p.heros[0].main = [{ uid: 'c1', carte: id }]
+    p.heros[0].etats.arme = { jusqua: null, valeur: 30, degats: 'feu' }
+    const seuil = Math.floor(phase.sous * p.monstres[0].pvMax)
+    p.monstres[0].pv = seuil + 2
+    const q = lancer(p)
+    expect(q.monstres[0].phase).toBeGreaterThanOrEqual(1)
+    expect(cles(q, 'journal.absorbe')).toBeGreaterThanOrEqual(1)
+    // L'ordre : la phase commence avant les PV rendus par le feu.
+    const i = q.journal.findIndex((e) => e.cle?.startsWith('journal.phase.'))
+    const j = q.journal.findIndex((e) => e.cle === 'journal.absorbe')
+    expect(i).toBeGreaterThanOrEqual(0)
+    expect(j).toBeGreaterThan(i)
+  })
+  it('à PV pleins, l’aperçu dit quand même « soigne » (0 PV) et non rien', () => {
+    const p = lanceur('boule-feu', ['golem-fer'], 1)
+    const a = apercu(p, p.heros[0], CARTES['boule-feu'], p.monstres[0], 0, 3)
+    expect(a).toMatchObject({ degats: 0, soigne: 0, absorbe: true })
+    p.heros[0].main = [{ uid: 'c1', carte: 'boule-feu' }]
+    expect(vueCombat({ partie: p, actif: p.heros[0].id, choisie: 'c1', effort: [], scene: null, message: '', examine: null, rapide: false, auto: [], langue: 'fr', emplacement: 3 })).toMatch(/soigne 0 PV/)
+  })
   it('l’absorption remplace une immunité : le golem d’argile n’est plus « immunisé » à l’acide', () => {
     expect(PROFILS['clay-golem'].immunites).toEqual(['poison', 'psychique'])
     expect(PROFILS['golem-fer'].immunites).toEqual(['poison', 'psychique'])
@@ -316,6 +349,9 @@ describe('anciens combats, monstres maison et conversion', () => {
       const r = defDepuisProfil(PROFILS[id], [], { nom: 'x', description: '', attaques: [], suffixe: '' })
       expect(r?.laisse, id).toContain('trait')
     }
+    // La copie n'absorbe pas : elle reste immunisée à l'élément au lieu d'y devenir vulnérable.
+    const golem = defDepuisProfil(PROFILS['golem-fer'], [], { nom: 'x', description: '', attaques: [], suffixe: '' })!
+    expect(golem.def.immunites).toContain('feu')
   })
   it('les noms des capacités jouées quittent `simplifie`', () => {
     const joues = ['Nimble Escape', 'Cunning Action', 'Evasion', 'Acid Absorption', 'Lightning Absorption', 'Fire Absorption']
