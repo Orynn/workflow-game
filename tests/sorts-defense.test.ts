@@ -57,6 +57,50 @@ describe('les cinq noms quittent simplifie', () => {
   })
 })
 
+describe('numéros d’attaque d’un combat enregistré', () => {
+  it('les sorts d’effet viennent après toutes les autres attaques : les numéros d’avant ne bougent pas', () => {
+    for (const m of MONSTRES) {
+      const effet = m.attaques.map((a) => !!(a.soutien || a.rang || a.zone))
+      expect(effet.lastIndexOf(false), m.srd).toBeLessThan(effet.indexOf(true) < 0 ? Infinity : effet.indexOf(true))
+    }
+  })
+  it('un prêtre qui avait annoncé son soin le joue toujours', () => {
+    const i = numero('priest', (a) => a.type === 'soutien' && a.des > 0)
+    const p = partie(['priest', 'ogre'])
+    p.monstres[1].pv = 10
+    p.monstres[0].intention = { attaque: i, cible: p.heros[0].id }
+    const q = fin(p)
+    expect(q.monstres[1].pv).toBeGreaterThan(10)
+    expect(q.monstres[0].usages[i]).toBe(1)
+  })
+})
+
+describe('une seule zone à la fois, même annoncée avant', () => {
+  it('deux lanceurs annoncent la zone : la seconde remplace la première, sans laisser de concentration orpheline', () => {
+    const p = partie(['glabrezu', 'oni', 'ogre'])
+    for (const [m, id] of [[p.monstres[0], 'glabrezu'], [p.monstres[1], 'oni']] as const) m.intention = { attaque: numero(id, (a) => a.zone === 'voile'), cible: p.heros[0].id }
+    const q = fin(p)
+    expect(q.voile?.source).toBe('m1')
+    expect(q.monstres[0].concentre).toBeUndefined()
+    expect(q.monstres[1].concentre).toBe('voile')
+  })
+  it('un monstre qui se concentre sur la zone ne bénit pas, et le drider laisse la sienne à la zone en cours', () => {
+    const p = partie(['glabrezu', 'priest', 'drider'])
+    p.monstres[0].intention = { attaque: numero('glabrezu', (a) => a.zone === 'voile'), cible: p.heros[0].id }
+    const q = fin(p)
+    expect(q.voile?.source).toBe('m0')
+    expect(q.monstres[2].concentre).toBeUndefined()
+    // Le prêtre bénit quand même : sa concentration est libre.
+    expect(q.monstres[1].concentre).toBe('beni')
+  })
+  it('Bénédiction n’est pas lancée par un monstre qui se concentre déjà sur une zone', () => {
+    const p = partie(['oni', 'priest'])
+    p.monstres[1].concentre = 'voile'
+    p.voile = { rang: 'avant', jusqua: p.manche + 1, source: 'm1', nom: 'Ténèbres' }
+    expect(cles(fin(p), 'journal.beni')).toBe(0)
+  })
+})
+
 describe('Bénédiction', () => {
   it('le prêtre la lance en action bonus : trois alliés debout au plus, lui compris, et il attaque quand même', () => {
     const p = fin(partie(['priest', 'ogre', 'ogre', 'ogre']))

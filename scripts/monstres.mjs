@@ -578,7 +578,9 @@ function profil(m) {
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
   if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
   for (const a of simples) if (aUnEffet(a) && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
-  const fortes = [...pouvoirs, ...sorts]
+  // Les sorts d'effet (bénédiction, pas brumeux, ténèbres, nuage) viennent en dernier : les numéros d'attaque d'un combat enregistré ne bougent pas.
+  const effet = (a) => !!(a.soutien || a.rang || a.zone)
+  const fortes = [...pouvoirs, ...sorts.filter((a) => !effet(a)), ...sorts.filter(effet)]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
     ...attaques.sort((a, b) => Number(a.type !== 'melee') - Number(b.type !== 'melee') || degatsDe(b) - degatsDe(a)).map((a) => ({ ...a, poids: degatsDe(a) >= max * 0.8 ? 3 : 1 })),

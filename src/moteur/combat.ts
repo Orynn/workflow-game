@@ -1598,6 +1598,10 @@ function piegeMonstre(p: Partie, m: Monstre) {
 /** Pose la zone de ténèbres ou de nuage sur le rang du monstre, pour deux manches, tant qu'il s'y concentre. */
 function lancerVoile(p: Partie, m: Monstre, a: AttaqueMonstre) {
   finConcentrationMonstre(p, m, false)
+  // Une seule zone à la fois : celle d'un autre monstre, annoncée avant, tombe avec sa concentration.
+  const ancien = p.voile && monstreDe(p, p.voile.source)
+  if (ancien) finConcentrationMonstre(p, ancien, false)
+  delete p.voile
   m.concentre = 'voile'
   p.voile = { rang: m.rang, jusqua: p.manche + 1, source: m.id, nom: a.nom, ...(a.voitTout && { voitTout: true as const }) }
   noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.voile', { c: C(m), a: A(m, a), r: R(m.rang) }) })
