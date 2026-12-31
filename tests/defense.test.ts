@@ -43,14 +43,14 @@ const lancer = (p: Partie, cible = 'm0', emplacement?: number) => {
 
 describe('fuite agile : se cacher', () => {
   it('un jet réussi (d20 + Dextérité contre DD 15) cache le monstre après son attaque', () => {
-    const p = fin(jets(partie(['gobelin']), 12, 13))
-    expect(PROFILS.gobelin.cache).toEqual({ dd: 15, bonus: 2 })
+    const p = fin(jets(partie(['gobelin']), 12, 9))
+    expect(PROFILS.gobelin.cache).toEqual({ dd: 15, bonus: 6 })
     expect(p.monstres[0].etats.invisible).toEqual({ jusqua: null, fragile: true })
     expect(cles(p, 'journal.cache')).toBe(1)
     expect(FRANCAIS(p).some((t) => t.startsWith('Gobelin se cache.'))).toBe(true)
   })
   it('un jet raté ne cache pas, et le journal le dit', () => {
-    const p = fin(jets(partie(['gobelin']), 12, 12))
+    const p = fin(jets(partie(['gobelin']), 12, 8))
     expect(p.monstres[0].etats.invisible).toBeUndefined()
     expect(cles(p, 'journal.cache.rate')).toBe(1)
     expect(cles(p, 'journal.cache')).toBe(0)
@@ -72,7 +72,7 @@ describe('fuite agile : se cacher', () => {
   it('à sa prochaine attaque il n’est plus caché, puis retente de se cacher', () => {
     let p = fin(jets(partie(['gobelin']), 12, 20))
     expect(p.monstres[0].etats.invisible).toBeDefined()
-    p = fin(jets(p, 12, 3))
+    p = fin(jets(p, 12, 3, 3))
     expect(p.monstres[0].etats.invisible).toBeUndefined()
     expect(cles(p, 'journal.cache')).toBe(1)
     expect(cles(p, 'journal.cache.rate')).toBe(1)
@@ -125,15 +125,15 @@ describe('fuite agile : se cacher', () => {
     expect(cles(p, 'journal.cache')).toBe(1)
   })
   it('la tentative se joue avec les cartes du destin : le jet est dans le journal', () => {
-    const p = fin(jets(partie(['gobelin']), 12, 13))
+    const p = fin(jets(partie(['gobelin']), 12, 9))
     const e = p.journal.find((x) => x.cle === 'journal.cache')!
-    expect(e.destin).toMatchObject({ gardee: 13, bonus: 2, total: 15, contre: 15, camp: 'monstres' })
+    expect(e.destin).toMatchObject({ gardee: 9, bonus: 6, total: 15, contre: 15, camp: 'monstres' })
   })
-  it('Discrétion : le bonus vient du modificateur de Dextérité du SRD', () => {
-    expect(PROFILS.assassin.cache).toEqual({ dd: 15, bonus: 4 })
-    expect(PROFILS.spy.cache).toEqual({ dd: 15, bonus: 2 })
-    for (const id of ['panther', 'tiger', 'saber-toothed-tiger']) expect(PROFILS[id].cache).toEqual({ dd: 15, bonus: 3 })
-    for (const id of ['goblin-minion', 'gobelin', 'gobelin-archer', 'chef-gobelin']) expect(PROFILS[id].cache).toEqual({ dd: 15, bonus: 2 })
+  it('Discrétion : le bonus est celui de la compétence dans le SRD', () => {
+    expect(PROFILS.assassin.cache).toEqual({ dd: 15, bonus: 10 })
+    expect(PROFILS.spy.cache).toEqual({ dd: 15, bonus: 6 })
+    for (const id of ['panther', 'tiger', 'saber-toothed-tiger']) expect(PROFILS[id].cache).toEqual({ dd: 15, bonus: 7 })
+    for (const id of ['goblin-minion', 'gobelin', 'gobelin-archer', 'chef-gobelin']) expect(PROFILS[id].cache).toEqual({ dd: 15, bonus: 6 })
   })
 })
 
@@ -308,8 +308,8 @@ describe('fiche et infobulle', () => {
   it('disent se cacher, esquive et absorption, en français et en anglais', () => {
     const fr = (id: string) => particularites(PROFILS[id], undefined, 'fr').join(' | ')
     const en = (id: string) => particularites(PROFILS[id], undefined, 'en').join(' | ')
-    expect(fr('gobelin')).toMatch(/Se cache après son attaque \(Discrétion \+2, DD 15\)/)
-    expect(en('gobelin')).toMatch(/Hides after its attack \(Stealth \+2, DC 15\)/)
+    expect(fr('gobelin')).toMatch(/Se cache après son attaque \(Discrétion \+6, DD 15\)/)
+    expect(en('gobelin')).toMatch(/Hides after its attack \(Stealth \+6, DC 15\)/)
     expect(fr('assassin')).toMatch(/Esquive/)
     expect(en('assassin')).toMatch(/Evasion/)
     expect(fr('golem-fer')).toMatch(/Absorbe : feu/)

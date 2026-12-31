@@ -58,6 +58,7 @@ describe('zone dangereuse : la règle', () => {
     p.monstres.find((m) => m.rang === 'avant')!.pv = 9999
     archer.pv = 100
     archer.pvMax = 100
+    Object.assign(p.heros[0], { pv: 999, pvMax: 999 })
     for (let i = 0; i < 3; i++) p = finDeManche(p)
     expect(degatsDe(p, archer.id)).toHaveLength(3)
     expect(p.terrain).toEqual(ARRIERE_EN_FEU)
