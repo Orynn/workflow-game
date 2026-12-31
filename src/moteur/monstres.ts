@@ -468,7 +468,7 @@ export const RENCONTRES: Rencontre[] = [
     { depuis: 1, nom: 'La crypte oubliée', texte: 'Les morts se relèvent, lents mais tenaces.', noyaux: [['squelette', 'zombie']], renforts: ['squelette', 'zombie', 'goule'] },
     { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'], maximum: { momie: 1, necrophage: 2 } },
     { depuis: 11, nom: 'La cour du vampire', texte: 'Le maître des lieux reçoit, et il a soif.', noyaux: [['vampire'], ['vampirien', 'vampirien']], renforts: ['momie', 'ame-en-peine', 'vampirien'] },
-    { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'] },
+    { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'], maximum: { 'ame-en-peine': 2, vampirien: 2, vampire: 0 } },
   ] },
   { id: 'pont', paliers: [
     { depuis: 1, nom: 'Le péage de l’ogre', texte: 'Un ogre tient le pont, des archers le couvrent.', noyaux: [['ogre']], renforts: ['gobelin-archer', 'chef-gobelin', 'ogre'] },
@@ -487,7 +487,7 @@ export const RENCONTRES: Rencontre[] = [
     { depuis: 1, nom: 'Le camp des bandits', texte: 'Des chiens et des loups montent la garde, les archers tirent derrière des tonneaux.', noyaux: [['mastiff', 'bandit']], renforts: ['bandit', 'mastiff', 'dire-wolf', 'bandit-captain'] },
     { depuis: 5, nom: 'Le repaire du capitaine', texte: 'Le chef a engagé des brutes pour tenir devant, et des tireurs à l’abri.', noyaux: [['bandit-captain', 'berserker'], ['bandit-captain', 'tough']], renforts: ['tough', 'scout', 'berserker', 'warrior-veteran', 'tough-boss'] },
     { depuis: 11, nom: 'La guilde des ombres', texte: 'Un assassin mène la bande, et ses tireurs ne ratent pas.', noyaux: [['assassin', 'tough-boss'], ['gladiator', 'berserker']], renforts: ['berserker', 'warrior-veteran', 'tough-boss', 'gladiator', 'assassin'] },
-    { depuis: 17, nom: 'Le sanctuaire du mage noir', texte: 'Un mage puissant, protégé par ses golems et ses tueurs.', noyaux: [['archmage', 'clay-golem'], ['mage', 'shield-guardian']], renforts: ['shield-guardian', 'assassin', 'clay-golem', 'mage', 'archmage'] },
+    { depuis: 17, nom: 'Le sanctuaire du mage noir', texte: 'Un mage puissant, protégé par ses golems et ses tueurs.', noyaux: [['mage', 'shield-guardian'], ['archmage', 'clay-golem']], renforts: ['shield-guardian', 'assassin', 'clay-golem'], maximum: { mage: 1, archmage: 1, assassin: 1 } },
   ] },
 ]
 

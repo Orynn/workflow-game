@@ -103,7 +103,7 @@ describe('1. des rencontres propres à chaque récit', () => {
     for (let graine = 1; graine <= 30; graine++) for (let e = 1; e < REGLES.etapes; e++) {
       for (const x of cheminsDe(graine, e, [3, 3, 3, 3], [], 'combat', false)) expect(RENCONTRES.map((r) => r.id)).toContain(x.rencontre)
     }
-    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['tombeau-seigneur', 'seigneur-momie', undefined], ['crypte', 'liche', undefined], ['forge-balor', 'balor', undefined]])
+    expect(RECITS.filter((r) => r.id !== 'mare').map((r) => [r.boss.rencontre, r.boss.monstre, r.boss.renforts])).toEqual([['dragon', 'jeune-dragon-blanc', ['chef-gobelin', 'dragon-blanc']], ['crypte', 'vampire', undefined], ['tombeau-seigneur', 'seigneur-momie', undefined], ['crypte', 'liche', ['ame-en-peine', 'vampirien']], ['forge-balor', 'balor', undefined]])
     for (let n = 1; n <= 20; n++) expect(cheminBoss([n, n, n, n]).monstres, `niveau ${n}`).not.toContain('green-hag')
   })
 })

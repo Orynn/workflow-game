@@ -2188,7 +2188,8 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
 /** Monstre qui peut contrer un sort maintenant : il sait Contresort, agit, n'est pas réduit au silence, a sa réaction et un usage de reste. */
 const peutContrer = (p: Partie, m: Monstre) => {
   const c = profilDe(m).contresort
-  return !!c && present(m) && !agitPas(m) && !m.etats.silence && m.contreManche !== p.manche && (!c.fois || (m.contres ?? 0) < c.fois)
+  // Le Bouclier et le Contresort du SRD (« Protective Magic ») se jouent avec la même réaction : une parade déjà faite cette manche l'a prise.
+  return !!c && present(m) && !agitPas(m) && !m.etats.silence && m.contreManche !== p.manche && !(profilDe(m).bouclier && m.pare) && (!c.fois || (m.contres ?? 0) < c.fois)
 }
 
 /** Nom du sort du monstre dans le journal : Contresort n'est pas une attaque, mais se traduit comme elle. */
@@ -2203,6 +2204,7 @@ function contrerParMonstre(p: Partie, h: Heros, carte: Carte): boolean {
   if (!m) return false
   m.contres = (m.contres ?? 0) + 1
   m.contreManche = p.manche
+  if (profilDe(m).bouclier) m.pare = true
   noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.contresort', { c: C(m), a: A(m, CONTRESORT), k: K(carte), c2: C(h) }) })
   if (sauver(p, h, 'con', profilDe(m).contresort!.dd, A(m, CONTRESORT), true)) return false
   noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.contresort.echec', { c: C(h), k: K(carte) }) })
