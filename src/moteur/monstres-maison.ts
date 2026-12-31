@@ -181,7 +181,7 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
   if (profil.phases?.length) laisse.add('phases')
   if (profil.phases?.some((f) => f.invoque)) laisse.add('invocation')
   if (profil.legendaire) laisse.add('legendaire')
-  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.rongeArmes || profil.corrosionMentale || profil.immunitesEtats.length) laisse.add('trait')
+  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.cache || profil.esquive || profil.absorbe || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.rongeArmes || profil.corrosionMentale || profil.immunitesEtats.length) laisse.add('trait')
 
   const immunites = [...new Set(profil.immunites)]
   const resistances = [...new Set(profil.resistances ?? [])].filter((d) => !immunites.includes(d))

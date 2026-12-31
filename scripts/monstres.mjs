@@ -488,6 +488,14 @@ function profil(m) {
     else if (nom === 'Undead Fortitude') p.trait = 'robuste'
     else if (nom === 'Regeneration' ) p.regeneration = Number(texte.match(/regains (\d+)/)[1])
     else if (nom === 'Invisibility') p.invisible = 'toujours'
+    // Esquive : une sauvegarde de Dextérité réussie ne coûte rien, une ratée la moitié.
+    else if (nom === 'Evasion' && /takes no damage if it succeeds on the save and only half damage if it fails/.test(texte)) p.esquive = true
+    // Absorption : le coup de cet élément soigne le monstre ; il remplace l'immunité ou la résistance au même élément.
+    else if (/^(Acid|Lightning|Fire) Absorption$/.test(nom) && /regains a number of Hit Points equal to the \w+ damage dealt/.test(texte)) {
+      const type = DEGATS[nom.split(' ')[0].toLowerCase()]
+      p.absorbe = [...(p.absorbe ?? []), type]
+      for (const k of ['immunites', 'resistances', 'vulnerabilites']) p[k] = p[k].filter((x) => x !== type)
+    }
     else if (['Fire Aura', 'Heat Aura', 'Barbed Hide', 'Corrosive Form'].includes(nom) && /\d+ \(\d+d\d+\)|\d+ \w+ damage/.test(texte)) {
       const d = degats(texte)
       p.epines = { des: d.des + d.plus, ...(d.element && { degats: d.element.degats }) }
@@ -509,6 +517,8 @@ function profil(m) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Fuite agile : se cacher (action bonus, DD 15 de l'action Se cacher). Se désengager et foncer ne servent pas : le jeu n'a pas de déplacement libre.
+    if (genre === 'bonus' && /^(Nimble Escape|Cunning Action)$/.test(nom) && /\bHide\b/.test(texte)) { p.cache = { dd: 15, bonus: m.skill?.stealth ? Number(m.skill.stealth) : mod('dex') }; continue }
     // Avalement : un héros déjà agrippé, un seul à la fois.
     if (nom === 'Swallow') { const s = avalement(nom, texte); if (s) pouvoirs.push(s); else omis.add(nom); continue }
     // Déchaînement (1 fois par jour : une fois par combat) : un coup de plus de l'attaque nommée.

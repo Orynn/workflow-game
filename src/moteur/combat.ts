@@ -498,8 +498,19 @@ function degatsSelon(r: Resultat, des: number, plus: number): number {
   return r === 'touche' ? plein : Math.floor(plein / 2)
 }
 
+/** Absorption : un élément que le monstre absorbe ne le blesse pas, il lui rend des PV (voir `soinAbsorbe`). Remplace une immunité ou une résistance. */
+const absorbe = (m: Monstre, type: TypeDegats) => !!profilDe(m).absorbe?.includes(type)
+
+/** PV que rendent au monstre les dégâts bruts d'un coup, dans la part d'un élément qu'il absorbe (avant le plafond de ses PV). */
+const soinAbsorbe = (m: Monstre, brut: number, type: TypeDegats, plus: { montant: number; type: TypeDegats }[] = []) =>
+  (absorbe(m, type) ? Math.max(0, Math.floor(brut)) : 0) + plus.reduce((s, x) => s + (absorbe(m, x.type) ? Math.max(0, Math.floor(x.montant)) : 0), 0)
+
+/** Esquive (Evasion) : jouée contre une sauvegarde de Dextérité qui permet la moitié, tant que le monstre peut agir. */
+const esquive = (m: Monstre, carac: Carac, moitie: boolean) => carac === 'dex' && moitie && !!profilDe(m).esquive && !(entrave(m) || m.etats.etourdi || m.etats.paralyse || m.etats.endormi)
+
 function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros): number {
   const pr = profilDe(m)
+  if (absorbe(m, type)) return 0
   if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type)) return montant
   return pr.immunites.includes(type) ? 0 : pr.vulnerabilites.includes(type) ? montant * 2 : pr.resistances?.includes(type) ? Math.floor(montant / 2) : montant
 }
@@ -529,6 +540,8 @@ export interface Apercu {
   degats: number
   /** Dégâts d'un coup qui effleure, ou d'une sauvegarde réussie. */
   moitie: number
+  /** PV que le coup rend à la cible qui absorbe son élément (plafonnés à son maximum) ; 0 sinon. */
+  soigne: number
   nombre: number
   /** Dés en plus d'une conclusion de combo qui profiterait de l'amorce de la cible (valeur moyenne) ; 0 sinon. Déjà comptés dans `degats`. */
   combo: number
@@ -551,9 +564,10 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   h = tenant(h, base)
   // Lancer un sort de concentration met d'abord fin au précédent et à ses effets.
   if (carte.concentration && !enMaintien(h, base)) [h, cible] = [sansEtats(h, (_, e) => e.source === h.id), sansEtats(cible, (_, e) => e.source === h.id)]
-  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, nombre: 1, combo: 0, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
+  const vide = { touche: 0, effleure: 0, critique: 0, degats: 0, moitie: 0, soigne: 0,nombre: 1, combo: 0, suite: 0, pour: [] as string[], contre: [] as string[], couvert: 0 }
   if (carte.special === 'mot-mortel' && cible.pv <= MOT_MORTEL) return { ...vide, touche: 1, degats: cible.pv }
-  if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats) }
+  const rendu = (brut: number, type: TypeDegats, plus: { montant: number; type: TypeDegats }[] = []) => Math.min(cible.pvMax - cible.pv, soinAbsorbe(cible, brut, type, plus))
+  if (carte.auto) return { ...vide, touche: 1, degats: selonType(cible, Math.floor(carte.auto.des), carte.auto.degats), soigne: rendu(carte.auto.des, carte.auto.degats) }
   if (carte.sauvegarde) {
     const s = carte.sauvegarde
     if (carte.seuil && cible.pv > carte.seuil) return { ...vide, contre: ['trop de PV'], sauvegarde: s.carac }
@@ -564,7 +578,10 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     const mode = modeSauvegarde(cible, estMagique(h, carte))
     const contre = [...(volonte ? ['volonté légendaire'] : []), ...(mode ? ['résiste à la magie'] : [])]
     if (!volonte) for (const [v, pr] of distribution(p.destin.monstres, mode)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
-    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, Math.max(0, Math.floor(s.des) - malusDegats(h)), s.degats), moitie: s.moitie ? selonType(cible, Math.floor(Math.max(0, Math.floor(s.des) - malusDegats(h)) / 2), s.degats) : 0, contre, sauvegarde: s.carac }
+    const plein = Math.max(0, Math.floor(s.des) - malusDegats(h))
+    // Esquive : une sauvegarde réussie ne coûte rien, une ratée coûte la moitié.
+    if (esquive(cible, s.carac, !!s.moitie)) return { ...vide, touche: echec, degats: selonType(cible, Math.floor(plein / 2), s.degats), soigne: rendu(Math.floor(plein / 2), s.degats), contre, sauvegarde: s.carac }
+    return { ...vide, touche: echec, effleure: s.moitie ? 1 - echec : 0, degats: selonType(cible, plein, s.degats), moitie: s.moitie ? selonType(cible, Math.floor(plein / 2), s.degats) : 0, soigne: rendu(plein, s.degats), contre, sauvegarde: s.carac }
   }
   if (!carte.attaque) return vide
   const a = carte.attaque
@@ -609,7 +626,10 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   const plus = a.mod ? modDe(h, a.genre) : 0
   const critique = critiqueOffice || !!h.etats.chance
   r.combo = bonusCombo(p, h, carte, cible)
-  r.degats = selonType(cible, Math.max(0, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus) - malusDegats(h)), typeArme(h, a), h) + renforts(h, a, cible, critique, c.melee).reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  const brut = Math.max(0, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus) - malusDegats(h))
+  const renfort = renforts(h, a, cible, critique, c.melee)
+  r.degats = selonType(cible, brut, typeArme(h, a), h) + renfort.reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  r.soigne = rendu(brut, typeArme(h, a), renfort)
   r.moitie = selonType(cible, Math.max(0, degatsSelon('effleure', a.des, plus) - malusDegats(h)), typeArme(h, a), h)
   return r
 }
@@ -902,8 +922,10 @@ function verifierFin(p: Partie): boolean {
 /** Renvoie les PV perdus. */
 function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros): number {
   const montant = Math.min(m.pv, selonType(m, brut, type, h) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
+  const soin = soinAbsorbe(m, brut, type, plus)
   if (montant <= 0) {
-    if (brut > 0) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
+    if (soin > 0) absorber(p, m, soin)
+    else if (brut > 0) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
     return 0
   }
   m.pv -= montant
@@ -926,8 +948,20 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     }
     // Bénédiction du Ténébreux : un ennemi qui tombe donne des PV temporaires à l'occultiste.
     for (const h of p.heros) if (h.classe === 'occultiste' && h.niveau >= 3 && debout(h)) h.temporaires = Math.max(h.temporaires, Math.max(1, h.mods[h.attaque] + h.niveau))
-  } else entrerEnPhase(p, m)
+  } else {
+    entrerEnPhase(p, m)
+    // La part absorbée du même coup (une arme et du feu) rend ses PV une fois la part qui blesse comptée, phases comprises.
+    if (soin > 0) absorber(p, m, soin)
+  }
   return montant
+}
+
+/** Le monstre regagne les PV d'un élément qu'il absorbe, sans dépasser son maximum. */
+function absorber(p: Partie, m: Monstre, soin: number) {
+  if (!debout(m)) return
+  const gain = Math.min(soin, m.pvMax - m.pv)
+  m.pv += gain
+  noter(p, { genre: 'soin', cible: m.id, montant: gain, ...msg('journal.absorbe', { c: C(m), n: gain }) })
 }
 
 /**
@@ -1312,7 +1346,11 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
     }
     const reussie = (effets.length > 0 && volonte(p, m)) || sauver(p, m, s.carac, dd, K(carte), estMagique(h, carte))
     const plein = Math.max(0, Math.floor(s.des) - malusDegats(h))
-    blesserMonstre(p, m, reussie ? (s.moitie ? Math.floor(plein / 2) : 0) : plein, s.degats)
+    // Esquive : réussie, rien ; ratée, la moitié.
+    const esquivee = esquive(m, s.carac, !!s.moitie)
+    blesserMonstre(p, m, esquivee ? (reussie ? 0 : Math.floor(plein / 2)) : reussie ? (s.moitie ? Math.floor(plein / 2) : 0) : plein, s.degats)
+    // Une zone révèle le monstre caché.
+    if (carte.zone && m.etats.invisible?.fragile) delete m.etats.invisible
     // Corrosion mentale : un sort que le monstre résiste mal retombe sur son lanceur.
     if (!reussie && estMagique(h, carte)) corroderEsprit(p, m, h)
     // La mort d'une cible peut rompre la concentration : l'effet n'a plus personne pour le maintenir.
@@ -1324,8 +1362,10 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
 function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, effort: number) {
   if (carte.attaque) attaquer(p, h, carte, cible!, effort)
   if (carte.sauvegarde) sauvegardeDeZone(p, h, carte, cible, effort)
-  if (carte.auto && carte.zone) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
-  else if (carte.auto) {
+  if (carte.auto && carte.zone) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) {
+    blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
+    if (m.etats.invisible?.fragile) delete m.etats.invisible
+  } else if (carte.auto) {
     const m = monstreDe(p, cible!)!
     if (carte.special === 'mot-mortel' && m.pv <= MOT_MORTEL) blesserMonstre(p, m, m.pv, 'force', true)
     else blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
@@ -1542,6 +1582,18 @@ function finTourMonstre(p: Partie, m: Monstre) {
   }
   // Dégâts qui durent à la fin du tour de ce monstre (le crapaud, la grenouille).
   degatsQuiDurent(p, 'fin', m)
+  seCacher(p, m)
+}
+
+/** Fuite agile : après son attaque, le monstre tente de se cacher (action bonus : elle ne coûte aucun coup). Réussi, il est invisible jusqu'à son prochain coup. */
+function seCacher(p: Partie, m: Monstre) {
+  const cache = profilDe(m).cache
+  if (!cache || !debout(m) || agitPas(m) || m.etats.invisible) return
+  const t = tirer(p, 'monstres')
+  const total = t.gardee + cache.bonus
+  const reussie = total >= cache.dd
+  if (reussie) m.etats.invisible = { jusqua: null, fragile: true }
+  noter(p, { genre: reussie ? 'etat' : 'info', auteur: m.id, cible: m.id, ...msg(reussie ? 'journal.cache' : 'journal.cache.rate', { c: C(m) }), destin: { ...t, bonus: cache.bonus, total, contre: cache.dd, camp: 'monstres' } })
 }
 
 /** Part des dégâts d'une énergie que le héros subit. */
@@ -2004,7 +2056,8 @@ function reagir(p: Partie, a: Extract<Action, { type: 'reagir' | 'laisser' }>) {
         return enTenant(h, arme, () => attaquer(p, h, { ...base, attaque: { ...base.attaque!, nombre: 1 } }, m.id, 0))
       }
       const { carac, des, degats } = r.riposte!
-      blesserMonstre(p, m, Math.floor(carac && sauver(p, m, carac, ddSorts(tenant(h, carte)), K(carte), true) ? des / 2 : des), degats)
+      const reussie = !!carac && sauver(p, m, carac, ddSorts(tenant(h, carte)), K(carte), true)
+      blesserMonstre(p, m, Math.floor(carac && esquive(m, carac, true) ? (reussie ? 0 : des / 2) : reussie ? des / 2 : des), degats)
     }
     Object.assign(x, issueReaction(p, x, h, carte))
     h.reaction = false

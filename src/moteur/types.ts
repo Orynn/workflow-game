@@ -586,6 +586,12 @@ export interface ProfilMonstre {
   legendaire?: { volontes: number; coups: number; actions?: ActionLegendaire[] }
   /** `toujours`, ou jusqu'à son premier coup. */
   invisible?: 'toujours' | 'debut'
+  /** Fuite agile (Nimble Escape, Cunning Action) : après son attaque, une fois par manche, il tente de se cacher (d20 + `bonus` contre `dd`). Réussi, il est invisible jusqu'à son prochain coup. */
+  cache?: { dd: number; bonus: number }
+  /** Esquive (Evasion) : une sauvegarde de Dextérité réussie contre des dégâts ne coûte rien, une ratée coûte la moitié. */
+  esquive?: true
+  /** Absorption (Acid, Lightning, Fire Absorption) : un coup de ces éléments rend au monstre des PV égaux aux dégâts, au lieu de le blesser. Remplace une immunité ou une résistance. */
+  absorbe?: TypeDegats[]
   /** CA ajoutée contre un coup de mêlée par manche ; à partir de 5, contre n'importe quelle attaque. */
   parade?: number
   /** La parade est le sort Bouclier : elle vaut aussi à distance, et le silence l'empêche. */

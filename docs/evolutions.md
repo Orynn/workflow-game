@@ -88,7 +88,9 @@ Choix du propriétaire (30 décembre 2026), à faire avant tout autre point.
      - vider la vie (ticket #198) : vie drainée, soins bloqués, PV maximum réduits. Livré (ticket #198) : 4 monstres de plus se jouent comme dans le SRD, il en reste 115 avec une capacité notée dans `simplifie` ;
      - diminuer : lenteur, coups affaiblis, puanteur, lycanthropie, corrosion. Livré (ticket #203) : 15 monstres de plus se jouent comme dans le SRD, il en reste 100 avec une capacité notée dans `simplifie` ; la famille « Ce qui affaiblit les héros » est livrée.
   3. **Les actions légendaires propres à chaque monstre** (30 monstres), au lieu de toujours répéter l'attaque principale. Livré (ticket #205) : les 30 ont leur liste ; 10 monstres de plus se jouent comme dans le SRD (il en reste 90 avec une capacité notée dans `simplifie`) ; seule la licorne garde une action non jouée.
-  4. **La défense et les sorts** (49 monstres) : fuite agile, pas brumeux, division des gelées, absorption d'un élément, nuages, ténèbres, contresort, bénédiction, et la différence entre coups tranchants et perforants.
+  4. **La défense et les sorts** (49 monstres), en deux tickets :
+     - jouer la défense, 1 sur 2 (ticket #209) : fuite agile (se cacher), esquive et absorption d'un élément. Livré (ticket #209) : 10 monstres de plus se jouent comme dans le SRD (251 sur 331), il en reste 80 avec une capacité notée dans `simplifie` ;
+     - [ ] jouer la défense, 2 sur 2 : division des gelées, nuages, ténèbres, pas brumeux, contresort, bénédiction, et la différence entre coups tranchants et perforants (il faut d'abord donner un type de coup aux armes).
   5. **Les capacités uniques** qui restent (les têtes de l'hydre et la redirection du chef gobelin, entre autres), et celles qui n'ont pas d'usage dans ce combat, à retirer de `simplifie` avec leur raison.
 
 ## À décider par le propriétaire avant tout ticket

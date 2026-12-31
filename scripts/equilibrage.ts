@@ -8,6 +8,8 @@ import { composer, MONSTRES, RENCONTRES, type Difficulte } from '../src/moteur/m
 import { RECITS } from '../src/moteur/recits'
 import type { Classe } from '../src/moteur/types'
 
+// Argument `sans-cache` (n'importe où) : les monstres ne tentent plus de se cacher (le jeu d'avant le ticket #209), pour comparer.
+if (process.argv.includes('sans-cache')) for (const m of MONSTRES) delete m.cache
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')
