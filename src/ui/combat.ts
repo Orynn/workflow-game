@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe, voileSur } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
@@ -173,6 +173,9 @@ const nomZone = (z: Zone, l: Langue) => t(l, `combat.zone.nom.${z.id}` as Cle)
 /** Dégâts d'une zone en notation de dés : « 1d6 feu ». En français, le même texte que `textDegatsZone`. */
 export const degatsZone = (z: Zone, l: Langue) => `${z.des}d${z.faces} ${z.degats === 'arme' ? t(l, 'combat.zone.degats.perforants') : z.degats === 'feu' ? t(l, 'combat.zone.degats.feu') : z.degats}`
 
+/** Nom du sort qui voile un rang (Ténèbres, Nappe de brouillard), dans la langue. */
+export const nomVoile = (p: Partie, voile: NonNullable<Partie['voile']>, l: Langue) => nomAttaque(voile, profilDe(p.monstres.find((m) => m.id === voile.source)!), l)
+
 /** Le rang en bas de casse, pour une phrase : « avant », « front ». */
 export const rangBas = (r: Rang, l: Langue) => t(l, r === 'avant' ? 'combat.rang.avant.bas' : 'combat.rang.arriere.bas')
 
@@ -185,9 +188,12 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
   const etiquette = couvert ? `<span class="couvert" tabindex="0" data-bulle="couvert|${camp}|${r}"${a}>${icone('round-shield')}${esc(t(l, 'combat.couvert.etiquette', { nom: nomCouvert(couvert, l), bonus: BONUS_COUVERT }))}</span>` : ''
   const zone = zoneDe(v.partie, { camp, rang: r })
   const etiquetteZone = zone ? `<span class="zone" tabindex="0" data-bulle="zone|${camp}|${r}"${a}>${icone(zone.icone)}${esc(t(l, 'combat.zone.etiquette', { nom: t(l, `combat.zone.etiquette.${zone.id}` as Cle), degats: degatsZone(zone, l) }))}</span>` : ''
+  // Ténèbres ou nuage : la zone d'un monstre, sur un rang des monstres seulement.
+  const voile = camp === 'monstres' ? voileSur(v.partie, r) : undefined
+  const etiquetteVoile = voile ? `<span class="zone voile" tabindex="0" data-bulle="voile|${camp}|${r}"${a}>${icone('fog')}${balisesFr(esc(t(l, 'combat.voile.etiquette', { nom: nomVoile(v.partie, voile, l) })), l)}</span>` : ''
   // Pas de `lang` sur le groupe : il contient les figures, qui restent en français.
-  const aria = `${t(l, camp === 'heros' ? 'combat.camp.heros' : 'combat.camp.monstres')}, ${rangBas(r, l)}${couvert ? t(l, 'combat.couvert.aria', { nom: nomCouvert(couvert, l).toLowerCase(), bonus: BONUS_COUVERT }) : ''}${zone ? t(l, 'combat.zone.aria', { nom: nomZone(zone, l).toLowerCase(), degats: degatsZone(zone, l) }) : ''}`
-  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${aria}"><span class="nom-rang" tabindex="0" data-bulle="aide|${r}|${camp}"${a}>${t(l, r === 'avant' ? 'combat.rang.avant' : 'combat.rang.arriere')}</span>${etiquette}${etiquetteZone}<div>${occupants.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
+  const aria = `${t(l, camp === 'heros' ? 'combat.camp.heros' : 'combat.camp.monstres')}, ${rangBas(r, l)}${couvert ? t(l, 'combat.couvert.aria', { nom: nomCouvert(couvert, l).toLowerCase(), bonus: BONUS_COUVERT }) : ''}${zone ? t(l, 'combat.zone.aria', { nom: nomZone(zone, l).toLowerCase(), degats: degatsZone(zone, l) }) : ''}${voile ? t(l, 'combat.voile.aria', { nom: nomVoile(v.partie, voile, l).toLowerCase() }) : ''}`
+  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${aria}"><span class="nom-rang" tabindex="0" data-bulle="aide|${r}|${camp}"${a}>${t(l, r === 'avant' ? 'combat.rang.avant' : 'combat.rang.arriere')}</span>${etiquette}${etiquetteZone}${etiquetteVoile}<div>${occupants.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */

@@ -7,7 +7,7 @@ import { MONSTRES, PROFILS } from '../src/moteur/monstres'
 import type { Classe, Partie } from '../src/moteur/types'
 import type { Terrain } from '../src/moteur/terrain'
 import { bulle } from '../src/ui/bulles'
-import { detailAttaque, particularites, type VueCombat } from '../src/ui/combat'
+import { detailAttaque, particularites, vueCombat, type VueCombat } from '../src/ui/combat'
 import { texteEvenement } from '../src/ui/textes-journal'
 import type { Reglages } from '../src/ui/stockage'
 
@@ -425,6 +425,18 @@ describe('journal, fiche et infobulle, en français et en anglais', () => {
     expect(bulle('figure|m0', v, reglages('en'))).toMatch(/Counterspell/)
     expect(bulle('figure|m1', v, reglages('fr'))).toMatch(/Bénédiction/)
     expect(bulle('figure|m1', v, reglages('en'))).toMatch(/Bless/)
+  })
+  it('le rang voilé porte une étiquette et son infobulle, en français et en anglais', () => {
+    const p = partie(['glabrezu', 'liche'])
+    const v: VueCombat = { partie: p, actif: p.heros[0].id, choisie: null, effort: [], scene: null, message: '', examine: null, rapide: false, auto: [] }
+    expect(vueCombat(v)).not.toContain('voile|monstres')
+    p.voile = { rang: p.monstres[0].rang, jusqua: p.manche + 1, source: 'm0', nom: 'Ténèbres', voitTout: true }
+    expect(vueCombat(v)).toContain('Ténèbres : désavantage')
+    expect(vueCombat({ ...v, langue: 'en' })).toContain('Darkness: disadvantage')
+    const reglages = { langue: 'en' } as unknown as Reglages
+    expect(bulle(`voile|monstres|${p.voile.rang}`, v, reglages)).toMatch(/obscured|disadvantage/)
+    p.monstres[0].pv = 0
+    expect(vueCombat(v)).not.toContain('voile|monstres')
   })
 })
 

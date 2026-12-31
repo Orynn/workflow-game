@@ -24,7 +24,7 @@ export const RECITS: Recit[] = [
   { id: 'givre', niveaux: [1, 2, 4, 5], rencontres: RENCONTRES_GIVRE, boss: { rencontre: 'dragon', monstre: 'jeune-dragon-blanc', renforts: ['chef-gobelin', 'dragon-blanc'] } },
   { id: 'nuit', niveaux: [5, 7, 9, 11], rencontres: RENCONTRES_NUIT, boss: { rencontre: 'crypte', monstre: 'vampire' } },
   { id: 'tombeau', niveaux: [5, 7, 9, 11], rencontres: RENCONTRES_TOMBEAU, boss: { rencontre: 'tombeau-seigneur', monstre: 'seigneur-momie' }, rencontreBoss: RENCONTRE_BOSS_TOMBEAU },
-  { id: 'gouffre', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_GOUFFRE, boss: { rencontre: 'crypte', monstre: 'liche', renforts: ['ame-en-peine', 'vampirien'] } },
+  { id: 'gouffre', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_GOUFFRE, boss: { rencontre: 'crypte', monstre: 'liche', renforts: ['ame-en-peine', 'vampirien', 'shield-guardian'] } },
   { id: 'forge', niveaux: [11, 14, 17, 20], rencontres: RENCONTRES_FORGE, boss: { rencontre: 'forge-balor', monstre: 'balor' }, rencontreBoss: RENCONTRE_BOSS_FORGE },
 ]
 

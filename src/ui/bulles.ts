@@ -1,7 +1,7 @@
 // Infobulles : ce que montre le survol à la souris, ou le focus au clavier, d'un élément marqué `data-bulle`.
 // La clé dit de quoi il s'agit ; le contenu n'est calculé qu'au moment de l'afficher.
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
-import { attaquesDe, bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe } from '../moteur/combat'
+import { attaquesDe, bonusAttaque, caActuelle, cibleReelle, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, mesures, motifRefus, motifRefusCarte, profilDe, typeDe, voileSur } from '../moteur/combat'
 import { CARACS, INFOS } from '../moteur/fiches'
 import { composer, PROFILS, type Difficulte } from '../moteur/monstres'
 import { ARMES, ARMURES } from '../moteur/armes'
@@ -11,7 +11,7 @@ import { DONS, donsDe, ESPECES, HISTORIQUES } from '../moteur/origines'
 import type { Carte, Etat, EtatActif, Fiche, Heros, Message, Monstre, Partie, ProfilMonstre, Rang, TypeDegats } from '../moteur/types'
 import { rencontreParId } from '../moteur/recits'
 import { niveauxDuGroupe, rencontreTraduite } from './accueil'
-import { BASE, DEGATS, degatsZone, detailAttaque, listeDurables, nomCouvert, particularites, rangBas, typeCarte, type VueCombat } from './combat'
+import { BASE, DEGATS, degatsZone, detailAttaque, listeDurables, nomCouvert, nomVoile, particularites, rangBas, typeCarte, type VueCombat } from './combat'
 import { esc, signe } from './html'
 import { texteCarteMarque } from './textes-cartes'
 import { texteMessage } from './textes-journal'
@@ -240,6 +240,11 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
       const zone = zoneDe(p, { camp: id as Camp, rang })
       return zone ? { titre: t(l, `combat.zone.etiquette.${zone.id}` as Cle), sous: sousRang(id, rang, l), lignes: [t(l, p.terrain?.dangerMobile ? 'combat.zone.effet.mobile' : 'combat.zone.effet.fixe', { degats: degatsZone(zone, l) })] } : null
     }
+    if (genre === 'voile') {
+      const rang = suite === 'avant' ? 'avant' : 'arriere'
+      const voile = voileSur(p, rang)
+      return voile ? { titre: nomVoile(p, voile, l), sous: sousRang(id, rang, l), lignes: [t(l, 'combat.voile.effet', { n: voile.jusqua })] } : null
+    }
     if (genre === 'aide') return bulleAide(id, v, l)
     const h = p.heros.find((x) => x.id === id)
     const m = p.monstres.find((x) => x.id === id)
@@ -253,8 +258,8 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     }
     return null
   })()
-  // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `carte|`, `etat|`, `figure|` et `onglet|` : les autres (`terrain|`, `rencontre|`…) restent françaises, sans attribut.
-  return b && html(b, ['aide', 'couvert', 'zone', 'carte', 'etat', 'figure', 'onglet'].includes(genre) ? r.langue : 'fr')
+  // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `voile|`, `carte|`, `etat|`, `figure|` et `onglet|` : les autres (`terrain|`, `rencontre|`…) restent françaises, sans attribut.
+  return b && html(b, ['aide', 'couvert', 'zone', 'voile', 'carte', 'etat', 'figure', 'onglet'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------
