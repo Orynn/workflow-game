@@ -527,6 +527,16 @@ export interface AttaqueMonstre {
   soutien?: 'beni'
   /** Pas brumeux (Misty Step) : le monstre change de rang. */
   rang?: 'change'
+  /**
+   * Sort de protection, joué à la place de l'attaque (type `soutien`, sans dégâts), seulement s'il sert :
+   * `sanctuaire` (allié blessé, les héros ne le visent plus jusqu'à son prochain coup), `mirage` (trois images sur le lanceur),
+   * `esprit` (Esprit impénétrable : ni charme ni dégâts psychiques, sur le lanceur).
+   */
+  protege?: 'sanctuaire' | 'mirage' | 'esprit'
+  /** Restaurations, Calme des émotions, Dissipation du Mal et du Bien : lève ces états sur le lanceur ou sur un allié (tous les alliés pour `tous`). */
+  leve?: { etats: Etat[]; tous?: true }
+  /** Dissipation de la magie : retire un effet de sort (le plus récent) à un héros. */
+  dissipe?: true
   /** Ténèbres, nuage (Darkness, Fog Cloud) : le rang du monstre est voilé, les attaques y ont un désavantage. */
   zone?: 'voile'
   /** Le lanceur voit à travers sa zone (vision lucide du SRD) : il n'a pas de désavantage à l'intérieur. */

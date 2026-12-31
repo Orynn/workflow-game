@@ -224,6 +224,11 @@ export const nomDegats = (x: TypeDegats, l: Langue) => (l === 'fr' ? DEGATS[x] :
 export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr', m?: Monstre): string {
   const nom = nomAttaque(a, pr, l)
   const fois = a.fois ? t(l, 'monstre.attaque.fois', { n: a.fois }) : ''
+  if (a.protege || a.leve || a.dissipe) {
+    const etats = a.leve?.etats.map((e) => (l === 'en' ? ETATS_EN[e] : NOMS_ETATS[e])).join(', ')
+    const effet = a.dissipe ? t(l, 'monstre.effet.dissipe') : a.leve ? t(l, a.leve.tous ? 'monstre.effet.leve.tous' : 'monstre.effet.leve', { etats: etats! }) : t(l, `monstre.effet.${a.protege === 'sanctuaire' ? 'sanctuaire' : a.protege === 'mirage' ? 'mirage' : 'esprit'}` as Cle)
+    return t(l, 'monstre.attaque.effet', { nom, bonus: '', effet, fois: fois ? `, ${fois}` : '' })
+  }
   if (a.soutien || a.rang || a.zone) return t(l, 'monstre.attaque.effet', { nom, bonus: a.actionBonus ? t(l, 'monstre.attaque.actionBonus') : '', effet: t(l, a.soutien ? 'monstre.effet.beni' : a.rang ? 'monstre.effet.rang' : 'monstre.effet.voile'), fois: fois ? `, ${fois}` : '' })
   if (a.type === 'soutien') return t(l, 'monstre.attaque.soutien', { nom, degats: texteAttaque(a), fois: fois ? `, ${fois}` : '' })
   const effet = a.surTouche && (l === 'en' ? ETATS_EN[a.surTouche.etat] : a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])

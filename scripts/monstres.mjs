@@ -304,11 +304,33 @@ const SORTS = {
   'Dominate Person': () => ({ nom: 'Domination', icone: 'evil-eyes', carac: 'sag', etat: 'entrave', duree: 2, charme: true, seul: true }), Telekinesis: () => ({ nom: 'Télékinésie', icone: 'psychic-waves', carac: 'for', etat: 'entrave', seul: true }),
   Bless: () => ({ nom: 'Bénédiction', icone: 'prayer', soutien: 'beni', actionBonus: true }), 'Misty Step': () => ({ nom: 'Pas brumeux', icone: 'teleport', rang: 'change', actionBonus: true }),
   Darkness: () => ({ nom: 'Ténèbres', icone: 'moon-bats', zone: 'voile' }), 'Fog Cloud': () => ({ nom: 'Nappe de brouillard', icone: 'fog', zone: 'voile' }),
+  // Sorts de protection : joués par le moteur seulement s'ils servent (voir `protectionUtile` dans combat.ts). `protege`, `leve` et `dissipe` sont décrits dans types.ts.
+  Sanctuary: () => ({ nom: 'Sanctuaire', icone: 'angel-wings', protege: 'sanctuaire' }), 'Mirror Image': () => ({ nom: 'Image miroir', icone: 'backup', protege: 'mirage' }), 'Mind Blank': () => ({ nom: 'Esprit impénétrable', icone: 'brain', protege: 'esprit' }),
+  // Les états levés sont ceux que les cartes du jeu lèvent (`sorts.ts`).
+  'Lesser Restoration': () => ({ nom: 'Restauration partielle', icone: 'bandaged', leve: { etats: ['aveugle', 'paralyse', 'empoisonne', 'entrave'] } }), 'Greater Restoration': () => ({ nom: 'Restauration suprême', icone: 'health-potion', leve: { etats: ['aveugle', 'paralyse', 'empoisonne', 'entrave', 'effraye', 'gene', 'aTerre'] } }),
+  'Dispel Magic': () => ({ nom: 'Dissipation de la magie', icone: 'cancel', dissipe: true }),
+  'Dispel Evil and Good': () => ({ nom: 'Dissipation du Mal et du Bien', icone: 'sun-priest', leve: { etats: ['effraye', 'fascine', 'domine'] } }), 'Calm Emotions': () => ({ nom: 'Apaisement des émotions', icone: 'peace-dove', leve: { etats: ['effraye', 'fascine'], tous: true } }),
   'Cure Wounds': (n) => ({ nom: 'Soins', icone: 'healing', soin: D(2 * n, 8) + 4 }), 'Healing Word': (n) => ({ nom: 'Mot de guérison', icone: 'healing', soin: D(2 * n, 4) + 3 }),
 }
 const NIVEAUX = srd.spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
 /** Sorts de combat que les monstres du jeu ne lancent pas : relevés comme simplifiés. Les autres ne servent pas dans un combat. */
-const SORTS_OMIS = ['Shield', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Fly', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image', 'Slow', 'Magic Circle', 'Resurrection']
+const SORTS_OMIS = ['Shield', 'Invisibility', 'Greater Invisibility', 'Banishment', 'Shapechange', 'Major Image', 'Slow']
+/**
+ * Sorts retirés de `simplifie` parce qu'ils ne servent à rien dans un combat contre des héros : la raison de chacun (voir docs/combat-cartes.md).
+ * « Animate Dead » n'est pas ici pour un monstre converti : seuls la liche et le seigneur momie le lancent, et leurs phases (monstres.ts) le jouent.
+ */
+const SORTS_SANS_USAGE = {
+  Fly: 'le combat se joue sur deux rangs, avant et arrière : voler ne change ni la portée ni les cibles',
+  'Gaseous Form': 'le lanceur y perd ses attaques, et les héros n’ont rien à lui faire de plus à la vapeur',
+  'Wind Walk': 'sort de déplacement sur de longues distances, sans effet sur un combat à deux rangs',
+  'Dimension Door': 'téléportation sur une longue distance : le jeu a déjà le changement de rang du Pas brumeux',
+  'Control Water': 'agit sur une étendue d’eau : le terrain d’un combat n’en a pas',
+  Resurrection: 'dure une heure à lancer : impossible en plein combat',
+  'Create Undead': 'dure une minute à lancer et ne s’emploie que la nuit : impossible en plein combat',
+  'Protection from Evil and Good': 'protège contre les aberrations, célestes, élémentaires, fées, fiélons et morts-vivants : les héros sont humanoïdes, aucune de leurs attaques n’est visée',
+  'Magic Circle': 'même protection, contre les mêmes types de créatures : aucune attaque de héros n’est visée',
+  'Animate Dead': 'joué par les phases de la liche et du seigneur momie, sans que le sort soit lancé comme une attaque',
+}
 
 function sortsDe(m, omis, p) {
   const r = []
@@ -343,6 +365,8 @@ function formeSort(nom, niveau, dd, bonus, fois, recharge, enBonus = false) {
   // Bénédiction, Pas brumeux, ténèbres et nuage : un effet sans dégâts, joué par le moteur (en action bonus : les deux premiers, et le bloc « bonus » du SRD).
   if (x.soutien || x.rang || x.zone) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.soutien && { soutien: x.soutien }), ...(x.rang && { rang: x.rang }), ...(x.zone && { zone: x.zone }), ...((x.actionBonus || enBonus) && { actionBonus: true }), ...(recharge && { recharge }) }
   if (x.soin) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 }
+  // Sorts de protection : un effet sans dégâts, joué par le moteur seulement s'il sert.
+  if (x.protege || x.leve || x.dissipe) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.protege && { protege: x.protege }), ...(x.leve && { leve: x.leve }), ...(x.dissipe && { dissipe: true }), ...(recharge && { recharge }) }
   if (x.attaque) return { ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) }
   return { ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) }
 }
