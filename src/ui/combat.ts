@@ -80,6 +80,8 @@ export const MOTIFS: Record<string, Cle> = {
   'cible endormie': 'combat.motif.endormie',
   'cible paralysée': 'combat.motif.paralysee',
   'cible aveuglée': 'combat.motif.aveuglee',
+  'cible dans le voile': 'combat.motif.voileCible',
+  'attaquant dans le voile': 'combat.motif.voileAttaquant',
   'cible illuminée': 'combat.motif.illuminee',
   'cible étourdie': 'combat.motif.etourdie',
   invisible: 'combat.motif.invisible',
@@ -216,6 +218,7 @@ export const nomDegats = (x: TypeDegats, l: Langue) => (l === 'fr' ? DEGATS[x] :
 export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr', m?: Monstre): string {
   const nom = nomAttaque(a, pr, l)
   const fois = a.fois ? t(l, 'monstre.attaque.fois', { n: a.fois }) : ''
+  if (a.soutien || a.rang || a.zone) return t(l, 'monstre.attaque.effet', { nom, bonus: a.actionBonus ? t(l, 'monstre.attaque.actionBonus') : '', effet: t(l, a.soutien ? 'monstre.effet.beni' : a.rang ? 'monstre.effet.rang' : 'monstre.effet.voile'), fois: fois ? `, ${fois}` : '' })
   if (a.type === 'soutien') return t(l, 'monstre.attaque.soutien', { nom, degats: texteAttaque(a), fois: fois ? `, ${fois}` : '' })
   const effet = a.surTouche && (l === 'en' ? ETATS_EN[a.surTouche.etat] : a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
   return t(l, 'monstre.attaque.forme', { nom, sort: a.magie ? t(l, 'monstre.attaque.sort') : '', liste: [
@@ -300,6 +303,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
+    ...(pr.contresort ? [t(l, 'monstre.part.contresort', { dd: pr.contresort.dd, fois: pr.contresort.fois ? t(l, 'monstre.part.contresort.fois', { n: pr.contresort.fois }) : '' })] : []),
     ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
       const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []

@@ -521,6 +521,16 @@ export interface AttaqueMonstre {
   fois?: number
   /** Chance d'être disponible à chaque manche une fois utilisée. */
   recharge?: number
+  /** Sort lancé en action bonus, au début du tour du monstre, sans perdre son attaque : jamais choisi comme attaque principale. */
+  actionBonus?: true
+  /** Bénédiction (Bless) : jusqu'à trois alliés debout, le monstre compris, reçoivent l'état `beni`, tant que le monstre se concentre. */
+  soutien?: 'beni'
+  /** Pas brumeux (Misty Step) : le monstre change de rang. */
+  rang?: 'change'
+  /** Ténèbres, nuage (Darkness, Fog Cloud) : le rang du monstre est voilé, les attaques y ont un désavantage. */
+  zone?: 'voile'
+  /** Le lanceur voit à travers sa zone (vision lucide du SRD) : il n'a pas de désavantage à l'intérieur. */
+  voitTout?: true
   poids: number
 }
 
@@ -599,6 +609,8 @@ export interface ProfilMonstre {
   invisible?: 'toujours' | 'debut'
   /** Fuite agile (Nimble Escape, Cunning Action) : après son attaque, une fois par manche, il tente de se cacher (d20 + `bonus` contre `dd`). Réussi, il est invisible jusqu'à son prochain coup. */
   cache?: { dd: number; bonus: number }
+  /** Contresort (Counterspell, réaction) : quand un héros lance un sort qui coûte un emplacement, le monstre peut le contrer, une fois par manche, `fois` fois par combat (sans `fois` : à volonté). Le héros fait une sauvegarde de Constitution contre `dd` ; ratée, le sort n'a aucun effet et l'action est perdue, mais l'emplacement est gardé. */
+  contresort?: { dd: number; fois?: number }
   /** Esquive (Evasion) : une sauvegarde de Dextérité réussie contre des dégâts ne coûte rien, une ratée coûte la moitié. */
   esquive?: true
   /** Absorption (Acid, Lightning, Fire Absorption) : un coup de ces éléments rend au monstre des PV égaux aux dégâts, au lieu de le blesser. Remplace une immunité ou une résistance. */
@@ -660,6 +672,12 @@ export interface Monstre extends Combattant {
   elanPris?: true
   /** Le déchaînement de cette partie est déjà joué. */
   dechaine?: true
+  /** Contresorts déjà lancés ce combat. Absent d'un combat enregistré avant le ticket : aucun. */
+  contres?: number
+  /** Manche du dernier contresort (une réaction par manche). */
+  contreManche?: number
+  /** Sort de concentration en cours : Bénédiction (`beni`) ou ténèbres et nuage (`voile`). Absent : aucune concentration. */
+  concentre?: 'beni' | 'voile'
   /** Berserk : il est déchaîné jusqu'à ce qu'il remonte au-dessus de la moitié de ses PV. */
   furieux?: true
   /** PV perdus cette manche par les coups d'un héros qu'il a avalé : de quoi le faire recracher. Absent d'un combat enregistré avant l'avalement. */
@@ -716,6 +734,8 @@ export interface Partie {
   meneur?: true
   /** Monstres qui attendent le choix du meneur, au début de la manche. Absent quand la liste est vide. */
   attenteMeneur?: string[]
+  /** Rang des monstres voilé par Ténèbres ou un nuage : les attaques contre ce qui s'y trouve (et celles de ce qui s'y trouve) ont un désavantage. Une seule zone à la fois. Absent : aucune. */
+  voile?: { rang: Rang; /** Dernière manche où la zone tient. */ jusqua: number; /** Monstre qui s'y concentre. */ source: string; /** Nom français du sort. */ nom: string; voitTout?: true }
   /** Couvert de chaque rang. Absent dans les combats enregistrés avant le terrain : tout y est à découvert. */
   terrain?: Terrain
   manche: number

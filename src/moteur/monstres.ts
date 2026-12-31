@@ -160,7 +160,7 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
   {
-    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
+    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door'], contresort: { dd: 20 }, nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: {
       volontes: 4, coups: 1,
       // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Téléportation mortelle : les héros proches de l'endroit quitté, sans sauvegarde.
@@ -344,7 +344,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Darkness', 'Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
+    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon aux grandes pinces, protégé contre la magie.',
     attaques: [
       // Deux pinces agrippent (DD 15), puis le martèlement d'un héros tenu : sauvegarde de Dextérité DD 17, la moitié si elle est réussie.
@@ -352,6 +352,8 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Confusion', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 4, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 16 }, fois: 1, surTouche: { etat: 'effraye', duree: 2 }, poids: 1 },
       { nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 8, seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'con', dd: 16 }, fois: 1, surTouche: { etat: 'entrave', duree: 2 }, poids: 1 },
       { nom: 'Martèlement', icone: 'fist', type: 'souffle', nombre: 1, bonus: 0, des: 10.5, plus: 5, sauvegarde: { carac: 'dex', dd: 17 }, seul: true, proche: true, tenu: true, ensuite: true, poids: 1 },
+      // Ténèbres (Darkness), à volonté : le glabrezu voit à travers (vision lucide), pas les héros.
+      { nom: 'Ténèbres', icone: 'moon-bats', type: 'soutien', magie: true, niveau: 2, nombre: 1, bonus: 0, des: 0, plus: 0, zone: 'voile', voitTout: true, poids: 1 },
     ],
   },
   {
