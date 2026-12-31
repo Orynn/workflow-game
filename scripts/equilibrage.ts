@@ -10,6 +10,8 @@ import type { Classe } from '../src/moteur/types'
 
 // Argument `sans-cache` (n'importe où) : les monstres ne tentent plus de se cacher (le jeu d'avant le ticket #209), pour comparer.
 if (process.argv.includes('sans-cache')) for (const m of MONSTRES) delete m.cache
+// Argument `sans-defense` (n'importe où) : les monstres ne contrent plus, ne bénissent plus, ne voilent plus leur rang et ne changent plus de rang (le jeu d'avant le ticket #215), pour comparer.
+if (process.argv.includes('sans-defense')) for (const m of MONSTRES) { delete m.contresort; m.attaques = m.attaques.filter((a) => !(a.actionBonus || a.zone || a.rang || a.soutien)) }
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')

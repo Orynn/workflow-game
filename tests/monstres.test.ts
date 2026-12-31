@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 76, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 74, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {
@@ -54,7 +54,8 @@ describe('monstres du SRD', () => {
         expect(ICONES[a.icone], `${ou} : ${a.icone}`).toBeTruthy()
         expect([a.des, a.plus, a.bonus, a.nombre, a.poids].every(Number.isFinite), ou).toBe(true)
         expect(a.nombre, ou).toBeGreaterThanOrEqual(1)
-        if (a.type === 'soutien') expect(a.des, ou).toBeGreaterThan(0)
+        if (a.soutien || a.rang || a.zone) expect(a.des, ou).toBe(0)
+        else if (a.type === 'soutien') expect(a.des, ou).toBeGreaterThan(0)
         else expect(a.des + a.plus > 0 || !!a.surTouche || !!a.prise, ou).toBe(true)
         if (a.type === 'souffle' && !a.sauvegarde && !a.tenu) expect(a.magie, ou).toBe(true)
         if (a.type !== 'souffle') expect(a.sauvegarde, ou).toBeUndefined()
@@ -103,7 +104,7 @@ describe('capacités des monstres', () => {
     }
   })
   it('un soigneur soigne le plus blessé, et seulement s’il y a un blessé', () => {
-    const i = numero('priest', (a) => a.type === 'soutien')
+    const i = numero('priest', (a) => a.type === 'soutien' && a.des > 0)
     let p = partie(['guerrier'], ['priest', 'ogre'])
     for (let k = 0; k < 15; k++) {
       expect(p.monstres[0].intention!.attaque).not.toBe(i)

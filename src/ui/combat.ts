@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe, voileSur } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
@@ -80,6 +80,8 @@ export const MOTIFS: Record<string, Cle> = {
   'cible endormie': 'combat.motif.endormie',
   'cible paralysée': 'combat.motif.paralysee',
   'cible aveuglée': 'combat.motif.aveuglee',
+  'cible dans le voile': 'combat.motif.voileCible',
+  'attaquant dans le voile': 'combat.motif.voileAttaquant',
   'cible illuminée': 'combat.motif.illuminee',
   'cible étourdie': 'combat.motif.etourdie',
   invisible: 'combat.motif.invisible',
@@ -171,6 +173,9 @@ const nomZone = (z: Zone, l: Langue) => t(l, `combat.zone.nom.${z.id}` as Cle)
 /** Dégâts d'une zone en notation de dés : « 1d6 feu ». En français, le même texte que `textDegatsZone`. */
 export const degatsZone = (z: Zone, l: Langue) => `${z.des}d${z.faces} ${z.degats === 'arme' ? t(l, 'combat.zone.degats.perforants') : z.degats === 'feu' ? t(l, 'combat.zone.degats.feu') : z.degats}`
 
+/** Nom du sort qui voile un rang (Ténèbres, Nappe de brouillard), dans la langue. */
+export const nomVoile = (p: Partie, voile: NonNullable<Partie['voile']>, l: Langue) => nomAttaque(voile, profilDe(p.monstres.find((m) => m.id === voile.source)!), l)
+
 /** Le rang en bas de casse, pour une phrase : « avant », « front ». */
 export const rangBas = (r: Rang, l: Langue) => t(l, r === 'avant' ? 'combat.rang.avant.bas' : 'combat.rang.arriere.bas')
 
@@ -183,9 +188,12 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
   const etiquette = couvert ? `<span class="couvert" tabindex="0" data-bulle="couvert|${camp}|${r}"${a}>${icone('round-shield')}${esc(t(l, 'combat.couvert.etiquette', { nom: nomCouvert(couvert, l), bonus: BONUS_COUVERT }))}</span>` : ''
   const zone = zoneDe(v.partie, { camp, rang: r })
   const etiquetteZone = zone ? `<span class="zone" tabindex="0" data-bulle="zone|${camp}|${r}"${a}>${icone(zone.icone)}${esc(t(l, 'combat.zone.etiquette', { nom: t(l, `combat.zone.etiquette.${zone.id}` as Cle), degats: degatsZone(zone, l) }))}</span>` : ''
+  // Ténèbres ou nuage : la zone d'un monstre, sur un rang des monstres seulement.
+  const voile = camp === 'monstres' ? voileSur(v.partie, r) : undefined
+  const etiquetteVoile = voile ? `<span class="zone voile" tabindex="0" data-bulle="voile|${camp}|${r}"${a}>${icone('fog')}${balisesFr(esc(t(l, 'combat.voile.etiquette', { nom: nomVoile(v.partie, voile, l) })), l)}</span>` : ''
   // Pas de `lang` sur le groupe : il contient les figures, qui restent en français.
-  const aria = `${t(l, camp === 'heros' ? 'combat.camp.heros' : 'combat.camp.monstres')}, ${rangBas(r, l)}${couvert ? t(l, 'combat.couvert.aria', { nom: nomCouvert(couvert, l).toLowerCase(), bonus: BONUS_COUVERT }) : ''}${zone ? t(l, 'combat.zone.aria', { nom: nomZone(zone, l).toLowerCase(), degats: degatsZone(zone, l) }) : ''}`
-  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${aria}"><span class="nom-rang" tabindex="0" data-bulle="aide|${r}|${camp}"${a}>${t(l, r === 'avant' ? 'combat.rang.avant' : 'combat.rang.arriere')}</span>${etiquette}${etiquetteZone}<div>${occupants.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
+  const aria = `${t(l, camp === 'heros' ? 'combat.camp.heros' : 'combat.camp.monstres')}, ${rangBas(r, l)}${couvert ? t(l, 'combat.couvert.aria', { nom: nomCouvert(couvert, l).toLowerCase(), bonus: BONUS_COUVERT }) : ''}${zone ? t(l, 'combat.zone.aria', { nom: nomZone(zone, l).toLowerCase(), degats: degatsZone(zone, l) }) : ''}${voile ? t(l, 'combat.voile.aria', { nom: nomVoile(v.partie, voile, l).toLowerCase() }) : ''}`
+  return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${aria}"><span class="nom-rang" tabindex="0" data-bulle="aide|${r}|${camp}"${a}>${t(l, r === 'avant' ? 'combat.rang.avant' : 'combat.rang.arriere')}</span>${etiquette}${etiquetteZone}${etiquetteVoile}<div>${occupants.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
@@ -216,6 +224,7 @@ export const nomDegats = (x: TypeDegats, l: Langue) => (l === 'fr' ? DEGATS[x] :
 export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 'fr', m?: Monstre): string {
   const nom = nomAttaque(a, pr, l)
   const fois = a.fois ? t(l, 'monstre.attaque.fois', { n: a.fois }) : ''
+  if (a.soutien || a.rang || a.zone) return t(l, 'monstre.attaque.effet', { nom, bonus: a.actionBonus ? t(l, 'monstre.attaque.actionBonus') : '', effet: t(l, a.soutien ? 'monstre.effet.beni' : a.rang ? 'monstre.effet.rang' : 'monstre.effet.voile'), fois: fois ? `, ${fois}` : '' })
   if (a.type === 'soutien') return t(l, 'monstre.attaque.soutien', { nom, degats: texteAttaque(a), fois: fois ? `, ${fois}` : '' })
   const effet = a.surTouche && (l === 'en' ? ETATS_EN[a.surTouche.etat] : a.surTouche.etat === 'effraye' ? 'effrayé' : NOMS_ETATS[a.surTouche.etat])
   return t(l, 'monstre.attaque.forme', { nom, sort: a.magie ? t(l, 'monstre.attaque.sort') : '', liste: [
@@ -300,6 +309,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
     ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
+    ...(pr.contresort ? [t(l, 'monstre.part.contresort', { dd: pr.contresort.dd, fois: pr.contresort.fois ? t(l, 'monstre.part.contresort.fois', { n: pr.contresort.fois }) : '' })] : []),
     ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
       const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []

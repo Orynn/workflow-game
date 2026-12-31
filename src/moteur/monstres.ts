@@ -160,7 +160,7 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
   {
-    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
+    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door'], contresort: { dd: 20 }, nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: {
       volontes: 4, coups: 1,
       // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Téléportation mortelle : les héros proches de l'endroit quitté, sans sauvegarde.
@@ -344,7 +344,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Darkness', 'Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
+    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon aux grandes pinces, protégé contre la magie.',
     attaques: [
       // Deux pinces agrippent (DD 15), puis le martèlement d'un héros tenu : sauvegarde de Dextérité DD 17, la moitié si elle est réussie.
@@ -352,6 +352,8 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Confusion', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 4, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 16 }, fois: 1, surTouche: { etat: 'effraye', duree: 2 }, poids: 1 },
       { nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 8, seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'con', dd: 16 }, fois: 1, surTouche: { etat: 'entrave', duree: 2 }, poids: 1 },
       { nom: 'Martèlement', icone: 'fist', type: 'souffle', nombre: 1, bonus: 0, des: 10.5, plus: 5, sauvegarde: { carac: 'dex', dd: 17 }, seul: true, proche: true, tenu: true, ensuite: true, poids: 1 },
+      // Ténèbres (Darkness), à volonté : le glabrezu voit à travers (vision lucide), pas les héros.
+      { nom: 'Ténèbres', icone: 'moon-bats', type: 'soutien', magie: true, niveau: 2, nombre: 1, bonus: 0, des: 0, plus: 0, zone: 'voile', voitTout: true, poids: 1 },
     ],
   },
   {
@@ -466,7 +468,7 @@ export const RENCONTRES: Rencontre[] = [
     { depuis: 1, nom: 'La crypte oubliée', texte: 'Les morts se relèvent, lents mais tenaces.', noyaux: [['squelette', 'zombie']], renforts: ['squelette', 'zombie', 'goule'] },
     { depuis: 5, nom: 'Le mausolée profané', texte: 'Des guerriers morts gardent encore leur roi.', noyaux: [['necrophage', 'bleme']], renforts: ['goule', 'bleme', 'necrophage', 'momie', 'ame-en-peine', 'vampirien'], maximum: { momie: 1, necrophage: 2 } },
     { depuis: 11, nom: 'La cour du vampire', texte: 'Le maître des lieux reçoit, et il a soif.', noyaux: [['vampire'], ['vampirien', 'vampirien']], renforts: ['momie', 'ame-en-peine', 'vampirien'] },
-    { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'] },
+    { depuis: 17, nom: 'Le trône de la liche', texte: 'Un savoir interdit, et ceux qui le protègent.', noyaux: [['liche'], ['seigneur-momie']], renforts: ['ame-en-peine', 'vampirien', 'vampire'], maximum: { 'ame-en-peine': 2, vampirien: 2, vampire: 0 } },
   ] },
   { id: 'pont', paliers: [
     { depuis: 1, nom: 'Le péage de l’ogre', texte: 'Un ogre tient le pont, des archers le couvrent.', noyaux: [['ogre']], renforts: ['gobelin-archer', 'chef-gobelin', 'ogre'] },
@@ -485,7 +487,7 @@ export const RENCONTRES: Rencontre[] = [
     { depuis: 1, nom: 'Le camp des bandits', texte: 'Des chiens et des loups montent la garde, les archers tirent derrière des tonneaux.', noyaux: [['mastiff', 'bandit']], renforts: ['bandit', 'mastiff', 'dire-wolf', 'bandit-captain'] },
     { depuis: 5, nom: 'Le repaire du capitaine', texte: 'Le chef a engagé des brutes pour tenir devant, et des tireurs à l’abri.', noyaux: [['bandit-captain', 'berserker'], ['bandit-captain', 'tough']], renforts: ['tough', 'scout', 'berserker', 'warrior-veteran', 'tough-boss'] },
     { depuis: 11, nom: 'La guilde des ombres', texte: 'Un assassin mène la bande, et ses tireurs ne ratent pas.', noyaux: [['assassin', 'tough-boss'], ['gladiator', 'berserker']], renforts: ['berserker', 'warrior-veteran', 'tough-boss', 'gladiator', 'assassin'] },
-    { depuis: 17, nom: 'Le sanctuaire du mage noir', texte: 'Un mage puissant, protégé par ses golems et ses tueurs.', noyaux: [['archmage', 'clay-golem'], ['mage', 'shield-guardian']], renforts: ['shield-guardian', 'assassin', 'clay-golem', 'mage', 'archmage'] },
+    { depuis: 17, nom: 'Le sanctuaire du mage noir', texte: 'Un mage puissant, protégé par ses golems et ses tueurs.', noyaux: [['mage', 'shield-guardian'], ['archmage', 'clay-golem']], renforts: ['shield-guardian', 'assassin', 'clay-golem'], maximum: { mage: 1, archmage: 1, assassin: 1 } },
   ] },
 ]
 

@@ -302,13 +302,15 @@ const SORTS = {
   Confusion: () => ({ nom: 'Confusion', icone: 'psychic-waves', carac: 'sag', etat: 'effraye', duree: 2 }), Entangle: () => ({ nom: 'Enchevêtrement', icone: 'curled-tentacle', carac: 'for', etat: 'entrave' }), Sleep: () => ({ nom: 'Sommeil', icone: 'night-sleep', carac: 'sag', etat: 'entrave' }),
   'Power Word Stun': () => ({ nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', carac: 'con', etat: 'entrave', duree: 2, seul: true }), 'Charm Person': () => ({ nom: 'Charme-personne', icone: 'evil-eyes', carac: 'sag', etat: 'gene', charme: true, seul: true }), 'Charm Monster': () => ({ nom: 'Charme-monstre', icone: 'evil-eyes', carac: 'sag', etat: 'gene', charme: true, seul: true }),
   'Dominate Person': () => ({ nom: 'Domination', icone: 'evil-eyes', carac: 'sag', etat: 'entrave', duree: 2, charme: true, seul: true }), Telekinesis: () => ({ nom: 'Télékinésie', icone: 'psychic-waves', carac: 'for', etat: 'entrave', seul: true }),
+  Bless: () => ({ nom: 'Bénédiction', icone: 'prayer', soutien: 'beni', actionBonus: true }), 'Misty Step': () => ({ nom: 'Pas brumeux', icone: 'teleport', rang: 'change', actionBonus: true }),
+  Darkness: () => ({ nom: 'Ténèbres', icone: 'moon-bats', zone: 'voile' }), 'Fog Cloud': () => ({ nom: 'Nappe de brouillard', icone: 'fog', zone: 'voile' }),
   'Cure Wounds': (n) => ({ nom: 'Soins', icone: 'healing', soin: D(2 * n, 8) + 4 }), 'Healing Word': (n) => ({ nom: 'Mot de guérison', icone: 'healing', soin: D(2 * n, 4) + 3 }),
 }
 const NIVEAUX = srd.spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
 /** Sorts de combat que les monstres du jeu ne lancent pas : relevés comme simplifiés. Les autres ne servent pas dans un combat. */
-const SORTS_OMIS = ['Counterspell', 'Shield', 'Bless', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Darkness', 'Fog Cloud', 'Fly', 'Misty Step', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image', 'Slow', 'Magic Circle', 'Resurrection']
+const SORTS_OMIS = ['Shield', 'Dispel Magic', 'Invisibility', 'Mirror Image', 'Sanctuary', 'Fly', 'Dimension Door', 'Calm Emotions', 'Dispel Evil and Good', 'Lesser Restoration', 'Greater Restoration', 'Greater Invisibility', 'Banishment', 'Gaseous Form', 'Wind Walk', 'Protection from Evil and Good', 'Control Water', 'Mind Blank', 'Shapechange', 'Animate Dead', 'Create Undead', 'Major Image', 'Slow', 'Magic Circle', 'Resurrection']
 
-function sortsDe(m, omis) {
+function sortsDe(m, omis, p) {
   const r = []
   // « même caractéristique que Spellcasting » : le DD est celui du bloc principal.
   const principal = (m.spellcasting ?? []).map((s) => clair(s.headerEntries)).find((t) => /save (?:DC )?\d+|DC \d+/.test(t)) ?? ''
@@ -324,18 +326,22 @@ function sortsDe(m, omis) {
       const ecrit = clair(typeof entree === 'string' ? entree : entree.entry)
       const nom = ecrit.replace(/ \(.*/, '')
       const niveau = Number(ecrit.match(/level (\d) version/)?.[1] ?? NIVEAUX[nom])
+      // Contresort : une réaction du monstre, pas une attaque ; le DD et les usages sont ceux du bloc.
+      if (nom === 'Counterspell') { p.contresort = { dd, ...(fois && { fois }) }; continue }
       if (!SORTS[nom]) { if (SORTS_OMIS.includes(nom)) omis.add(nom); continue }
       if (!dd) throw new Error(`DD introuvable : ${m.name}, ${texte}`)
-      r.push(formeSort(nom, niveau, dd, bonus, fois, recharge))
+      r.push(formeSort(nom, niveau, dd, bonus, fois, recharge, s.displayAs === 'bonus'))
     }
   }
   return r
 }
 
 /** Un sort de la table `SORTS`, sous la forme d'une attaque de monstre. */
-function formeSort(nom, niveau, dd, bonus, fois, recharge) {
+function formeSort(nom, niveau, dd, bonus, fois, recharge, enBonus = false) {
   const x = SORTS[nom](niveau)
   const commun = { srd: nom, nom: x.nom, icone: x.icone, magie: true, niveau, ...(fois && { fois }) }
+  // Bénédiction, Pas brumeux, ténèbres et nuage : un effet sans dégâts, joué par le moteur (en action bonus : les deux premiers, et le bloc « bonus » du SRD).
+  if (x.soutien || x.rang || x.zone) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.soutien && { soutien: x.soutien }), ...(x.rang && { rang: x.rang }), ...(x.zone && { zone: x.zone }), ...((x.actionBonus || enBonus) && { actionBonus: true }), ...(recharge && { recharge }) }
   if (x.soin) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 }
   if (x.attaque) return { ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) }
   return { ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) }
@@ -559,7 +565,7 @@ function profil(m) {
   }
   const groupees = multiple ? attaquesMultiples(multiple, simples, 5) : []
   if (multiple && !groupees.length) omis.add('Multiattack')
-  const sorts = sortsDe(m, omis)
+  const sorts = sortsDe(m, omis, p)
   // Une attaque déjà comprise dans une attaque multiple au moins aussi forte ne sert plus seule.
   // De deux attaques multiples pareilles, la plus forte reste.
   const meilleures = groupees.filter((g) => !groupees.some((x) => x !== g && x.type === g.type && x.nom === g.nom && x.nombre > g.nombre))
@@ -572,7 +578,9 @@ function profil(m) {
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
   if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
   for (const a of simples) if (aUnEffet(a) && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
-  const fortes = [...pouvoirs, ...sorts]
+  // Les sorts d'effet (bénédiction, pas brumeux, ténèbres, nuage) viennent en dernier : les numéros d'attaque d'un combat enregistré ne bougent pas.
+  const effet = (a) => !!(a.soutien || a.rang || a.zone)
+  const fortes = [...pouvoirs, ...sorts.filter((a) => !effet(a)), ...sorts.filter(effet)]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
     ...attaques.sort((a, b) => Number(a.type !== 'melee') - Number(b.type !== 'melee') || degatsDe(b) - degatsDe(a)).map((a) => ({ ...a, poids: degatsDe(a) >= max * 0.8 ? 3 : 1 })),

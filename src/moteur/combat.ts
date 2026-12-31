@@ -128,6 +128,13 @@ export const caContre = (p: Partie, c: Heros | Monstre, vise: boolean) => caActu
 export const agitPas = (m: Monstre) => !!(m.etats.endormi || m.etats.effraye || m.etats.fascine || m.etats.paralyse || m.etats.interdit || m.etats.etourdi || m.etats.banni)
 /** Entravé : par un sort ou un coup, agrippé ou avalé par un monstre. */
 export const entrave = (c: Combattant) => !!(c.etats.entrave || (c.etats.etreint && c.etats.etreint.libere !== 0 && !c.etats.etreint.agrippe) || c.etats.avale)
+/** Ténèbres ou nuage encore actifs sur ce rang des monstres : la durée n'est pas finie, et le monstre qui s'y concentre est debout et capable d'agir. */
+export function voileSur(p: Pick<Partie, 'voile' | 'manche' | 'monstres'>, rang: Rang): NonNullable<Partie['voile']> | undefined {
+  const v = p.voile
+  if (!v || v.rang !== rang || p.manche > v.jusqua) return undefined
+  const source = p.monstres.find((m) => m.id === v.source)
+  return source && debout(source) && !agitPas(source) ? v : undefined
+}
 /** Un monstre ne tient que s'il est debout, présent et capable d'agir. */
 const retient = (m: Monstre | undefined): m is Monstre => !!m && debout(m) && !m.etats.banni && !agitPas(m)
 /** Héros que ce monstre tient : agrippés ou avalés. */
@@ -351,6 +358,8 @@ export function mesures(heros: Heros, base: Carte, emplacement?: number, partie?
 function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: Monstre): Contexte {
   const ennemisDevant = p.monstres.some((m) => debout(m) && m.rang === 'avant' && !agitPas(m))
   const { pour, contre } = contexteCommun(h, cible, melee, ennemisDevant)
+  // Ténèbres ou nuage : on voit mal ce qui se trouve sur le rang voilé.
+  if (voileSur(p, cible.rang)) contre.push('cible dans le voile')
   const arme = a.genre === 'arme'
   if (h.etats.effraye) contre.push('effrayé')
   // Affaibli : désavantage aux jets de Force, donc aux attaques d'arme qui se font avec la Force.
@@ -920,6 +929,16 @@ function finConcentration(p: Partie, h: Heros) {
   }
 }
 
+/** Le monstre cesse de se concentrer : la zone de ténèbres ou de nuage disparaît, les alliés ne sont plus bénis. `dire` : l'écrire au journal. */
+function finConcentrationMonstre(p: Partie, m: Monstre, dire = true) {
+  if (!m.concentre) return
+  const sort = attaquesDe(m).find((a) => (m.concentre === 'beni' ? a.soutien : a.zone))
+  if (m.concentre === 'voile' && p.voile?.source === m.id) delete p.voile
+  for (const c of p.monstres) for (const e of Object.keys(c.etats) as Etat[]) if (c.etats[e]!.source === m.id) delete c.etats[e]
+  delete m.concentre
+  if (dire && sort) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.concentration.monstre', { c: C(m), a: A(m, sort) }) })
+}
+
 function verifierFin(p: Partie): boolean {
   if (p.phase === 'victoire' || p.phase === 'defaite') return true
   relacher(p)
@@ -958,6 +977,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   if (type === 'feu' || type === 'acide') m.brule = true
   if (m.pv === 0 && profilDe(m).trait === 'robuste' && !critique && type !== 'radiant' && sauver(p, m, 'con', 5 + montant, W('robustesse'))) m.pv = 1
   if (m.pv === 0) {
+    finConcentrationMonstre(p, m, false)
     m.etats = {}
     m.intention = null
     noter(p, { genre: 'chute', cible: m.id, ...msg('journal.vaincu', { c: C(m) }) })
@@ -969,6 +989,8 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     // Bénédiction du Ténébreux : un ennemi qui tombe donne des PV temporaires à l'occultiste.
     for (const h of p.heros) if (h.classe === 'occultiste' && h.niveau >= 3 && debout(h)) h.temporaires = Math.max(h.temporaires, Math.max(1, h.mods[h.attaque] + h.niveau))
   } else {
+    // Un coup peut rompre la concentration : sauvegarde de Constitution, DD 10 ou la moitié des dégâts.
+    if (m.concentre && !sauver(p, m, 'con', Math.max(10, Math.floor(montant / 2)), W('concentration'))) finConcentrationMonstre(p, m)
     entrerEnPhase(p, m)
     // La part absorbée du même coup (une arme et du feu) rend ses PV une fois la part qui blesse comptée, phases comprises.
     if (soin > 0) absorber(p, m, soin)
@@ -1527,6 +1549,9 @@ const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m
 /** L'attaque est disponible, et servirait à quelque chose. */
 function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: AttaqueMonstre): boolean {
   if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
+  // Bénédiction et Pas brumeux se jouent en action bonus au début du tour (`jouerBonus`), jamais comme attaque principale.
+  if (a.actionBonus || a.soutien || a.rang) return false
+  if (a.zone) return zoneUtile(p, m)
   if (a.type === 'soutien') return !!aSoigner(p)
   // Avaler ou rouer de coups ne vaut que contre un héros déjà tenu ; un monstre n'avale qu'un héros à la fois.
   if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
@@ -1538,6 +1563,91 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: Atta
   if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
   if (a.prise && a.prise.genre !== 'avalement' && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[ETAT_PRISE[a.prise!.genre]])
   return true
+}
+
+/** Une zone de ténèbres ou de nuage a un sens : aucune autre n'est active, le monstre ne se concentre pas déjà sur un autre sort, et il n'est pas seul à y perdre la vue (sauf vision lucide). */
+function zoneUtile(p: Partie, m: Monstre): boolean {
+  if (p.voile && voileSur(p, p.voile.rang)) return false
+  if (m.concentre) return false
+  if (!p.heros.some(debout)) return false
+  const voitTout = attaquesDe(m).some((a) => a.zone && a.voitTout)
+  // Les monstres de son rang qui frapperaient moins bien dans le noir : au plus un (lui), sauf s'il voit à travers.
+  return voitTout || p.monstres.filter((x) => present(x) && x.rang === m.rang && attaquesDe(x).some((a) => a.type !== 'soutien' && a.des + a.plus > 0)).length <= 1
+}
+
+/** Le monstre ne bougerait pas : entravé, à terre, ou tenu à distance. */
+const cloue = (m: Monstre) => entrave(m) || !!m.etats.aTerre || !!m.etats.souleve
+
+/** Danger pour un monstre : une zone dangereuse sur son rang, ou un tireur à l'avant que d'autres monstres peuvent couvrir. */
+function enDanger(p: Partie, m: Monstre): boolean {
+  const autre: Rang = m.rang === 'avant' ? 'arriere' : 'avant'
+  if (zoneDe(p, m) && !zoneDe(p, { camp: 'monstres', rang: autre })) return true
+  const sansContact = !attaquesDe(m).some((a) => auContact(a) && a.des + a.plus > 0)
+  return m.rang === 'avant' && (sansContact || blesse(m)) && p.monstres.some((x) => x !== m && present(x) && x.rang === 'avant')
+}
+
+/** Un monstre arrive sur un rang qui cache une fosse : il perd 2d6 PV, une seule fois. */
+function piegeMonstre(p: Partie, m: Monstre) {
+  if (!debout(m) || terrainDe(p).piegeMonstres !== m.rang) return
+  delete p.terrain!.piegeMonstres
+  const jet = Array.from({ length: PIEGE.des }, () => Math.floor(alea(p) * PIEGE.faces) + 1).reduce((a, b) => a + b, 0)
+  noter(p, { genre: 'info', cible: m.id, ...msg('journal.piege.monstre', { c: C(m) }) })
+  blesserMonstre(p, m, jet, PIEGE.degats)
+}
+
+/** Pose la zone de ténèbres ou de nuage sur le rang du monstre, pour deux manches, tant qu'il s'y concentre. */
+function lancerVoile(p: Partie, m: Monstre, a: AttaqueMonstre) {
+  finConcentrationMonstre(p, m, false)
+  // Une seule zone à la fois : celle d'un autre monstre, annoncée avant, tombe avec sa concentration.
+  const ancien = p.voile && monstreDe(p, p.voile.source)
+  if (ancien) finConcentrationMonstre(p, ancien, false)
+  delete p.voile
+  m.concentre = 'voile'
+  p.voile = { rang: m.rang, jusqua: p.manche + 1, source: m.id, nom: a.nom, ...(a.voitTout && { voitTout: true as const }) }
+  noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.voile', { c: C(m), a: A(m, a), r: R(m.rang) }) })
+}
+
+/**
+ * Sorts en action bonus, au début du tour du monstre : un seul par tour, sans coûter une attaque.
+ * Bénédiction (aucun allié n'est béni), Pas brumeux (en danger), zone en action bonus (le drider).
+ */
+function jouerBonus(p: Partie, m: Monstre): boolean {
+  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.etats.silence) return false
+  const attaques = attaquesDe(m)
+  for (const [i, a] of attaques.entries()) {
+    if (!a.actionBonus || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois)) continue
+    if (a.soutien) {
+      if (m.concentre || p.monstres.some((x) => present(x) && x.etats.beni)) continue
+      const allies = [m, ...p.monstres.filter((x) => x !== m && present(x)).sort((x, y) => Number(y.rang === 'avant') - Number(x.rang === 'avant'))].slice(0, 3)
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      m.concentre = 'beni'
+      for (const x of allies) poserEtat(p, x, { etat: 'beni', duree: null }, 0, m.id)
+      noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.beni', { c: C(m), a: A(m, a), c2: `c:${allies.map((x) => x.id).join(',')}` }) })
+      return true
+    }
+    if (a.rang) {
+      if (cloue(m) || !enDanger(p, m)) continue
+      const vers: Rang = m.rang === 'avant' ? 'arriere' : 'avant'
+      // Un monstre ne saute pas sur une fosse qu'il connaît ni sur un rang aussi dangereux.
+      if (terrainDe(p).piegeMonstres === vers || (zoneDe(p, m) && zoneDe(p, { camp: 'monstres', rang: vers }))) continue
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      noter(p, { genre: 'info', auteur: m.id, ...msg('journal.sort.bonus', { c: C(m), a: A(m, a) }) })
+      m.rang = vers
+      // Un nouveau rang, un nouvel élan.
+      delete m.elanPris
+      noter(p, { genre: 'info', auteur: m.id, ...msg(vers === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
+      piegeMonstre(p, m)
+      return true
+    }
+    if (a.zone) {
+      if (!zoneUtile(p, m)) continue
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      if (a.recharge) m.epuisees.push(i)
+      lancerVoile(p, m, a)
+      return true
+    }
+  }
+  return false
 }
 
 /** État que pose une prise sur un héros. */
@@ -1591,6 +1701,9 @@ function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
   const { pour, contre } = contexteCommun(m, h, melee, p.heros.some((x) => debout(x) && x.rang === 'avant'))
   if (profilDe(m).trait === 'meute' && p.monstres.some((x) => x !== m && debout(x) && x.rang === 'avant' && !agitPas(x))) pour.push('meute')
   if (h.etats.rempart && SURNATURELS.includes(profilDe(m).type)) contre.push('protection')
+  // Dans le voile, le monstre voit mal lui aussi, sauf s'il voit à travers (vision lucide du glabrezu).
+  const voile = voileSur(p, m.rang)
+  if (voile && !(voile.voitTout && voile.source === m.id)) contre.push('attaquant dans le voile')
   const { fureur: sang } = profilDe(m)
   if (sang === 'soi' ? m.pv <= m.pvMax / 2 : sang === 'cible' && h.pv < h.pvMax) pour.push('fureur')
   if (h.etats.temeraire) pour.push('cible téméraire')
@@ -1981,6 +2094,13 @@ function derouler(p: Partie, opportunite: boolean) {
       }
     }
     if (coup.premier && a.fois && !coup.opportunite) m.usages[coup.attaque] = (m.usages[coup.attaque] ?? 0) + 1
+    // Ténèbres, nuage : le sort remplace l'attaque, il voile le rang du monstre.
+    if (a.zone) {
+      if (a.recharge && !coup.legendaire) m.epuisees.push(coup.attaque)
+      lancerVoile(p, m, a)
+      finTourMonstre(p, m, false)
+      continue
+    }
     if (a.type === 'soutien') {
       const x = aSoigner(p) ?? m
       const gain = Math.min(Math.floor(a.des + a.plus), x.pvMax - x.pv)
@@ -2010,7 +2130,7 @@ function derouler(p: Partie, opportunite: boolean) {
     if (elan) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.elan', { c: C(m), c2: C(h) }) })
     if (a.type === 'melee' && !coup.opportunite) m.elanPris = true
     const t = tirer(p, 'monstres', c.mode)
-    const bonus = a.bonus - (m.etats.maudit ? 2 : 0)
+    const bonus = a.bonus - (m.etats.maudit ? 2 : 0) + (m.etats.beni ? 2 : 0)
     const total = t.gardee + bonus
     const ca = caContre(p, h, a.type === 'distance') + (a.type === 'distance' && possede(h, 'arrow-catching-shield') ? 2 : 0)
     let resultat = resultatPour(t.gardee, total, ca)
@@ -2067,6 +2187,32 @@ export function issueReaction(p: Partie, x: Attente, h: Heros, carte: Carte): { 
     degats = Math.max(0, degats - pvEpargnes(h, r))
   }
   return { resultat, degats }
+}
+
+/** Monstre qui peut contrer un sort maintenant : il sait Contresort, agit, n'est pas réduit au silence, a sa réaction et un usage de reste. */
+const peutContrer = (p: Partie, m: Monstre) => {
+  const c = profilDe(m).contresort
+  // Le Bouclier et le Contresort du SRD (« Protective Magic ») se jouent avec la même réaction : une parade déjà faite cette manche l'a prise.
+  return !!c && present(m) && !agitPas(m) && !m.etats.silence && m.contreManche !== p.manche && !(profilDe(m).bouclier && m.pare) && (!c.fois || (m.contres ?? 0) < c.fois)
+}
+
+/** Nom du sort du monstre dans le journal : Contresort n'est pas une attaque, mais se traduit comme elle. */
+const CONTRESORT = { nom: 'Contresort' }
+
+/**
+ * Un héros lance un sort qui coûte un emplacement : le premier monstre qui peut le contrer essaie, une fois par manche.
+ * Le héros fait une sauvegarde de Constitution contre le DD du monstre ; ratée, le sort est contré (vrai).
+ */
+function contrerParMonstre(p: Partie, h: Heros, carte: Carte): boolean {
+  const m = p.monstres.find((x) => peutContrer(p, x))
+  if (!m) return false
+  m.contres = (m.contres ?? 0) + 1
+  m.contreManche = p.manche
+  if (profilDe(m).bouclier) m.pare = true
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.contresort', { c: C(m), a: A(m, CONTRESORT), k: K(carte), c2: C(h) }) })
+  if (sauver(p, h, 'con', profilDe(m).contresort!.dd, A(m, CONTRESORT), true)) return false
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.contresort.echec', { c: C(h), k: K(carte) }) })
+  return true
 }
 
 /** Réponse à un sort annoncé : contré, il n'a pas lieu et reste disponible ; sinon il part. */
@@ -2241,6 +2387,15 @@ function debutManche(p: Partie) {
       if (j !== null && j < p.manche) delete c.etats[e]
     }
   }
+  // Ténèbres et nuage : la zone tombe à la fin de sa durée ; un monstre qui ne peut plus agir perd sa concentration.
+  const voilee = p.voile && monstreDe(p, p.voile.source)
+  if (p.voile && voilee && !voileSur(p, p.voile.rang)) {
+    const sort = attaquesDe(voilee).find((a) => a.zone)
+    if (sort && p.manche > p.voile.jusqua) noter(p, { genre: 'info', auteur: voilee.id, ...msg('journal.voile.fin', { c: C(voilee), a: A(voilee, sort) }) })
+    finConcentrationMonstre(p, voilee, p.manche <= p.voile.jusqua)
+    delete p.voile
+  }
+  for (const m of p.monstres) if (m.concentre && debout(m) && agitPas(m)) finConcentrationMonstre(p, m)
   // Dégâts qui durent (agrippés, avalés, rongés) : ils frappent avant que les héros jouent.
   relacher(p)
   if (degatsQuiDurent(p, 'debut')) return
@@ -2411,6 +2566,8 @@ function agirBrut(avant: Partie, a: Action): Partie {
   if (a.type === 'fin') {
     finTourHeros(p)
     relacher(p)
+    // Un sort en action bonus peut tuer (la fosse de Pas brumeux) : la fin du combat est alors à vérifier.
+    if (p.monstres.map((m) => jouerBonus(p, m)).some(Boolean) && verifierFin(p)) return p
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { legendaire } = profilDe(m)
       const attaques = attaquesDe(m)
@@ -2455,8 +2612,15 @@ function agirBrut(avant: Partie, a: Action): Partie {
     const maintien = enMaintien(h, base)
     if (carte.type === 'action') h.action = false
     if (carte.type === 'bonus') h.bonus = false
+    const emplacementsAvant = [...h.emplacements]
     if (a.type === 'carte') retirer(p, h, a.uid, base, choix)
     for (const u of a.effort ?? []) h.defausse.push(...h.main.splice(h.main.findIndex((c) => c.uid === u), 1))
+    // Contresort d'un monstre : le sort n'a aucun effet et l'action est perdue, mais l'emplacement reste.
+    if (a.type === 'carte' && depense >= 0 && !maintien && carte.emplacement > 0 && contrerParMonstre(p, h, carte)) {
+      h.emplacements = emplacementsAvant
+      verifierFin(p)
+      return p
+    }
     enTenant(h, base, () => jouer(p, h, carte, a.cible, a.effort?.length ?? 0))
     // Un héros tombé pendant sa propre action n'a plus de concentration.
     if (h.concentration === carte.id && !maintien) h.concentrationNiveau = depense + 1
