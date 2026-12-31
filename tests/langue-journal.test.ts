@@ -157,6 +157,8 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.monstre', { c: C(g1), a: att(g1), c2: C(h), w: W('rate') }, 'Gobelin 1, Épée courte sur Brunehaut : raté.', 'Goblin 1, Shortsword on Brunhild: miss.'],
     ['journal.monstre.opportunite', { c: C(g1), a: att(g1), c2: C(h), w: W('touche') }, 'Gobelin 1, attaque d’opportunité, Épée courte sur Brunehaut : touche.', 'Goblin 1, opportunity attack, Shortsword on Brunhild: hit.'],
     ['journal.monstre.legendaire', { c: C(ogre), a: A(ogre, { nom: 'Massue' }), c2: C(h), w: W('critique') }, 'Ogre, action légendaire, Massue sur Brunehaut : coup critique.', 'Ogre, legendary action, Greatclub on Brunhild: critical hit.'],
+    ['journal.legendaire.action', { c: C(ogre), x: 'l:dragon-rouge-adulte|Bond' }, 'Ogre, action légendaire : Bond.', 'Ogre, legendary action: Pounce.'],
+    ['journal.legendaire.soin', { c: C(ogre), x: 'l:aboleth|Drain psychique', n: 5 }, 'Ogre, action légendaire : Drain psychique, regagne 5 PV.', 'Ogre, legendary action: Psychic Drain, regains 5 HP.'],
     ['journal.image', { c: C(h2) }, 'Le coup détruit une image de Anselme.', 'The blow destroys an image of Anselm.'],
     ['journal.reaction.auto', { c: C(h), k: K(CARTES.interposer ?? sort) }, `Réaction automatique de Brunehaut : ${(CARTES.interposer ?? sort).nom}.`, `Automatic reaction from Brunhild: ${(CARTES.interposer ? 'Interpose' : 'Fireball')}.`],
     ['journal.reaction', { c: C(h), k: K(sort) }, 'Brunehaut réagit : Boule de feu.', 'Brunhild reacts: Fireball.'],

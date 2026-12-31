@@ -88,6 +88,8 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.monstre': '{c}, {a} on {c2}: {w}.',
   'journal.monstre.opportunite': '{c}, opportunity attack, {a} on {c2}: {w}.',
   'journal.monstre.legendaire': '{c}, legendary action, {a} on {c2}: {w}.',
+  'journal.legendaire.action': '{c}, legendary action: {x}.',
+  'journal.legendaire.soin': '{c}, legendary action: {x}, regains {n} HP.',
   'journal.image': 'The blow destroys an image of {c}.',
   'journal.reaction.auto': 'Automatic reaction from {c}: {k}.',
   'journal.reaction': '{c} reacts: {k}.',
@@ -214,7 +216,7 @@ export const JOURNAL_EN: Record<string, string> = {
 /** Une valeur de message en anglais. Un nom sans traduction reste français, borné par `marquerFr`. */
 function valeurEn(p: Noms, v: string | number): string | number {
   if (typeof v === 'number') return v
-  const genre = /^([ckeazrw]):(.*)$/s.exec(v)
+  const genre = /^([ckeazrwl]):(.*)$/s.exec(v)
   if (!genre) return v
   const [, g, reste] = genre
   if (g === 'c') {
@@ -236,6 +238,11 @@ function valeurEn(p: Noms, v: string | number): string | number {
     const i = reste.indexOf('|')
     const id = reste.slice(0, i)
     return nomAttaque({ nom: reste.slice(i + 1) }, { id, maison: PROFILS[id]?.maison }, 'en')
+  }
+  if (g === 'l') {
+    const i = reste.indexOf('|')
+    const nom = reste.slice(i + 1)
+    return PROFILS[reste.slice(0, i)]?.legendaire?.actions?.find((x) => x.nom === nom)?.srd ?? marquerFr(nom)
   }
   if (g === 'e') return ETATS_EN[reste.split('@')[0] as Etat]
   if (g === 'z') return t('en', `combat.zone.etiquette.${reste}` as never)

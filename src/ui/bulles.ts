@@ -30,7 +30,7 @@ function effetEtat(c: Heros | Monstre, etat: Etat, e: EtatActif): [string, Recor
   if (etat === 'aTerre' && heros) return ['aTerre.heros']
   if ((etat === 'ralenti' || etat === 'affaibli') && heros) return [`${etat}.heros`, { n: v }]
   if (etat === 'maudit' && heros && (c as Heros).lycanthropie) return ['maudit.lycanthropie']
-  if (etat === 'armureRongee') return [etat, { n: Math.min(v, Math.max(0, c.ca - 10)) }]
+  if (etat === 'armureRongee') return [e.jusqua === null ? etat : 'armureRongee.bref', { n: Math.min(v, Math.max(0, c.ca - 10)) }]
   if (etat === 'peau' && e.degats === 'arme') return ['peau.arme']
   if (etat === 'amorce' && e.combo) return [`amorce.${e.combo}`]
   if ((etat === 'geant' || etat === 'enduit') && !v) return [`${etat}.vide`]

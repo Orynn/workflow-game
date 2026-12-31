@@ -538,6 +538,25 @@ export interface PhaseMonstre {
   invoque?: { profil: string; nombre: number }
 }
 
+/**
+ * Une action légendaire du SRD. Une seule de ces formes, sauf le soin qui peut accompagner un `sort` (Drain psychique) : `attaque` (numéro dans la liste du monstre),
+ * `sort` (un sort ou un pouvoir à sauvegarde, écrit ici : il ne sert pas pendant le tour du monstre) ou `soin` (PV rendus au monstre), `etat` (le monstre devient invisible jusqu'à son attaque suivante).
+ */
+export interface ActionLegendaire {
+  /** Nom français affiché. */
+  nom: string
+  /** Nom du SRD, pour l'anglais. */
+  srd: string
+  attaque?: number
+  sort?: AttaqueMonstre
+  soin?: { des: number; plus: number }
+  etat?: 'invisible'
+  /** Condition : le monstre tient un héros (agrippé ou avalé). */
+  sans?: 'charmeOuAgrippe'
+  /** « Ne peut pas être reprise avant le début de son prochain tour » : une fois par manche. */
+  unParTour?: true
+}
+
 export interface ProfilMonstre {
   id: string
   /** Nom dans le SRD. */
@@ -563,8 +582,8 @@ export interface ProfilMonstre {
   regeneration?: number
   /** Avantage aux sauvegardes contre la magie. */
   resistanceMagie?: boolean
-  /** Volontés : effets évités d'office. Coups : attaques supplémentaires à chaque manche, avec la première attaque du profil. */
-  legendaire?: { volontes: number; coups: number }
+  /** Volontés : effets évités d'office. Coups : actions supplémentaires à chaque manche, tirées dans `actions` (sans `actions` : la première attaque du profil). */
+  legendaire?: { volontes: number; coups: number; actions?: ActionLegendaire[] }
   /** `toujours`, ou jusqu'à son premier coup. */
   invisible?: 'toujours' | 'debut'
   /** CA ajoutée contre un coup de mêlée par manche ; à partir de 5, contre n'importe quelle attaque. */
@@ -608,6 +627,8 @@ export interface Monstre extends Combattant {
   usages: Record<number, number>
   /** Parade déjà faite cette manche. */
   pare?: boolean
+  /** Actions légendaires `unParTour` déjà jouées cette manche (leur place dans `actions`). */
+  legendairesPrises?: number[]
   opportunite: boolean
   volontes: number
   /** Blessé par le feu ou l'acide depuis le début de la manche. */
@@ -650,7 +671,7 @@ export interface Evenement {
 }
 
 /** Un coup de monstre à résoudre. */
-export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Sort que personne n'a contré. */ passe?: boolean; /** Attaque enchaînée après la précédente (`puis`). */ suite?: boolean; /** Coup de plus d'un déchaînement. */ deplus?: boolean }
+export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Action légendaire tirée (sa place dans `actions`) ; `sort` : l'attaque jouée quand l'action est un sort. */ action?: number; sort?: AttaqueMonstre; /** Sort que personne n'a contré. */ passe?: boolean; /** Attaque enchaînée après la précédente (`puis`). */ suite?: boolean; /** Coup de plus d'un déchaînement. */ deplus?: boolean }
 
 /** Un coup qui porte, en attente d'une réaction. */
 export interface Attente {

@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, aElan, agitPas, apercu, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
+import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
@@ -280,6 +280,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
   const types = (cle: Cle, liste: TypeDegats[]) => (liste.length ? [t(l, cle, { liste: liste.map((x) => nomDegats(x, l)).join(', ') })] : [])
   return [
     ...(legendaire?.coups ? [t(l, 'monstre.part.coups', { n: legendaire.coups })] : []),
+    ...(legendaire?.coups && legendaire.actions?.length ? [t(l, 'monstre.part.actions', { liste: legendaire.actions.map((x) => (l === 'fr' ? x.nom : x.srd)).join(', ') })] : []),
     ...(legendaire?.volontes ? [reste ? nb(l, reste, 'monstre.part.volontes') : t(l, 'bulle.legendaire.epuisee')] : []),
     ...(regeneration ? [t(l, 'monstre.part.regeneration', { n: regeneration })] : []),
     ...(trait === 'meute' ? [t(l, 'monstre.part.meute')] : []),
@@ -338,7 +339,7 @@ export function vueReaction(v: VueCombat): string {
     const k = o.heros + p.heros.find((y) => y.id === o.heros)!.main.find((c) => c.uid === o.uid)!.carte
     return !vues.has(k) && vues.add(k)
   })
-  const a = attaquesDe(m)[x.coup.attaque]
+  const a = attaqueDuCoup(m, x.coup)
   const monstre = esc(nomCombattant(m, langue))
   let annonce = ''
   if (x.sort) {

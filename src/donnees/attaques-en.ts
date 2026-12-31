@@ -3,6 +3,21 @@
 // Une attaque réunie (« Morsure et griffe ») est composée des noms de ses parties. Les tests vérifient que chaque nom existe dans le texte du SRD du monstre.
 
 export const ATTAQUES_EN: Record<string, string> = {
+  // Actions légendaires
+  'Nuage d’insectes': 'Cloud of Insects',
+  'Sables brûlants': 'Scorching Sands',
+  'Coup de tonnerre': 'Thunderclap',
+  'Magie hilarante': 'Giggling Magic',
+  'Bannissement': 'Banish',
+  'Miasme nocif': 'Noxious Miasma',
+  'Bourrasque glaciale': 'Cold Gale',
+  'Encre toxique': 'Toxic Ink',
+  'Regard aveuglant': 'Blinding Gaze',
+  'Poids des ans': 'Weight of Years',
+  'Téléportation radieuse': 'Radiant Teleport',
+  'Pas qui ébranle le monde': 'World-Shaking Movement',
+  'Éclat de givre': 'Freezing Burst',
+  'Téléportation mortelle': 'Deathly Teleport',
   'Absorption de vie': 'Life Drain',
   'Arbalète de poing': 'Hand Crossbow',
   'Arbalète légère': 'Light Crossbow',
