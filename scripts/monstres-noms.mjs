@@ -236,7 +236,7 @@ Storm Giant|Géant des tempêtes|thor-hammer
 Succubus|Succube|female-vampire
 Swarm of Bats|Nuée de chauves-souris|bat
 Swarm of Crawling Claws|Nuée de mains rampantes|half-dead
-Swarm of Insects|Nuée d’insectes|bee
+Swarm of Insects|Nuage d’insectes|bee
 Swarm of Piranhas|Nuée de piranhas|piranha
 Swarm of Rats|Nuée de rats|rat
 Swarm of Ravens|Nuée de corbeaux|raven
@@ -483,6 +483,8 @@ export const LEGENDAIRES = {
   Lash: 'Coup de fouet', 'Psychic Drain': 'Drain psychique', Pounce: 'Bond', 'Sonic Boom': 'Déflagration sonore', 'Fiery Rays': 'Rayons de feu', 'Commanding Presence': 'Présence impérieuse',
   'Blazing Light': 'Lumière embrasée', 'Guiding Light': 'Lumière guide', 'Mind Invasion': 'Intrusion mentale', Chill: 'Frisson', 'Charging Horn': 'Corne chargeante',
   'Frightful Presence': 'Présence terrifiante', 'Tail Swipe': 'Coup de queue', 'Mind Jolt': 'Secousse mentale', 'Storm Bolt': 'Éclair d’orage', 'Necrotic Strike': 'Frappe nécrotique', 'Arcane Prowl': 'Rôde arcanique', Onslaught: 'Assaut', 'Deathless Strike': 'Frappe immortelle',
+  'Cloud of Insects': 'Nuage d’insectes', 'Scorching Sands': 'Sables brûlants', Thunderclap: 'Coup de tonnerre', 'Giggling Magic': 'Magie hilarante', Banish: 'Bannissement', 'Noxious Miasma': 'Miasme nocif', 'Cold Gale': 'Bourrasque glaciale',
+  'Toxic Ink': 'Encre toxique', 'Blinding Gaze': 'Regard aveuglant', 'Weight of Years': 'Poids des ans', 'Radiant Teleport': 'Téléportation radieuse', 'World-Shaking Movement': 'Pas qui ébranle le monde', 'Cloaked Flight': 'Vol dissimulé',
 }
 
 /** Noms d'attaque qui changent avec l'anatomie du monstre. */

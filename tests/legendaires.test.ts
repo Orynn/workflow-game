@@ -6,6 +6,7 @@ import { MONSTRES, PROFILS } from '../src/moteur/monstres'
 import type { Partie, ProfilMonstre } from '../src/moteur/types'
 import { texteEvenement } from '../src/ui/textes-journal'
 import { particularites } from '../src/ui/combat'
+import { nomAttaque } from '../src/ui/noms'
 
 /** Le héros encaisse tout : CA 1, des milliers de PV. Les jets des monstres sont à 12. */
 function partie(monstres: string[], graine = 1, ca = 1): Partie {
@@ -102,10 +103,22 @@ describe('actions légendaires : conditions', () => {
     expect(actionsLegendaires(p, p.monstres[0]).map((i) => PROFILS.aboleth.legendaire!.actions![i].srd)).toEqual(['Lash'])
     for (let g = 1; g <= 30; g++) expect(fin(aboleth(g, false)).journal.filter((e) => e.cle === 'journal.legendaire.soin')).toEqual([])
   })
-  it('un monstre à tous ses PV ne se soigne pas : l’action n’est pas disponible', () => {
-    const p = aboleth(1, true)
-    p.monstres[0].pv = p.monstres[0].pvMax
-    expect(actionsLegendaires(p, p.monstres[0]).map((i) => PROFILS.aboleth.legendaire!.actions![i].srd)).toEqual(['Lash'])
+  it('Drain psychique blesse le héros tenu (Vol de souvenirs), même quand l’aboleth a tous ses PV', () => {
+    const vues = [...Array(40).keys()].map((g) => {
+      const p = aboleth(g + 1, true)
+      p.monstres[0].pv = p.monstres[0].pvMax
+      return fin(p)
+    }).filter((p) => noms(p).some((x) => x.endsWith('|Drain psychique')))
+    expect(vues.length).toBeGreaterThan(0)
+    for (const p of vues) {
+      expect(p.monstres[0].pv).toBe(p.monstres[0].pvMax)
+      expect(p.journal.some((e) => e.cle === 'journal.vise.heros' && String(e.params!.a).endsWith('|Vol de souvenirs'))).toBe(true)
+    }
+  })
+  it('les tentacules de l’aboleth agrippent : le Drain psychique sert vraiment en combat', () => {
+    const p = partie(['aboleth'])
+    p.monstres[0].intention = { attaque: 0, cible: p.heros[0].id }
+    expect(fin(p).heros[0].etats.etreint).toMatchObject({ monstre: p.monstres[0].id, agrippe: true })
   })
   it('un sort déjà pris cette manche n’est plus disponible ; sans aucune action, le coup est perdu sans erreur', () => {
     const p = partie(['dragon-rouge-adulte'])
@@ -136,6 +149,51 @@ describe('actions légendaires : conditions', () => {
   })
 })
 
+describe('actions légendaires : effets propres', () => {
+  /** Joue la seule action `srd` du monstre, sur un héros qui rate ses sauvegardes, et rend la partie. */
+  function seule(id: string, srd: string, joue: (p: Partie) => void) {
+    const pr = PROFILS[id]
+    const avant = pr.legendaire!
+    pr.legendaire = { ...avant, coups: 1, actions: avant.actions!.filter((x) => x.srd === srd) }
+    try {
+      // Le coup annoncé rate (CA 100) : seul l'effet de l'action légendaire compte.
+      const p = partie([id], 1, 100)
+      p.monstres[0].intention = { attaque: 0, cible: p.heros[0].id }
+      Object.assign(p.heros[0], { inflexible: 0 })
+      p.destin.heros = Array<number>(60).fill(1)
+      joue(fin(p))
+    } finally {
+      pr.legendaire = avant
+    }
+  }
+  it.each([
+    ['adult-black-dragon', 'Cloud of Insects', 22, undefined], ['adult-brass-dragon', 'Scorching Sands', 27, undefined], ['adult-bronze-dragon', 'Thunderclap', 10, undefined],
+    ['adult-copper-dragon', 'Giggling Magic', 24, 'maudit'], ['adult-gold-dragon', 'Banish', 10, 'entrave'], ['adult-green-dragon', 'Noxious Miasma', 7, 'armureRongee'],
+    ['adult-silver-dragon', 'Cold Gale', 14, undefined], ['dragon-blanc-adulte', 'Freezing Burst', 7, undefined], ['dragon-blanc-ancien', 'Freezing Burst', 14, undefined],
+    ['kraken', 'Toxic Ink', 0, 'aveugle'], ['solar', 'Blinding Gaze', 0, 'aveugle'], ['solar', 'Radiant Teleport', 11, undefined], ['sphinx-of-lore', 'Weight of Years', 0, 'maudit'],
+    ['tarrasque', 'World-Shaking Movement', 0, 'aTerre'], ['liche', 'Deathly Teleport', 11, undefined],
+  ] as const)('%s, %s : %i dégâts, état %s', (id, srd, degats, etat) => {
+    seule(id, srd, (p) => {
+      expect(noms(p)).toHaveLength(1)
+      expect(5000 - p.heros[0].pv).toBe(degats)
+      // « À terre » : le héros se relève au début de son tour, l'état est noté dans le journal.
+      if (etat === 'aTerre') expect(p.journal.some((e) => e.cle === 'journal.etat' || String(e.texte).includes('à terre'))).toBe(true)
+      else if (etat) expect(p.heros[0].etats[etat]).toBeDefined()
+    })
+  })
+  it('Encre toxique : aveuglé et empoisonné', () => seule('kraken', 'Toxic Ink', (p) => expect(Object.keys(p.heros[0].etats)).toEqual(expect.arrayContaining(['aveugle', 'empoisonne']))))
+  it('Vol dissimulé : le dragon bleu devient invisible jusqu’à sa prochaine attaque, et ne le reprend pas tant qu’il l’est', () => seule('adult-blue-dragon', 'Cloaked Flight', (p) => {
+    expect(p.monstres[0].etats.invisible).toMatchObject({ fragile: true })
+    expect(actionsLegendaires(p, p.monstres[0])).toEqual([])
+    p.monstres[0].intention = { attaque: 0, cible: p.heros[0].id }
+    PROFILS['adult-blue-dragon'].legendaire!.coups = 0
+    expect(fin(p).monstres[0].etats.invisible).toBeUndefined()
+  }))
+  it('chaque attaque d’une action a un nom anglais', () => {
+    for (const m of MONSTRES) for (const x of m.legendaire?.actions ?? []) if (x.sort) expect(nomAttaque(x.sort, m, 'en'), `${m.id} ${x.nom}`).not.toMatch(/[àâéèêîôûç’]|<|span/)
+  })
+})
+
 describe('actions légendaires : anciens combats et monstres maison', () => {
   it('sans `actions`, le monstre répète l’attaque principale comme avant', () => {
     const pr: ProfilMonstre = PROFILS.ogre
@@ -163,18 +221,15 @@ describe('actions légendaires : les données', () => {
     for (const m of legendaires) for (const x of m.legendaire!.actions ?? []) {
       expect(x.nom, m.id).toBeTruthy()
       expect(x.srd, m.id).toMatch(/^[A-Z][A-Za-z' -]+$/)
-      expect([x.attaque !== undefined, !!x.sort, !!x.soin].filter(Boolean).length, `${m.id} ${x.nom}`).toBe(1)
+      expect([x.attaque !== undefined, !!x.sort, !!x.soin && !x.sort, !!x.etat].filter(Boolean).length, `${m.id} ${x.nom}`).toBe(1)
       if (x.attaque !== undefined) expect(m.attaques[x.attaque], `${m.id} ${x.nom}`).toBeTruthy()
       if (x.sort?.magie) expect(x.unParTour, `${m.id} ${x.nom}`).toBe(true)
     }
   })
   it('« Legendary Actions » ne reste dans « simplifie » que pour un monstre dont une action manque', () => {
-    // Sans aucune action jouable (le Solaire), le monstre répète son attaque principale et garde la mention.
-    const sans = legendaires.filter((m) => !m.legendaire!.actions?.length)
-    expect(sans.map((m) => m.id)).toEqual(['solar'])
-    for (const m of sans) expect(m.simplifie).toContain('Legendary Actions')
-    const entiers = legendaires.filter((m) => !m.simplifie?.includes('Legendary Actions')).map((m) => m.srd).sort()
-    expect(entiers).toEqual(expect.arrayContaining(['Aboleth', 'Adult Red Dragon', 'Ancient Red Dragon', 'Mummy Lord', 'Vampire']))
+    expect(legendaires.filter((m) => !m.legendaire!.actions?.length)).toEqual([])
+    // Le Bouclier chatoyant de la licorne donne des PV temporaires, que les monstres n'ont pas dans ce jeu.
+    expect(legendaires.filter((m) => m.simplifie?.includes('Legendary Actions')).map((m) => m.id)).toEqual(['unicorn'])
     expect(legendaires.length).toBe(30)
   })
   it('la fiche liste les actions, en français et en anglais', () => {

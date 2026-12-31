@@ -539,8 +539,8 @@ export interface PhaseMonstre {
 }
 
 /**
- * Une action légendaire du SRD. Une seule des trois formes : `attaque` (numéro dans la liste du monstre),
- * `sort` (un sort ou un pouvoir à sauvegarde, écrit ici : il ne sert pas pendant le tour du monstre) ou `soin` (PV rendus au monstre).
+ * Une action légendaire du SRD. Une seule de ces formes, sauf le soin qui peut accompagner un `sort` (Drain psychique) : `attaque` (numéro dans la liste du monstre),
+ * `sort` (un sort ou un pouvoir à sauvegarde, écrit ici : il ne sert pas pendant le tour du monstre) ou `soin` (PV rendus au monstre), `etat` (le monstre devient invisible jusqu'à son attaque suivante).
  */
 export interface ActionLegendaire {
   /** Nom français affiché. */
@@ -550,6 +550,7 @@ export interface ActionLegendaire {
   attaque?: number
   sort?: AttaqueMonstre
   soin?: { des: number; plus: number }
+  etat?: 'invisible'
   /** Condition : le monstre tient un héros (agrippé ou avalé). */
   sans?: 'charmeOuAgrippe'
   /** « Ne peut pas être reprise avant le début de son prochain tour » : une fois par manche. */

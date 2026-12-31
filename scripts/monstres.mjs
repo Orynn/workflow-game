@@ -7,6 +7,12 @@ import { ATTAQUES, LEGENDAIRES, NOMS, PROPRES } from './monstres-noms.mjs'
 /** Actions légendaires que le jeu ne joue pas, par monstre, avec la raison. */
 const MANQUES = {}
 
+/** États des actions légendaires que le texte du SRD décrit sans les nommer : 1d6 de moins aux jets d'attaque et un niveau d'épuisement (−2 aux jets) donnent « maudit », −2 à la CA « armure rongée ». */
+const ETATS_LEGENDAIRES = {
+  'Giggling Magic': { surTouche: { etat: 'maudit', duree: 1 } }, 'Weight of Years': { surTouche: { etat: 'maudit', duree: null } }, 'Noxious Miasma': { surTouche: { etat: 'armureRongee', duree: 1, valeur: 2 } },
+  'Toxic Ink': { surTouche: { etat: 'aveugle', duree: 1 }, aussi: { etat: 'empoisonne', duree: 1 } },
+}
+
 const srd = JSON.parse(readFileSync(new URL('./srd-monstres.json', import.meta.url), 'utf8'))
 const tous = srd.monster
 const nomSrd = (m) => (typeof m.srd52 === 'string' ? m.srd52 : m.name)
@@ -72,7 +78,7 @@ function priseDe(texte, { tient = false, jet, initiale = false } = {}) {
   return undefined
 }
 /** Capacités qui demandent un héros déjà tenu par ce monstre. */
-const tientUn = (m) => [...(m.action ?? []), ...(m.bonus ?? [])].some((a) => /^(?:Swallow|Pummel)\b/.test(a.name))
+const tientUn = (m) => [...(m.action ?? []), ...(m.bonus ?? [])].some((a) => /^(?:Swallow|Pummel)\b/.test(a.name)) || (m.legendary ?? []).some((a) => /Charmed or Grappled/.test(clair(a.entries)))
 /**
  * Vie drainée : « Hit Point maximum decreases by an amount equal to the Acid damage taken » (et, pour le vampire, « the vampire regains Hit Points equal to that amount »).
  * Les maladies qui jouent sur les repos longs ou « toutes les 24 heures » ne sont pas reconnues : elles restent notées.
@@ -179,7 +185,7 @@ function icone(nom, type, element) {
   if (RAYONS.test(nom) && type !== 'souffle') return element === 'feu' ? 'fire-ray' : 'bolt-spell-cast'
   return ICONES[type]
 }
-const traduire = (nom) => { if (nom === 'Burst') return 'Explosion';  if (!ATTAQUES[nom]) throw new Error(`Attaque sans nom français : ${nom}`); return ATTAQUES[nom] }
+const traduire = (nom) => { if (nom === 'Burst') return 'Explosion'; if (!ATTAQUES[nom] && LEGENDAIRES[nom]) return LEGENDAIRES[nom]; if (!ATTAQUES[nom]) throw new Error(`Attaque sans nom français : ${nom}`); return ATTAQUES[nom] }
 
 /** Moyenne d'un nombre du SRD : « 11 (2d8 + 2) » ou « 2 ». */
 const valeur = (total, des) => { const x = des && moyenne(des); return x ? x.des + x.plus : Number(total) }
@@ -357,7 +363,11 @@ function actionsLegendaires(m, attaques, simples) {
     const attaque = texte.match(/makes? (?:one|two) ([\w ]+?) attack/)
     const soin = texte.match(/regains (\d+) \(/)
     const garde = (a) => actions.push({ nom, srd: srdNom, ...a, ...((unParTour || a.sort?.magie) && { unParTour: true }) })
-    if (soin && /Charmed or Grappled/.test(texte) && fr) garde({ soin: { des: Number(soin[1]), plus: 0 }, sans: 'charmeOuAgrippe' })
+    // « Utilise Vol de souvenirs et regagne 5 PV » : l'attaque nommée, sur un héros tenu, puis le soin.
+    if (soin && /Charmed or Grappled/.test(texte) && fr) {
+      const { poids: _, ensuite: __, ...a } = attaques.find((x) => x.srd === texte.match(/uses ([A-Z][\w ]+?) and/)[1])
+      garde({ sort: { ...a, tenu: true, poids: 1 }, soin: { des: Number(soin[1]), plus: 0 }, sans: 'charmeOuAgrippe' })
+    } else if (fr && /cast Invisibility on itself/.test(texte)) garde({ etat: 'invisible' })
     else if (sort && SORTS[sort[1]] && incantation(m) && fr) {
       const { dd, bonus } = incantation(m)
       const niveau = Number(sort[2] ?? NIVEAUX[sort[1]])
@@ -371,6 +381,9 @@ function actionsLegendaires(m, attaques, simples) {
       else if (simple) garde({ sort: { ...simple, poids: 1 } })
       else manques.push(`${srdNom} : l'attaque ${attaque[1]} n'existe pas dans le jeu`)
     } else if (fr && /^The \w+ uses [A-Z][\w' -]+\.$/.test(texte) && attaques.some((a) => a.srd === texte.match(/uses ([^.]+)\./)[1])) garde({ attaque: attaques.findIndex((a) => a.srd === texte.match(/uses ([^.]+)\./)[1]) })
+    else if (fr && /SAVE:/.test(texte)) garde({ sort: { ...pouvoir(srdNom, texte.slice(texte.indexOf('SAVE:')), '', new Set()) ?? { nom: fr, icone: icone(srdNom, 'souffle'), type: 'souffle', nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: CARACS[texte.match(/SAVE:(\w+)/)[1]], dd: Number(texte.match(/SAVE:\w+ (\d+)/)[1]) }, seul: true }, ...ETATS_LEGENDAIRES[srdNom], poids: 1 } })
+    // L'onde de choc de la tarrasque : tout un rang à terre, sans sauvegarde.
+    else if (fr && /shock wave/.test(texte)) garde({ sort: { nom: fr, icone: 'earth-crack', type: 'souffle', nombre: 1, bonus: 0, des: 0, plus: 0, surTouche: { etat: 'aTerre', duree: null }, poids: 1 } })
     else manques.push(`${srdNom} : ${fr ? 'effet' : 'action'} sans équivalent dans le jeu (${/SAVE:/.test(texte) ? 'sauvegarde avec effet propre' : /teleport|moves|fly/i.test(texte) ? 'déplacement' : 'effet propre'})`)
   }
   return { actions, manques }
@@ -573,6 +586,11 @@ function profil(m) {
   if (loin && loin >= meilleure('melee') && !m.legendary && !m.legendaryActions && (p.pv < 160 || sorts.length) && p.trait !== 'meute') p.rang = 'arriere'
   if (m.legendary?.length) {
     p.coups = m.legendaryActions ?? 3
+    // L'aboleth : ses tentacules agrippent sans entraver, et Vol de souvenirs demande un héros agrippé.
+    if (srd === 'Aboleth') {
+      for (const a of [...p.attaques, ...simples]) if (a.prise) a.prise.agrippe = true
+      for (const a of p.attaques) if (a.srd === 'Consume Memories') a.tenu = true
+    }
     for (const a of p.attaques) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
     for (const a of simples) if (PROPRES[srd]?.[a.srd]) a.nom = PROPRES[srd][a.srd]
     const { actions, manques } = actionsLegendaires(m, p.attaques, simples)

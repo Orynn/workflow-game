@@ -160,11 +160,14 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
   {
-    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell', 'Legendary Actions'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
+    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door', 'Counterspell'], nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: {
       volontes: 4, coups: 1,
-      // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Déplacement et Regard effrayant : pas joués.
-      actions: [{ nom: 'Rupture vitale', srd: 'Disrupt Life', attaque: 1, unParTour: true }],
+      // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Téléportation mortelle : les héros proches de l'endroit quitté, sans sauvegarde.
+      actions: [
+        { nom: 'Téléportation mortelle', srd: 'Deathly Teleport', sort: { nom: 'Téléportation mortelle', icone: 'death-zone', type: 'souffle', proche: true, nombre: 1, bonus: 0, des: 11, plus: 0, element: { degats: 'necrotique' }, poids: 1 } },
+        { nom: 'Rupture vitale', srd: 'Disrupt Life', attaque: 1, unParTour: true },
+      ],
     }, parade: 5, bouclier: true, description: 'Mage immortel. Ses sorts atteignent n’importe qui.',
     attaques: [
       { nom: 'Éclat occulte', icone: 'bolt-spell-cast', type: 'distance', nombre: 3, bonus: 12, des: 26, plus: 5, element: { degats: 'force' }, poids: 3 },
@@ -257,11 +260,14 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'dragon-blanc-adulte', srd: 'Adult White Dragon', fp: '13', simplifie: ['Legendary Actions'], nom: 'Dragon blanc adulte', icone: 'dragon-head', ca: 18, pv: 200, xp: 10000, rang: 'avant', type: 'dragon', sauvegardes: mods(6, 5, 6, -1, 6, 1),
+    id: 'dragon-blanc-adulte', srd: 'Adult White Dragon', fp: '13', nom: 'Dragon blanc adulte', icone: 'dragon-head', ca: 18, pv: 200, xp: 10000, rang: 'avant', type: 'dragon', sauvegardes: mods(6, 5, 6, -1, 6, 1),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: {
       volontes: 3, coups: 3,
-      // Éclat de givre (Freezing Burst) n'est pas joué : il reste dans « simplifie ». Le déplacement du Bond non plus.
-      actions: [{ nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 1 } }],
+      // Le SRD : Bond se déplace d'abord, Éclat de givre met la vitesse à 0. Sans déplacement libre, ces deux parties n'ont pas d'usage ici.
+      actions: [
+        { nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 1 } },
+        { nom: 'Éclat de givre', srd: 'Freezing Burst', sort: { nom: 'Éclat de givre', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 7, plus: 0, element: { degats: 'froid' }, sauvegarde: { carac: 'con', dd: 14 }, toutOuRien: true, poids: 1 }, unParTour: true },
+      ],
     }, description: 'Terreur des sommets. Frappe encore entre vos tours.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 11, des: 11.5, plus: 6, element: { des: 4.5, degats: 'froid' }, poids: 2 },
@@ -293,10 +299,13 @@ const ECRITS: ProfilMonstre[] = [
     }],
   },
   {
-    id: 'dragon-blanc-ancien', srd: 'Ancient White Dragon', fp: '20', simplifie: ['Legendary Actions'], nom: 'Dragon blanc ancien', icone: 'dragon-head', ca: 20, pv: 333, xp: 25000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 8, 0, 7, 4),
+    id: 'dragon-blanc-ancien', srd: 'Ancient White Dragon', fp: '20', nom: 'Dragon blanc ancien', icone: 'dragon-head', ca: 20, pv: 333, xp: 25000, rang: 'avant', type: 'dragon', sauvegardes: mods(8, 6, 8, 0, 7, 4),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], legendaire: {
       volontes: 4, coups: 3,
-      actions: [{ nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 1 } }],
+      actions: [
+        { nom: 'Bond', srd: 'Pounce', sort: { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 1, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 1 } },
+        { nom: 'Éclat de givre', srd: 'Freezing Burst', sort: { nom: 'Éclat de givre', icone: 'dragon-breath', type: 'souffle', nombre: 1, bonus: 0, des: 14, plus: 0, element: { degats: 'froid' }, sauvegarde: { carac: 'con', dd: 20 }, toutOuRien: true, poids: 1 }, unParTour: true },
+      ],
     }, description: 'Des siècles de chasse et de froid.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 14, des: 16, plus: 8, element: { des: 7, degats: 'froid' }, poids: 2 },

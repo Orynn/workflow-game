@@ -1786,7 +1786,8 @@ export function actionsLegendaires(p: Partie, m: Monstre): number[] {
   return (profilDe(m).legendaire?.actions ?? []).flatMap((x, i) => {
     if (x.unParTour && m.legendairesPrises?.includes(i)) return []
     if (x.sans === 'charmeOuAgrippe' && !tenusPar(p, m).length) return []
-    if (x.soin) return m.pv < m.pvMax ? [i] : []
+    if (x.etat) return m.etats[x.etat] || m.etats.silence ? [] : [i]
+    if (x.soin && !x.sort) return m.pv < m.pvMax ? [i] : []
     const a = x.sort ?? (x.attaque === undefined ? undefined : attaques[x.attaque])
     // Un monstre réduit au silence ne lance plus de sort.
     if (m.etats.silence && a?.magie) return []
@@ -1808,6 +1809,12 @@ function tirerLegendaire(p: Partie, m: Monstre, coup: Coup): boolean {
     const gain = Math.min(Math.floor(x.soin.des + x.soin.plus), m.pvMax - m.pv)
     m.pv += gain
     noter(p, { genre: 'soin', auteur: m.id, cible: m.id, montant: gain, ...msg('journal.legendaire.soin', { c: C(m), x: L(m, x), n: gain }) })
+    if (!x.sort) return false
+  }
+  if (x.etat) {
+    // Le sort Invisibilité : il prend fin à l'attaque suivante du monstre.
+    m.etats[x.etat] = { jusqua: null, fragile: true }
+    noter(p, { genre: 'etat', auteur: m.id, cible: m.id, ...msg('journal.legendaire.action', { c: C(m), x: L(m, x) }) })
     return false
   }
   if (x.sort) coup.sort = x.sort
@@ -1815,7 +1822,7 @@ function tirerLegendaire(p: Partie, m: Monstre, coup: Coup): boolean {
   // Plusieurs jets (les rayons d'un sort) : les coups suivants sont les mêmes, tirés sans nouveau tirage.
   const jets = attaqueDuCoup(m, coup)
   if (jets.type !== 'souffle' && jets.nombre > 1) p.file.unshift(...Array.from({ length: Math.floor(jets.nombre) - 1 }, () => ({ ...coup })))
-  noter(p, { genre: 'info', auteur: m.id, ...msg('journal.legendaire.action', { c: C(m), x: L(m, x) }) })
+  if (!x.soin) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.legendaire.action', { c: C(m), x: L(m, x) }) })
   return true
 }
 
