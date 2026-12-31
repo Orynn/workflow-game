@@ -155,6 +155,9 @@ export interface Effet {
   combo?: Combo
 }
 
+/** Type de coup d'une arme ou d'une attaque : une étiquette en plus du type de dégâts, qui ne le remplace pas. */
+export type TypeCoup = 'tranchant' | 'perforant' | 'contondant'
+
 export interface Attaque {
   nombre: number
   des: number
@@ -162,6 +165,8 @@ export interface Attaque {
   mod: boolean
   genre: 'arme' | 'sort'
   degats: TypeDegats
+  /** Type de coup. Absent : celui de l'arme tenue pour une attaque « avec l'arme », sinon aucun. */
+  coup?: TypeCoup
   surTouche?: Effet[]
   /** Dégâts « dés » infligés à un deuxième ennemi du même rang en cas de touche. */
   enchaine?: number
@@ -467,6 +472,8 @@ export interface AttaqueMonstre {
   bonus: number
   des: number
   plus: number
+  /** Type de coup du SRD (Slashing, Piercing, Bludgeoning). Absent d'un monstre maison ou d'avant : aucun. */
+  coup?: TypeCoup
   /** Part des dés qui n'est pas physique. Sans `des` : toute l'attaque. */
   element?: { des?: number; degats: TypeDegats }
   /** Dégâts ajoutés quand l'attaque a l'avantage. */
@@ -576,6 +583,10 @@ export interface ProfilMonstre {
   immunites: TypeDegats[]
   resistances?: TypeDegats[]
   vulnerabilites: TypeDegats[]
+  /** Immunité, résistance ou vulnérabilité à un seul des deux coups tranchant ou perforant : elle vise seulement ce coup d'arme (« Slashing or Piercing only »). */
+  coups?: { immunites?: TypeCoup[]; resistances?: TypeCoup[]; vulnerabilites?: TypeCoup[] }
+  /** Division (Split) : un coup de ces types, ou qui le fait passer à la moitié de ses PV, partage en deux le monstre debout avec au moins `seuil` PV, `fois` fois au plus (une taille de moins à chaque fois). */
+  divise?: { seuil: number; types: (TypeCoup | 'foudre')[]; fois: number }
   immunitesEtats: Etat[]
   trait?: 'meute' | 'robuste'
   /** PV regagnés à chaque manche, sauf après une blessure de feu ou d'acide. */
@@ -641,6 +652,8 @@ export interface Monstre extends Combattant {
   brule: boolean
   /** Nombre de phases déjà commencées. Absent d'un combat enregistré avant les phases : 0. */
   phase?: number
+  /** Combien de fois ce monstre a déjà été divisé (chaque moitié est d'une taille de moins). Absent : jamais. */
+  divisions?: number
   /** Manche où il a été invoqué : il n'agit pas cette manche-là. Absent d'un monstre présent dès le départ. */
   arrivee?: number
   /** L'élan est dépensé : son premier coup de mêlée a eu lieu. Absent : il en a encore un. Effacé quand le monstre change de rang. */

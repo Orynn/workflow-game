@@ -105,6 +105,7 @@ export function decrireEn(c: Carte): string {
 
 // ---------- Armes ----------
 
+const COUPS_EN = { tranchant: 'Slashing', perforant: 'Piercing', contondant: 'Bludgeoning' } as const
 const PORTEES_EN: Record<keyof typeof PORTEES, string> = { melee: 'Melee attack.', souple: 'Melee at the front, throw from the back.', distance: 'Ranged attack.' }
 const BOTTES_EN: Record<Botte, string> = {
   enchaine: 'If it hits, also hits a neighbor.', erafle: 'A missed attack still deals half damage.', vive: 'Also gives a light attack that costs nothing.',
@@ -197,7 +198,7 @@ function decrireBaseEn(f: Pick<Fiche, 'classe' | 'arme' | 'bouclier'>): string {
   const a = ARMES[f.arme!]
   if (!INFOS[f.classe].armes) return `${a.srd}: a weapon attack card in the deck.`
   const botte = CLASSES_BOTTES.includes(f.classe) ? ` ${BOTTES_EN[a.botte]}` : ''
-  return `${a.srd}: it is the basic attack. ${PORTEES_EN[a.portee]}${botte}${a.legere && !(botte && a.botte === 'vive') ? ' Also gives a light attack, as a bonus action.' : ''}`
+  return `${a.srd}: it is the basic attack. ${PORTEES_EN[a.portee]} ${COUPS_EN[a.coup]} blow.${botte}${a.legere && !(botte && a.botte === 'vive') ? ' Also gives a light attack, as a bonus action.' : ''}`
 }
 
 /** Ce que fait un objet dans le jeu : le texte du moteur en français, sa version anglaise sinon. */

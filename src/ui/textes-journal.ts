@@ -163,6 +163,8 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.phase.chaudron': '{c} stirs the cauldron, and frogs leap out of it.',
   'journal.invoque': '{n} {n#reinforcement arrives|reinforcements arrive}: {liste}.',
   'journal.invoque.aucun': 'There is no room left: no reinforcement arrives.',
+  'journal.divise': '{c} splits: {a} HP for {c}, {b} HP for {d}, which will act next round.',
+  'journal.divise.plein': 'There is no room left: {c} does not split.',
   'journal.mourant.releve': '{c} gets up with 1 HP.',
   'journal.mourant.meurt': '{c} dies.',
   'journal.mourant.stable': '{c} is stable.',

@@ -1,5 +1,5 @@
 import { ARMES, LAMES, tientBouclier } from './armes'
-import { baseDe, CARTES, combosDe, paquetDe, paquetsDuGroupe } from './cartes'
+import { BASES, baseDe, CARTES, combosDe, paquetDe, paquetsDuGroupe } from './cartes'
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
@@ -7,7 +7,7 @@ import { equipementDe, modsPortes } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, L, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
-import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeDegats } from './types'
+import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeCoup, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
 export const EFFORT = 3
@@ -340,7 +340,7 @@ export function mesures(heros: Heros, base: Carte, emplacement?: number, partie?
   const soutien = partie ? bonusSoutien(partie, h, carte) : undefined
   const { attaque: a, sauvegarde: s, auto, soin } = carte
   return {
-    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: coupsDe(h, a), degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0)) - malusDegats(h)), type: typeArme(h, a) } }),
+    ...(a && { attaque: { toucher: bonusTotal(h, a, estMelee(h, carte)), nombre: coupsDe(h, a), degats: Math.max(0, Math.floor(a.des + (a.mod ? modDe(h, a.genre) : 0)) - malusDegats(h)), type: typeArme(h, a), coup: coupPhysique(h, a) } }),
     ...(s && { sauvegarde: { carac: s.carac, dd: ddSorts(h), degats: Math.max(0, Math.floor(s.des) - malusDegats(h)), type: s.degats, moitie: s.moitie } }),
     ...(auto && { auto: { degats: Math.floor(auto.des), type: auto.degats } }),
     ...(soin && { soin: pvRendus(h, carte), ...(soutien && { combo: soutien.des }) }),
@@ -508,12 +508,25 @@ const soinAbsorbe = (m: Monstre, brut: number, type: TypeDegats, plus: { montant
 /** Esquive (Evasion) : jouée contre une sauvegarde de Dextérité qui permet la moitié, tant que le monstre peut agir. */
 const esquive = (m: Monstre, carac: Carac, moitie: boolean) => carac === 'dex' && moitie && !!profilDe(m).esquive && !(entrave(m) || m.etats.etourdi || m.etats.paralyse || m.etats.endormi)
 
-function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros): number {
+/**
+ * Dégâts après résistances. `coup` (le type de coup d'une arme) ne sert qu'aux monstres qui ne craignent que le tranchant ou
+ * que le perforant : sur des dégâts d'arme, leur immunité, résistance ou vulnérabilité vise ce coup-là seulement.
+ */
+function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros, coup?: TypeCoup): number {
   const pr = profilDe(m)
   if (absorbe(m, type)) return 0
-  if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type)) return montant
-  return pr.immunites.includes(type) ? 0 : pr.vulnerabilites.includes(type) ? montant * 2 : pr.resistances?.includes(type) ? Math.floor(montant / 2) : montant
+  const k = type === 'arme' && coup ? pr.coups : undefined
+  if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type) && !k?.immunites?.includes(coup!) && !k?.vulnerabilites?.includes(coup!)) return montant
+  if (pr.immunites.includes(type) || k?.immunites?.includes(coup!)) return 0
+  if (pr.vulnerabilites.includes(type) || k?.vulnerabilites?.includes(coup!)) return montant * 2
+  return pr.resistances?.includes(type) || k?.resistances?.includes(coup!) ? Math.floor(montant / 2) : montant
 }
+
+/** Type de coup d'une attaque de héros : celui de la carte, sinon celui de l'arme tenue pour une attaque « avec l'arme » (les poings : contondant). */
+const coupDe = (h: Heros, a: Attaque): TypeCoup | undefined => a.coup ?? (a.genre === 'arme' && a.degats === 'arme' ? (h.arme ? ARMES[h.arme]?.coup : BASES[h.classe]?.attaque?.coup ?? 'contondant') : undefined)
+
+/** Le coup qui compte pour les résistances et la division : une arme dont la magie change tout le type de dégâts n'a plus de coup. */
+const coupPhysique = (h: Heros, a: Attaque): TypeCoup | undefined => (typeArme(h, a) === a.degats ? coupDe(h, a) : undefined)
 
 const insensible = (m: Monstre, e: Effet) => [e.etat, e.comme].some((x) => x && profilDe(m).immunitesEtats.includes(x))
 const effetsPossibles = (m: Monstre, effets: Effet[]) => effets.filter((e) => !insensible(m, e))
@@ -631,10 +644,10 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
   r.combo = bonusCombo(p, h, carte, cible)
   const brut = Math.max(0, degatsSelon(critique ? 'critique' : 'touche', a.des + sournoise(p, h, a, c.mode, cible) + sauvagerie(h, a) + r.combo, plus) - malusDegats(h))
   const renfort = renforts(h, a, cible, critique, c.melee)
-  r.degats = selonType(cible, brut, typeArme(h, a), h) + renfort.reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
+  r.degats = selonType(cible, brut, typeArme(h, a), h, coupPhysique(h, a)) + renfort.reduce((t, x) => t + selonType(cible, x.montant, x.type), 0)
   r.soigne = rendu(brut, typeArme(h, a), renfort)
   r.absorbe = absorbant(brut, typeArme(h, a), renfort)
-  r.moitie = selonType(cible, Math.max(0, degatsSelon('effleure', a.des, plus) - malusDegats(h)), typeArme(h, a), h)
+  r.moitie = selonType(cible, Math.max(0, degatsSelon('effleure', a.des, plus) - malusDegats(h)), typeArme(h, a), h, coupPhysique(h, a))
   return r
 }
 
@@ -924,12 +937,15 @@ function verifierFin(p: Partie): boolean {
 }
 
 /** Renvoie les PV perdus. */
-function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros): number {
-  const montant = Math.min(m.pv, selonType(m, brut, type, h) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
+function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros, coup?: TypeCoup): number {
+  const montant = Math.min(m.pv, selonType(m, brut, type, h, coup) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
   const soin = soinAbsorbe(m, brut, type, plus)
+  // Division : le SRD la joue sur un coup tranchant ou de foudre, même quand l'immunité du monstre en annule les dégâts, et quand le monstre passe à la moitié de ses PV.
+  const divisee = divise(m, brut, type, plus, coup) || (!!profilDe(m).divise && m.pv > m.pvMax / 2 && m.pv - montant <= m.pvMax / 2)
   if (montant <= 0) {
     if (soin > 0) absorber(p, m, soin)
     else if (brut > 0) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
+    if (divisee) partager(p, m)
     return 0
   }
   m.pv -= montant
@@ -956,8 +972,38 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     entrerEnPhase(p, m)
     // La part absorbée du même coup (une arme et du feu) rend ses PV une fois la part qui blesse comptée, phases comprises.
     if (soin > 0) absorber(p, m, soin)
+    if (divisee) partager(p, m)
   }
   return montant
+}
+
+/** Ce coup (tranchant, de foudre…) est-il de ceux qui divisent ce monstre ? Les dégâts d'une part seule du coup comptent (une arme tranchante et du feu). */
+function divise(m: Monstre, brut: number, type: TypeDegats, plus: { montant: number; type: TypeDegats }[], coup?: TypeCoup): boolean {
+  const d = profilDe(m).divise
+  if (!d) return false
+  const types: string[] = d.types
+  return (brut > 0 && (types.includes(type) || (!!coup && types.includes(coup)))) || plus.some((x) => x.montant > 0 && types.includes(x.type))
+}
+
+/**
+ * Division (Split) : le monstre debout, avec au moins `seuil` PV, se partage en deux. Chacun a la moitié des PV (arrondie vers le bas) et une taille
+ * de moins, donc `fois` divisions au plus. Le double arrive sur le même rang, comme un renfort : il n'agit qu'à la manche suivante. Il n'y a jamais plus de `MONSTRES_MAX` monstres debout.
+ */
+function partager(p: Partie, m: Monstre) {
+  const d = profilDe(m).divise
+  if (!d || !debout(m) || m.pv < Math.max(1, d.seuil) || (m.divisions ?? 0) >= d.fois) return
+  if (p.monstres.filter(debout).length >= MONSTRES_MAX) {
+    noter(p, { genre: 'info', cible: m.id, ...msg('journal.divise.plein', { c: C(m) }) })
+    return
+  }
+  const moitie = Math.floor(m.pv / 2)
+  m.pv = moitie
+  m.divisions = (m.divisions ?? 0) + 1
+  const double: Monstre = { ...creerMonstre(`m${p.monstres.length}`, m.profil, PROFILS[m.profil].nom), pv: moitie, pvMax: m.pvMax, rang: m.rang, arrivee: p.manche, divisions: m.divisions, ...(m.phase ? { phase: m.phase } : {}) }
+  p.monstres.push(double)
+  numeroter(p, m.profil)
+  for (const e of p.journal) if (e.cle) e.texte = texteFrancais(p, { cle: e.cle, params: e.params })
+  noter(p, { genre: 'info', cible: m.id, ...msg('journal.divise', { c: C(m), a: m.pv, b: moitie, d: C(double) }) })
 }
 
 /** Le monstre regagne les PV d'un élément qu'il absorbe, sans dépasser son maximum. */
@@ -1258,7 +1304,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const lame = net && a.genre === 'arme' && h.equipement.lame ? LAMES[h.equipement.lame] : undefined
     const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
     if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
-    const perdus = blesserMonstre(p, cible, Math.max(0, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0) - malusDegats(h)), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h)
+    const perdus = blesserMonstre(p, cible, Math.max(0, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0) - malusDegats(h)), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h, coupPhysique(h, a))
     if (amorceur && relayeur) {
       const pleins = [amorceur, relayeur].filter((x) => x.main.length >= MAIN_MAX)
       piocher(p, amorceur, 1)
@@ -1304,7 +1350,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       for (const e of a.surTouche ?? []) if (!dureDeja(p, cible, e)) poserEtat(p, cible, e, ddSorts(h), undefined, a.genre === 'sort', h)
       if (balayage) {
         const voisin = plusBlesse(p.monstres.filter((m) => present(m) && m.id !== cible.id && m.rang === cible.rang))
-        if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats)
+        if (voisin) blesserMonstre(p, voisin, Math.floor(balayage), a.degats, false, [], undefined, coupPhysique(h, a))
         balayage = undefined
       }
     }
