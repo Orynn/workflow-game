@@ -311,7 +311,7 @@ describe('5. la bulle et le contour', () => {
     // Une leçon à lire n'a pas de touche à nommer : « Suivant » a le focus.
     expect(consigne(0, etat(p), 'fr', { clavier: true }).texte).not.toContain('Touche')
     expect(toucheDe('rang', etat(p), 'fr')).toBe('M')
-    expect(toucheDe('fin', etat(p), 'fr')).toBe('T')
+    expect(toucheDe('fin', etat(p), 'fr')).toBe('N')
     expect(toucheDe('onglet-magicien', etat(p), 'fr')).toBe('H')
   })
   it('la carte du sort montrée est la deuxième de la main, au bon numéro de touche', () => {
@@ -481,5 +481,5 @@ it('la consigne nomme la touche choisie par le joueur', () => {
   reglerTouches({ fin: 'g' })
   expect(toucheDe('fin', e, 'fr')).toBe('G')
   reglerTouches({})
-  expect(toucheDe('fin', e, 'fr')).toBe('T')
+  expect(toucheDe('fin', e, 'fr')).toBe('N')
 })
