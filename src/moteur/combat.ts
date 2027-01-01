@@ -1071,7 +1071,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   }
   m.pv -= montant
   // Membres détachés : les dégâts tranchants d'un tour de héros s'additionnent (voir `detacherMembres`).
-  if (coup === 'tranchant' && type === 'arme' && profilDe(m).membre) m.tranchant = (m.tranchant ?? 0) + montant
+  if (coup === 'tranchant' && type === 'arme' && p.phase === 'heros' && profilDe(m).membre) m.tranchant = (m.tranchant ?? 0) + montant
   // Les coups d'un héros avalé comptent pour le faire recracher.
   if (h?.etats.avale?.monstre === m.id) m.dedans = (m.dedans ?? 0) + montant
   noter(p, { genre: 'degats', cible: m.id, montant, ...msg('journal.degats', { c: C(m), n: montant }) })
@@ -1086,6 +1086,11 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     m.intention = null
     noter(p, { genre: 'chute', cible: m.id, ...msg('journal.vaincu', { c: C(m) }) })
     finirCharmes(p, m)
+    // Animate Trees : les arbres ne tiennent que tant que le tréant est debout.
+    const { arbres } = profilDe(m)
+    const tombes = arbres ? tenusDe(p, m, arbres.profil) : []
+    for (const x of tombes) x.pv = 0
+    if (tombes.length) noter(p, { genre: 'chute', cible: m.id, ...msg('journal.arbres.tombent', { c: C(m), liste: `c:${tombes.map((x) => x.id).join(',')}` }) })
     const { explosion } = profilDe(m)
     if (explosion && m.rang === 'avant') {
       noter(p, { genre: 'info', auteur: m.id, ...msg('journal.explose', { c: C(m) }) })
@@ -1223,7 +1228,7 @@ function leverEsprit(p: Partie, h: Heros) {
   const d = maitre && profilDe(maitre).leve
   if (!maitre || !d || tenusDe(p, maitre, d.profil).length >= d.max) return
   const [esprit] = invoquer(p, { profil: d.profil, nombre: 1 }, maitre)
-  if (!esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.specter.plein',{ c: C(maitre), c2: C(h) }) })
+  if (!esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.specter.plein', { c: C(maitre), c2: C(h) }) })
   noter(p, { genre: 'info', auteur: maitre.id, cible: h.id, ...msg('journal.specter', { c: C(maitre), c2: C(h), d: C(esprit) }) })
 }
 
@@ -1248,6 +1253,7 @@ function capaciteAutomatique(p: Partie, m: Monstre): boolean {
   if (vol && victime) {
     m.bonusManche = p.manche
     rompreFragiles(m, p)
+    noter(p, { genre: 'info', auteur: m.id, cible: victime.id, ...msg('journal.consomme.tente', { c: C(m), c2: C(victime) }) })
     if (sauver(p, victime, 'con', vol.dd, W('volDeVie'))) return true
     victime.mort = true
     const gain = Math.min(Array.from({ length: vol.des }, () => Math.floor(alea(p) * vol.faces) + 1).reduce((a, b) => a + b, 0), m.pvMax - m.pv)

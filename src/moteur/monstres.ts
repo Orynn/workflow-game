@@ -111,7 +111,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'ame-en-peine', srd: 'Wraith', fp: '5', leve: { profil: 'specter', max: 7 },nom: 'Âme-en-peine', icone: 'spectre', ca: 13, pv: 67, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(-2, 3, 3, 1, 2, 2),
+    id: 'ame-en-peine', srd: 'Wraith', fp: '5', leve: { profil: 'specter', max: 7 }, nom: 'Âme-en-peine', icone: 'spectre', ca: 13, pv: 67, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(-2, 3, 3, 1, 2, 2),
     immunites: ['necrotique', 'poison'], resistances: ['acide', 'arme', 'contondant', 'feu', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'aTerre', 'entrave', 'fascine', 'paralyse'], description: 'Sans corps : les armes et le feu ne lui font que la moitié des dégâts.',
     attaques: [
       { nom: 'Absorption de vie', icone: 'spectre', type: 'melee', nombre: 1, bonus: 6, des: 18, plus: 3, element: { degats: 'necrotique' }, drain: {}, poids: 1 },
@@ -189,7 +189,7 @@ const ECRITS: ProfilMonstre[] = [
     }],
   },
   {
-    id: 'troll', srd: 'Troll', fp: '5', membre: { profil: 'troll-limb', seuil: 15, fois: 4 },nom: 'Troll', icone: 'troll', ca: 15, pv: 94, xp: 1800, rang: 'avant', type: 'geant', sauvegardes: mods(4, 1, 5, -2, -1, -2),
+    id: 'troll', srd: 'Troll', fp: '5', membre: { profil: 'troll-limb', seuil: 15, fois: 4 }, nom: 'Troll', icone: 'troll', ca: 15, pv: 94, xp: 1800, rang: 'avant', type: 'geant', sauvegardes: mods(4, 1, 5, -2, -1, -2),
     immunites: [], vulnerabilites: [], immunitesEtats: [], regeneration: 15, description: 'Regagne 15 PV par manche, sauf s’il a été brûlé par le feu ou l’acide.',
     attaques: [
       { nom: 'Lacération', icone: 'claw-slashes', type: 'melee', nombre: 3, bonus: 7, des: 7, plus: 4, poids: 1 },

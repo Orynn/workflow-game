@@ -152,6 +152,8 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.arbres', { c: C(g1), n: 1, liste: C(ogre) }, 'Animation des arbres : Gobelin 1 réveille 1 arbre : Ogre.', 'Animate Trees: Goblin 1 awakens 1 tree: Ogre.'],
     ['journal.arbres', { c: C(g1), n: 2, liste: `${C(ogre)},${ogre.id}` }, 'Animation des arbres : Gobelin 1 réveille 2 arbres : Ogre, Ogre.', 'Animate Trees: Goblin 1 awakens 2 trees: Ogre, Ogre.'],
     ['journal.consomme', { c: C(g1), c2: C(h), n: 10 }, 'Vol de vie : Gobelin 1 boit la vie de Brunehaut, qui meurt, et regagne 10 PV.', 'Consume Life: Goblin 1 drinks the life of Brunhild, who dies, and regains 10 HP.'],
+    ['journal.consomme.tente', { c: C(g1), c2: C(h) }, 'Vol de vie : Gobelin 1 tente de boire la vie de Brunehaut.', 'Consume Life: Goblin 1 tries to drink the life of Brunhild.'],
+    ['journal.arbres.tombent', { c: C(g1), liste: `${C(ogre)},${ogre.id}` }, 'Gobelin 1 tombe : ses arbres s’effondrent (Ogre, Ogre).', 'Goblin 1 falls: its trees collapse (Ogre, Ogre).'],
     ['journal.disparait', { c: C(g1) }, 'Disparition : Gobelin 1 devient invisible tant qu’il se concentre.', 'Vanish: Goblin 1 turns invisible while it concentrates.'],
     ['journal.disparition.fin', { c: C(g1) }, 'Gobelin 1 redevient visible.', 'Goblin 1 becomes visible again.'],
     ['journal.attaque', { c: C(h), k: K(arme), c2: C(g1), w: W('touche') }, 'Brunehaut, Épée longue sur Gobelin 1 : touche.', 'Brunhild, Longsword on Goblin 1: hit.'],

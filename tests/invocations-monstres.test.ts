@@ -170,6 +170,16 @@ describe('Animate Trees (tréant)', () => {
     expect(r.monstres.filter((m) => m.maitre)).toHaveLength(2)
     expect(cles(r, 'journal.arbres')).toBe(1)
   })
+  it('quand le tréant tombe, ses arbres tombent avec lui (SRD)', () => {
+    const q = finir(partie(['treant']))
+    expect(q.monstres.filter((m) => m.maitre === 'm0' && debout(m))).toHaveLength(2)
+    q.monstres[0].pv = 1
+    q.destin.heros = Array<number>(300).fill(20)
+    const r = epee(q)
+    expect(r.monstres[0].pv).toBe(0)
+    expect(r.monstres.filter(debout)).toHaveLength(0)
+    expect(cles(r, 'journal.arbres.tombent')).toBe(1)
+  })
   it('un arbre animé n’en anime pas d’autres', () => {
     const p = partie(['treant'])
     p.monstres[0].maitre = 'ailleurs'
@@ -222,6 +232,10 @@ describe('Consume Life et Vanish (feu follet)', () => {
     expect(q.heros[0].mort).toBeFalsy()
     expect(cles(q, 'journal.consomme')).toBe(0)
     expect(q.monstres[0].pv).toBeLessThanOrEqual(27)
+    // Le journal nomme tout de même le feu follet, le héros et la capacité.
+    const e = q.journal.find((x) => x.cle === 'journal.consomme.tente')!
+    expect(texteEvenement(e, q, 'fr')).toMatch(/Vol de vie.*Feu follet.*/)
+    expect(texteEvenement(e, q, 'en')).toContain('Consume Life')
   })
   it('aucun héros à 0 PV : pas de vol de vie', () => {
     const p = partie(['will-o-wisp'])
@@ -305,7 +319,7 @@ describe('ce que le joueur voit', () => {
     for (const id of ['troll', 'ame-en-peine', 'treant', 'will-o-wisp']) for (const l of ['fr', 'en'] as const) expect(lignes(id, l), `${id} ${l}`).not.toMatch(/\b(pieds|feet|ft)\b/)
   })
   it('chaque message du journal existe dans le moteur', () => {
-    for (const cle of ['journal.membre', 'journal.membre.plein', 'journal.specter', 'journal.specter.plein', 'journal.arbres', 'journal.consomme', 'journal.disparait', 'journal.disparition.fin']) expect(GABARITS[cle], cle).toBeTruthy()
+    for (const cle of ['journal.membre', 'journal.membre.plein', 'journal.specter', 'journal.specter.plein', 'journal.arbres', 'journal.consomme', 'journal.consomme.tente', 'journal.arbres.tombent', 'journal.disparait', 'journal.disparition.fin']) expect(GABARITS[cle], cle).toBeTruthy()
   })
 })
 
