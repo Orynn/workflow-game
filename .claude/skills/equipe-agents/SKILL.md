@@ -147,4 +147,8 @@ Le tour n'est fini que lorsque la PR est ouverte, validée ou en brouillon.
    <limites, remarques mineures, hypothèses à confirmer par le client>
    ```
 
+   Ton accès à GitHub expire au bout d'une heure. Si un envoi ou `gh pr create` répond
+   « Bad credentials » (401), ne réessaie pas : vérifie que tout est commité et que
+   `.pr-body.md` est écrit, puis termine. Le workflow pousse la branche et ouvre la PR.
+
 3. Donne le lien de la PR dans ton compte rendu final.

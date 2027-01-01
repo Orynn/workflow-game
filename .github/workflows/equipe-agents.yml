@@ -87,6 +87,39 @@ jobs:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: .github/scripts/mesurer-tour.sh "$EXECUTION_FILE"
 
+      # Le jeton de l'agent expire au bout d'une heure : un tour plus long ne peut plus ni pousser
+      # ni ouvrir sa PR. On pousse ici ses derniers commits avec le jeton du workflow.
+      - name: Pousser ce qui reste du tour
+        id: reste
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ steps.claude.outputs.branch_name }}
+        run: .github/scripts/pousser-branche.sh "$BRANCHE"
+
+      # Ce court appel, sur le plus petit modèle, reçoit un jeton neuf de l'application Claude :
+      # avec celui du workflow, la CI de la PR attendrait une approbation.
+      - name: Ouvrir la PR à la place de l'équipe
+        if: ${{ !cancelled() && steps.reste.outputs.ouvrir == 'oui' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            Lis le fichier .pr-body.md, puis lance une seule fois cette commande, sur une ligne,
+            en remplaçant seulement le titre par le besoin en une phrase, en français :
+            gh pr create --base main --head ${{ steps.claude.outputs.branch_name }} --title "<titre>" --body-file .pr-body.md
+            Ajoute --draft si .pr-body.md dit que le chef de projet n'a pas validé. Ne fais rien d'autre.
+          claude_args: |
+            --model haiku
+            --max-turns 6
+            --permission-mode default
+            --allowedTools "Read,Bash(gh pr create:*)"
+            --disallowedTools "WebFetch,WebSearch"
+
       # L'action réussit même si l'agent s'arrête en route : seule la PR compte.
       - name: Vérifier que la PR existe
         env:
