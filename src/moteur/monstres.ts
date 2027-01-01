@@ -128,7 +128,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'vampire', srd: 'Vampire', fp: '13', simplifie: ['Charm'], nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
+    id: 'vampire', srd: 'Vampire', fp: '13', nom: 'Vampire', icone: 'vampire-dracula', ca: 16, pv: 195, xp: 10000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 9, 9, 3, 7, 9),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], legendaire: {
       volontes: 3, coups: 3,
       // Le SRD : se déplace de la moitié de sa vitesse et fait une Frappe funeste ; le déplacement n'est pas joué.
@@ -139,6 +139,8 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Frappe funeste', icone: 'fangs', type: 'melee', nombre: 2, bonus: 9, des: 11.5, plus: 4, element: { des: 7, degats: 'necrotique' }, prise: { genre: 'etreinte', libere: 14, agrippe: true }, puis: [1], poids: 1 },
       // Le SRD : seulement sur une cible consentante, agrippée, neutralisée ou entravée ; PV maximum de la cible réduits des dégâts nécrotiques, PV rendus au vampire.
       { nom: 'Morsure', icone: 'fangs', type: 'souffle', seul: true, proche: true, toutOuRien: true, nombre: 1, bonus: 0, des: 20, plus: 0, element: { des: 13.5, degats: 'necrotique' }, sauvegarde: { carac: 'con', dd: 17 }, drain: { rend: true }, siEntrave: true, ensuite: true, poids: 1 },
+      // Le SRD (Charm, action bonus, recharge 5–6) : Charme-personne (DD 17, Sagesse) pendant 24 heures, donc jusqu'à la mort du vampire. Même état que les autres charmes des monstres ; il se lance au début du tour sans coûter l'attaque (`jouerBonus`).
+      { nom: 'Charme', icone: 'evil-eyes', type: 'souffle', magie: true, niveau: 1, seul: true, actionBonus: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, surTouche: { etat: 'gene', duree: null, charme: true, jusquaMort: true }, recharge: 1 / 3, poids: 1 },
     ],
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },

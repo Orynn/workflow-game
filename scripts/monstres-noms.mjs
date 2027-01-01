@@ -345,6 +345,10 @@ Trampling Charge|Charge
 Chain|Chaîne
 Conjure Infernal Chain|Chaîne infernale
 Unnerving Gaze|Regard troublant
+Fear Aura|Aura de terreur
+Vile Appearance|Aspect répugnant
+Gibbering|Babillage
+Darkness Aura|Aura de ténèbres
 Ram|Coup de tête
 Pincer|Pince
 Paralyzing Tentacles|Tentacules paralysants
@@ -485,6 +489,15 @@ export const LEGENDAIRES = {
   'Frightful Presence': 'Présence terrifiante', 'Tail Swipe': 'Coup de queue', 'Mind Jolt': 'Secousse mentale', 'Storm Bolt': 'Éclair d’orage', 'Necrotic Strike': 'Frappe nécrotique', 'Arcane Prowl': 'Rôde arcanique', Onslaught: 'Assaut', 'Deathless Strike': 'Frappe immortelle',
   'Cloud of Insects': 'Nuage d’insectes', 'Scorching Sands': 'Sables brûlants', Thunderclap: 'Coup de tonnerre', 'Giggling Magic': 'Magie hilarante', Banish: 'Bannissement', 'Noxious Miasma': 'Miasme nocif', 'Cold Gale': 'Bourrasque glaciale',
   'Toxic Ink': 'Encre toxique', 'Blinding Gaze': 'Regard aveuglant', 'Weight of Years': 'Poids des ans', 'Radiant Teleport': 'Téléportation radieuse', 'World-Shaking Movement': 'Pas qui ébranle le monde', 'Cloaked Flight': 'Vol dissimulé',
+}
+
+/**
+ * Capacités retirées de `simplifie` sans être jouées, parce qu'elles ne changent rien à un combat à deux rangs contre des héros : la raison de chacune
+ * (voir docs/combat-cartes.md, « Les auras et les regards des monstres »). Un nom absent d'ici et non joué reste dans `simplifie`.
+ */
+export const RAISONS_SANS_USAGE = {
+  'Aberrant Ground': 'le terrain difficile ralentit un déplacement en mètres ; le jeu n’a que deux rangs, et changer de rang coûte un déplacement quel que soit le sol',
+  Shriek: 'le cri prévient les monstres alentour qu’ils ne sont plus surpris ni cachés ; le jeu ne connaît aucune surprise (tous les monstres sont prêts dès la première manche) et le cri ne révèle pas un monstre qui se cache',
 }
 
 /** Noms d'attaque qui changent avec l'anatomie du monstre. */

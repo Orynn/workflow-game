@@ -2,7 +2,7 @@
 // Usage : npm run monstres. Lit scripts/srd-monstres.json (les seules entrées du SRD, gardées dans le dépôt) et écrit src/donnees/monstres.json.
 // Ce que le jeu ne sait pas jouer est relevé dans « simplifie », jamais perdu en silence.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { ATTAQUES, LEGENDAIRES, NOMS, PROPRES } from './monstres-noms.mjs'
+import { ATTAQUES, LEGENDAIRES, NOMS, PROPRES, RAISONS_SANS_USAGE } from './monstres-noms.mjs'
 
 /** Actions légendaires que le jeu ne joue pas, par monstre, avec la raison. */
 const MANQUES = {}
@@ -94,6 +94,28 @@ const sansSoinDe = (texte) => /can't regain Hit Points(?! unless)/.test(texte)
 const noterSuites = (texte, omis, prise, faible) => {
   const drain = DRAIN.test(texte)
   for (const [motif, x] of SUITES) if (motif.test(texte) && !(prise && (x === 'Ongoing damage' || x === 'Swallow')) && !(faible && x === 'Unconscious') && !(drain && (x === 'Hit Point maximum' || x === 'Drain')) && !(x === 'No healing' && sansSoinDe(texte)) && !(x === 'Lycanthropy' && lycanthropieDe(texte)) && !(x === 'Corrosion' && rongeArmureDe(texte))) omis.add(x)
+}
+
+// ---------- Auras et regards : peur, babillage, autorité ----------
+
+/**
+ * Une aura ou un regard qui demande une sauvegarde au début du tour d'un héros : « Wisdom Saving Throw: DC 21, any enemy that starts its turn in the aura. Failure: The target has the Frightened condition… ».
+ * `peur` : l'état effrayé ; `babil` (Gibbering) : le héros perd son tour. `unique` : « The target is immune to … for 24 hours » (une réussite protège pour le combat).
+ */
+function auraDe(nom, texte, reaction) {
+  const jet = texte.match(/SAVE:(\w+) (\d+)/)
+  const pieds = Number(texte.match(/(\d+)-foot Emanation/)?.[1] ?? texte.match(/within (\d+) feet/)?.[1])
+  const peur = /Frightened condition/.test(texte)
+  if (!jet || Number.isNaN(pieds) || !(peur || nom === 'Gibbering')) return undefined
+  return {
+    nom: traduire(nom), genre: peur ? 'peur' : 'babil', pieds, carac: CARACS[jet[1]], dd: Number(jet[2]),
+    ...(reaction && { reaction: true }), ...(/can see the (?:devil|hag's true form)/.test(texte) && { vue: true }), ...(/is immune to [^.]* for 24 hours/.test(texte) && { unique: true }),
+  }
+}
+/** « the hobgoblin and its allies have Advantage on attack rolls and saving throws » dans une Emanation : l'aura d'autorité. */
+const autoriteDe = (texte) => {
+  const pieds = texte.match(/(\d+)-foot Emanation (?:\[Area of Effect\] )?originating from the \w+, the \w+ and its allies have Advantage on attack rolls and saving throws, provided the \w+ doesn't have the Incapacitated condition/)?.[1]
+  return pieds ? { pieds: Number(pieds) } : undefined
 }
 
 // ---------- Diminuer : lycanthropie, corrosion ----------
@@ -546,6 +568,10 @@ function profil(m) {
     else if (/^Death (Burst|Throes)$/.test(nom)) { const d = pouvoir('Burst', texte, '', omis); delete d.srd; p.explosion = { ...d, icone: 'crowned-explosion', poids: 1 } }
     else if (/^(Bloodied Fury|Blood Frenzy|Bloodied Frenzy)$/.test(nom)) p.fureur = /doesn't have all its Hit Points/.test(texte) ? 'cible' : 'soi'
     else if (nom === 'Berserk') p.berserk = true
+    // Auras, regards et autorité : joués au début du tour des héros (voir `auras` dans combat.ts).
+    else if (['Fear Aura', 'Vile Appearance', 'Gibbering'].includes(nom) && auraDe(nom, texte)) p.auras = [...(p.auras ?? []), auraDe(nom, texte)]
+    else if (nom === 'Aura of Authority' && autoriteDe(texte)) p.autorite = autoriteDe(texte)
+    else if (Object.hasOwn(RAISONS_SANS_USAGE, nom)) continue
     else if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) dechainement = texte.match(/makes one (\w+) attack/)[1]
     else if (!SANS_USAGE.test(nom)) omis.add(nom)
   }
@@ -558,6 +584,12 @@ function profil(m) {
     if (nom === 'Multiattack') { multiple = texte; continue }
     // Fuite agile : se cacher (action bonus, DD 15 de l'action Se cacher). Se désengager et foncer ne servent pas : le jeu n'a pas de déplacement libre.
     if (genre === 'bonus' && /^(Nimble Escape|Cunning Action)$/.test(nom) && /\bHide\b/.test(texte)) { p.cache = { dd: 15, bonus: m.skill?.stealth ? Number(m.skill.stealth) : mod('dex') }; continue }
+    // Aura de ténèbres (1 fois par jour) : les Ténèbres du jeu, une fois par combat. Le monstre y voit s'il a la vision aveugle (la mante obscure, « Blindsight 60 ft. » dans le SRD), pas les héros.
+    if (nom === 'Darkness Aura' && /Magical Darkness fills a 15-foot Emanation (?:\[Area of Effect\] )?originating from the \w+\. This effect lasts while the \w+ maintains Concentration/.test(texte)) {
+      const voit = ['Darkmantle'].includes(srd)
+      pouvoirs.push({ ...formeSort('Darkness', 2, 0, 0, 1), srd: nom, nom: traduire(nom), ...(voit && { voitTout: true }) })
+      continue
+    }
     // Avalement : un héros déjà agrippé, un seul à la fois.
     if (nom === 'Swallow') { const s = avalement(nom, texte); if (s) pouvoirs.push(s); else omis.add(nom); continue }
     // Déchaînement (1 fois par jour : une fois par combat) : un coup de plus de l'attaque nommée.
@@ -585,7 +617,10 @@ function profil(m) {
     // Division : un coup tranchant ou de foudre, ou le passage à la moitié des PV, partage le monstre debout (10 PV ou plus) en deux.
     // Chaque moitié est d'une taille de moins : grande, puis moyenne, puis petite, qui ne se divise plus (deux fois au plus).
     const division = nomCourt(r.name) === 'Split' && clair(r.entries).match(/is Large or Medium and has (\d+)\+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage/)
-    if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
+    const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
+    if (regard) p.auras = [...(p.auras ?? []), regard]
+    else if (Object.hasOwn(RAISONS_SANS_USAGE, nomCourt(r.name))) continue
+    else if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
     else if (division) p.divise = { seuil: Number(division[1]), types: ['tranchant', 'foudre'], fois: 2 }
     else if (parade) p.parade = Number(parade[1])
     else if (coup) Object.assign(p, { parade: Number(riposte[1]), riposte: { nom: coup.nom, bonus: coup.bonus, des: coup.des, plus: coup.plus } })

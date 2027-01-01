@@ -12,6 +12,8 @@ import type { Classe } from '../src/moteur/types'
 if (process.argv.includes('sans-cache')) for (const m of MONSTRES) delete m.cache
 // Argument `sans-defense` (n'importe où) : les monstres ne contrent plus, ne bénissent plus, ne voilent plus leur rang et ne changent plus de rang (le jeu d'avant le ticket #215), pour comparer.
 if (process.argv.includes('sans-defense')) for (const m of MONSTRES) { delete m.contresort; m.attaques = m.attaques.filter((a) => !(a.actionBonus || a.zone || a.rang || a.soutien)) }
+// Argument `sans-auras` (n'importe où) : les monstres n'ont plus ni aura, ni regard, ni autorité, ni charme du vampire, ni aura de ténèbres (le jeu d'avant le ticket #221), pour comparer.
+if (process.argv.includes('sans-auras')) for (const m of MONSTRES) { delete m.auras; delete m.autorite; m.attaques = m.attaques.filter((a) => !(a.surTouche?.jusquaMort || a.nom === 'Aura de ténèbres')) }
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')
