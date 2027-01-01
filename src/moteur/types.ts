@@ -703,6 +703,8 @@ export interface ProfilMonstre {
   aversionFeu?: true
   /** Cri de guerre (War Cry, recharge) : au début de son tour, le monstre se donne `des` dés + `plus` PV temporaires et l'avantage à ses attaques jusqu'au début de son prochain tour. `recharge` : chance de le retrouver à chaque manche. */
   cri?: { des: number; plus: number; recharge: number }
+  /** Protection (gardien animé, réaction) : bonus de CA donné au porteur de l'amulette quand une attaque le touche. */
+  protection?: true
   /** Colle (Adhesive) : un héros qui le touche au corps à corps est agrippé (libération au DD `dd`, avec désavantage). */
   colle?: { dd: number }
   description: string
@@ -765,8 +767,10 @@ export interface Monstre extends Combattant {
   dedans?: number
   /** Héros qui ont résisté à sa puanteur, à sa malédiction ou à son aura (`puanteur:<héros>`, `lycanthropie:<héros>`, `aura:<nom>:<héros>`) : ils n'ont plus rien à craindre de cet effet pour le combat. */
   epargnes?: string[]
-  /** Aversion au feu : désavantage à ses attaques jusqu'à la fin de son prochain tour. Absent d'un combat enregistré avant le ticket : aucun. */
-  aversion?: true
+  /** Aversion au feu : désavantage à ses attaques jusqu'à la fin de son tour de cette manche. Absent : aucun. */
+  aversion?: number
+  /** Dernière manche où ce monstre a commencé son tour. */
+  tourManche?: number
   /** Cri de guerre : avantage à ses attaques jusqu'au début de son prochain tour. Absent : aucun. */
   criActif?: true
   /** Cri de guerre joué : il se recharge au début d'une manche. */

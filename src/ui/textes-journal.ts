@@ -194,6 +194,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.consomme.tente': 'Consume Life: {c} tries to drink the life of {c2}.',
   'journal.consomme':'Consume Life: {c} drinks the life of {c2}, who dies, and regains {n} HP.',
   'journal.aversion': 'Aversion to Fire: {c} is burned, and will attack with disadvantage until the end of its next turn.',
+  'journal.protection': 'Protection: {c} steps in, {c2} gains +{n} to AC against this blow and until the end of the round.',
   'journal.cri': 'War Cry: {c} gains {n} temporary HP and advantage on its attacks until the start of its next turn.',
   'journal.disparait': 'Vanish: {c} turns invisible while it concentrates.',
   'journal.disparition.fin': '{c} becomes visible again.',

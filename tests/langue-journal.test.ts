@@ -155,6 +155,7 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.consomme.tente', { c: C(g1), c2: C(h) }, 'Vol de vie : Gobelin 1 tente de boire la vie de Brunehaut.', 'Consume Life: Goblin 1 tries to drink the life of Brunhild.'],
     ['journal.arbres.tombent', { c: C(g1), liste: `${C(ogre)},${ogre.id}` }, 'Gobelin 1 tombe : ses arbres s’effondrent (Ogre, Ogre).', 'Goblin 1 falls: its trees collapse (Ogre, Ogre).'],
     ['journal.aversion', { c: C(g1) }, 'Aversion au feu : Gobelin 1 brûle, et attaquera avec désavantage jusqu’à la fin de son prochain tour.', 'Aversion to Fire: Goblin 1 is burned, and will attack with disadvantage until the end of its next turn.'],
+    ['journal.protection', { c: C(g1), c2: C(ogre), n: 5 }, 'Protection : Gobelin 1 s’interpose, Ogre gagne +5 à la CA contre ce coup et jusqu’à la fin de la manche.', 'Protection: Goblin 1 steps in, Ogre gains +5 to AC against this blow and until the end of the round.'],
     ['journal.cri', { c: C(g1), n: 16 }, 'Cri de guerre : Gobelin 1 gagne 16 PV temporaires et l’avantage à ses attaques jusqu’au début de son prochain tour.', 'War Cry: Goblin 1 gains 16 temporary HP and advantage on its attacks until the start of its next turn.'],
     ['journal.disparait', { c: C(g1) }, 'Disparition : Gobelin 1 devient invisible tant qu’il se concentre.', 'Vanish: Goblin 1 turns invisible while it concentrates.'],
     ['journal.disparition.fin', { c: C(g1) }, 'Gobelin 1 redevient visible.', 'Goblin 1 becomes visible again.'],

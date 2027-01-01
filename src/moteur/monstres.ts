@@ -470,7 +470,7 @@ export const RENCONTRES: Rencontre[] = [
   { id: 'embuscade', paliers: [
     { depuis: 1, nom: 'Embuscade sur la route', texte: 'Des gobelins et leurs loups sortent des fourrés.', noyaux: [['gobelin', 'loup']], renforts: ['gobelin-archer', 'gobelin', 'loup', 'chef-gobelin', 'ogre'] },
     { depuis: 5, nom: 'Les trolls des collines', texte: 'Des trolls affamés et tout ce qui les suit.', noyaux: [['troll']], renforts: ['ogre', 'chef-gobelin', 'manticore', 'troll', 'geant-collines'] },
-    { depuis: 11, nom: 'Le raid des géants', texte: 'Plusieurs clans de géants ont fait alliance.', noyaux: [['geant-pierre']], renforts: ['troll', 'geant-collines', 'geant-pierre', 'geant-givre', 'geant-feu'] },
+    { depuis: 11, nom: 'Le raid des géants', texte: 'Plusieurs clans de géants ont fait alliance.', noyaux: [['geant-pierre']], renforts: ['troll', 'geant-collines', 'geant-pierre', 'geant-givre', 'geant-feu'], maximum: { 'geant-givre': 1, 'geant-feu': 2 } },
     { depuis: 17, nom: 'La brèche des démons', texte: 'Un portail s’est ouvert, et ils arrivent.', noyaux: [['hezrou']], renforts: ['hezrou', 'glabrezu', 'marilith', 'balor'] },
   ] },
   { id: 'crypte', paliers: [

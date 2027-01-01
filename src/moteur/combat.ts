@@ -72,7 +72,7 @@ export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { 
   let des = 0
   let chute = false
   for (const s of a.si ?? []) {
-    if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !entrave(h) : true) continue
+    if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !entrave(h) && !h.etats.etreint?.agrippe : true) continue
     des += s.des
     chute ||= !!s.chute
   }
@@ -1022,6 +1022,25 @@ function devierTir(p: Partie, m: Monstre, h: Heros, total: number): number {
 }
 
 /**
+ * Porteur de l'amulette du gardien animé : le lanceur de sorts humanoïde ou mort-vivant le plus puissant de son camp (mage, archimage, liche…).
+ * Le choix compte aussi les monstres à terre : l'amulette ne change pas de main quand son porteur tombe.
+ */
+const porteurAmulette = (p: Partie): Monstre | undefined =>
+  p.monstres.filter((x) => { const pr = profilDe(x); return x.arrivee === undefined && (pr.type === 'humanoide' || pr.type === 'mort-vivant') && (!!pr.contresort || pr.attaques.some((a) => a.magie)) })
+    .reduce<Monstre | undefined>((a, b) => (a && profilDe(a).xp >= profilDe(b).xp ? a : b), undefined)
+
+/** Protection (gardien animé) : un jet d'attaque touche le porteur de l'amulette ; un gardien à portée lui donne un bonus de CA, ce coup compris. Vrai s'il a réagi. */
+function protegerPorteur(p: Partie, cible: Monstre): boolean {
+  if (cible.etats.bouclier || porteurAmulette(p) !== cible) return false
+  const g = p.monstres.find((x) => x !== cible && profilDe(x).protection && peutReagir(p, x) && auraAPortee(x.rang, cible.rang, 5))
+  if (!g) return false
+  g.reagiManche = p.manche
+  cible.etats.bouclier = { jusqua: p.manche }
+  noter(p, { genre: 'info', auteur: g.id, cible: cible.id, ...msg('journal.protection', { c: C(g), c2: C(cible), n: 5 }) })
+  return true
+}
+
+/**
  * Redirection (Redirect Attack) : un héros vise le monstre ; il échange son rang avec un allié Petit ou Moyen debout à portée (le plus en forme),
  * qui devient la cible. Une réaction par manche. Renvoie la cible du coup.
  */
@@ -1058,7 +1077,7 @@ function carapace(p: Partie, h: Heros, carte: Carte, m: Monstre): boolean {
   return true
 }
 
-/** Renvoie les PV perdus. */
+/** Renvoie les PV perdus, PV temporaires compris. */
 function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros, coup?: TypeCoup, tir = false): number {
   let total = selonType(m, brut, type, h, coup) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0)
   // Déviation (Deflect Missile) : un tir qui touche et fait des dégâts contondants, perforants ou tranchants.
@@ -1068,6 +1087,13 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   // PV temporaires (cri de guerre) : ils encaissent d'abord.
   const absorbes = m.temporaires && total > 0 ? Math.min(m.temporaires, total) : 0
   if (absorbes) { m.temporaires = (m.temporaires ?? 0) - absorbes; total -= absorbes }
+  if (absorbes) {
+    noter(p, { genre: 'info', cible: m.id, ...msg('journal.temporaires.perdus', { c: C(m), n: absorbes }) })
+    // Le coup a porté, même s'il ne coûte aucun PV : il réveille comme un autre.
+    delete m.etats.endormi
+    delete m.etats.effraye
+    delete m.etats.fascine
+  }
   const montant = Math.min(m.pv, total)
   const soin = soinAbsorbe(m, brut, type, plus)
   // Division : le SRD la joue sur un coup tranchant ou de foudre, même quand l'immunité du monstre en annule les dégâts, et quand le monstre passe à la moitié de ses PV.
@@ -1076,7 +1102,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     if (soin > 0) absorber(p, m, soin)
     else if (brut > 0 && !devie && !absorbes) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
     if (divisee) partager(p, m)
-    return 0
+    return absorbes
   }
   m.pv -= montant
   // Membres détachés : les dégâts tranchants d'un tour de héros s'additionnent (voir `detacherMembres`).
@@ -1089,9 +1115,11 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   delete m.etats.fascine
   if (type === 'feu' || type === 'acide') m.brule = true
   // Aversion au feu : des dégâts de feu subis (après résistance : un coup à 0 dégât ne compte pas) donnent le désavantage jusqu'à la fin de son prochain tour.
-  if (profilDe(m).aversionFeu && ((type === 'feu' && selonType(m, brut, type, h, coup) > 0) || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) && !m.aversion && m.pv > 0) {
-    m.aversion = true
-    noter(p, { genre: 'info', cible: m.id, ...msg('journal.aversion', { c: C(m) }) })
+  if (profilDe(m).aversionFeu && ((type === 'feu' && selonType(m, brut, type, h, coup) > 0) || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) && m.pv > 0) {
+    // Son tour de cette manche est passé ou en cours (riposte d'un héros) : le désavantage vaut aussi pour son tour de la manche suivante.
+    const nouvelle = m.aversion === undefined
+    m.aversion = m.tourManche === p.manche ? p.manche + 1 : p.manche
+    if (nouvelle) noter(p, { genre: 'info', cible: m.id, ...msg('journal.aversion', { c: C(m) }) })
   }
   if (m.pv === 0 && profilDe(m).trait === 'robuste' && !critique && type !== 'radiant' && sauver(p, m, 'con', 5 + montant, W('robustesse'))) m.pv = 1
   if (m.pv === 0) {
@@ -1120,7 +1148,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     if (soin > 0) absorber(p, m, soin)
     if (divisee) partager(p, m)
   }
-  return montant
+  return montant + absorbes
 }
 
 /** Ce coup (tranchant, de foudre…) est-il de ceux qui divisent ce monstre ? Les dégâts d'une part seule du coup comptent (une arme tranchante et du feu). */
@@ -1552,8 +1580,12 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const c = contexteHeros(p, h, a, melee, cible)
     const t = h.etats.chance ? { tirees: [20], gardee: 20 } : tirer(p, 'heros', c.mode, h)
     const bonus = c.bonus + effort * EFFORT
-    const ca = caContre(p, cible, !melee && !carte.zone)
+    let ca = caContre(p, cible, !melee && !carte.zone)
     let r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
+    if ((r === 'touche' || r === 'critique') && protegerPorteur(p, cible)) {
+      ca = caContre(p, cible, !melee && !carte.zone)
+      r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
+    }
     if (devie(cible, melee, r, t.gardee + bonus, ca, pareesIci.has(cible.id))) {
       r = 'effleure'
       cible.pare = true
@@ -1624,7 +1656,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     if (naturel?.vole) h.temporaires = Math.max(h.temporaires, Math.floor(naturel.valeur))
     for (const e of naturel?.suite ?? []) poserEtat(p, cible, e, 0, undefined, false, h)
     if (naturel?.mort) frappeMortelle(p, cible, naturel, typeArme(h, a), h)
-    if (lame?.acheve && debout(cible) && cible.pv <= lame.acheve.seuil && lame.acheve.contre.includes(profilDe(cible).type) && !(lame.acheve.dd && sauver(p, cible, 'sag', lame.acheve.dd, W('destruction'), true))) blesserMonstre(p, cible, cible.pv, 'force', true)
+    if (lame?.acheve && debout(cible) && cible.pv <= lame.acheve.seuil && lame.acheve.contre.includes(profilDe(cible).type) && !(lame.acheve.dd && sauver(p, cible, 'sag', lame.acheve.dd, W('destruction'), true))) blesserMonstre(p, cible, cible.pv + (cible.temporaires ?? 0), 'force', true)
     if (enduit) {
       delete h.etats.enduit
       const s = enduit.epreuve
@@ -1679,7 +1711,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
 function frappeMortelle(p: Partie, m: Monstre, v: NonNullable<(typeof LAMES)[string]['vingt']>, type: TypeDegats, h: Heros) {
   const { dd, seuil } = v.mort!
   if (!debout(m) || (seuil && m.pv >= seuil)) return
-  if (dd ? !sauver(p, m, 'con', dd, W('volDeVie'), true) : !profilDe(m).legendaire) blesserMonstre(p, m, m.pv, 'force', true)
+  if (dd ? !sauver(p, m, 'con', dd, W('volDeVie'), true) : !profilDe(m).legendaire) blesserMonstre(p, m, m.pv + (m.temporaires ?? 0), 'force', true)
   else if (v.valeur) blesserMonstre(p, m, Math.floor(v.valeur), type, true, [], h)
 }
 
@@ -1732,7 +1764,7 @@ function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, e
     const m = monstreDe(p, cible!)!
     // Carapace réfléchissante : Projectile magique.
     if (carte.id === 'projectile' && carapace(p, h, carte, m)) return
-    if (carte.special === 'mot-mortel' && m.pv <= MOT_MORTEL) blesserMonstre(p, m, m.pv, 'force', true)
+    if (carte.special === 'mot-mortel' && m.pv <= MOT_MORTEL) blesserMonstre(p, m, m.pv + (m.temporaires ?? 0), 'force', true)
     else blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
   }
   if (carte.impose) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) {
@@ -2107,7 +2139,9 @@ function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
   if (h.etats.rempart && SURNATURELS.includes(profilDe(m).type)) contre.push('protection')
   if (autoriteSur(p, m)) pour.push('aura d’autorité')
   if (m.criActif) pour.push('cri de guerre')
-  if (m.aversion) contre.push('aversion au feu')
+  if (m.aversion !== undefined) contre.push('aversion au feu')
+  // « Advantage if the target is Grappled » : un héros agrippé sans être entravé (la colle de la mimique).
+  if (h.etats.etreint?.agrippe && !entrave(h) && a.si?.some((s) => s.quand === 'cibleEntravee')) pour.push('cible agrippée')
   // Dans le voile, le monstre voit mal lui aussi, sauf s'il voit à travers (vision lucide du glabrezu).
   const voile = voileSur(p, m.rang)
   if (voile && !(voile.voitTout && voile.source === m.id)) contre.push('attaquant dans le voile')
@@ -2148,7 +2182,7 @@ export function cibleReelle(p: Partie, m: Monstre): Heros | undefined {
 function finTourMonstre(p: Partie, m: Monstre, aAttaque = true) {
   if (!debout(m)) return
   delete m.etats.aTerre
-  delete m.aversion
+  if (m.aversion !== undefined && m.aversion <= p.manche) delete m.aversion
   for (const e of Object.keys(m.etats) as Etat[]) {
     const s = m.etats[e]!.sauvegarde
     if (s && sauver(p, m, s.carac, s.dd, E(m, e), s.magie)) delete m.etats[e]
@@ -2458,6 +2492,7 @@ function derouler(p: Partie, opportunite: boolean) {
     const coup = p.file.shift()!
     const m = monstreDe(p, coup.monstre)!
     if (!debout(m)) continue
+    if (!coup.opportunite && !coup.legendaire) m.tourManche = p.manche
     if (!coup.opportunite && agitPas(m)) {
       if (coup.premier && !coup.suite) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.ne.peut.agir', { c: C(m) }) })
       if (coup.dernier) finTourMonstre(p, m)
@@ -2799,7 +2834,7 @@ function debutManche(p: Partie) {
   p.phase = 'heros'
   noter(p, { genre: 'manche', ...msg('journal.manche', { n: p.manche }) })
   // Aversion au feu : elle prend fin avec le tour du monstre, même s'il n'a pas attaqué.
-  for (const m of p.monstres) delete m.aversion
+  for (const m of p.monstres) if (m.aversion !== undefined && m.aversion < p.manche) delete m.aversion
   for (const c of [...p.heros, ...p.monstres]) {
     for (const e of Object.keys(c.etats) as Etat[]) {
       const j = c.etats[e]!.jusqua

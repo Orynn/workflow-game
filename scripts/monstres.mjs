@@ -641,6 +641,8 @@ function profil(m) {
     const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
     if (regard) p.auras = [...(p.auras ?? []), regard]
     else if (redirige) p.redirige = true
+    // Protection : +5 à la CA du porteur de l'amulette, quand un jet d'attaque le touche.
+    else if (nomCourt(r.name) === 'Protection' && /attack roll hits the wearer of the \w+'s amulet while the wearer is within 5 feet of the \w+\..*gains a \+5 bonus to AC, including against the triggering attack/.test(clair(r.entries))) p.protection = true
     else if (devie) p.detourne = { reduit: Number(devie[1]), dd: Number(devie[2]), force: Number(devie[3]), recharge: (7 - Number(r.name.match(/@recharge (\d)/)?.[1] ?? 6)) / 6 }
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nomCourt(r.name))) continue
     else if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
@@ -691,6 +693,11 @@ function profil(m) {
     const a = p.attaques.find((x) => x.srd === dechainement || x.compose?.includes(dechainement))
     if (a) a.dechainement = true
     else omis.add('Rampage')
+  }
+  // La mimique : son pseudopode agrippe (sans entraver), avec désavantage pour se libérer ; sa morsure n'agrippe pas, elle profite seulement d'un héros agrippé.
+  if (srd === 'Mimic') for (const a of p.attaques) {
+    if (a.surTouche?.etat === 'entrave') delete a.surTouche
+    if (a.srd === 'Pseudopod') a.prise = { genre: 'etreinte', libere: p.colle.dd, agrippe: true, desavLibere: true }
   }
   // Élan : joué dès qu'une attaque qui reste dans la liste le porte.
   if (omis.has('Charge') && p.attaques.some((a) => a.si?.some((s) => s.quand === 'elan'))) omis.delete('Charge')

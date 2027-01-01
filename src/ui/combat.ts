@@ -79,6 +79,7 @@ export const MOTIFS: Record<string, Cle> = {
   'en position': 'combat.motif.position',
   'cible exposée': 'combat.motif.exposee',
   'cible entravée': 'combat.motif.entravee',
+  'cible agrippée': 'combat.motif.agrippee',
   'cible endormie': 'combat.motif.endormie',
   'cible paralysée': 'combat.motif.paralysee',
   'cible aveuglée': 'combat.motif.aveuglee',
@@ -192,7 +193,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (divise ? t(l, 'combat.figure.ariaDivise') : invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}"${s?.cible === c.id && s.genre === 'soin' ? ' data-soigne="true"' : ''}${s?.cible === c.id && s.genre === 'chute' ? ' data-chute="true"' : ''} aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${divise || invoque ? `<span class="phase invoque"${lg}>${t(l, divise ? 'monstre.divise.etiquette' : 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${heros && c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${divise || invoque ? `<span class="phase invoque"${lg}>${t(l, divise ? 'monstre.divise.etiquette' : 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -296,7 +297,7 @@ function priseTexte(a: AttaqueMonstre, l: Langue): string[] {
   if (!x) return []
   const quand = t(l, x.quand === 'fin' ? 'monstre.attaque.prise.finTour' : 'monstre.attaque.prise.debut')
   const degats = x.durables ? t(l, 'monstre.attaque.prise.degats', { liste: listeDurables(x.durables, l), quand, un: x.unTour ? t(l, 'monstre.attaque.prise.unTour') : '' }) : ''
-  if (x.genre === 'etreinte') return [t(l, x.libere ? (x.agrippe ? 'monstre.attaque.prise.agrippe' : 'monstre.attaque.prise.etreinte') : 'monstre.attaque.prise.etreinte.action', { dd: x.libere ?? 0, degats }), ...(x.unSeul ? [t(l, 'monstre.attaque.unSeul')] : [])]
+  if (x.genre === 'etreinte') return [t(l, x.libere ? (x.agrippe ? 'monstre.attaque.prise.agrippe' : 'monstre.attaque.prise.etreinte') : 'monstre.attaque.prise.etreinte.action', { dd: x.libere ?? 0, degats }) + (x.desavLibere ? t(l, 'monstre.attaque.prise.desavantage') : ''), ...(x.unSeul ? [t(l, 'monstre.attaque.unSeul')] : [])]
   if (x.genre === 'avalement') return [t(l, 'monstre.attaque.prise.avalement', { degats, recrache: x.recrache ? t(l, 'monstre.attaque.prise.recrache', { seuil: x.recrache.seuil, dd: x.recrache.dd }) : '' })]
   const fin = x.sauvegarde ? t(l, 'monstre.attaque.prise.finSauvegarde', { carac: nomCarac(x.sauvegarde.carac, l), dd: x.sauvegarde.dd }) : x.finSoin ? t(l, 'monstre.attaque.prise.finSoin') : ''
   const epreuve = x.epreuve ? t(l, 'monstre.attaque.prise.epreuve', { carac: nomCarac(x.epreuve.carac, l), dd: x.epreuve.dd }) : ''
@@ -373,6 +374,7 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.flou ? [t(l, 'monstre.part.flou')] : []),
     ...(pr.aversionFeu ? [t(l, 'monstre.part.aversion')] : []),
     ...(pr.cri ? [t(l, 'monstre.part.cri', { des: pr.cri.des, plus: pr.cri.plus, recharge: `${7 - Math.round(pr.cri.recharge * 6)}-6` })] : []),
+    ...(pr.protection ? [t(l, 'monstre.part.protection')] : []),
     ...(pr.colle ? [t(l, 'monstre.part.colle', { dd: pr.colle.dd })] : []),
     ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {

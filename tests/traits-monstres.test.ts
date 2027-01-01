@@ -1,5 +1,5 @@
 // Ticket #231 : les petits traits des monstres. Blurred Form (méphite de vapeur), Aversion to Fire (golem de chair), War Cry (géant du givre),
-// Adhesive (mimique) ; retraits avec leur raison : Confer Fire Resistance, Draconic Origin, Protection.
+// Adhesive (mimique), Protection (gardien animé) ; retraits avec leur raison : Confer Fire Resistance, Draconic Origin.
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 // @ts-ignore le script de conversion est du JavaScript
@@ -33,7 +33,7 @@ const tirer = (p: Partie, classe: Classe) => agir(p, { type: 'base', heros: clas
 const fin = (p: Partie) => agir(p, { type: 'fin' })
 
 describe('retraits avec leur raison', () => {
-  const NOMS = ['Confer Fire Resistance', 'Draconic Origin', 'Protection']
+  const NOMS = ['Confer Fire Resistance', 'Draconic Origin']
   const doc = readFileSync(new URL('../docs/combat-cartes.md', import.meta.url), 'utf8')
   it.each(NOMS)('%s : une raison écrite, dans le script et dans la doc, et plus dans simplifie', (nom) => {
     expect((RAISONS as Record<string, string>)[nom]?.length, nom).toBeGreaterThan(40)
@@ -41,7 +41,7 @@ describe('retraits avec leur raison', () => {
     expect(doc, nom).toMatch(new RegExp(`- \\*\\*${nom}\\*\\*`))
   })
   it('les noms joués quittent simplifie ; ceux qui restent sont notés', () => {
-    const joues = ['Blurred Form', 'Aversion to Fire', 'War Cry', 'Adhesive']
+    const joues = ['Blurred Form', 'Aversion to Fire', 'War Cry', 'Adhesive', 'Protection']
     expect(MONSTRES.filter((m) => m.simplifie?.some((x) => joues.includes(x))).map((m) => m.id)).toEqual([])
     expect(MONSTRES.some((m) => m.simplifie?.includes('Pursuit'))).toBe(true)
     expect(MONSTRES.some((m) => m.simplifie?.includes('Burst of Ingenuity'))).toBe(true)
@@ -86,8 +86,23 @@ describe('Aversion to Fire', () => {
     const p = feu(partie(['flesh-golem'], ['magicien']))
     expect(p.monstres[0].pv).toBeLessThan(5000)
     expect(cles(p, 'journal.aversion')).toBe(1)
-    expect(p.monstres[0].aversion).toBe(true)
+    expect(p.monstres[0].aversion).toBe(p.manche)
     expect(fin(p).monstres[0].aversion).toBeUndefined()
+  })
+  it('brûlé pendant son propre tour (riposte), il garde le désavantage jusqu’à la fin du suivant', () => {
+    const p = partie(['flesh-golem'], ['guerrier'])
+    p.monstres[0].intention = { attaque: 0, cible: p.heros[0].id }
+    p.heros[0].etats.epines = { jusqua: null, valeur: 5, degats: 'feu' }
+    const q = fin(p)
+    expect(cles(q, 'journal.aversion')).toBe(1)
+    expect(q.manche).toBe(p.manche + 1)
+    expect(q.monstres[0].aversion).toBe(q.manche)
+    delete q.heros[0].etats.epines
+    q.monstres[0].intention = { attaque: 0, cible: q.heros[0].id }
+    const r = fin(q)
+    // Désavantage : deux dés lancés.
+    expect(r.journal.slice(q.journal.length).find((e) => e.cle === 'journal.monstre')!.destin!.tirees).toHaveLength(2)
+    expect(r.monstres[0].aversion).toBeUndefined()
   })
   it('un autre élément ne change rien', () => {
     const p = tirer(partie(['flesh-golem'], ['guerrier']), 'guerrier')
@@ -118,6 +133,8 @@ describe('War Cry', () => {
     const p = tirer(p0, 'guerrier')
     expect(p.monstres[0].pv).toBe(5000)
     expect(p.monstres[0].temporaires).toBeLessThan(100000)
+    expect(cles(p, 'journal.temporaires.perdus')).toBe(1)
+    expect(cles(p, 'journal.immunise')).toBe(0)
   })
 })
 
@@ -138,6 +155,60 @@ describe('Adhesive', () => {
   })
 })
 
+describe('mimique : pseudopode et morsure', () => {
+  const coup = (attaque: number, etreint?: object) => {
+    const p = partie(['mimic'], ['guerrier'])
+    p.monstres[0].intention = { attaque, cible: p.heros[0].id }
+    if (etreint) p.heros[0].etats.etreint = { jusqua: null, monstre: p.monstres[0].id, ...etreint }
+    return fin(p)
+  }
+  it('le pseudopode agrippe avec désavantage pour se libérer ; la morsure n’agrippe pas', () => {
+    expect(coup(1).heros[0].etats.etreint).toMatchObject({ libere: 13, agrippe: true, desavantage: true })
+    const q = coup(0)
+    expect(q.heros[0].etats.etreint).toBeUndefined()
+    expect(q.heros[0].etats.entrave).toBeUndefined()
+  })
+  it('la morsure a l’avantage et fait plus mal contre un héros collé', () => {
+    const libre = coup(0), colle = coup(0, { libere: 99, agrippe: true })
+    const des = (q: Partie) => q.journal.find((e) => e.cle === 'journal.monstre')!.destin!.tirees.length
+    expect([des(libre), des(colle)]).toEqual([1, 2])
+    expect(colle.heros[0].pv).toBeLessThan(libre.heros[0].pv)
+  })
+})
+
+describe('Protection : le gardien animé', () => {
+  /** Un coup de guerrier sur `cible`, avec un dé de 20 naturel remplacé par `de`. */
+  const coup = (monstres: string[], de = 12, prepare = (_: Partie) => {}, cible = 0) => {
+    const p = partie(monstres, ['guerrier'])
+    p.destin!.heros = Array<number>(200).fill(de)
+    for (const m of p.monstres) { m.etats = {}; m.rang = 'avant'; m.pare = true }
+    prepare(p)
+    return agir(p, { type: 'base', heros: 'guerrier', cible: p.monstres[cible].id })
+  }
+  /** La parade du gardien compte comme sa réaction : il doit être libre. */
+  const libre = (p: Partie) => { for (const m of p.monstres) if (m.profil === 'shield-guardian') delete m.pare }
+  it('le mage, l’archimage et la liche touchés gagnent +5 à la CA, ce coup compris', () => {
+    for (const porteur of ['mage', 'archmage', 'liche']) {
+      const q = coup([porteur, 'shield-guardian'], 12, (p) => { libre(p); p.monstres[0].ca = 15 })
+      expect(cles(q, 'journal.protection'), porteur).toBe(1)
+      expect(q.monstres[0].etats.bouclier, porteur).toBeDefined()
+      const e = q.journal.find((x) => x.cle === 'journal.attaque')!
+      expect(e.destin!.contre, porteur).toBe(20)
+      expect(texteEvenement(q.journal.find((x) => x.cle === 'journal.protection')!, q, 'en')).toMatch(/^Protection: .* steps in/)
+    }
+  })
+  it('rien si l’attaque rate, si le gardien ne peut pas réagir, ou sans porteur', () => {
+    expect(cles(coup(['mage', 'shield-guardian'], 2, libre), 'journal.protection')).toBe(0)
+    expect(cles(coup(['mage', 'shield-guardian'], 12, (p) => { libre(p); p.monstres[1].etats.etourdi = { jusqua: null } }), 'journal.protection')).toBe(0)
+    expect(cles(coup(['mage', 'shield-guardian'], 12, (p) => { libre(p); p.monstres[1].reagiManche = p.manche }), 'journal.protection')).toBe(0)
+    expect(cles(coup(['mule', 'shield-guardian'], 19, libre), 'journal.protection')).toBe(0)
+  })
+  it('un seul porteur, le plus puissant ; l’amulette ne change pas de main quand il tombe', () => {
+    expect(cles(coup(['mage', 'archmage', 'shield-guardian'], 12, libre), 'journal.protection')).toBe(0)
+    expect(cles(coup(['mage', 'archmage', 'shield-guardian'], 12, (p) => { libre(p); p.monstres[1].pv = 0 }), 'journal.protection')).toBe(0)
+  })
+})
+
 describe('affichage, compatibilité', () => {
   it('journal, fiche et infobulle en français et en anglais', () => {
     expect(GABARITS).toHaveProperty('journal.aversion')
@@ -149,6 +220,7 @@ describe('affichage, compatibilité', () => {
     const attendu: Record<string, [RegExp, RegExp]> = {
       'steam-mephit': [/Forme floue/, /Blurred Form/], 'flesh-golem': [/Aversion au feu/, /Aversion to Fire/],
       'geant-givre': [/Cri de guerre \(recharge 5-6\)/, /War Cry \(recharge 5-6\)/], mimic: [/Colle : .*DD 13/, /Adhesive: .*DC 13/],
+      'shield-guardian': [/Protection \(réaction\)/, /Protection \(reaction\)/],
     }
     for (const [id, [fr, en]] of Object.entries(attendu)) {
       expect(particularites(PROFILS[id], undefined, 'fr').join(' | '), id).toMatch(fr)
@@ -165,7 +237,7 @@ describe('affichage, compatibilité', () => {
   })
   it('un combat enregistré sans ces champs se joue sans erreur', () => {
     const p = partie(['mimic', 'flesh-golem', 'geant-givre', 'steam-mephit'], ['guerrier'])
-    for (const m of p.monstres) { delete m.aversion; delete m.criActif; delete m.criEpuise; delete m.temporaires }
+    for (const m of p.monstres) { delete m.aversion; delete m.tourManche; delete m.criActif; delete m.criEpuise; delete m.temporaires }
     const q = JSON.parse(JSON.stringify(p)) as Partie
     expect(() => agir(q, { type: 'fin' })).not.toThrow()
   })
