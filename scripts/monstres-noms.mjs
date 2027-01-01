@@ -498,6 +498,11 @@ export const LEGENDAIRES = {
 export const RAISONS_SANS_USAGE = {
   'Aberrant Ground': 'le terrain difficile ralentit un déplacement en mètres ; le jeu n’a que deux rangs, et changer de rang coûte un déplacement quel que soit le sol',
   Shriek: 'le cri prévient les monstres alentour qu’ils ne sont plus surpris ni cachés ; le jeu ne connaît aucune surprise (tous les monstres sont prêts dès la première manche) et le cri ne révèle pas un monstre qui se cache',
+  Shapechange: 'la forme (un animal, une brume, un autre visage) sert à passer inaperçu ou à voyager, pas à mieux se battre : le monstre garde ses attaques et sa fiche, et les héros sont déjà face à lui',
+  'Major Image': 'une illusion sans matière qui ne blesse personne et ne change ni un coup ni une défense : le jeu n’a ni décor à tromper ni jet d’enquête pour la percer',
+  'Mucus Cloud': 'le nuage de mucus n’existe que sous l’eau : aucun combat du jeu ne s’y joue',
+  'Ink Cloud': 'le nuage d’encre n’existe que sous l’eau : aucun combat du jeu ne s’y joue',
+  'Deathless Agility': 'se désengager et foncer ne sont pas joués (le jeu n’a pas de déplacement libre, comme pour la fuite agile du ticket #209) : la réaction n’a plus rien à faire',
 }
 
 /** Noms d'attaque qui changent avec l'anatomie du monstre. */

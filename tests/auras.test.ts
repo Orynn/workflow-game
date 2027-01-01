@@ -253,7 +253,8 @@ describe('terrain qui gêne et cri : retraits avec leur raison', () => {
       expect(MONSTRES.filter((m) => m.simplifie?.includes(nom)), nom).toEqual([])
       expect(doc, nom).toContain(nom)
     }
-    expect(Object.keys(RAISONS).sort()).toEqual(['Aberrant Ground', 'Shriek'])
+    // Le ticket #226 ajoute cinq retraits : voir tests/reactions-monstres.test.ts.
+    expect(Object.keys(RAISONS).sort()).toEqual(['Aberrant Ground', 'Deathless Agility', 'Ink Cloud', 'Major Image', 'Mucus Cloud', 'Shapechange', 'Shriek'])
   })
 })
 

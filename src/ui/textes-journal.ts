@@ -21,6 +21,7 @@ export const MOTS_EN: Record<string, string> = {
   frenesie: 'frenzy', tueur: 'colossus slayer', sournoise: 'sneak attack',
   robustesse: 'Undead Fortitude', recrachage: 'regurgitation', rageImplacable: 'Relentless Rage', concentration: 'concentration', destruction: 'destruction', volDeVie: 'life drain', enduite: 'coated weapon',
   lavant: 'the front', larriere: 'the back', puanteur: 'stench',
+  redirection: 'Redirect Attack', deviation: 'Deflect Missile', carapace: 'Reflective Carapace',
 }
 
 export const JOURNAL_EN: Record<string, string> = {
@@ -70,6 +71,12 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.inconscient': '{c} falls unconscious.',
   'journal.soin': '{c} regains {n} HP.',
   'journal.devie': '{c} deflects the blow.',
+  'journal.redirige': '{c} swaps places with {c2} ({a}): {c2} takes the blow from {c3}.',
+  'journal.devie.tir': '{c} deflects the missile from {c2} ({a}): {n} less damage.',
+  'journal.devie.force': '{c} redirects the missile’s force at {c2} ({a}): {n} damage.',
+  'journal.devie.evite': '{c2} avoids the force redirected by {c} ({a}).',
+  'journal.carapace': '{c} is protected by its {a}: {k} from {c2} does nothing.',
+  'journal.carapace.renvoi': '{c} reflects {k} from {c2} with its {a}: {c2} takes {n} damage.',
   'journal.attaque': '{c}, {k} on {c2}: {w}.',
   'journal.attaque.plus': '{c}, {k} on {c2}: {w}, {plus}.',
   'journal.contact': '{c} is hurt on contact with {c2}.',

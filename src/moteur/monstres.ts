@@ -26,7 +26,7 @@ const ECRITS: ProfilMonstre[] = [
     attaques: [{ nom: 'Arc court', icone: 'bow-arrow', type: 'distance', nombre: 1, bonus: 4, des: 3.5, plus: 2, siAvantage: 2, poids: 1 }],
   },
   {
-    id: 'chef-gobelin', srd: 'Goblin Boss', fp: '1', cache: { dd: 15, bonus: 6 }, simplifie: ['Redirect Attack'], nom: 'Chef gobelin', icone: 'troll', ca: 17, pv: 21, xp: 200, rang: 'avant', type: 'fee', sauvegardes: mods(0, 2, 0, 0, -1, 0),
+    id: 'chef-gobelin', srd: 'Goblin Boss', fp: '1', cache: { dd: 15, bonus: 6 }, redirige: true, nom: 'Chef gobelin', icone: 'troll', ca: 17, pv: 21, xp: 200, rang: 'avant', type: 'fee', sauvegardes: mods(0, 2, 0, 0, -1, 0),
     immunites: [], vulnerabilites: [], immunitesEtats: [], description: 'Deux attaques par manche.',
     attaques: [
       { nom: 'Cimeterres', icone: 'crossed-swords', type: 'melee', nombre: 2, bonus: 4, des: 3.5, plus: 2, siAvantage: 2, poids: 3 },
@@ -118,7 +118,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'vampirien', srd: 'Vampire Spawn', fp: '5', simplifie: ['Deathless Agility'], nom: 'Vampirien', icone: 'vampire-cape', ca: 16, pv: 90, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 6, 3, 0, 3, 1),
+    id: 'vampirien', srd: 'Vampire Spawn', fp: '5', nom: 'Vampirien', icone: 'vampire-cape', ca: 16, pv: 90, xp: 1800, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(3, 6, 3, 0, 3, 1),
     immunites: [], resistances: ['necrotique'], vulnerabilites: [], immunitesEtats: [], description: 'Serviteur d’un vampire, rapide et résistant.',
     attaques: [
       // Le SRD : deux griffes qui agrippent, puis la morsure.
@@ -204,7 +204,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'geant-pierre', srd: 'Stone Giant', fp: '7', simplifie: ['Deflect Missile'], nom: 'Géant de pierre', icone: 'rock-golem', ca: 17, pv: 126, xp: 2900, rang: 'avant', type: 'geant', sauvegardes: mods(6, 5, 8, 0, 4, -1),
+    id: 'geant-pierre', srd: 'Stone Giant', fp: '7', detourne: { reduit: 11, dd: 17, force: 11, recharge: 1 / 3 }, nom: 'Géant de pierre', icone: 'rock-golem', ca: 17, pv: 126, xp: 2900, rang: 'avant', type: 'geant', sauvegardes: mods(6, 5, 8, 0, 4, -1),
     immunites: [], vulnerabilites: [], immunitesEtats: [], description: 'Patient et précis. Ses rochers renversent.',
     attaques: [
       { nom: 'Massue de pierre', icone: 'bone-mace', type: 'melee', nombre: 2, bonus: 9, des: 16.5, plus: 6, poids: 2 },
@@ -436,6 +436,10 @@ const COUPS_ECRITS: Record<string, Record<number, TypeCoup>> = {
   'dragon-blanc-ancien': { 0: 'tranchant' }, 'dragon-rouge-ancien': { 0: 'tranchant' }, hezrou: { 0: 'tranchant' }, glabrezu: { 0: 'tranchant' }, marilith: { 0: 'tranchant' },
 }
 for (const m of ECRITS) for (const [i, coup] of Object.entries(COUPS_ECRITS[m.id] ?? {})) m.attaques[Number(i)].coup = coup
+
+/** Monstres écrits à la main de taille Grande ou plus (le SRD : Large, Huge, Gargantuan) : un chef gobelin ne les échange pas contre lui. Les monstres convertis portent `grand` dans `monstres.json`. */
+const GRANDS_ECRITS = ['ogre', 'manticore', 'troll', 'geant-collines', 'geant-pierre', 'geant-givre', 'geant-feu', 'golem-pierre', 'golem-fer', 'jeune-dragon-blanc', 'jeune-dragon-rouge', 'dragon-blanc-adulte', 'dragon-rouge-adulte', 'dragon-blanc-ancien', 'dragon-rouge-ancien', 'hezrou', 'glabrezu', 'marilith', 'balor']
+for (const m of ECRITS) if (GRANDS_ECRITS.includes(m.id)) m.grand = true
 
 /** Les autres monstres du SRD, convertis par `npm run monstres`. */
 const CONVERTIS = (donnees as Omit<ProfilMonstre, 'description'>[]).map((p): ProfilMonstre => ({ ...p, description: decrire(p), ...(PHASES_AJOUTEES[p.id] && { phases: PHASES_AJOUTEES[p.id] }) }))
