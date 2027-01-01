@@ -574,6 +574,12 @@ function profil(m) {
     // Auras, regards et autorité : joués au début du tour des héros (voir `auras` dans combat.ts).
     else if (['Fear Aura', 'Vile Appearance', 'Gibbering'].includes(nom) && auraDe(nom, texte)) p.auras = [...(p.auras ?? []), auraDe(nom, texte)]
     else if (nom === 'Aura of Authority' && autoriteDe(texte)) p.autorite = autoriteDe(texte)
+    // Forme floue : désavantage contre toute attaque, sauf si le monstre est neutralisé (Incapacitated).
+    else if (nom === 'Blurred Form' && /Attack rolls against the \w+ are made with Disadvantage unless the \w+ has the Incapacitated condition/.test(texte)) p.flou = true
+    // Aversion au feu : désavantage (attaques et jets de caractéristique) jusqu'à la fin de son prochain tour.
+    else if (nom === 'Aversion to Fire' && /takes Fire damage, it has Disadvantage on attack rolls and ability checks until the end of its next turn/.test(texte)) p.aversionFeu = true
+    // Colle : agrippé (DD de libération), jet de libération avec désavantage ; le jeu n'a que des héros de taille moyenne (« Huge or smaller »).
+    else if (/^Adhesive/.test(nom) && /Grappled condition \(escape (?:DC )?(\d+)\)\. Ability checks made to escape this grapple have Disadvantage/.test(texte)) p.colle = { dd: Number(texte.match(/escape (?:DC )?(\d+)/)[1]) }
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nom)) continue
     else if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) dechainement = texte.match(/makes one (\w+) attack/)[1]
     else if (!SANS_USAGE.test(nom)) omis.add(nom)
@@ -635,6 +641,8 @@ function profil(m) {
     const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
     if (regard) p.auras = [...(p.auras ?? []), regard]
     else if (redirige) p.redirige = true
+    // Protection : +5 à la CA du porteur de l'amulette, quand un jet d'attaque le touche.
+    else if (nomCourt(r.name) === 'Protection' && /attack roll hits the wearer of the \w+'s amulet while the wearer is within 5 feet of the \w+\..*gains a \+5 bonus to AC, including against the triggering attack/.test(clair(r.entries))) p.protection = true
     else if (devie) p.detourne = { reduit: Number(devie[1]), dd: Number(devie[2]), force: Number(devie[3]), recharge: (7 - Number(r.name.match(/@recharge (\d)/)?.[1] ?? 6)) / 6 }
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nomCourt(r.name))) continue
     else if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
@@ -685,6 +693,11 @@ function profil(m) {
     const a = p.attaques.find((x) => x.srd === dechainement || x.compose?.includes(dechainement))
     if (a) a.dechainement = true
     else omis.add('Rampage')
+  }
+  // La mimique : son pseudopode agrippe (sans entraver), avec désavantage pour se libérer ; sa morsure n'agrippe pas, elle profite seulement d'un héros agrippé.
+  if (srd === 'Mimic') for (const a of p.attaques) {
+    if (a.surTouche?.etat === 'entrave') delete a.surTouche
+    if (a.srd === 'Pseudopod') a.prise = { genre: 'etreinte', libere: p.colle.dd, agrippe: true, desavLibere: true }
   }
   // Élan : joué dès qu'une attaque qui reste dans la liste le porte.
   if (omis.has('Charge') && p.attaques.some((a) => a.si?.some((s) => s.quand === 'elan'))) omis.delete('Charge')

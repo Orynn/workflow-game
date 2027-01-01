@@ -50,7 +50,7 @@ describe('retraits avec leur raison (critère 7)', () => {
   })
   it('les capacités pas encore jouées restent notées, rien n’est perdu en silence', () => {
     expect(note('hydra')).toEqual(expect.arrayContaining(['Multiple Heads']))
-    expect(MONSTRES.some((m) => m.simplifie?.includes('Blurred Form'))).toBe(true)
+    expect(MONSTRES.some((m) => m.simplifie?.includes('Pursuit'))).toBe(true)
   })
 })
 

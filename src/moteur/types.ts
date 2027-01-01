@@ -124,6 +124,8 @@ export interface EtatActif {
   libere?: number
   /** Agrippé seulement (le SRD ne dit pas « entravé ») : le héros est tenu, mais pas entravé. */
   agrippe?: true
+  /** Le jet pour se libérer se fait avec désavantage (colle de la mimique). */
+  desavantage?: true
   /** Un soin met fin aux dégâts. */
   finSoin?: true
   /** Avalé : le monstre recrache sa proie s'il perd `seuil` PV ou plus en un tour à cause d'elle, sauf sauvegarde de Constitution. */
@@ -446,6 +448,8 @@ export interface PriseMonstre {
   sansMorsure?: true
   /** Étreinte : le monstre ne tient qu'un héros à la fois, et ne refait pas ce coup tant qu'il le tient. */
   unSeul?: true
+  /** Étreinte : le jet pour se libérer se fait avec désavantage. */
+  desavLibere?: true
   /** Sauvegarde que le héros fait quand le coup porte, avant de subir l'effet (une attaque dont la phrase porte son propre jet). */
   epreuve?: { carac: Carac; dd: number }
 }
@@ -693,6 +697,16 @@ export interface ProfilMonstre {
   consomme?: { dd: number; des: number; faces: number }
   /** Disparition (Vanish, action bonus) : invisible, en se concentrant, jusqu'à sa prochaine attaque ou son vol de vie. */
   disparition?: true
+  /** Forme floue (Blurred Form) : toute attaque d'un héros contre lui a le désavantage, sauf s'il ne peut pas agir. */
+  flou?: true
+  /** Aversion au feu (Aversion to Fire) : des dégâts de feu lui donnent le désavantage à ses attaques jusqu'à la fin de son prochain tour. */
+  aversionFeu?: true
+  /** Cri de guerre (War Cry, recharge) : au début de son tour, le monstre se donne `des` dés + `plus` PV temporaires et l'avantage à ses attaques jusqu'au début de son prochain tour. `recharge` : chance de le retrouver à chaque manche. */
+  cri?: { des: number; plus: number; recharge: number }
+  /** Protection (gardien animé, réaction) : bonus de CA donné au porteur de l'amulette quand une attaque le touche. */
+  protection?: true
+  /** Colle (Adhesive) : un héros qui le touche au corps à corps est agrippé (libération au DD `dd`, avec désavantage). */
+  colle?: { dd: number }
   description: string
   /** Créé par le joueur (monstre maison) : gardé dans le navigateur, absent du SRD, de la campagne et des rencontres prêtes. */
   maison?: true
@@ -753,6 +767,16 @@ export interface Monstre extends Combattant {
   dedans?: number
   /** Héros qui ont résisté à sa puanteur, à sa malédiction ou à son aura (`puanteur:<héros>`, `lycanthropie:<héros>`, `aura:<nom>:<héros>`) : ils n'ont plus rien à craindre de cet effet pour le combat. */
   epargnes?: string[]
+  /** Aversion au feu : désavantage à ses attaques jusqu'à la fin de son tour de cette manche. Absent : aucun. */
+  aversion?: number
+  /** Dernière manche où ce monstre a commencé son tour. */
+  tourManche?: number
+  /** Cri de guerre : avantage à ses attaques jusqu'au début de son prochain tour. Absent : aucun. */
+  criActif?: true
+  /** Cri de guerre joué : il se recharge au début d'une manche. */
+  criEpuise?: true
+  /** PV temporaires (cri de guerre). Absent : 0. */
+  temporaires?: number
 }
 
 export type Resultat = 'critique' | 'touche' | 'effleure' | 'rate'
