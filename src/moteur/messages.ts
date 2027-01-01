@@ -26,6 +26,7 @@ export const MOTS = {
   frenesie: 'frénésie', tueur: 'tueur de colosses', sournoise: 'attaque sournoise',
   robustesse: 'robustesse', recrachage: 'recrachage', rageImplacable: 'rage implacable', concentration: 'concentration', destruction: 'destruction', volDeVie: 'vol de vie', enduite: 'arme enduite',
   lavant: 'l’avant', larriere: 'l’arrière', puanteur: 'puanteur',
+  redirection: 'Redirection', deviation: 'Déviation de projectile', carapace: 'Carapace réfléchissante',
 } as const
 
 export const msg = (cle: string, params?: Valeurs): Message => (params ? { cle, params } : { cle })
@@ -78,6 +79,12 @@ export const GABARITS: Record<string, string> = {
   'journal.inconscient': '{c} tombe inconscient.',
   'journal.soin': '{c} récupère {n} PV.',
   'journal.devie': '{c} dévie le coup.',
+  'journal.redirige': '{c} échange sa place avec {c2} ({a}) : {c2} reçoit le coup de {c3}.',
+  'journal.devie.tir': '{c} détourne le tir de {c2} ({a}) : {n} dégâts en moins.',
+  'journal.devie.force': '{c} renvoie la force du tir sur {c2} ({a}) : {n} dégâts.',
+  'journal.devie.evite': '{c2} évite la force renvoyée par {c} ({a}).',
+  'journal.carapace': '{c} est protégé par sa {a} : {k} de {c2} ne fait rien.',
+  'journal.carapace.renvoi': '{c} renvoie {k} de {c2} par sa {a} : {c2} subit {n} dégâts.',
   'journal.attaque': '{c}, {k} sur {c2} : {w}.',
   'journal.attaque.plus': '{c}, {k} sur {c2} : {w}, {plus}.',
   'journal.contact': '{c} se blesse au contact de {c2}.',

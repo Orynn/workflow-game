@@ -671,6 +671,14 @@ export interface ProfilMonstre {
   auras?: AuraMonstre[]
   /** Aura d'autorité (Aura of Authority) : le monstre et ses alliés à portée (en pieds) ont l'avantage aux attaques et aux sauvegardes, tant qu'il est debout et capable d'agir. */
   autorite?: { pieds: number }
+  /** Taille Grande ou plus : un chef gobelin ne l'échange pas contre lui (Redirect Attack : « Small or Medium ally »). Absent : Petit ou Moyen. */
+  grand?: true
+  /** Redirection (Redirect Attack, réaction) : quand un héros l'attaque, le monstre échange son rang avec un allié Petit ou Moyen debout, qui devient la cible. Une réaction par manche. */
+  redirige?: true
+  /** Déviation (Deflect Missile, réaction, recharge) : un tir qui touche et fait des dégâts contondants, perforants ou tranchants perd `reduit` ; à 0, un héros visible fait une sauvegarde de Dextérité (`dd`) ou subit `force` dégâts de force. `recharge` : comme les attaques à recharge (chance de la retrouver à chaque manche). */
+  detourne?: { reduit: number; dd: number; force: number; recharge: number }
+  /** Carapace réfléchissante (Reflective Carapace) : Projectile magique ou un sort à jet d'attaque à distance qui le vise. 1d6 : de 1 à 5 sans effet, à 6 sans effet et le sort se retourne contre le lanceur. */
+  carapace?: true
   /** Corrosion mentale (Mind Corrosion) : un héros dont le sort ou l'effet magique est raté par la sauvegarde du monstre subit ces dégâts psychiques. */
   corrosionMentale?: number
   /** Sauvegarde des héros au contact quand il tombe. */
@@ -716,6 +724,10 @@ export interface Monstre extends Combattant {
   contres?: number
   /** Manche du dernier contresort (une réaction par manche). */
   contreManche?: number
+  /** Manche de sa dernière réaction de redirection ou de déviation (une réaction par manche). Absent d'un combat enregistré avant le ticket : aucune. */
+  reagiManche?: number
+  /** Déviation épuisée : elle se recharge au début d'une manche, sur un 5 ou un 6. Absent : prête. */
+  detourneEpuisee?: true
   /** Sort de concentration en cours : Bénédiction (`beni`) ou ténèbres et nuage (`voile`). Absent : aucune concentration. */
   concentre?: 'beni' | 'voile'
   /** Berserk : il est déchaîné jusqu'à ce qu'il remonte au-dessus de la moitié de ses PV. */

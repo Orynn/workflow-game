@@ -987,15 +987,82 @@ function verifierFin(p: Partie): boolean {
   return true
 }
 
+/** Le monstre peut réagir : debout, capable d'agir, et pas de réaction déjà jouée cette manche (parade, contresort, redirection ou déviation). */
+const peutReagir = (p: Partie, m: Monstre) => present(m) && !agitPas(m) && m.reagiManche !== p.manche && m.contreManche !== p.manche && !m.pare
+
+/**
+ * Déviation (Deflect Missile) : le tir perd `reduit` ; si tout est arrêté, un héros qui rate sa sauvegarde de Dextérité subit de la force (le tireur, que le monstre voit).
+ * La réaction se recharge sur un 5 ou un 6 au début d'une manche (`preparer`). Renvoie les dégâts qui restent.
+ */
+function devierTir(p: Partie, m: Monstre, h: Heros, total: number): number {
+  const d = profilDe(m).detourne
+  if (!d || m.detourneEpuisee || !peutReagir(p, m)) return total
+  m.reagiManche = p.manche
+  m.detourneEpuisee = true
+  const retire = Math.min(total, d.reduit)
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.devie.tir', { c: C(m), c2: C(h), a: W('deviation'), n: retire }) })
+  if (total - retire === 0 && debout(h)) {
+    if (sauver(p, h, 'dex', d.dd, W('deviation'))) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.devie.evite', { c: C(m), c2: C(h), a: W('deviation') }) })
+    else {
+      const n = Math.floor(d.force * facteurDe(h, 'force'))
+      noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.devie.force', { c: C(m), c2: C(h), a: W('deviation'), n }) })
+      blesserHeros(p, h, n)
+    }
+  }
+  return total - retire
+}
+
+/**
+ * Redirection (Redirect Attack) : un héros vise le monstre ; il échange son rang avec un allié Petit ou Moyen debout à portée (le plus en forme),
+ * qui devient la cible. Une réaction par manche. Renvoie la cible du coup.
+ */
+function redirection(p: Partie, cible: Monstre, h: Heros): Monstre {
+  if (!profilDe(cible).redirige || !peutReagir(p, cible) || cible.etats.aveugle) return cible
+  const allies = p.monstres.filter((x) => x !== cible && present(x) && !profilDe(x).grand && auraAPortee(cible.rang, x.rang, 5))
+  if (!allies.length) return cible
+  const allie = allies.reduce((a, b) => (b.pv > a.pv ? b : a))
+  cible.reagiManche = p.manche
+  if (cible.rang !== allie.rang) {
+    ;[cible.rang, allie.rang] = [allie.rang, cible.rang]
+    delete cible.elanPris
+    delete allie.elanPris
+  }
+  noter(p, { genre: 'info', auteur: cible.id, cible: allie.id, ...msg('journal.redirige', { c: C(cible), c2: C(allie), c3: C(h), a: W('redirection') }) })
+  return allie
+}
+
+/**
+ * Carapace réfléchissante (Reflective Carapace) : un sort à jet d'attaque à distance (ou Projectile magique) qui vise le monstre.
+ * 1d6 : de 1 à 5 le sort ne fait rien ; à 6 il se retourne contre le lanceur (les dégâts du sort, sans jet). Vrai si le sort est arrêté.
+ */
+function carapace(p: Partie, h: Heros, carte: Carte, m: Monstre): boolean {
+  if (!profilDe(m).carapace || !present(m)) return false
+  const de = 1 + Math.floor(alea(p) * 6)
+  const dmg = carte.attaque ? { montant: carte.attaque.des + (carte.attaque.mod ? modDe(h, carte.attaque.genre) : 0), type: carte.attaque.degats } : { montant: carte.auto?.des ?? 0, type: carte.auto?.degats ?? 'force' as TypeDegats }
+  if (de < 6) {
+    noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.carapace', { c: C(m), c2: C(h), k: K(carte), a: W('carapace') }) })
+    return true
+  }
+  const n = Math.floor(Math.max(0, dmg.montant) * facteurDe(h, dmg.type))
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.carapace.renvoi', { c: C(m), c2: C(h), k: K(carte), a: W('carapace'), n }) })
+  blesserHeros(p, h, n)
+  return true
+}
+
 /** Renvoie les PV perdus. */
-function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros, coup?: TypeCoup): number {
-  const montant = Math.min(m.pv, selonType(m, brut, type, h, coup) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0))
+function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, critique = false, plus: { montant: number; type: TypeDegats }[] = [], h?: Heros, coup?: TypeCoup, tir = false): number {
+  let total = selonType(m, brut, type, h, coup) + plus.reduce((s, x) => s + selonType(m, x.montant, x.type), 0)
+  // Déviation (Deflect Missile) : un tir qui touche et fait des dégâts contondants, perforants ou tranchants.
+  const avant = total
+  if (tir && h && total > 0 && (type === 'arme' || type === 'contondant')) total = devierTir(p, m, h, total)
+  const devie = total < avant
+  const montant = Math.min(m.pv, total)
   const soin = soinAbsorbe(m, brut, type, plus)
   // Division : le SRD la joue sur un coup tranchant ou de foudre, même quand l'immunité du monstre en annule les dégâts, et quand le monstre passe à la moitié de ses PV.
   const divisee = divise(m, brut, type, plus, coup) || (!!profilDe(m).divise && m.pv > m.pvMax / 2 && m.pv - montant <= m.pvMax / 2)
   if (montant <= 0) {
     if (soin > 0) absorber(p, m, soin)
-    else if (brut > 0) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
+    else if (brut > 0 && !devie) noter(p, { genre: 'info', cible: m.id, ...msg('journal.immunise', { c: C(m) }) })
     if (divisee) partager(p, m)
     return 0
   }
@@ -1355,6 +1422,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
   let conclue = false
   // Monstres réactifs qui ont déjà paré pendant cette carte.
   const pareesIci = new Set<string>()
+  // Carapace réfléchissante : un sort à jet d'attaque à distance qui vise le monstre (une fois par sort).
+  if (a.genre === 'sort' && !melee && !carte.zone && carapace(p, h, carte, cible)) return
   for (let i = 0; i < coupsDe(h, a); i++) {
     if (!debout(h)) return
     if (!debout(cible)) {
@@ -1362,6 +1431,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       if (!autre) return
       cible = autre
     }
+    // Redirection : une attaque contre le chef, pas un sort de zone.
+    if (!carte.zone) cible = redirection(p, cible, h)
     const c = contexteHeros(p, h, a, melee, cible)
     const t = h.etats.chance ? { tirees: [20], gardee: 20 } : tirer(p, 'heros', c.mode, h)
     const bonus = c.bonus + effort * EFFORT
@@ -1422,7 +1493,7 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     const lame = net && a.genre === 'arme' && h.equipement.lame ? LAMES[h.equipement.lame] : undefined
     const naturel = t.gardee === 20 && lame?.vingt && !lame.vingt.sauf?.includes(profilDe(cible).type) ? lame.vingt : undefined
     if (naturel?.valeur && !naturel.mort) vingt.push({ montant: Math.floor(naturel.valeur), type: naturel.degats ?? typeArme(h, a) })
-    const perdus = blesserMonstre(p, cible, Math.max(0, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0) - malusDegats(h)), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h, coupPhysique(h, a))
+    const perdus = blesserMonstre(p, cible, Math.max(0, degatsSelon(r, a.des + extra + rage + combo, a.mod ? modDe(h, a.genre) : 0) - malusDegats(h)), typeArme(h, a), r === 'critique', net ? [...renforts(h, a, cible, r === 'critique', melee), ...vingt] : [], h, coupPhysique(h, a), net && !melee && !carte.zone)
     if (amorceur && relayeur) {
       const pleins = [amorceur, relayeur].filter((x) => x.main.length >= MAIN_MAX)
       piocher(p, amorceur, 1)
@@ -1537,6 +1608,8 @@ function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, e
     if (m.etats.invisible?.fragile) delete m.etats.invisible
   } else if (carte.auto) {
     const m = monstreDe(p, cible!)!
+    // Carapace réfléchissante : Projectile magique.
+    if (carte.id === 'projectile' && carapace(p, h, carte, m)) return
     if (carte.special === 'mot-mortel' && m.pv <= MOT_MORTEL) blesserMonstre(p, m, m.pv, 'force', true)
     else blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
   }
@@ -1860,6 +1933,9 @@ function preparer(p: Partie, m: Monstre): boolean {
   if (m.arrivee === p.manche) return false
   const attaques = attaquesDe(m)
   m.epuisees = m.epuisees.filter((i) => alea(p) >= (attaques[i].recharge ?? 1))
+  // Déviation de projectile : elle revient sur un 5 ou un 6, comme une attaque à recharge.
+  const detourne = profilDe(m).detourne
+  if (m.detourneEpuisee && detourne && alea(p) < detourne.recharge) delete m.detourneEpuisee
   delete m.touche
   m.intention = null
   return true

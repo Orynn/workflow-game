@@ -336,7 +336,8 @@ const SORTS = {
 }
 const NIVEAUX = srd.spell.reduce((t, s) => ({ ...t, [s.name]: s.level }), {})
 /** Sorts de combat que les monstres du jeu ne lancent pas : relevés comme simplifiés. Les autres ne servent pas dans un combat. */
-const SORTS_OMIS = ['Shield', 'Invisibility', 'Greater Invisibility', 'Banishment', 'Shapechange', 'Major Image', 'Slow']
+const SORTS_OMIS = ['Shield', 'Invisibility', 'Greater Invisibility', 'Banishment', 'Slow']
+// Shapechange et Major Image ne sont plus ici : ils sont retirés avec leur raison (RAISONS_SANS_USAGE, monstres-noms.mjs).
 /**
  * Sorts retirés de `simplifie` parce qu'ils ne servent à rien dans un combat contre des héros : la raison de chacun (voir docs/combat-cartes.md).
  * « Animate Dead » n'est pas ici pour un monstre converti : seuls la liche et le seigneur momie le lancent, et leurs phases (monstres.ts) le jouent.
@@ -535,7 +536,7 @@ function profil(m) {
   const mod = (c) => Math.floor((m[c] - 10) / 2)
   const sauvegardes = Object.fromEntries(Object.entries(CARACS).map(([en, fr]) => [fr, m.save?.[en] ? Number(m.save[en]) : mod(en)]))
   const p = {
-    id: srd.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'), srd, nom: NOMS[srd].nom, icone: NOMS[srd].icone, ca: typeof m.ac[0] === 'number' ? m.ac[0] : m.ac[0].ac, pv: m.hp.average, xp: XP[cr], fp: cr, rang: 'avant',
+    id: srd.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'), srd, nom: NOMS[srd].nom, icone: NOMS[srd].icone, ca: typeof m.ac[0] === 'number' ? m.ac[0] : m.ac[0].ac, pv: m.hp.average, xp: XP[cr], fp: cr, rang: 'avant', ...(!['T', 'S', 'M'].includes(m.size[0]) && { grand: true }),
     type: TYPES[typeof m.type === 'string' ? m.type : m.type.type ?? 'fey'] ?? TYPES[m.type.type?.choose?.[0]], sauvegardes, immunites: dommages(m.immune), resistances: dommages(m.resist), vulnerabilites: dommages(m.vulnerable),
     immunitesEtats: [...new Set((m.conditionImmune ?? []).flatMap((x) => (typeof x === 'string' ? ETATS_IMMUNISES[x] : [])))],
   }
@@ -568,6 +569,8 @@ function profil(m) {
     else if (/^Death (Burst|Throes)$/.test(nom)) { const d = pouvoir('Burst', texte, '', omis); delete d.srd; p.explosion = { ...d, icone: 'crowned-explosion', poids: 1 } }
     else if (/^(Bloodied Fury|Blood Frenzy|Bloodied Frenzy)$/.test(nom)) p.fureur = /doesn't have all its Hit Points/.test(texte) ? 'cible' : 'soi'
     else if (nom === 'Berserk') p.berserk = true
+    // Carapace réfléchissante : Projectile magique et les sorts à jet d'attaque à distance ; 1d6, un 6 retourne le sort contre le lanceur.
+    else if (nom === 'Reflective Carapace' && /On a 1-5, the \w+ is unaffected\. On a 6, the \w+ is unaffected and reflects the spell, turning the caster into the target/.test(texte)) p.carapace = true
     // Auras, regards et autorité : joués au début du tour des héros (voir `auras` dans combat.ts).
     else if (['Fear Aura', 'Vile Appearance', 'Gibbering'].includes(nom) && auraDe(nom, texte)) p.auras = [...(p.auras ?? []), auraDe(nom, texte)]
     else if (nom === 'Aura of Authority' && autoriteDe(texte)) p.autorite = autoriteDe(texte)
@@ -605,7 +608,7 @@ function profil(m) {
     else if (jets) simples.push(...jets)
     else if (x) pouvoirs.push(x)
     else if (nom === 'Charm' && /Dominate Person/.test(texte)) pouvoirs.push({ srd: 'Dominate Person', ...SORTS['Dominate Person'](8), type: 'souffle', magie: true, niveau: 8, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'sag', dd: 15 }, seul: true, surTouche: { etat: 'entrave', duree: 2, charme: true }, recharge: 1 / 3, carac: undefined, etat: undefined, duree: undefined })
-    else if (nom === 'Spellcasting' || SANS_USAGE.test(nom)) continue
+    else if (nom === 'Spellcasting' || SANS_USAGE.test(nom) || Object.hasOwn(RAISONS_SANS_USAGE, nom)) continue
     else omis.add(nom)
   }
   for (const r of m.reaction ?? []) {
@@ -617,8 +620,14 @@ function profil(m) {
     // Division : un coup tranchant ou de foudre, ou le passage à la moitié des PV, partage le monstre debout (10 PV ou plus) en deux.
     // Chaque moitié est d'une taille de moins : grande, puis moyenne, puis petite, qui ne se divise plus (deux fois au plus).
     const division = nomCourt(r.name) === 'Split' && clair(r.entries).match(/is Large or Medium and has (\d+)\+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage/)
+    // Redirection : le chef échange sa place avec un allié Petit ou Moyen voisin, qui devient la cible.
+    const redirige = nomCourt(r.name) === 'Redirect Attack' && /makes an attack roll against it\..*chooses a Small or Medium ally within 5 feet of itself\. The \w+ and that ally swap places, and the ally becomes the target of the attack instead/.test(clair(r.entries))
+    // Déviation : un tir qui touche et fait des dégâts contondants, perforants ou tranchants ; la réduction tombée à 0, une sauvegarde de Dextérité renvoie de la force.
+    const devie = nomCourt(r.name) === 'Deflect Missile' && clair(r.entries).match(/hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it\..*reduces the damage it takes from the attack by (\d+) \(1d10 \+ \d+\), and if that damage is reduced to 0.*SAVE:dex DC (\d+), one creature the \w+ can see within 60 feet\. FAIL: (\d+) \(1d10 \+ \d+\) Force damage/)
     const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
     if (regard) p.auras = [...(p.auras ?? []), regard]
+    else if (redirige) p.redirige = true
+    else if (devie) p.detourne = { reduit: Number(devie[1]), dd: Number(devie[2]), force: Number(devie[3]), recharge: (7 - Number(r.name.match(/@recharge (\d)/)?.[1] ?? 6)) / 6 }
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nomCourt(r.name))) continue
     else if (corrosion) p.corrosionMentale = valeur(corrosion[1], corrosion[2])
     else if (division) p.divise = { seuil: Number(division[1]), types: ['tranchant', 'foudre'], fois: 2 }

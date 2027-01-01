@@ -18,6 +18,11 @@ if (process.argv.includes('sans-auras')) {
   // Le drapeau n'est pas un argument de position (campagne, classes…) : on le retire.
   process.argv.splice(process.argv.indexOf('sans-auras'), 1)
 }
+// Argument `sans-reactions` (n'importe où) : ni redirection du chef gobelin, ni déviation du géant de pierre, ni carapace du tarrasque (le jeu d'avant le ticket #226), pour comparer.
+if (process.argv.includes('sans-reactions')) {
+  for (const m of MONSTRES) { delete m.redirige; delete m.detourne; delete m.carapace }
+  process.argv.splice(process.argv.indexOf('sans-reactions'), 1)
+}
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')
