@@ -227,6 +227,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
       if (!x) return null
       return { titre: genre === 'rencontre' ? rencontreTraduite(x.id, niveauxDuGroupe(r), l).nom : t(l, 'bulle.difficulte', { nom: t(l, `difficulte.${id}` as Cle) }), lignes: [[t(l, 'bulle.pourGroupe'), troupe(composer(x, niveauxDuGroupe(r), genre === 'rencontre' ? r.difficulte : (id as Difficulte)), l)]] }
     }
+    if (genre === 'paquet') { const c = CARTES[id]; return c ? { titre: nomCarte(c, l), titreFr: !carteTraduite(c, l), sous: typeCarte(c.type, l), lignes: [`${texteCarteMarque(c, l)}${c.unique ? ` ${t(l, 'carte.unique')}` : ''}`] } : null }
     if (genre === 'terrain') return { titre: t(l, 'bulle.terrain.titre'), lignes: [t(l, 'bulle.terrain.couvert'), t(l, 'bulle.terrain.zone'), t(l, 'bulle.terrain.mobile')] }
     if (!v) return null
     const p = v.partie
@@ -260,7 +261,7 @@ export function bulle(cle: string, v: VueCombat | null, r: Reglages): string | n
     return null
   })()
   // Sont traduites les infobulles `aide|`, `couvert|`, `zone|`, `voile|`, `carte|`, `etat|`, `figure|` et `onglet|` : les autres (`terrain|`, `rencontre|`…) restent françaises, sans attribut.
-  return b && html(b, ['aide', 'couvert', 'zone', 'voile', 'carte', 'etat', 'figure', 'onglet'].includes(genre) ? r.langue : 'fr')
+  return b && html(b, ['aide', 'couvert', 'zone', 'voile', 'carte', 'etat', 'figure', 'onglet', 'paquet'].includes(genre) ? r.langue : 'fr')
 }
 
 // ---------- Affichage ----------

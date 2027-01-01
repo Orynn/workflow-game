@@ -1,6 +1,6 @@
 # Lames et destin
 
-Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés de votre partie de jeu de rôle. On importe les feuilles de personnage en PDF (export D&D Beyond ou feuille remplissable) ou on les recopie, on choisit les monstres, et les PV et sorts restants reviennent sur les fiches à la fin.
+Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés de votre partie de jeu de rôle. On importe les feuilles de personnage en PDF (export D&D Beyond ou feuille remplissable) ou on crée ses héros dans le jeu, on choisit les monstres, et les PV et sorts restants reviennent sur les fiches à la fin.
 
 « Lames et destin » est un titre de travail.
 

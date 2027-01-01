@@ -7,7 +7,7 @@ import { agir, carteDe, choixDuMeneur, ciblesDeZone, debout, motifRefus, motifRe
 import { msg } from '../moteur/messages'
 import { autoriser, couper, jouer, sonDe } from './sons'
 import { FeuilleIllisible, interpreter } from '../import/feuille'
-import { CARACS, compterObjet, GROUPE_MAX, normaliser, nouvelleFiche, rendreVieDrainee, reposLong, suivreConseils } from '../moteur/fiches'
+import { CARACS, compterObjet, GROUPE_MAX, normaliser, rendreVieDrainee, reposLong, suivreConseils } from '../moteur/fiches'
 import type { Difficulte } from '../moteur/monstres'
 import { lieuDeZone, reglerTerrain, reglerZone, terrainAuHasard, type Camp, type Terrain } from '../moteur/terrain'
 import { caArmure } from '../moteur/armes'
@@ -17,8 +17,10 @@ import { majPaquet, choixListe, rechercheListe, triListe, triDuMenu, rencontresT
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
 import { BASE, carteChoisie, vueCombat, herosSuivant, tourFini, vueFinManche, type VueCombat } from './combat'
+import { agirCreateur, nouveauCreateur, vueHerosCree, vueObjetsTrouves, type EtatCreateur } from './createur'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
+import { auHasard, ficheDe } from '../moteur/createur'
 import { groupeAdmis, RECITS, troupesDe, type IdRecit } from '../moteur/recits'
 import { abandonnerCombat, acheter, choisirAchat, choisirCarte, choisirChemin, choisirObjet, combatDe, commencer, continuerEvenement, finirCombat, garderHeros, jouerEvenement, nouvelleCampagne, passer, prendreButin, quitterBoutique, rejouerEtape, renoncer, reposCourt, reposLongCampagne, sanctuaire, type Campagne } from '../moteur/campagne'
 import { confirmationCampagne, vueCampagne } from './campagne'
@@ -32,7 +34,7 @@ import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, depart
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
-import { descriptionDe, nomAttaque, nomMonstre } from './noms'
+import { descriptionDe, nomAttaque, nomMonstre, nomHeros } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { MONSTRES_MAX, PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
@@ -55,6 +57,8 @@ const ecran = {
 }
 /** L'écran hors combat montré quand ni la campagne, ni le tutoriel, ni un combat n'est ouvert. En mémoire seulement : le jeu s'ouvre sur le menu. */
 let ecranHors: Ecran = 'menu'
+/** Le héros en cours de création. En mémoire seulement : on le retrouve en revenant au créateur, jusqu'à ce qu'il soit ajouté. */
+let createur: EtatCreateur = nouveauCreateur()
 
 /** Un seul choix de langue pour tout le jeu : le menu, les écrans et le SRD le partagent, et il est enregistré. */
 function appliquerLangue(l: Langue, enregistrer = true) {
@@ -178,9 +182,12 @@ function afficher() {
   const defilement = racine.querySelector('.main')?.scrollLeft ?? 0
   // Téléphone couché : le plateau défile dans sa colonne.
   const hautPlateau = racine.querySelector('.plateau')?.scrollTop ?? 0
+  // Le créateur défile dans sa colonne : sa position est gardée tant que l'étape est la même.
+  const colonne = racine.querySelector<HTMLElement>('.cr-choix')
+  const avantCr = colonne && { etape: colonne.dataset.etape, haut: colonne.scrollTop }
   const campagne = !vue && ecran.campagne && !!r.campagne
   const finTuto = !vue && r.tutoriel.etape === LECONS.length
-  racine.innerHTML = vue ? vueCombat(avecGarder(vue)) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier)
+  racine.innerHTML = vue ? vueCombat(avecGarder(vue)) : finTuto ? vueFinTutoriel(r.langue) : campagne ? vueCampagne(r) : vueEcran(ecranHors, r, etatFichier, createur)
   document.title = t(r.langue, 'accueil.titre')
   // Le combat reste en français : la langue de la page suit le choix partout ailleurs (menu, écrans, campagne).
   document.documentElement.lang = vue ? 'fr' : r.langue
@@ -189,6 +196,8 @@ function afficher() {
   if (main) main.scrollLeft = defilement
   const plateau = racine.querySelector('.plateau')
   if (plateau) plateau.scrollTop = hautPlateau
+  const choixCr = racine.querySelector<HTMLElement>('.cr-choix')
+  if (choixCr && avantCr && avantCr.etape === choixCr.dataset.etape) choixCr.scrollTop = avantCr.haut
   majPupitre()
   if (retrouve) {
     // Pendant une animation, le pupitre est inerte : son bouton existe encore mais ne peut plus recevoir le focus.
@@ -998,7 +1007,38 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   journal: () => vue && montrer(vueJournal(vue.partie, r.langue)),
   fiche: ({ id }) => ouvrirFiche(r.fiches.find((f) => f.id === id)!, { supprimable: r.fiches.length > 1 }),
   creer: () => {
-    if (placeLibre()) ouvrirFiche({ ...nouvelleFiche('guerrier'), id: nouvelId() }, { nouvelle: true })
+    if (!placeLibre()) return
+    dialogue.close()
+    createur = { ...createur, etape: 0 }
+    allerA('createur')
+  },
+  /** La fiche complète, à remplir soi-même : elle part de ce que le créateur a déjà réglé. */
+  'creer-main': () => {
+    if (placeLibre()) ouvrirFiche(ficheDe(createur.choix, nouvelId()), { nouvelle: true })
+  },
+  cr: ({ q, id }) => {
+    createur = agirCreateur(createur, q!, id)
+    afficher()
+    // Un objet pris ou retiré n'a plus son bouton : on reprend la recherche.
+    if (dernierClavier && (q === 'objet' || q === 'objet-oter') && !document.activeElement?.matches('.createur button')) poserFocus(racine.querySelector<HTMLElement>('#cr-cherche'))
+  },
+  'cr-etape': ({ id }) => {
+    createur = agirCreateur(createur, 'etape', id)
+    afficher()
+    window.scrollTo(0, 0)
+    poserFocus(racine.querySelector<HTMLElement>('.cr-choix h2'))
+  },
+  'cr-hasard': () => {
+    createur = { ...nouveauCreateur({ ...auHasard(createur.choix.niveau, Math.random), nom: createur.choix.nom }), etape: createur.etape }
+    afficher()
+  },
+  'cr-terminer': () => {
+    if (!placeLibre()) return
+    const fiche = ficheDe(createur.choix, nouvelId())
+    const dansGroupe = ajouterHeros(fiche)
+    createur = nouveauCreateur()
+    allerA('heros', `fiche-${fiche.id}`)
+    montrer(vueHerosCree(fiche, dansGroupe, r.langue))
   },
   importer: () => { if (placeLibre()) choixFichier.click() },
   'exporter-fichier': () => void exporterFichier(),
@@ -1006,9 +1046,10 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   supprimer: ({ id }) => {
     const f = r.fiches.find((x) => x.id === id)!
     ouverte = null
-    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.supprimer.titre', { nom: esc(f.nom) })}</h2><p>${t(r.langue, 'dialogue.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="effacer" data-id="${f.id}">${t(r.langue, 'fiche.supprimer')}</button></div>`)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.supprimer.titre', { nom: esc(nomHeros(f, r.langue)) })}</h2><p>${t(r.langue, 'dialogue.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="effacer" data-id="${f.id}">${t(r.langue, 'fiche.supprimer')}</button></div>`)
   },
   effacer: ({ id }) => {
+    const rang = r.fiches.findIndex((f) => f.id === id)
     r.fiches = r.fiches.filter((f) => f.id !== id)
     r.groupe = r.groupe.filter((x) => x !== id)
     r.auto = r.auto.filter((x) => x !== id)
@@ -1016,6 +1057,9 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     sauver(r)
     dialogue.close()
     afficher()
+    // Le bouton d'où l'on venait n'existe plus : le focus va sur le héros qui prend sa place.
+    const voisin = r.fiches[Math.min(rang, r.fiches.length - 1)]
+    poserFocus(racine.querySelector<HTMLElement>(`[data-cle="fiche-${CSS.escape(voisin?.id ?? '')}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
   },
   'retirer-objet': ({ id }) => {
     const caches = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=objet]')].filter((x) => x.value === id)
@@ -1317,6 +1361,16 @@ let attente: { fichier: string; montrer: () => void }[] = []
 let lectureEnCours: symbol | null = null
 
 const nouvelId = () => `p-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`
+
+/** Enregistre un nouveau héros, dans le groupe s'il y reste une place (vrai dans ce cas). Des fiches modifiées comptent comme « a déjà joué ». */
+function ajouterHeros(fiche: Fiche): boolean {
+  const place = r.groupe.length < GROUPE_MAX
+  r.fiches = [...r.fiches, fiche]
+  if (place) r.groupe = [...r.groupe, fiche.id]
+  r.tutoriel.propose = false
+  sauver(r)
+  return place
+}
 
 function placeLibre(): boolean {
   if (r.fiches.length < FICHES_MAX) return true
@@ -1673,6 +1727,17 @@ dialogue.addEventListener('close', () => {
   feuilleSuivante()
 })
 
+// ---------- Créateur de héros ----------
+
+// Pendant la frappe, l'écran n'est pas refait : le curseur resterait au mauvais endroit.
+racine.addEventListener('input', (e) => {
+  const champ = e.target as HTMLInputElement
+  if (champ.id === 'cr-nom') createur = { ...createur, choix: { ...createur.choix, nom: champ.value } }
+  if (champ.id !== 'cr-cherche') return
+  createur = { ...createur, cherche: champ.value }
+  racine.querySelector('#cr-trouves')!.innerHTML = vueObjetsTrouves(createur, r.langue)
+})
+
 // ---------- Images du joueur ----------
 
 /** Le bloc d'image dont le joueur est en train de choisir le fichier. */
@@ -1867,13 +1932,18 @@ document.addEventListener('submit', (e) => {
   if ((e.target as HTMLElement).id === 'form-renommer') return renommerRencontreSaisie()
   if (!ouverte) return
   const fiche = ficheSaisie(e.target as HTMLFormElement)
-  if (ouverte.options.nouvelle) {
-    r.fiches = [...r.fiches, fiche]
-    if (r.groupe.length < GROUPE_MAX) r.groupe = [...r.groupe, fiche.id]
-  } else r.fiches = r.fiches.map((f) => (f.id === fiche.id ? fiche : f))
-  // Des fiches modifiées comptent comme « a déjà joué ».
-  r.tutoriel.propose = false
-  sauver(r)
+  const { nouvelle } = ouverte.options
+  if (nouvelle) ajouterHeros(fiche)
+  else {
+    r.fiches = r.fiches.map((f) => (f.id === fiche.id ? fiche : f))
+    r.tutoriel.propose = false
+    sauver(r)
+  }
+  // Un héros importé ou saisi depuis le créateur : on va le voir avec les autres.
+  if (nouvelle && ecranHors === 'createur') {
+    dialogue.close()
+    return allerA('heros', `fiche-${fiche.id}`)
+  }
   afficher()
   dialogue.close()
 })
@@ -1902,7 +1972,7 @@ racine.addEventListener('focusin', survol)
 // ---------- Clavier ----------
 
 /** Groupes de choix où les flèches vont d'un choix à l'autre, en plus de Tab. */
-const GROUPES_ACCUEIL = '.entrees, .tarots, .rencontres, .segments, .langues, .chemins, .butin, .porteurs, .repos, .actions, .lectures'
+const GROUPES_ACCUEIL = '.entrees, .tarots, .rencontres, .segments, .langues, .chemins, .butin, .porteurs, .repos, .actions, .lectures, .createur [role=group], .cr-etapes'
 /** En combat : les attaques et les cibles du meneur, et les jetons (un seul arrêt de Tab). */
 const GROUPES_COMBAT = '.meneur-attaques, .meneur-cibles, .jetons'
 const CHAMPS = 'textarea, select, [contenteditable=""], [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])'
