@@ -68,15 +68,17 @@ export const attaquesDe = (m: Monstre): AttaqueMonstre[] => {
 /** L'attaque que ce coup joue : le sort d'une action légendaire, sinon l'attaque du monstre à ce numéro. */
 export const attaqueDuCoup = (m: Monstre, coup: Pick<Coup, 'attaque' | 'sort'>): AttaqueMonstre => coup.sort ?? attaquesDe(m)[coup.attaque]
 /** Ce que les conditions du SRD ajoutent à un coup contre ce héros : dégâts (`blesse` est déjà dans `attaquesDe`) et chute. */
-export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { des: number; chute: boolean } {
+export function conditionsDuCoup(h: Heros, a: AttaqueMonstre, elan: boolean): { des: number; chute: boolean; suite?: number } {
   let des = 0
   let chute = false
+  let suite: number | undefined
   for (const s of a.si ?? []) {
     if (s.quand === 'elan' ? !elan : s.quand === 'cibleBlessee' ? !blesse(h) : s.quand === 'cibleEntravee' ? !entrave(h) && !h.etats.etreint?.agrippe : true) continue
     des += s.des
     chute ||= !!s.chute
+    if (s.quand === 'elan') suite = s.suite
   }
-  return { des, chute }
+  return { des, chute, ...(suite !== undefined && { suite }) }
 }
 /** Le premier coup de mêlée de ce monstre profiterait de son élan : il en a un, et n'est pas en train de frapper au passage. */
 export const aElan = (m: Monstre, a: AttaqueMonstre) => a.type === 'melee' && !m.elanPris && !!a.si?.some((s) => s.quand === 'elan')
@@ -871,8 +873,10 @@ function sauver(p: Partie, c: Heros | Monstre, carac: Carac, dd: number, contre:
   // Un désavantage annule un avantage ; il ne s'ajoute pas à un autre désavantage.
   const base: Mode = desavantage ? (mode > 0 ? 0 : -1) : mode
   const t = tirer(p, c.camp, c.camp === 'monstres' && autoriteSur(p, c) ? modeAvecAvantage(base) : base, chanceux)
-  const bonus = sauvegardeDe(c, carac) + (c.camp === 'heros' ? auraDe(p) + Math.floor(c.etats.inspire?.valeur ?? 0) : 0)
+  let bonus = sauvegardeDe(c, carac) + (c.camp === 'heros' ? auraDe(p) + Math.floor(c.etats.inspire?.valeur ?? 0) : 0)
   if (c.camp === 'heros') delete c.etats.inspire
+  // Éclair d'ingéniosité : un sphinx ajoute son bonus à la sauvegarde ratée d'un monstre, seulement si cela la fait réussir.
+  if (c.camp === 'monstres' && t.gardee + bonus < dd) bonus += ingeniosite(p, c as Monstre, t.gardee + bonus, dd)
   const reussie = t.gardee + bonus >= dd
   noter(p, {
     genre: 'sauvegarde', cible: c.id, resultat: reussie ? 'reussie' : 'manquee', ...msg(reussie ? 'journal.sauvegarde.reussie' : 'journal.sauvegarde.manquee', { c: C(c), contre }),
@@ -1057,6 +1061,69 @@ function redirection(p: Partie, cible: Monstre, h: Heros): Monstre {
   }
   noter(p, { genre: 'info', auteur: cible.id, cible: allie.id, ...msg('journal.redirige', { c: C(cible), c2: C(allie), c3: C(h), a: W('redirection') }) })
   return allie
+}
+
+/** Le rang où ce monstre irait en réaction : l'autre rang, sauf une fosse ou une zone dangereuse qu'il éviterait (comme le Pas brumeux). */
+const rangLibre = (p: Partie, m: Monstre, vers: Rang): boolean => m.rang !== vers && terrainDe(p).piegeMonstres !== vers && !(zoneDe(p, m) && zoneDe(p, { camp: 'monstres', rang: vers }))
+
+/** Le monstre se téléporte à ce rang : un nouveau rang, un nouvel élan, et la fosse éventuelle. */
+function teleporter(p: Partie, m: Monstre, vers: Rang) {
+  m.rang = vers
+  delete m.elanPris
+  noter(p, { genre: 'info', auteur: m.id, ...msg(vers === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
+  piegeMonstre(p, m)
+}
+
+/**
+ * Tourbillon de sable (Whirlwind of Sand, réaction) : un jet d'attaque touche le monstre. Sa CA monte contre ce coup (le coup peut alors rater),
+ * il se téléporte à l'autre rang, et chaque héros qu'il voit près de sa nouvelle place est aveuglé jusqu'à la fin de son prochain tour.
+ * Vrai s'il a réagi. Pas de réaction sans rang libre, ou s'il ne peut pas agir, ou si la réaction de la manche est prise.
+ */
+function tourbillon(p: Partie, m: Monstre, h: Heros): boolean {
+  const t = profilDe(m).tourbillon
+  const vers: Rang = m.rang === 'avant' ? 'arriere' : 'avant'
+  if (!t || !peutReagir(p, m) || !rangLibre(p, m, vers)) return false
+  m.reagiManche = p.manche
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.tourbillon', { c: C(m), c2: C(h), a: W('tourbillon'), n: t.ca }) })
+  teleporter(p, m, vers)
+  // Son prochain tour : celui de cette manche s'il n'a pas encore joué, sinon celui de la suivante.
+  const duree = m.tourManche === p.manche ? 1 : 0
+  if (debout(m)) for (const x of p.heros) {
+    if (!debout(x) || x.etats.avale || x.etats.invisible || !auraAPortee(m.rang, x.rang, 5)) continue
+    noter(p, { genre: 'info', auteur: m.id, cible: x.id, ...msg('journal.tourbillon.aveugle', { c: C(m), c2: C(x), a: W('tourbillon') }) })
+    poserEtat(p, x, { etat: 'aveugle', duree }, 0, m.id)
+  }
+  return true
+}
+
+/**
+ * Poursuite (Pursuit, réaction) : un héros finit un changement de rang ; un monstre qui est à l'arrière se téléporte à l'avant, pour se rapprocher de lui.
+ * Le monstre déjà à l'avant ne fait rien et ne dépense pas sa réaction. Un héros invisible n'est pas vu.
+ */
+function poursuivre(p: Partie, h: Heros) {
+  if (!debout(h) || h.etats.invisible) return
+  const m = p.monstres.find((x) => profilDe(x).poursuite && x.rang === 'arriere' && peutReagir(p, x) && !x.etats.aveugle && rangLibre(p, x, 'avant'))
+  if (!m) return
+  m.reagiManche = p.manche
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.poursuite', { c: C(m), c2: C(h), a: W('poursuite') }) })
+  teleporter(p, m, 'avant')
+}
+
+/**
+ * Éclair d'ingéniosité (Burst of Ingenuity, réaction) : une sauvegarde d'un monstre est ratée ; un sphinx à portée ajoute son bonus, mais seulement
+ * si cela la fait réussir. Renvoie le bonus ajouté (0 : rien). Deux fois par combat, une réaction par manche.
+ */
+function ingeniosite(p: Partie, c: Monstre, total: number, dd: number): number {
+  const s = p.monstres.find((x) => {
+    const i = profilDe(x).ingeniosite
+    return !!i && (x.ingenieux ?? 0) < i.fois && peutReagir(p, x) && auraAPortee(x.rang, c.rang, 30) && total + i.bonus >= dd
+  })
+  if (!s) return 0
+  const { bonus } = profilDe(s).ingeniosite!
+  s.reagiManche = p.manche
+  s.ingenieux = (s.ingenieux ?? 0) + 1
+  noter(p, { genre: 'info', auteur: s.id, cible: c.id, ...msg('journal.ingeniosite', { c: C(s), c2: C(c), a: W('ingeniosite'), n: bonus }) })
+  return bonus
 }
 
 /**
@@ -1586,6 +1653,11 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       ca = caContre(p, cible, !melee && !carte.zone)
       r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
     }
+    // Tourbillon de sable : le coup touche, le monstre ajoute à sa CA, puis change de rang ; le coup peut alors rater.
+    if ((r === 'touche' || r === 'critique') && tourbillon(p, cible, h)) {
+      ca = caContre(p, cible, !melee && !carte.zone) + profilDe(cible).tourbillon!.ca
+      r = resultatPour(t.gardee, t.gardee + bonus, ca, c.critique)
+    }
     if (devie(cible, melee, r, t.gardee + bonus, ca, pareesIci.has(cible.id))) {
       r = 'effleure'
       cible.pare = true
@@ -1841,7 +1913,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
   switch (carte.special) {
     case 'fougue': h.action = true; h.sournoise = false; break
     case 'arret-temps': h.action = h.bonus = true; piocher(p, h, 3); break
-    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); break
+    case 'pas-brumeux': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); poursuivre(p, h); break
     case 'ranimer': Object.assign(herosDe(p, cible!)!, { mort: false, pv: Math.min(1, herosDe(p, cible!)!.pvMax), succes: 0, echecs: 0, action: true, bonus: true, mouvement: true }); break
     case 'stabiliser': Object.assign(herosDe(p, cible!)!, { succes: 3, echecs: 0 }); break
     case 'chance': poserEtat(p, h, { etat: 'chance', duree: 0 }, 0); break
@@ -1849,7 +1921,7 @@ function jouer(p: Partie, h: Heros, carte: Carte, cible: string | undefined, eff
     case 'recharge': h.emplacements[emplacementARendre(h, carte)]++; piocher(p, h, 1); break
     case 'visee': h.mouvement = false; poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); break
     case 'cacher': poserEtat(p, h, { etat: 'avantage', duree: 0 }, 0); poserEtat(p, h, { etat: 'esquive', duree: 0 }, 0); break
-    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); piocher(p, h, 1); break
+    case 'foulee': h.rang = h.rang === 'avant' ? 'arriere' : 'avant'; declencherPiege(p, h); poursuivre(p, h); piocher(p, h, 1); break
     case 'benediction': for (const x of p.heros.filter(debout)) poserEtat(p, x, { etat: 'beni', duree: null }, 0, h.id); break
     case 'defi': {
       const m = monstreDe(p, cible!)!
@@ -2197,6 +2269,8 @@ function finTourMonstre(p: Partie, m: Monstre, aAttaque = true) {
 function seCacher(p: Partie, m: Monstre) {
   const cache = profilDe(m).cache
   if (!cache || !debout(m) || agitPas(m) || m.etats.invisible) return
+  // Discrétion de l'ombre : seulement dans les ténèbres (un rang voilé).
+  if (cache.tenebres && !voileSur(p, m.rang)) return
   const t = tirer(p, 'monstres')
   const total = t.gardee + cache.bonus
   const reussie = total >= cache.dd
@@ -2260,7 +2334,11 @@ function conclureCoup(p: Partie, x: Attente) {
     noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.dechaine', { c: C(m), c2: C(h) }) })
     p.file.unshift({ ...x.coup, premier: false, dernier: x.coup.dernier, deplus: true })
   }
-  if (x.coup.dernier && !x.coup.opportunite && !deplus) finTourMonstre(p, m)
+  // Élan (l'allosaure) : la griffe qui jette le héros à terre est suivie d'une morsure contre lui, dans le même tour.
+  const suiteElan = !deplus && x.elan && touche && x.degats > 0 && debout(h) && debout(m) && !x.coup.opportunite && !x.coup.legendaire ? conditionsDuCoup(h, a, true).suite : undefined
+  const mord = suiteElan !== undefined && !!attaquesDe(m)[suiteElan]
+  if (mord) p.file.unshift({ monstre: m.id, attaque: suiteElan!, cible: h.id, premier: false, dernier: x.coup.dernier, opportunite: false, suite: true })
+  if (x.coup.dernier && !x.coup.opportunite && !deplus && !mord) finTourMonstre(p, m)
 }
 
 /** Le monstre tient, avale ou ronge le héros (voir `PriseMonstre`). */
@@ -2440,6 +2518,10 @@ function trahir(p: Partie, m: Monstre, prevue: AttaqueMonstre, victime?: Monstre
   blesserMonstre(p, autre, Math.floor(a.des + a.plus), 'arme')
 }
 
+/** Bouclier scintillant : le monstre debout le plus entamé qui n'a pas déjà la CA en plus, lui-même compris. */
+const cibleBouclier = (p: Partie, m: Monstre): Monstre | undefined =>
+  [m, ...p.monstres.filter((x) => x !== m)].filter((x) => present(x) && !x.etats.abri).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]
+
 /** Actions légendaires que ce monstre peut jouer maintenant (leur place dans `actions`) : pas reprise cette manche, condition vraie, cible à portée. */
 export function actionsLegendaires(p: Partie, m: Monstre): number[] {
   const attaques = attaquesDe(m)
@@ -2447,6 +2529,7 @@ export function actionsLegendaires(p: Partie, m: Monstre): number[] {
     if (x.unParTour && m.legendairesPrises?.includes(i)) return []
     if (x.sans === 'charmeOuAgrippe' && !tenusPar(p, m).length) return []
     if (x.etat) return m.etats[x.etat] || m.etats.silence ? [] : [i]
+    if (x.bouclier) return cibleBouclier(p, m) ? [i] : []
     if (x.soin && !x.sort) return m.pv < m.pvMax ? [i] : []
     const a = x.sort ?? (x.attaque === undefined ? undefined : attaques[x.attaque])
     // Un monstre réduit au silence ne lance plus de sort.
@@ -2470,6 +2553,15 @@ function tirerLegendaire(p: Partie, m: Monstre, coup: Coup): boolean {
     m.pv += gain
     noter(p, { genre: 'soin', auteur: m.id, cible: m.id, montant: gain, ...msg('journal.legendaire.soin', { c: C(m), x: L(m, x), n: gain }) })
     if (!x.sort) return false
+  }
+  if (x.bouclier) {
+    // Bouclier scintillant : le monstre le plus entamé qui n'est pas déjà protégé (lui-même compris) gagne des PV temporaires et de la CA jusqu'à la fin du prochain tour du monstre.
+    const cible = cibleBouclier(p, m)
+    if (!cible) return false
+    cible.temporaires = Math.max(cible.temporaires ?? 0, x.bouclier.pv)
+    noter(p, { genre: 'info', auteur: m.id, cible: cible.id, ...msg('journal.bouclier', { c: C(m), x: L(m, x), c2: C(cible), n: x.bouclier.pv, ca: x.bouclier.ca }) })
+    poserEtat(p, cible, { etat: 'abri', duree: 1 }, 0, m.id)
+    return false
   }
   if (x.etat) {
     // Le sort Invisibilité : il prend fin à l'attaque suivante du monstre.
@@ -3057,7 +3149,9 @@ function agirBrut(avant: Partie, a: Action): Partie {
     noter(p, { genre: 'info', auteur: h.id, ...msg(recule ? 'journal.passe.arriere' : 'journal.passe.avant', { c: C(h) }) })
     declencherPiege(p, h)
     if (verifierFin(p)) return p
+    // Le coup au passage est celui du monstre qui menaçait le héros avant qu'il bouge : choisi avant la poursuite.
     const m = recule && debout(h) && !possede(h, 'voyage') ? menace(p) : undefined
+    poursuivre(p, h)
     if (m) {
       m.opportunite = false
       p.file = [{ monstre: m.id, attaque: attaquesDe(m).findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]

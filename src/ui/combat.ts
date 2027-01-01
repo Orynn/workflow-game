@@ -285,7 +285,7 @@ export function detailAttaque(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue = 
 
 const signeDe = (x: number) => signe(x < 0 ? -Math.floor(-x) : Math.floor(x))
 /** Ce que l'élan ajoute au premier coup de mêlée : « +3 dégâts, à terre ». */
-export const effetsElan = (s: ConditionAttaque, l: Langue) => [...(s.des ? [t(l, 'monstre.attaque.elan.degats', { n: signeDe(s.des) })] : []), ...(s.chute ? [t(l, 'monstre.attaque.elan.chute')] : [])].join(', ')
+export const effetsElan = (s: ConditionAttaque, l: Langue) => [...(s.des ? [t(l, 'monstre.attaque.elan.degats', { n: signeDe(s.des) })] : []), ...(s.chute ? [t(l, 'monstre.attaque.elan.chute')] : []), ...(s.suite !== undefined ? [t(l, 'monstre.attaque.elan.suite')] : [])].join(', ')
 
 /** « 10 acide + 10 feu » : les dégâts d'une prise ; sans énergie, des PV perdus. */
 export const listeDurables = (d: NonNullable<PriseMonstre['durables']>, l: Langue) =>
@@ -360,10 +360,14 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.redirige ? [t(l, 'monstre.part.redirige')] : []),
     ...(pr.detourne ? [t(l, 'monstre.part.detourne', { n: Math.floor(pr.detourne.reduit), dd: pr.detourne.dd, force: Math.floor(pr.detourne.force), recharge: `${7 - Math.round(pr.detourne.recharge * 6)}-6` })] : []),
     ...(pr.carapace ? [t(l, 'monstre.part.carapace')] : []),
+    ...(pr.tourbillon ? [t(l, 'monstre.part.tourbillon', { n: pr.tourbillon.ca })] : []),
+    ...(pr.poursuite ? [t(l, 'monstre.part.poursuite')] : []),
+    ...(pr.ingeniosite ? [t(l, 'monstre.part.ingeniosite', { n: pr.ingeniosite.bonus, fois: pr.ingeniosite.fois })] : []),
+    ...(legendaire?.actions ?? []).filter((x) => x.bouclier).map((x) => t(l, 'monstre.part.bouclier', { nom: l === 'fr' ? x.nom : x.srd, pv: x.bouclier!.pv, ca: x.bouclier!.ca })),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
     ...(pr.phases ?? []).map((f, i) => t(l, f.invoque ? 'monstre.part.phase.invoque' : 'monstre.part.phase', { n: i + 2, nom: nomPhase(f, l), pct: Math.round(f.sous * 100), ...(f.invoque && { nombre: f.invoque.nombre, monstre: nomMonstre(PROFILS[f.invoque.profil], l) }) })),
     ...(resistanceMagie ? [t(l, 'monstre.part.magie')] : []),
-    ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
+    ...(pr.cache ? [t(l, pr.cache.tenebres ? 'monstre.part.cache.tenebres' : 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
     ...(pr.contresort ? [t(l, 'monstre.part.contresort', { dd: pr.contresort.dd, fois: pr.contresort.fois ? t(l, 'monstre.part.contresort.fois', { n: pr.contresort.fois }) : '' })] : []),
     ...(pr.membre ? [t(l, 'monstre.part.membre', { seuil: pr.membre.seuil, fois: pr.membre.fois, monstre: nomMonstre(PROFILS[pr.membre.profil], l) })] : []),

@@ -128,7 +128,7 @@ function lycanthropieDe(texte) {
 /** « Nonmagical armor worn by the target takes a -1 penalty to the AC it offers » : la CA de l'armure baisse de 1 à chaque touche. */
 const rongeArmureDe = (texte) => /Nonmagical armor worn by the target takes a -1 penalty to the AC it offers/.test(texte)
 /** Les effets d'un coup que le jeu joue (état, prise, vie drainée, soins bloqués, lycanthropie, corrosion) : un coup sans aucun n'est pas un choix de plus. */
-const aUnEffet = (a) => !!(a.surTouche || a.prise || a.drain || a.sansSoin || a.lycanthropie || a.rongeArmure)
+const aUnEffet = (a) => !!(a.surTouche || a.prise || a.drain || a.sansSoin || a.lycanthropie || a.rongeArmure || a.si?.some((s) => s.quand === 'elan'))
 /** « If the target has 20 Hit Points or fewer, it drops to 0 Hit Points » : l'effet remplace les dégâts d'un héros qui a ce nombre de PV ou moins. */
 function siFaibleDe(texte) {
   const m = texte.match(/If the (?:target|creature) has (\d+) Hit Points? or fewer, it (dies|drops to 0 Hit Points|has the Unconscious)/)
@@ -228,8 +228,9 @@ function conditionsDe(touche, omis) {
     const alt = course.match(ALTERNATIVE)
     const des = plus ? valeur(plus[1], plus[2]) : alt && /moved/.test(course) ? valeur(alt[3], alt[4]) - valeur(alt[1], alt[2]) : 0
     const chute = /\bProne\b/.test(course)
-    // Un coup de plus après la chute (« can make one Bite attack against it ») n'est pas joué.
-    if ((des > 0 || chute) && !/can make/.test(course)) si.push({ quand: 'elan', des: Math.round(des * 100) / 100, ...(chute && { chute: true }) })
+    // Un coup de plus après la chute (« can make one Bite attack against it », l'allosaure) : le numéro de l'attaque est trouvé plus loin (`suiteSrd`).
+    const suite = course.match(/can make one (\w+) attack against it/)?.[1]
+    if (des > 0 || chute) si.push({ quand: 'elan', des: Math.round(des * 100) / 100, ...(chute && { chute: true }), ...(suite && { suiteSrd: suite }) })
   }
   const alt = touche.match(ALTERNATIVE)
   if (alt && !/moved/.test(alt[0])) {
@@ -425,8 +426,11 @@ function actionsLegendaires(m, attaques, simples) {
     const attaque = texte.match(/makes? (?:one|two) ([\w ]+?) attack/)
     const soin = texte.match(/regains (\d+) \(/)
     const garde = (a) => actions.push({ nom, srd: srdNom, ...a, ...((unParTour || a.sort?.magie) && { unParTour: true }) })
+    // Bouclier scintillant : des PV temporaires et de la CA en plus pour le monstre ou un allié, jusqu'à la fin de son prochain tour.
+    const bouclier = srdNom === 'Shimmering Shield' && texte.match(/gains (\d+) \(\d+d\d+\) Temporary Hit Points, and its AC increases by (\d+) until the end of the \w+'s next turn/)
+    if (bouclier && fr) garde({ bouclier: { pv: Number(bouclier[1]), ca: Number(bouclier[2]) } })
     // « Utilise Vol de souvenirs et regagne 5 PV » : l'attaque nommée, sur un héros tenu, puis le soin.
-    if (soin && /Charmed or Grappled/.test(texte) && fr) {
+    else if (soin && /Charmed or Grappled/.test(texte) && fr) {
       const { poids: _, ensuite: __, ...a } = attaques.find((x) => x.srd === texte.match(/uses ([A-Z][\w ]+?) and/)[1])
       garde({ sort: { ...a, tenu: true, poids: 1 }, soin: { des: Number(soin[1]), plus: 0 }, sans: 'charmeOuAgrippe' })
     } else if (fr && /cast Invisibility on itself/.test(texte)) garde({ etat: 'invisible' })
@@ -601,6 +605,8 @@ function profil(m) {
     if (nom === 'Vanish' && genre === 'bonus' && /Invisible condition until the \w+'s Concentration ends on this effect, which ends early immediately after the \w+ makes an attack roll or uses Consume Life/.test(texte)) { p.disparition = true; continue }
     // Fuite agile : se cacher (action bonus, DD 15 de l'action Se cacher). Se désengager et foncer ne servent pas : le jeu n'a pas de déplacement libre.
     if (genre === 'bonus' && /^(Nimble Escape|Cunning Action)$/.test(nom) && /\bHide\b/.test(texte)) { p.cache = { dd: 15, bonus: m.skill?.stealth ? Number(m.skill.stealth) : mod('dex') }; continue }
+    // Discrétion de l'ombre : l'action Se cacher (DD 15) en action bonus, seulement dans la pénombre ou les ténèbres (un rang voilé dans le jeu).
+    if (genre === 'bonus' && nom === 'Shadow Stealth' && /takes the Hide action/.test(texte)) { p.cache = { dd: 15, bonus: m.skill?.stealth ? Number(m.skill.stealth) : mod('dex'), tenebres: true }; continue }
     // Aura de ténèbres (1 fois par jour) : les Ténèbres du jeu, une fois par combat. Le monstre y voit s'il a la vision aveugle (la mante obscure, « Blindsight 60 ft. » dans le SRD), pas les héros.
     if (nom === 'Darkness Aura' && /Magical Darkness fills a 15-foot Emanation (?:\[Area of Effect\] )?originating from the \w+\. This effect lasts while the \w+ maintains Concentration/.test(texte)) {
       const voit = ['Darkmantle'].includes(srd)
@@ -638,6 +644,12 @@ function profil(m) {
     const redirige = nomCourt(r.name) === 'Redirect Attack' && /makes an attack roll against it\..*chooses a Small or Medium ally within 5 feet of itself\. The \w+ and that ally swap places, and the ally becomes the target of the attack instead/.test(clair(r.entries))
     // Déviation : un tir qui touche et fait des dégâts contondants, perforants ou tranchants ; la réduction tombée à 0, une sauvegarde de Dextérité renvoie de la force.
     const devie = nomCourt(r.name) === 'Deflect Missile' && clair(r.entries).match(/hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it\..*reduces the damage it takes from the attack by (\d+) \(1d10 \+ \d+\), and if that damage is reduced to 0.*SAVE:dex DC (\d+), one creature the \w+ can see within 60 feet\. FAIL: (\d+) \(1d10 \+ \d+\) Force damage/)
+    // Poursuite : un héros finit son déplacement ; le monstre se téléporte près de lui (à l'avant, s'il est à l'arrière).
+    const poursuite = nomCourt(r.name) === 'Pursuit' && /Another creature the \w+ can see ends its move within \d+ feet of the \w+\..*destination space must be within 10 feet of the triggering creature/.test(clair(r.entries))
+    // Éclair d'ingéniosité : +2 à un jet de sauvegarde de lui-même ou d'un allié, 2 fois par jour (deux fois par combat).
+    const ingenieux = nomCourt(r.name) === 'Burst of Ingenuity' && clair(r.entries).match(/The \w+ or another creature within 30 feet makes an ability check or a saving throw\..*adds (\d+) to the roll/)
+    if (poursuite) { p.poursuite = true; continue }
+    if (ingenieux) { p.ingeniosite = { bonus: Number(ingenieux[1]), fois: Number(r.name.match(/\((\d)\/Day\)/)?.[1] ?? 1) }; continue }
     const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
     if (regard) p.auras = [...(p.auras ?? []), regard]
     else if (redirige) p.redirige = true
@@ -674,6 +686,13 @@ function profil(m) {
     ...attaques.sort((a, b) => Number(a.type !== 'melee') - Number(b.type !== 'melee') || degatsDe(b) - degatsDe(a)).map((a) => ({ ...a, poids: degatsDe(a) >= max * 0.8 ? 3 : 1 })),
     ...fortes.map((a) => ({ ...a, poids: a.type === 'souffle' && (a.recharge || a.fois) && a.des ? 4 : a.des && a.type !== 'soutien' && a.des * a.nombre < max * 0.6 ? 1 : 2 })),
   ]
+  // Élan suivi d'un coup (l'allosaure : Claws puis Bite) : le numéro de l'attaque qui suit. Introuvable, la capacité reste notée.
+  for (const a of p.attaques) for (const s of a.si ?? []) if (s.suiteSrd) {
+    const i = p.attaques.findIndex((x) => x.srd === s.suiteSrd && x.type === 'melee')
+    if (i >= 0) s.suite = i
+    else omis.add('Charge')
+    delete s.suiteSrd
+  }
   // « Attaque et utilise X » : l'attaque est suivie du pouvoir dans la même manche (`puis`). Le pouvoir ne part jamais seul (`ensuite`).
   // Sans aucun des pouvoirs nommés dans la liste du monstre, la capacité reste notée.
   if (multiple && / and (?:uses|it uses|can use|casts)\b/.test(multiple.replace(/uses (?:Spellcasting to cast )?(?:Teleport|Shape-Shift)/g, ''))) {
@@ -733,6 +752,8 @@ function profil(m) {
     const l = (liste ?? []).filter((x) => typeof x === 'string')
     if (l.includes('slashing') !== l.includes('piercing')) p.coups = { ...p.coups, [cle]: l.filter((x) => COUPS[x]).map((x) => COUPS[x]) }
   }
+  // Une capacité retirée avec sa raison n'est jamais notée, même quand elle vient d'une suite de coup (Hit Point maximum, Drain).
+  for (const x of [...omis]) if (Object.hasOwn(RAISONS_SANS_USAGE, x)) omis.delete(x)
   if (omis.size) p.simplifie = [...omis]
   for (const k of ['resistances']) if (!p[k].length) delete p[k]
   return p

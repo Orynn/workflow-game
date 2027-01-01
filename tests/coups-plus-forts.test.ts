@@ -117,7 +117,7 @@ describe('attaque et pouvoir dans la même manche', () => {
     expect(pr.attaques[0]).toMatchObject({ nom: 'Poing putréfiant', nombre: 1, puis: [4] })
     expect(pr.attaques[1]).toMatchObject({ nom: 'Énergie négative', nombre: 1, puis: [4] })
     expect(pr.attaques[4]).toMatchObject({ nom: 'Regard terrifiant', des: 25, sauvegarde: { carac: 'sag', dd: 17 }, ensuite: true, surTouche: { etat: 'entrave', duree: 1 } })
-    expect(pr.simplifie).not.toContain('Multiattack')
+    expect(pr.simplifie ?? []).not.toContain('Multiattack')
   })
   it('les monstres convertis : tous les pouvoirs enchaînés existent et ne partent que derrière une attaque', () => {
     const avec = MONSTRES.filter((m) => m.attaques.some((a) => a.puis))
@@ -265,9 +265,9 @@ describe('berserk', () => {
 })
 
 describe('compte et reprise', () => {
-  it('chaque capacité jouée a quitté simplifie ; les trois restes sont expliqués', () => {
+  it('chaque capacité jouée a quitté simplifie ; le reste est expliqué (l’élan de l’allosaure et du sanglier-garou est joué depuis le ticket #235)', () => {
     const reste = (nom: string) => MONSTRES.filter((m) => m.simplifie?.includes(nom)).map((m) => m.id).sort()
-    expect(reste('Charge')).toEqual(['allosaurus', 'wereboar'])
+    expect(reste('Charge')).toEqual([])
     expect(reste('Multiattack')).toEqual(['rust-monster'])
     for (const nom of ['Bloodied', 'Advantage', 'Rampage', 'Berserk']) expect(reste(nom), nom).toEqual([])
   })

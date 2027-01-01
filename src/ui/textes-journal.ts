@@ -22,6 +22,7 @@ export const MOTS_EN: Record<string, string> = {
   robustesse: 'Undead Fortitude', recrachage: 'regurgitation', rageImplacable: 'Relentless Rage', concentration: 'concentration', destruction: 'destruction', volDeVie: 'life drain', enduite: 'coated weapon',
   lavant: 'the front', larriere: 'the back', puanteur: 'stench',
   redirection: 'Redirect Attack', deviation: 'Deflect Missile', carapace: 'Reflective Carapace',
+  tourbillon: 'Whirlwind of Sand', poursuite: 'Pursuit', ingeniosite: 'Burst of Ingenuity',
 }
 
 export const JOURNAL_EN: Record<string, string> = {
@@ -194,7 +195,12 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.consomme.tente': 'Consume Life: {c} tries to drink the life of {c2}.',
   'journal.consomme':'Consume Life: {c} drinks the life of {c2}, who dies, and regains {n} HP.',
   'journal.aversion': 'Aversion to Fire: {c} is burned, and will attack with disadvantage until the end of its next turn.',
-  'journal.protection': 'Protection: {c} steps in, {c2} gains +{n} to AC against this blow and until the end of the round.',
+  'journal.tourbillon': '{c} reacts ({a}) to the blow from {c2}: its AC rises by {n} against that blow, then it changes rank.',
+  'journal.tourbillon.aveugle': '{c} blinds {c2} ({a}) until the end of its next turn.',
+  'journal.poursuite': '{c} teleports to the front to get closer to {c2} ({a}).',
+  'journal.ingeniosite': '{c} adds +{n} to the saving throw of {c2} ({a}).',
+  'journal.bouclier': '{c} shields {c2} ({x}): {n} temporary HP and +{ca} AC until the end of its next turn.',
+  'journal.protection':'Protection: {c} steps in, {c2} gains +{n} to AC against this blow and until the end of the round.',
   'journal.cri': 'War Cry: {c} gains {n} temporary HP and advantage on its attacks until the start of its next turn.',
   'journal.disparait': 'Vanish: {c} turns invisible while it concentrates.',
   'journal.disparition.fin': '{c} becomes visible again.',

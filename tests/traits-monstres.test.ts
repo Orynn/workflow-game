@@ -43,9 +43,8 @@ describe('retraits avec leur raison', () => {
   it('les noms joués quittent simplifie ; ceux qui restent sont notés', () => {
     const joues = ['Blurred Form', 'Aversion to Fire', 'War Cry', 'Adhesive', 'Protection']
     expect(MONSTRES.filter((m) => m.simplifie?.some((x) => joues.includes(x))).map((m) => m.id)).toEqual([])
-    expect(MONSTRES.some((m) => m.simplifie?.includes('Pursuit'))).toBe(true)
-    expect(MONSTRES.some((m) => m.simplifie?.includes('Burst of Ingenuity'))).toBe(true)
-    expect(MONSTRES.some((m) => m.simplifie?.includes('Shadow Stealth'))).toBe(true)
+    // Pursuit, Burst of Ingenuity et Shadow Stealth sont joués depuis le ticket #235 (tests/capacites-restantes.test.ts).
+    for (const nom of ['Pursuit', 'Burst of Ingenuity', 'Shadow Stealth']) expect(MONSTRES.some((m) => m.simplifie?.includes(nom)), nom).toBe(false)
     expect(note('geant-givre')).not.toContain('War Cry')
   })
 })

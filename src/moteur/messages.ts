@@ -27,6 +27,7 @@ export const MOTS = {
   robustesse: 'robustesse', recrachage: 'recrachage', rageImplacable: 'rage implacable', concentration: 'concentration', destruction: 'destruction', volDeVie: 'vol de vie', enduite: 'arme enduite',
   lavant: 'l’avant', larriere: 'l’arrière', puanteur: 'puanteur',
   redirection: 'Redirection', deviation: 'Déviation de projectile', carapace: 'Carapace réfléchissante',
+  tourbillon: 'Tourbillon de sable', poursuite: 'Poursuite', ingeniosite: 'Éclair d’ingéniosité',
 } as const
 
 export const msg = (cle: string, params?: Valeurs): Message => (params ? { cle, params } : { cle })
@@ -202,7 +203,12 @@ export const GABARITS: Record<string, string> = {
   'journal.consomme.tente': 'Vol de vie : {c} tente de boire la vie de {c2}.',
   'journal.consomme':'Vol de vie : {c} boit la vie de {c2}, qui meurt, et regagne {n} PV.',
   'journal.aversion': 'Aversion au feu : {c} brûle, et attaquera avec désavantage jusqu’à la fin de son prochain tour.',
-  'journal.protection': 'Protection : {c} s’interpose, {c2} gagne +{n} à la CA contre ce coup et jusqu’à la fin de la manche.',
+  'journal.tourbillon': '{c} réagit ({a}) au coup de {c2} : sa CA monte de {n} contre ce coup, puis il change de rang.',
+  'journal.tourbillon.aveugle': '{c} aveugle {c2} ({a}) jusqu’à la fin de son prochain tour.',
+  'journal.poursuite': '{c} se téléporte à l’avant pour se rapprocher de {c2} ({a}).',
+  'journal.ingeniosite': '{c} ajoute +{n} à la sauvegarde de {c2} ({a}).',
+  'journal.bouclier': '{c} protège {c2} ({x}) : {n} PV temporaires et +{ca} à la CA jusqu’à la fin de son prochain tour.',
+  'journal.protection':'Protection : {c} s’interpose, {c2} gagne +{n} à la CA contre ce coup et jusqu’à la fin de la manche.',
   'journal.cri': 'Cri de guerre : {c} gagne {n} PV temporaires et l’avantage à ses attaques jusqu’au début de son prochain tour.',
   'journal.disparait': 'Disparition : {c} devient invisible tant qu’il se concentre.',
   'journal.disparition.fin': '{c} redevient visible.',

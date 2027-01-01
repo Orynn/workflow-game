@@ -362,7 +362,7 @@ describe('anciens combats, monstres maison et conversion', () => {
   })
   it('les 6 « Nimble Escape », 2 « Cunning Action », « Evasion » et 4 absorptions sont convertis', () => {
     const cache = MONSTRES.filter((m) => m.cache).map((m) => m.srd)
-    expect(new Set(cache)).toEqual(new Set(['Goblin Warrior', 'Goblin Boss', 'Goblin Minion', 'Panther', 'Saber-Toothed Tiger', 'Tiger', 'Assassin', 'Spy']))
+    expect(new Set(cache)).toEqual(new Set(['Goblin Warrior', 'Goblin Boss', 'Goblin Minion', 'Panther', 'Saber-Toothed Tiger', 'Tiger', 'Assassin', 'Spy', 'Shadow']))
     expect(MONSTRES.filter((m) => m.esquive).map((m) => m.srd)).toEqual(['Assassin'])
     expect(MONSTRES.filter((m) => m.absorbe).map((m) => m.srd).sort()).toEqual(['Clay Golem', 'Flesh Golem', 'Iron Golem', 'Shambling Mound'])
   })
