@@ -1264,7 +1264,7 @@ function puanteur(p: Partie) {
 function finirCharmes(p: Partie, m: Monstre) {
   for (const h of p.heros) {
     for (const e of Object.keys(h.etats) as Etat[]) {
-      if (h.etats[e]!.source !== m.id) continue
+      if (e !== 'gene' || h.etats[e]!.source !== m.id) continue
       delete h.etats[e]
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.charme.fin', { c: C(h), c2: C(m) }) })
     }
@@ -1305,9 +1305,10 @@ function auras(p: Partie) {
           noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.aura.babil', { c: C(h), c2: C(m), a: A(m, a) }) })
           continue
         }
-        noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.aura.peur', { c: C(h), c2: C(m), a: A(m, a) }) })
-        // Deux auras de peur : un seul état, deux jets.
-        if (!h.etats.effraye) poserEtat(p, h, { etat: 'effraye', duree: 0 }, 0)
+        // Deux auras de peur : un seul état, deux jets ; le journal dit la peur seulement si elle prend.
+        const deja = !!h.etats.effraye
+        if (!deja) poserEtat(p, h, { etat: 'effraye', duree: 0 }, 0)
+        if (!deja && h.etats.effraye) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.aura.peur', { c: C(h), c2: C(m), a: A(m, a) }) })
       }
     }
   }

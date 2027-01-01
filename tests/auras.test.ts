@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 // @ts-ignore le script de conversion est du JavaScript
 import { RAISONS_SANS_USAGE as RAISONS } from '../scripts/monstres-noms.mjs'
-import { CARTES } from '../src/moteur/cartes'
+import { baseDe, CARTES } from '../src/moteur/cartes'
 import { agir, apercu, attaquesDe, auraAPortee, autoriteSur, modeIntention, nouvellePartie, rangsDePortee } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
@@ -131,14 +131,26 @@ describe('Fear Aura : la fosse infernale', () => {
   })
   it('deux auras de peur : deux jets, un seul état', () => {
     const q = manche2(partie(['pit-fiend', 'sea-hag']))
-    expect(cles(q, 'journal.aura.peur')).toBe(2)
+    expect(cles(q, 'journal.aura.peur')).toBe(1)
     expect(cles(q, 'journal.sauvegarde.manquee')).toBe(2)
     expect(cles(q, 'journal.etat')).toBe(1)
     expect(q.heros[0].etats.effraye).toEqual({ jusqua: q.manche })
   })
-  it('un héros effrayé a un désavantage à ses attaques : l’état est le même que celui des sorts de peur', () => {
-    const q = manche2(partie(['pit-fiend']))
-    expect(q.heros[0].etats.effraye).toBeDefined()
+  it('un héros déjà effrayé plus longtemps garde son état ; un héros déjà charmé fait son jet', () => {
+    const p = partie(['pit-fiend'])
+    p.heros[0].etats.effraye = { jusqua: null }
+    p.heros[0].etats.gene = { jusqua: null }
+    const q = manche2(p)
+    expect(q.heros[0].etats.effraye).toEqual({ jusqua: null })
+    expect(cles(q, 'journal.sauvegarde.manquee')).toBe(1)
+    expect(cles(q, 'journal.aura.peur')).toBe(0)
+  })
+  it('un héros effrayé a un désavantage à ses attaques', () => {
+    const q = manche2(partie(['pit-fiend'], ['guerrier']))
+    const h = q.heros[0]
+    expect(apercu(q, h, baseDe(h), q.monstres[0]).contre).toContain('effrayé')
+    const libre = manche2(partie(['pit-fiend'], ['guerrier'], 20))
+    expect(apercu(libre, libre.heros[0], baseDe(libre.heros[0]), libre.monstres[0]).contre).not.toContain('effrayé')
   })
   it('mode meneur : les auras sont jouées sans que le meneur les choisisse', () => {
     const p = nouvellePartie([nouvelleFiche('clerc', 9)], ['pit-fiend'], 3, {}, true)
@@ -295,6 +307,8 @@ describe('Charm : le vampire', () => {
     const r = agir(q, { type: 'base', heros: libre.id, cible: q.monstres[0].id })
     expect(r.monstres[0].pv).toBe(0)
     expect(r.heros.find((h) => h.id === charme.id)!.etats.gene).toBeUndefined()
+    // Les autres états du héros ne bougent pas.
+    expect(r.heros.find((h) => h.id === libre.id)!.etats).toEqual(libre.etats)
     expect(cles(r, 'journal.charme.fin')).toBe(1)
   })
 })
