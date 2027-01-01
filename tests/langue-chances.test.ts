@@ -17,13 +17,13 @@ describe('chances de toucher : langue', () => {
     expect(Object.keys(r)).toEqual(Object.keys(REFERENCE))
     for (const k of Object.keys(REFERENCE)) expect(r[k], k).toEqual(REFERENCE[k])
     expect(JSON.stringify(rendu(undefined))).toBe(JSON.stringify(r))
-    expect(premier('fr', base())).toContain('<b>55 %</b> : 7 PV')
+    expect(premier('fr', base())).toContain('<b>55 %</b><span class="sr"> : </span>7 PV')
     expect(premier('fr', base())).not.toContain('lang=')
   })
 
   it('2. en anglais : « 55%: 7 HP » et l’effleurement « 25%: 3 HP »', () => {
     const h = premier('en', base())
-    expect(h).toContain('<span lang="en"><b>55%</b>: 7 HP</span>')
+    expect(h).toContain('<span lang="en"><b>55%</b><span class="sr">: </span>7 HP</span>')
     expect(h).toContain('<small lang="en">25%: 3 HP</small>')
   })
 
@@ -78,7 +78,7 @@ describe('chances de toucher : langue', () => {
 
   it('carte automatique : 100 %, sans ligne d’effleurement', () => {
     const h = premier('en', base({ classe: 'magicien', carte: CARTE_AUTO }))
-    expect(h).toBe('<span class="chances"><span lang="en"><b>100%</b>: 10 HP</span></span>')
+    expect(h).toBe('<span class="chances"><span lang="en"><b>100%</b><span class="sr">: </span>10 HP</span></span>')
   })
 
   it('zone : chaque cible de la zone a sa ligne', () => {

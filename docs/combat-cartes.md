@@ -11,7 +11,7 @@ Choix faits faute de précision, faciles à revoir :
 ## Règles
 
 ### Ce qui vient de la fiche
-On recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+Le créateur de héros la remplit, ou on recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Import d'une feuille PDF
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
@@ -1294,6 +1294,26 @@ Hors périmètre : musique, sons, sauvegardes multiples, comptes, éditeur de mo
 - Tests : `tests/menu.test.ts` (entrées selon l'état, actions retrouvées dans chaque écran, groupe partagé, retours, focus de départ et de retour, textes dans les deux langues, ancienne sauvegarde) ; `tests/tous-ecrans.ts` rend le menu et tous les écrans ensemble pour les anciens tests de l'accueil.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : chaque écran et son retour, `Échap`, flèches, focus, rechargement en combat libre, en campagne et en tutoriel, fin et abandon, groupe vide. Corrigés : le bouton « Menu » et le choix de langue étaient écrasés, car la classe `.barre` était déjà celle des points de vie (elle s'appelle maintenant `.barre-menu`) ; l'écran « Règles » touchait le bord ; l'aide du groupe passait sous les cartes ; « Options » s'ouvrait toujours sur « Français ». Sur téléphone, les héros à choisir tiennent à deux par ligne (`.compact`). Pas essayé : un lecteur d'écran.
 
+## Créateur de héros
+« Créer un personnage » (écran « Mes héros ») ouvre un écran en cinq étapes : Classe, Origine, Forces, Équipement, Paquet. Il remplace le long formulaire à recopier, qui reste là pour modifier une fiche, vérifier une feuille importée ou tout saisir soi-même (« Saisir la fiche à la main », qui part de ce qui est déjà réglé).
+
+**Ce que le joueur voit.** Tout est prérempli : « Terminer tel quel » donne un héros jouable à tout moment, et les étapes s'ouvrent dans n'importe quel ordre. La fiche (nom, niveau, PV, CA, attaque) et le paquet restent visibles ; les cartes qu'un choix fait entrer passent devant, entourées d'or, et une phrase dit ce qui entre et ce qui sort. Quitter l'écran garde le héros en cours jusqu'à ce qu'il soit ajouté ou la page rechargée. Image, arme magique et cartes maison se règlent ensuite sur la fiche.
+
+**Règles.**
+- Les PV, la CA, les modificateurs et la caractéristique d'attaque sont calculés, jamais saisis. La tenue de la classe suit la Dextérité (et la Constitution du barbare, la Sagesse du moine), sauf pour les classes en armure lourde.
+- Valeurs : la répartition standard du SRD (15, 14, 13, 12, 10, 8), placée au mieux pour la classe ; le joueur échange deux valeurs. Les améliorations des niveaux sont celles du personnage type.
+- Historique : +2 et +1 parmi ses trois caractéristiques. « Sur mesure » (caractéristiques et don d'origine libres) est une règle maison, l'écran le dit.
+- Style de jeu : trois par classe, l'équilibré (les conseils du jeu) et deux autres, qui règlent arme, armure, sorts et parfois la caractéristique principale. Le nombre de sorts ne change pas.
+- Une arme à deux mains fait poser le bouclier. Les limites du paquet, des sorts et des objets sont celles de la fiche.
+
+**Conception.** `src/moteur/createur.ts` : `Choix`, `STYLES`, `repartitionDe`, et `ficheDe(choix)`, seul passage des choix à la fiche du jeu (par `normaliser`). `src/ui/createur.ts` : `agirCreateur(etat, q, id)`, fonction pure appelée par le bouton `data-a="cr"`, et `vueCreateur`. `scores`, `bonus` et `sorts` à `null` suivent les conseils ; ils ne se figent que si le joueur y touche. Textes : `textes-createur.ts`. L'écran `createur` n'a pas d'entrée au menu.
+
+**Clavier.** Chaque groupe de choix est un seul arrêt de Tab, puis les flèches vont d'un choix à l'autre. Changer d'étape met le focus sur sa question.
+
+**Tests** : `tests/createur.test.ts`.
+
+**Supprimer un héros.** Sur « Mes héros », « Supprimer » est à côté de « Modifier la fiche », et reste aussi dans la fiche. Une boîte demande confirmation, le focus sur « Garder ». Le dernier héros n'a pas ce bouton : le jeu en garde toujours un. Un combat ou une campagne en cours n'est pas touché : il joue sur ses copies. Ensuite, le focus va sur le héros suivant. Test : `tests/menu.test.ts`.
+
 ## Monstres maison
 
 Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et les met dans ses combats libres comme les autres.
@@ -1743,13 +1763,22 @@ Portrait (700 px de large au plus) et paysage (500 px de haut au plus). Presque 
 
 Tests : `tests/telephone.test.ts`.
 
+## La table en ombres
+L'habillage du jeu : un théâtre d'ombres (décor de nuit tombante, soleil éteint, rideaux, silhouettes noires) et une table de cartes. Couleurs et décor en tête de `style.css`.
+1. Le décor est toujours sombre, et tout ce qui se joue ou se choisit est une carte claire : un combattant, une carte de la main, une entrée du menu.
+2. Combat : les monstres en haut (fenêtre orange), les héros dessous (fenêtre jaune), la main en bas. Chaque monstre montre ses dégâts annoncés et le visage du héros visé ; chaque héros montre la somme des dégâts annoncés contre lui (`menaceSur`).
+3. Une carte choisie : contour doré sur les cibles possibles, la chance de toucher en pastille à leur coin, les autres cartes du camp assombries. Le héros actif a un contour blanc.
+4. Accueil : la partie en cours (ou le tutoriel, pour un nouveau joueur) est la grande carte, avec le groupe « Autour de la table ».
+
+Tests : `tests/ordinateur.test.ts`, `tests/menu.test.ts`.
+
 ## Jouer sur ordinateur
 Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`), tablettes comprises. La règle : l'action suivante reste à l'écran et ne change pas de place.
 1. Combat : « Finir la manche » garde sa place à droite. Il est discret tant qu'un héros a encore son action, puis mis en avant.
 2. Une carte à sacrifier ou à jouer porte son bouton en bas ; son nom et son texte restent lisibles.
 3. Après un clic, aucune infobulle ne s'ouvre tant que la souris n'a pas bougé (`bulles.ts`).
-4. À partir de 1400 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes perdent leur dessin pour laisser voir le plateau.
-5. La main disparaît quand le combat est fini, et sur un écran bas pendant que le meneur choisit.
+4. À partir de 1600 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes de la main perdent leur dessin et les fenêtres des combattants raccourcissent, pour garder les deux camps à l'écran.
+5. La main disparaît quand le combat est fini, et pendant que le meneur choisit.
 6. « Combat libre » : la troupe, la difficulté obtenue et « Lancer le combat » suivent en bas pendant qu'on choisit.
 7. Le menu range ses entrées en trois groupes (`GROUPES_MENU`) ; l'entrée mise en avant passe au-dessus.
 8. Un nouveau personnage s'ouvre sans nom : l'exemple de la classe se lit en gris et sert si le champ reste vide.
@@ -1758,8 +1787,8 @@ Tests : `tests/ordinateur.test.ts`.
 
 ## Jouer sur tablette
 De 701 à 1240 px de large et plus de 500 px de haut (section « Tablette » de `style.css`). La mise en page s'adapte seule : rien à choisir.
-1. Combat : les héros à gauche, la scène au milieu, les monstres à droite. Les deux camps se voient en même temps, et la main reste en place pendant les scènes et les réactions.
-2. Couchée, trois monstres par ligne ; debout, deux. Jusqu'à 700 px de haut, les cartes perdent leur dessin.
+1. Combat : la même table que sur ordinateur. Couchée, le tirage est à droite ; debout, il passe entre les deux camps. La main reste en place pendant les scènes et les réactions.
+2. Les monstres d'un rang tiennent sur une ligne. Jusqu'à 700 px de haut, les cartes perdent leur dessin.
 3. Rien à toucher de moins de 44 px au doigt (`pointer: coarse`), et rien qui dépende du survol : un appui long montre l'infobulle.
 4. Une tablette plus étroite que 701 px suit la mise en page du téléphone ; plus large que 1240 px, celle de l'ordinateur.
 

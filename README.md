@@ -1,6 +1,6 @@
 # Lames et destin
 
-Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés de votre partie de jeu de rôle. On importe les feuilles de personnage en PDF (export D&D Beyond ou feuille remplissable) ou on les recopie, on choisit les monstres, et les PV et sorts restants reviennent sur les fiches à la fin.
+Jeu vidéo de combat à cartes, compatible 5E : il remplace les combats aux dés de votre partie de jeu de rôle. On importe les feuilles de personnage en PDF (export D&D Beyond ou feuille remplissable) ou on crée ses héros dans le jeu, on choisit les monstres, et les PV et sorts restants reviennent sur les fiches à la fin.
 
 « Lames et destin » est un titre de travail.
 
@@ -43,4 +43,4 @@ Les tickets, étiquettes et commentaires des autres personnes ne lancent rien et
 
 Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l'adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l'adresse https://creativecommons.org/licenses/by/4.0/legalcode. Les règles ont été adaptées en jeu de cartes.
 
-Icônes : [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Polices Grenze Gotisch et Alegreya Sans : licence SIL OFL 1.1. Lecture des PDF : [pdf.js](https://mozilla.github.io/pdf.js/), licence Apache 2.0.
+Icônes : [game-icons.net](https://game-icons.net), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Polices Metamorphous et Alegreya Sans : licence SIL OFL 1.1. Lecture des PDF : [pdf.js](https://mozilla.github.io/pdf.js/), licence Apache 2.0.

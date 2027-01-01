@@ -199,8 +199,8 @@ describe('4. noms des attaques', () => {
       Object.assign(pr.attaques[0], { nom: 'Frappe inconnue', des: 0, plus: 0 })
       p.monstres[0].intention = { attaque: 0, cible: p.heros[0].id }
       p.phase = 'heros'
-      expect(figureDe('en', p, p.monstres[0].id)).toContain('<span lang="fr">Frappe inconnue</span> on Brunhild')
-      expect(figureDe('fr', p, p.monstres[0].id)).toContain('Frappe inconnue sur ')
+      expect(figureDe('en', p, p.monstres[0].id)).toContain('<span class="coup"><span lang="fr">Frappe inconnue</span></span><span class="sr"> on Brunhild</span>')
+      expect(figureDe('fr', p, p.monstres[0].id)).toContain('Frappe inconnue</span><span class="sr"> sur ')
     } finally {
       Object.assign(pr.attaques[0], copie)
     }

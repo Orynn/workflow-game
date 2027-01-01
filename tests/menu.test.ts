@@ -22,7 +22,7 @@ beforeEach(() => {
 const DEPART: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 const campagne = (id?: 'givre') => commencer(nouvelleCampagne(DEPART.map((c) => nouvelleFiche(c, 3)), 7, id))
 const reglages = (plus: Partial<Reglages> = {}): Reglages => ({ ...charger(), ...plus })
-const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options']
+const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options', 'createur']
 const ids = (r: Reglages) => entrees(r).map((e) => e.id)
 const sansHeros = () => reglages({ fiches: charger().fiches.map((f) => ({ ...f, pv: 0 })) })
 /** Texte visible d'une vue : sans balises. */
@@ -72,9 +72,15 @@ describe('1. les entrées du menu selon l’état', () => {
     expect(html.match(/data-cle="menu-continuer"/g)).toHaveLength(1)
     expect(html).toContain('<h1>Lames et destin</h1>')
     expect(html.match(/<button class="entree/g)).toHaveLength(9)
-    expect(html.match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(9)
+    expect(html.slice(html.indexOf('<nav')).match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(9)
     expect(html).toContain('étape 1 sur 8')
     expect(vueMenu(reglages({ langue: 'en' }))).toContain('<h1>Blades and Destiny</h1>')
+  })
+  it('« Autour de la table » montre le groupe, ou les héros de la campagne en cours, et disparaît sans héros prêt', () => {
+    const noms = (r: Reglages) => [...vueMenu(r).matchAll(/class="convive">.*?<strong>([^<]*)<\/strong>/g)].map((m) => m[1])
+    expect(noms(reglages())).toEqual(charger().fiches.filter((f) => charger().groupe.includes(f.id)).map((f) => f.nom))
+    expect(noms(reglages({ campagne: campagne('givre') }))).toHaveLength(DEPART.length)
+    expect(vueMenu(sansHeros())).not.toContain('menu-table')
   })
   it('l’entrée mise en avant est le bouton principal, les autres non', () => {
     const html = vueMenu(reglages({ campagne: campagne('givre') }))
@@ -151,6 +157,12 @@ describe('3. rien de l’ancien accueil ne disparaît', () => {
       for (const a of attendues) if (a !== 'tous-monstres') expect(trouvees, a).toContain(a)
     })
   }
+  it('chaque héros se supprime depuis « Mes héros », sauf le dernier', () => {
+    const html = vueHeros(r)
+    for (const f of r.fiches) expect(html).toContain(`data-a="supprimer" data-id="${f.id}"`)
+    expect(actions(vueHeros({ ...r, fiches: r.fiches.slice(0, 1) }))).not.toContain('supprimer')
+    expect(actions(vueCombatLibre(r))).not.toContain('supprimer')
+  })
   it('la rencontre prête a ses difficultés, la campagne en cours son bouton pour continuer et abandonner', () => {
     expect(actions(vueCombatLibre(reglages({ rencontre: 'embuscade' })))).toContain('difficulte')
     const encours = actions(vueCampagnes(reglages({ campagne: campagne('givre') })))

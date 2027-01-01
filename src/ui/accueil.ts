@@ -308,7 +308,7 @@ function heros(r: Reglages, f: Fiche, modifier: boolean) {
       <span class="chiffres">${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}${lanceur(f.classe) ? `, ${nb(l, total, 'groupe.sorts')}` : ''}</span>
       <span class="choix">${t(l, f.pv === 0 ? 'groupe.horsCombat' : pris ? 'groupe.dedans' : complet ? 'groupe.complet' : 'groupe.camp')}</span>
     </button>
-    ${modifier ? `<button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">${t(l, 'groupe.modifier')}</button>` : ''}
+    ${modifier ? `<div class="gestes"><button class="lien" data-a="fiche" data-id="${f.id}" data-cle="fiche-${f.id}">${t(l, 'groupe.modifier')}</button>${r.fiches.length > 1 ? `<button class="lien" data-a="supprimer" data-id="${f.id}" data-cle="supprimer-${f.id}" aria-label="${esc(t(l, 'groupe.supprimer.nom', { nom: nomHeros(f, l) }))}">${t(l, 'fiche.supprimer')}</button>` : ''}</div>` : ''}
   </li>`
 }
 

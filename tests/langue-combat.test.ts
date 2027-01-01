@@ -54,7 +54,7 @@ describe('barre du haut du combat', () => {
     const plateau = corps.slice(0, corps.indexOf('<section class="pupitre')).replace(/<div class="scene repos">[\s\S]*?<\/p><\/div>/, '')
     // Le nom d'un héros d'exemple est traduit (tests/langue-combattants.test.ts), comme le texte sous les figures : on les retire.
     expect(plateau).toContain('<strong lang="en">Melusine</strong>')
-    const sansFigures = plateau.replace(/<strong lang="en">[^<]*<\/strong>/g, '').replace(/<span class="annonce"( lang="en")?>(<svg.*?<\/svg><span lang="en">.*?<\/span>|[^<]*)<\/span>/g, '')
+    const sansFigures = plateau.replace(/<span class="menace".*?<\/span>/g, '').replace(/<span class="vise".*?<\/svg><\/span>/g, '').replace(/<strong lang="en">[^<]*<\/strong>/g, '').replace(/<span class="annonce"( lang="en")?>(<svg.*?<\/svg><span lang="en">.*?<\/span><\/span>|[^<]*)<\/span>/g, '')
     expect(sansFigures.replace(/<span class="nom-rang"[^>]*lang="en">[^<]*<\/span>/g, '')).not.toContain('lang="en"')
     expect(corps).toContain('End the round')
     expect(corps).not.toContain('Finir la manche')

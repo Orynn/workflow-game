@@ -12,6 +12,7 @@
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
+import { EN_CREATEUR, FR_CREATEUR } from './textes-createur'
 import { EN_IMAGES, FR_IMAGES } from './textes-images'
 import { EN_MAISON, FR_MAISON } from './textes-maison'
 import { EN_RENCONTRE_MAISON, FR_RENCONTRE_MAISON } from './textes-rencontre-maison'
@@ -42,6 +43,7 @@ const FR = {
   'groupe.creer': 'Créer un personnage',
   'groupe.aide': 'Export PDF de D&amp;D Beyond ou feuille 5.5 remplissable. Le fichier reste sur votre appareil. Quatre héros au plus dans le groupe.',
   'groupe.modifier': 'Modifier la fiche',
+  'groupe.supprimer.nom': 'Supprimer {nom}',
   'groupe.classeNiveau': '{classe} de niveau {niveau}',
   'groupe.chiffres': '{pv}/{pvMax} PV, CA {ca}',
   'groupe.pvmaxPerdus': ' (vie drainée : −{n} PV max jusqu’au repos long)',
@@ -393,7 +395,7 @@ const FR = {
   'retirer.nom': 'Retirer : {nom}',
 
   'dialogue.supprimer.titre': 'Supprimer {nom} ?',
-  'dialogue.supprimer.texte': 'La fiche sera effacée de cet appareil.',
+  'dialogue.supprimer.texte': 'La fiche sera effacée de cet appareil. On ne peut pas revenir en arrière.',
   'dialogue.garder': 'Garder',
   'dialogue.complet.titre': 'Camp complet',
   'dialogue.complet.texte': 'Le jeu garde {max} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.',
@@ -627,6 +629,8 @@ const FR = {
   'combat.zone.effet.mobile': 'À la fin de chaque manche, chaque héros et chaque monstre de ce rang perd {degats}, un jet par combattant. Les résistances et les immunités comptent. La zone passe ensuite à l’autre rang du même camp.',
   'combat.zone.aria': ', zone dangereuse ({nom}) : {degats} à la fin de chaque manche pour chaque combattant du rang',
   'combat.figure.mort': 'mort',
+  'combat.figure.menace': 'Menace : {n} dégâts',
+  'combat.figure.sansMenace': 'Aucune menace',
   'combat.figure.stable': 'stable',
   'combat.figure.inconscient': 'inconscient, {succes}, {echecs}',
   'combat.figure.nAgiraPas': 'n’agira pas',
@@ -910,6 +914,7 @@ const FR = {
   ...FR_CAMPAGNE,
   ...FR_RECITS,
   ...FR_TUTORIEL,
+  ...FR_CREATEUR,
   ...FR_IMAGES,
   ...FR_MENU,
   ...FR_PARTAGE,
@@ -934,6 +939,7 @@ const EN: Record<Cle, string> = {
   'groupe.creer': 'Create a character',
   'groupe.aide': 'PDF export from D&amp;D Beyond or the fillable 5.5 sheet. The file stays on your device. Up to four heroes in the party.',
   'groupe.modifier': 'Edit the sheet',
+  'groupe.supprimer.nom': 'Delete {nom}',
   'groupe.classeNiveau': '{classe}, level {niveau}',
   'groupe.chiffres': '{pv}/{pvMax} HP, AC {ca}',
   'groupe.pvmaxPerdus': ' (life drained: −{n} max HP until a long rest)',
@@ -1285,7 +1291,7 @@ const EN: Record<Cle, string> = {
   'retirer.nom': 'Remove: {nom}',
 
   'dialogue.supprimer.titre': 'Delete {nom}?',
-  'dialogue.supprimer.texte': 'The sheet will be erased from this device.',
+  'dialogue.supprimer.texte': 'The sheet will be erased from this device. This cannot be undone.',
   'dialogue.garder': 'Keep',
   'dialogue.complet.titre': 'Camp full',
   'dialogue.complet.texte': 'The game keeps {max} characters at most. Delete one from its sheet to make room.',
@@ -1519,6 +1525,8 @@ const EN: Record<Cle, string> = {
   'combat.zone.effet.mobile': 'At the end of each round, every hero and monster in this rank loses {degats}, one roll per fighter. Resistances and immunities count. The zone then moves to the other rank on the same side.',
   'combat.zone.aria': ', hazard zone ({nom}): {degats} at the end of each round for every fighter in the rank',
   'combat.figure.mort': 'dead',
+  'combat.figure.menace': 'Threat: {n} damage',
+  'combat.figure.sansMenace': 'No threat',
   'combat.figure.stable': 'stable',
   'combat.figure.inconscient': 'unconscious, {succes}, {echecs}',
   'combat.figure.nAgiraPas': 'won’t act',
@@ -1802,6 +1810,7 @@ const EN: Record<Cle, string> = {
   ...EN_CAMPAGNE,
   ...EN_RECITS,
   ...EN_TUTORIEL,
+  ...EN_CREATEUR,
   ...EN_IMAGES,
   ...EN_MENU,
   ...EN_PARTAGE,

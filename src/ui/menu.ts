@@ -1,17 +1,19 @@
 // Le menu d'accueil : le premier écran, les entrées rangées en trois groupes (jouer, créer, consulter et régler). Chaque entrée ouvre un écran (ou reprend la campagne, ou lance le tutoriel).
 // La liste est calculée par `entrees`, une fonction pure ; le branchement sur la page est dans `main.ts`.
-import { GROUPE_MAX } from '../moteur/fiches'
+import { GROUPE_MAX, INFOS } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
 import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions, type EtatFichier } from './accueil'
 import { vueCampagnes } from './campagne-carte'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
-import { esc } from './html'
+import { nouveauCreateur, vueCreateur, type EtatCreateur } from './createur'
+import { esc, icone, visage } from './html'
+import { nomHeros } from './noms'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
 /** Les écrans hors combat, hors campagne en cours et tutoriel : un seul à la fois, en mémoire seulement. */
-export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options' | 'createur'
 
 export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
 
@@ -25,7 +27,7 @@ export interface Entree {
   /** Valeur de `data-a` du bouton. */
   action: 'campagne-ouvrir' | 'tuto-lancer' | 'aller'
   /** L'écran ouvert, quand l'action est `aller`. */
-  ecran?: Exclude<Ecran, 'menu'>
+  ecran?: Exclude<Ecran, 'menu' | 'createur'>
 }
 
 /** Les groupes du menu, dans l'ordre où on les voit. L'entrée mise en avant sort de son groupe et passe au-dessus. */
@@ -45,7 +47,7 @@ export function entrees(r: Reglages): Entree[] {
     const nom = t(l, (c.id === 'libre' ? 'recit.libre.nom' : `recit.${c.id}.nom`) as Cle)
     liste.push({ id: 'continuer', titre: t(l, 'menu.continuer'), texte: t(l, 'menu.continuer.texte', { nom, n: c.etape, total: REGLES.etapes }), vedette: true, action: 'campagne-ouvrir' })
   }
-  const aller = (id: Exclude<Ecran, 'menu'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
+  const aller = (id: Exclude<Ecran, 'menu' | 'createur'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
   liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'))
   liste.push({ id: 'tutoriel', titre: t(l, 'menu.tutoriel'), texte: t(l, neuf ? 'menu.tutoriel.neuf' : 'menu.tutoriel.texte'), vedette: neuf, action: 'tuto-lancer' })
   liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('cartes', 'menu.cartes', 'menu.cartes.texte'),aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
@@ -60,7 +62,7 @@ export const RETOURS = { combatLibre: 'libre', campagne: 'menu', tutoriel: 'menu
 export const cleEntree = (id: IdEntree) => `menu-${id}`
 
 /** L'entrée d'où l'on vient quand on est sur cet écran. */
-export const entreeDe = (ecran: Ecran | 'campagne' | 'tutoriel'): IdEntree | null => (ecran === 'menu' ? null : ecran === 'campagne' ? 'continuer' : ecran)
+export const entreeDe = (ecran: Ecran | 'campagne' | 'tutoriel'): IdEntree | null => (ecran === 'menu' ? null : ecran === 'campagne' ? 'continuer' : ecran === 'createur' ? 'heros' : ecran)
 
 /** `data-cle` du premier élément utile d'un écran : c'est là que va le focus à l'ouverture. */
 export function cleDepart(ecran: Ecran, r: Reglages): string {
@@ -80,18 +82,30 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'cartes': return 'carte-creer'
     case 'lectures': return 'regles'
     case 'options': return `langue-${r.langue}`
+    case 'createur': return 'cr-etape-0'
   }
+}
+
+/** La silhouette de chaque entrée, dans la fenêtre de sa carte. */
+const ICONES_ENTREE: Record<IdEntree, string> = { continuer: 'dragon-head', campagnes: 'mountain-climbing', libre: 'crossed-swords', tutoriel: 'sword-brandish', heros: 'visored-helm', monstres: 'troll', cartes: 'card-draw', lectures: 'spell-book', options: 'musical-notes' }
+
+/** « Autour de la table » : les héros du groupe, en cartes. Rien sans héros prêt. */
+function autourDeLaTable(r: Reglages): string {
+  const l = r.langue
+  const groupe = r.campagne ? r.campagne.heros : groupePret(r)
+  if (!groupe.length) return ''
+  return `<section class="table" aria-labelledby="menu-table"><h2 id="menu-table">${t(l, 'menu.table')}</h2><ul>${groupe.map((f) => `<li class="convive"><span class="vignette">${visage('heros', f.id, INFOS[f.classe].icone)}</span><strong>${esc(nomHeros(f, l))}</strong><span>${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}</span></li>`).join('')}</ul></section>`
 }
 
 /** Le menu : le titre du jeu, la langue, l'entrée mise en avant, puis les groupes. */
 export function vueMenu(r: Reglages): string {
   const l = r.langue
-  const ligne = (e: Entree) => `<li><button class="${e.vedette ? 'entree principal' : 'entree'}" data-a="${e.action}"${e.ecran ? ` data-id="${e.ecran}"` : ''} data-cle="${cleEntree(e.id)}"><strong>${esc(e.titre)}</strong><span>${esc(e.texte)}</span></button></li>`
+  const ligne = (e: Entree) => `<li><button class="${e.vedette ? 'entree principal' : 'entree'}" data-a="${e.action}"${e.ecran ? ` data-id="${e.ecran}"` : ''} data-cle="${cleEntree(e.id)}"><span class="vignette" aria-hidden="true">${icone(ICONES_ENTREE[e.id])}</span><strong>${esc(e.titre)}</strong><span>${esc(e.texte)}</span></button></li>`
   const toutes = entrees(r)
   const vedette = toutes.filter((e) => e.vedette)
   const groupe = (id: keyof typeof GROUPES_MENU) => {
     const ids: readonly IdEntree[] = GROUPES_MENU[id]
-    return `<section aria-labelledby="menu-groupe-${id}"><h2 id="menu-groupe-${id}">${t(l, `menu.groupe.${id}`)}</h2><ul>${toutes.filter((e) => !e.vedette && ids.includes(e.id)).map(ligne).join('')}</ul></section>`
+    return `<section class="groupe-${id}" aria-labelledby="menu-groupe-${id}"><h2 id="menu-groupe-${id}">${t(l, `menu.groupe.${id}`)}</h2><ul>${toutes.filter((e) => !e.vedette && ids.includes(e.id)).map(ligne).join('')}</ul></section>`
   }
   return `<main class="accueil menu" lang="${l}">
   <header class="titre">
@@ -99,13 +113,14 @@ export function vueMenu(r: Reglages): string {
     <h1>${t(l, 'accueil.titre')}</h1>
     <p>${t(l, 'accueil.consigne')}</p>
   </header>
+  ${autourDeLaTable(r)}
   <nav class="entrees" aria-label="${t(l, 'menu.aria')}">${vedette.length ? `<ul class="vedette">${vedette.map(ligne).join('')}</ul>` : ''}${(Object.keys(GROUPES_MENU) as (keyof typeof GROUPES_MENU)[]).map(groupe).join('')}</nav>
   ${pied(l)}
   </main>`
 }
 
 /** L'écran hors combat à montrer. */
-export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): string {
+export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier, createur: EtatCreateur = nouveauCreateur()): string {
   switch (ecran) {
     case 'menu': return vueMenu(r)
     case 'campagnes': return vueCampagnes(r)
@@ -115,5 +130,6 @@ export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): stri
     case 'cartes': return vueCartes(r)
     case 'lectures': return vueLectures(r)
     case 'options': return vueOptions(r, fichier)
+    case 'createur': return vueCreateur(createur, r.langue)
   }
 }

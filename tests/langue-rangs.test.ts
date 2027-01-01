@@ -14,7 +14,7 @@ const vue = (terrain: Terrain = {}, langue?: 'fr' | 'en'): VueCombat => {
 }
 const reglages = (langue: 'fr' | 'en') => ({ fiches: [], rencontre: 'libre', langue }) as unknown as Reglages
 /** Les quatre rangs, sans les figures (qui restent françaises). */
-const rangs = (html: string) => [...html.matchAll(/<div class="rang [^>]*>.*?<div>/g)].map((m) => m[0])
+const rangs = (html: string) => [...html.matchAll(/<div class="rang [^>]*>.*?<div style="--n:\d;--p:\d">/g)].map((m) => m[0])
 const attrs = (html: string, a: string) => html.match(new RegExp(`${a}="[^"]*"`, 'g'))
 const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
 const MOTS_FR = /\bAvant\b|\bArrière\b|à distance|par manche|Rang |Héros|Monstres|couvert|dangereuse|Muret|Rochers|Arbres|Tonneaux|Groupe|perforants|classe d’armure/

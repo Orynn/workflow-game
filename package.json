@@ -14,8 +14,8 @@
     "monstres": "node scripts/monstres.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/grenze-gotisch": "5.3.1",
     "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/metamorphous": "6.0.0",
     "@iconify-json/game-icons": "1.2.4",
     "@types/node": "26.6.12",
     "pdfjs-dist": "6.5.438",
