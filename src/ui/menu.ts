@@ -6,13 +6,14 @@ import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, v
 import { vueCampagnes } from './campagne-carte'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
+import { nouveauCreateur, vueCreateur, type EtatCreateur } from './createur'
 import { esc, icone, visage } from './html'
 import { nomHeros } from './noms'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
 /** Les écrans hors combat, hors campagne en cours et tutoriel : un seul à la fois, en mémoire seulement. */
-export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
+export type Ecran = 'menu' | 'campagnes' | 'libre' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options' | 'createur'
 
 export type IdEntree = 'continuer' | 'campagnes' | 'libre' | 'tutoriel' | 'heros' | 'monstres' | 'cartes' | 'lectures' | 'options'
 
@@ -26,7 +27,7 @@ export interface Entree {
   /** Valeur de `data-a` du bouton. */
   action: 'campagne-ouvrir' | 'tuto-lancer' | 'aller'
   /** L'écran ouvert, quand l'action est `aller`. */
-  ecran?: Exclude<Ecran, 'menu'>
+  ecran?: Exclude<Ecran, 'menu' | 'createur'>
 }
 
 /** Les groupes du menu, dans l'ordre où on les voit. L'entrée mise en avant sort de son groupe et passe au-dessus. */
@@ -46,7 +47,7 @@ export function entrees(r: Reglages): Entree[] {
     const nom = t(l, (c.id === 'libre' ? 'recit.libre.nom' : `recit.${c.id}.nom`) as Cle)
     liste.push({ id: 'continuer', titre: t(l, 'menu.continuer'), texte: t(l, 'menu.continuer.texte', { nom, n: c.etape, total: REGLES.etapes }), vedette: true, action: 'campagne-ouvrir' })
   }
-  const aller = (id: Exclude<Ecran, 'menu'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
+  const aller = (id: Exclude<Ecran, 'menu' | 'createur'>, cle: Cle, texte: Cle): Entree => ({ id, titre: t(l, cle), texte: t(l, texte), vedette: false, action: 'aller', ecran: id })
   liste.push(aller('campagnes', 'menu.campagnes', 'menu.campagnes.texte'), aller('libre', 'menu.libre', 'menu.libre.texte'))
   liste.push({ id: 'tutoriel', titre: t(l, 'menu.tutoriel'), texte: t(l, neuf ? 'menu.tutoriel.neuf' : 'menu.tutoriel.texte'), vedette: neuf, action: 'tuto-lancer' })
   liste.push(aller('heros', 'menu.heros', 'menu.heros.texte'), aller('monstres', 'menu.monstres', 'menu.monstres.texte'), aller('cartes', 'menu.cartes', 'menu.cartes.texte'),aller('lectures', 'menu.lectures', 'menu.lectures.texte'), aller('options', 'menu.options', 'menu.options.texte'))
@@ -61,7 +62,7 @@ export const RETOURS = { combatLibre: 'libre', campagne: 'menu', tutoriel: 'menu
 export const cleEntree = (id: IdEntree) => `menu-${id}`
 
 /** L'entrée d'où l'on vient quand on est sur cet écran. */
-export const entreeDe = (ecran: Ecran | 'campagne' | 'tutoriel'): IdEntree | null => (ecran === 'menu' ? null : ecran === 'campagne' ? 'continuer' : ecran)
+export const entreeDe = (ecran: Ecran | 'campagne' | 'tutoriel'): IdEntree | null => (ecran === 'menu' ? null : ecran === 'campagne' ? 'continuer' : ecran === 'createur' ? 'heros' : ecran)
 
 /** `data-cle` du premier élément utile d'un écran : c'est là que va le focus à l'ouverture. */
 export function cleDepart(ecran: Ecran, r: Reglages): string {
@@ -81,6 +82,7 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
     case 'cartes': return 'carte-creer'
     case 'lectures': return 'regles'
     case 'options': return `langue-${r.langue}`
+    case 'createur': return 'cr-etape-0'
   }
 }
 
@@ -118,7 +120,7 @@ export function vueMenu(r: Reglages): string {
 }
 
 /** L'écran hors combat à montrer. */
-export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): string {
+export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier, createur: EtatCreateur = nouveauCreateur()): string {
   switch (ecran) {
     case 'menu': return vueMenu(r)
     case 'campagnes': return vueCampagnes(r)
@@ -128,5 +130,6 @@ export function vueEcran(ecran: Ecran, r: Reglages, fichier?: EtatFichier): stri
     case 'cartes': return vueCartes(r)
     case 'lectures': return vueLectures(r)
     case 'options': return vueOptions(r, fichier)
+    case 'createur': return vueCreateur(createur, r.langue)
   }
 }

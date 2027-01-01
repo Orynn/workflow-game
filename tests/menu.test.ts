@@ -22,7 +22,7 @@ beforeEach(() => {
 const DEPART: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 const campagne = (id?: 'givre') => commencer(nouvelleCampagne(DEPART.map((c) => nouvelleFiche(c, 3)), 7, id))
 const reglages = (plus: Partial<Reglages> = {}): Reglages => ({ ...charger(), ...plus })
-const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options']
+const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options', 'createur']
 const ids = (r: Reglages) => entrees(r).map((e) => e.id)
 const sansHeros = () => reglages({ fiches: charger().fiches.map((f) => ({ ...f, pv: 0 })) })
 /** Texte visible d'une vue : sans balises. */
@@ -157,6 +157,12 @@ describe('3. rien de l’ancien accueil ne disparaît', () => {
       for (const a of attendues) if (a !== 'tous-monstres') expect(trouvees, a).toContain(a)
     })
   }
+  it('chaque héros se supprime depuis « Mes héros », sauf le dernier', () => {
+    const html = vueHeros(r)
+    for (const f of r.fiches) expect(html).toContain(`data-a="supprimer" data-id="${f.id}"`)
+    expect(actions(vueHeros({ ...r, fiches: r.fiches.slice(0, 1) }))).not.toContain('supprimer')
+    expect(actions(vueCombatLibre(r))).not.toContain('supprimer')
+  })
   it('la rencontre prête a ses difficultés, la campagne en cours son bouton pour continuer et abandonner', () => {
     expect(actions(vueCombatLibre(reglages({ rencontre: 'embuscade' })))).toContain('difficulte')
     const encours = actions(vueCampagnes(reglages({ campagne: campagne('givre') })))
