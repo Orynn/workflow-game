@@ -72,11 +72,20 @@ jobs:
             npm ci, lance directement npm test, npm run build, npx tsc --noEmit et
             npm run equilibrage, npm run monstres, qui sont autorisés. Tiens ton commentaire de suivi à jour, rôle par rôle,
             en français, et termine-le par le lien de la pull request.
+            ${{ github.event.issue.number == 231 && 'Ce tour est un essai : lis aussi .github/essai-etapes.md au départ et suis-le.' || '' }}
           claude_args: |
             --max-turns 400
             --permission-mode acceptEdits
             --allowedTools "Agent,Task,TodoWrite,Bash(npm test:*),Bash(npm run build:*),Bash(npm run equilibrage:*),Bash(npm run references:*),Bash(npm run icones:*),Bash(npm run monstres:*),Bash(npx vitest run:*),Bash(npx tsc --noEmit:*),Bash(gh pr create:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "WebFetch,WebSearch"
+
+      # Pour comparer les tours entre eux. Une mesure ratée ne fait jamais échouer le tour.
+      - name: Mesurer le tour
+        if: always()
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: .github/scripts/mesurer-tour.sh "$EXECUTION_FILE"
 
       # L'action réussit même si l'agent s'arrête en route : seule la PR compte.
       - name: Vérifier que la PR existe
