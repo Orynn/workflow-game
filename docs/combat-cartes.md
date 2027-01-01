@@ -339,8 +339,8 @@ Les 331 monstres du SRD 5.2.1 sont dans la rencontre libre, avec une recherche p
 
 | Monstres du SRD | Nombre |
 |---|---|
-| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 310 |
-| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 21 |
+| Avec toutes leurs capacités de combat (l'hippocampe n'a pas d'attaque, comme dans le SRD) | 317 |
+| Simplifiés : une capacité au moins manque, sous son nom d'origine dans `simplifie` | 14 |
 
 Règles communes de conversion :
 - **Attaques multiples différentes** : un seul coup répété, à la moyenne de leurs dés et bonus, avec leur effet. Une attaque de remplacement qui porte un effet donne une seconde combinaison ; plus faible et sans effet, elle n'apparaît pas.
@@ -692,6 +692,28 @@ Cinq capacités se jouent : **Loathsome Limbs** (troll), **Create Specter** (âm
 - **Ephemeral** (feu follet) : le feu follet ne peut ni porter ni tenir d'objet : cela ne change rien à ses attaques, à sa défense ni à ses déplacements.
 
 **Conception.** Types : `ProfilMonstre.membre`, `leve`, `arbres`, `consomme`, `disparition` ; `Monstre.maitre`, `membres`, `tranchant`, `arbresAnimes` et `concentre: 'disparition'` (tous optionnels : un combat enregistré avant le ticket s'ouvre comme avant). Moteur (`combat.ts`) : `invoquer` rend les monstres venus ; `detacherMembres` (après chaque tour de héros et au début de manche) ; `leverEsprit` (à la mort d'un héros par `destinee`, ou par Consume Life) ; `capaciteAutomatique` (les arbres, puis le vol de vie, avant les sorts en action bonus, une seule capacité par monstre et par tour : `bonusManche`) ; `disparaitre` (en fin de manche). Les dégâts tranchants d'un tour s'additionnent dans `blesserMonstre` (coup `tranchant` d'arme). Journal : `journal.membre`, `journal.membre.plein`, `journal.specter`, `journal.specter.plein`, `journal.arbres`, `journal.consomme`, `journal.disparait`, `journal.disparition.fin`. Interface : cinq lignes de `particularites` (fiche et infobulle `figure|…`), `monstre.part.membre`, `leve`, `arbres`, `consomme`, `disparition`, en français et en anglais, sans distance en pieds. L'éditeur de monstres maison signale ces capacités comme « laissées de côté » (`invocation` ou `trait`) quand on copie un de ces monstres, et garde ses autres capacités.
+
+### Les petits traits des monstres (ticket #231, suite de la ligne 5 de « Des monstres plus fidèles au SRD »)
+Quatre capacités se jouent : **Blurred Form** (méphite de vapeur), **Aversion to Fire** (golem de chair), **War Cry** (géant du givre) et **Adhesive** (mimique). Trois capacités quittent `simplifie` avec leur raison. 7 monstres de plus se jouent comme dans le SRD (317 au lieu de 310, pour 14 simplifiés au lieu de 21 : méphite de vapeur, golem de chair, géant du givre, mimique, destrier noir, demi-dragon et gardien animé).
+
+**Livré en deux temps.** Le ticket prévoit de livrer d'abord ces quatre-là si tout ne tient pas dans une PR : **Pursuit** (nalfeshnee), **Burst of Ingenuity** (sphinx des merveilles) et **Shadow Stealth** (ombre) restent dans `simplifie` et sont le ticket suivant (ils demandent la forme `reaction` de #226 sur un déplacement de héros et une sauvegarde de monstre, et l'état « ténèbres » de #215).
+
+**Cadrage.** Le texte du SRD gagne sur le ticket :
+- **Blurred Form** : toute attaque contre le méphite a le désavantage, « unless the mephit has the Incapacitated condition ». Le jeu lit « neutralisé » comme `agitPas` (endormi, effrayé, fasciné, paralysé, interdit, étourdi, banni). Le motif « forme floue » apparaît dans les chances de toucher (`contexteHeros`).
+- **Aversion to Fire** : des dégâts de feu **subis** (après résistance : un coup à 0 dégât ne compte pas) donnent le désavantage aux attaques jusqu'à la fin de son prochain tour. Le SRD parle aussi des jets de caractéristique : le jeu n'en fait pas faire aux monstres. `Monstre.aversion`, effacé à la fin du tour du monstre (`finTourMonstre`). Un golem qui a déjà le désavantage ne le double pas.
+- **War Cry** (recharge 5-6) : « the giant or one creature of its choice … gains 16 (2d10 + 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant's next turn ». Hypothèse : le géant se choisit lui-même (le seul bénéficiaire joué). Joué au début de son tour (`capaciteAutomatique`), sans coûter son attaque, s'il n'est pas épuisé (`Monstre.criEpuise`, rechargé dans `preparer` comme la déviation) ; `Monstre.temporaires` encaisse les coups avant les PV ; `Monstre.criActif` donne l'avantage, effacé au début de son tour suivant.
+- **Adhesive** : « A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage. » Le SRD dit « anything that touches it » ; le ticket lit : un héros qui **touche** la mimique au corps à corps. Il est agrippé (forme `prise` de #199, `agrippe`, sans être entravé) ; sa tentative de libération (fin de son tour, Force ou Dextérité) a le désavantage (`desavLibere`, `EtatActif.desavantage`). Rien à distance ; un héros déjà tenu par un monstre n'est pas repris. Tous les héros sont de taille moyenne : la limite « Huge » ne joue pas.
+
+**Préparation reprise, avec corrections.** Le compte du ticket (21 avant) est le bon ; il en reste 14. `RAISONS_SANS_USAGE` est bien dans `scripts/monstres-noms.mjs`. Aucun monstre du jeu ne porte d'amulette : Protection est retirée. Le script lit les quatre textes par expression régulière ; le géant du givre, écrit à la main, porte `cri`.
+
+**Retraits avec leur raison** (table `RAISONS_SANS_USAGE` de `scripts/monstres-noms.mjs`) :
+- **Confer Fire Resistance** (destrier noir) : le cauchemar donne sa résistance au feu à un cavalier qui le monte : aucun héros du jeu ne monte un destrier noir, le monstre se bat seul.
+- **Draconic Origin** (demi-dragon) : un choix du meneur de jeu (l'élément du dragon parent) qui ne change rien seul : le demi-dragon a déjà son profil, ses résistances et son souffle.
+- **Protection** (gardien animé) : la réaction protège le porteur de l'amulette du gardien animé ; aucun héros du jeu ne porte cette amulette, la réaction n'a donc personne à protéger.
+
+**Conception.** Types : `ProfilMonstre.flou`, `aversionFeu`, `cri`, `colle` ; `Monstre.aversion`, `criActif`, `criEpuise`, `temporaires` ; `PriseMonstre.desavLibere` et `EtatActif.desavantage` (tous optionnels : un combat enregistré, une carte ou un monstre maison d'avant s'ouvrent comme avant). Moteur : `sauver` prend un désavantage en plus. Journal : `journal.aversion`, `journal.cri`. Interface : quatre lignes de `particularites` (fiche et infobulle), trois motifs (`combat.motif.flou`, `cri`, `aversion`), en français et en anglais, sans distance en pieds. L'éditeur de monstres maison les signale comme « laissées de côté » (`trait`) à la copie.
+
+**Tests** : `tests/traits-monstres.test.ts`, `tests/monstres.test.ts` (compte du tableau : 14), `tests/langue-*.test.ts`.
 
 **Mode meneur.** Ces capacités se jouent toutes seules : le meneur ne les choisit pas et ne voit aucun choix en plus (ce ne sont pas des attaques du monstre). Ni l'ordinateur (`ia.ts`, qui ne joue que les héros) ni le meneur n'ont été touchés.
 

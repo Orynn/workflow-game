@@ -107,6 +107,9 @@ export const MOTIFS: Record<string, Cle> = {
   'volonté légendaire': 'combat.motif.volonte',
   'résiste à la magie': 'combat.motif.resiste',
   'aura d’autorité': 'combat.motif.autorite',
+  'forme floue': 'combat.motif.flou',
+  'cri de guerre': 'combat.motif.cri',
+  'aversion au feu': 'combat.motif.aversion',
 }
 
 /** Un motif du moteur dans la langue ; un motif inconnu reste en français, marqué `lang="fr"` en anglais. */
@@ -367,6 +370,10 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.arbres ? [t(l, 'monstre.part.arbres', { n: pr.arbres.nombre })] : []),
     ...(pr.consomme ? [t(l, 'monstre.part.consomme', { dd: pr.consomme.dd, des: pr.consomme.des, faces: pr.consomme.faces })] : []),
     ...(pr.disparition ? [t(l, 'monstre.part.disparition')] : []),
+    ...(pr.flou ? [t(l, 'monstre.part.flou')] : []),
+    ...(pr.aversionFeu ? [t(l, 'monstre.part.aversion')] : []),
+    ...(pr.cri ? [t(l, 'monstre.part.cri', { des: pr.cri.des, plus: pr.cri.plus, recharge: `${7 - Math.round(pr.cri.recharge * 6)}-6` })] : []),
+    ...(pr.colle ? [t(l, 'monstre.part.colle', { dd: pr.colle.dd })] : []),
     ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
       const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []

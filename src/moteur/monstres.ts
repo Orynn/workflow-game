@@ -212,7 +212,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'geant-givre', srd: 'Frost Giant', fp: '8', simplifie: ['War Cry'], nom: 'Géant du givre', icone: 'barbarian', ca: 15, pv: 149, xp: 3900, rang: 'avant', type: 'geant', sauvegardes: mods(6, -1, 8, -1, 3, 4),
+    id: 'geant-givre', srd: 'Frost Giant', fp: '8', cri: { des: 2, plus: 5, recharge: 1 / 3 }, nom: 'Géant du givre', icone: 'barbarian', ca: 15, pv: 149, xp: 3900, rang: 'avant', type: 'geant', sauvegardes: mods(6, -1, 8, -1, 3, 4),
     immunites: ['froid'], vulnerabilites: [], immunitesEtats: [], description: 'Pillard des glaces, à la hache comme à l’arc.',
     attaques: [
       { nom: 'Hache de givre', icone: 'battle-axe', type: 'melee', nombre: 2, bonus: 9, des: 22, plus: 6, element: { des: 9, degats: 'froid' }, poids: 2 },

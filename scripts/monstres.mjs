@@ -574,6 +574,12 @@ function profil(m) {
     // Auras, regards et autorité : joués au début du tour des héros (voir `auras` dans combat.ts).
     else if (['Fear Aura', 'Vile Appearance', 'Gibbering'].includes(nom) && auraDe(nom, texte)) p.auras = [...(p.auras ?? []), auraDe(nom, texte)]
     else if (nom === 'Aura of Authority' && autoriteDe(texte)) p.autorite = autoriteDe(texte)
+    // Forme floue : désavantage contre toute attaque, sauf si le monstre est neutralisé (Incapacitated).
+    else if (nom === 'Blurred Form' && /Attack rolls against the \w+ are made with Disadvantage unless the \w+ has the Incapacitated condition/.test(texte)) p.flou = true
+    // Aversion au feu : désavantage (attaques et jets de caractéristique) jusqu'à la fin de son prochain tour.
+    else if (nom === 'Aversion to Fire' && /takes Fire damage, it has Disadvantage on attack rolls and ability checks until the end of its next turn/.test(texte)) p.aversionFeu = true
+    // Colle : agrippé (DD de libération), jet de libération avec désavantage ; le jeu n'a que des héros de taille moyenne (« Huge or smaller »).
+    else if (/^Adhesive/.test(nom) && /Grappled condition \(escape (?:DC )?(\d+)\)\. Ability checks made to escape this grapple have Disadvantage/.test(texte)) p.colle = { dd: Number(texte.match(/escape (?:DC )?(\d+)/)[1]) }
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nom)) continue
     else if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) dechainement = texte.match(/makes one (\w+) attack/)[1]
     else if (!SANS_USAGE.test(nom)) omis.add(nom)

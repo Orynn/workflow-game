@@ -356,9 +356,9 @@ describe('anciens combats, monstres maison et conversion', () => {
   it('les noms des capacités jouées quittent `simplifie`', () => {
     const joues = ['Nimble Escape', 'Cunning Action', 'Evasion', 'Acid Absorption', 'Lightning Absorption', 'Fire Absorption']
     for (const m of MONSTRES) for (const x of joues) expect(m.simplifie ?? [], `${m.id} ${x}`).not.toContain(x)
-    // Le chef gobelin joue Redirect Attack (ticket #226), la chair golem garde Aversion to Fire.
+    // Le chef gobelin joue Redirect Attack (ticket #226), le golem de chair joue Aversion to Fire (ticket #231).
     expect(PROFILS['chef-gobelin'].simplifie).toBeUndefined()
-    expect(PROFILS['flesh-golem'].simplifie).toEqual(['Aversion to Fire'])
+    expect(PROFILS['flesh-golem'].simplifie).toBeUndefined()
   })
   it('les 6 « Nimble Escape », 2 « Cunning Action », « Evasion » et 4 absorptions sont convertis', () => {
     const cache = MONSTRES.filter((m) => m.cache).map((m) => m.srd)

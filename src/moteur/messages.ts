@@ -201,6 +201,8 @@ export const GABARITS: Record<string, string> = {
   'journal.arbres.tombent': '{c} tombe : ses arbres s’effondrent ({liste}).',
   'journal.consomme.tente': 'Vol de vie : {c} tente de boire la vie de {c2}.',
   'journal.consomme':'Vol de vie : {c} boit la vie de {c2}, qui meurt, et regagne {n} PV.',
+  'journal.aversion': 'Aversion au feu : {c} brûle, et attaquera avec désavantage jusqu’à la fin de son prochain tour.',
+  'journal.cri': 'Cri de guerre : {c} gagne {n} PV temporaires et l’avantage à ses attaques jusqu’au début de son prochain tour.',
   'journal.disparait': 'Disparition : {c} devient invisible tant qu’il se concentre.',
   'journal.disparition.fin': '{c} redevient visible.',
   'journal.divise.plein': 'Il n’y a plus de place : {c} ne se divise pas.',
