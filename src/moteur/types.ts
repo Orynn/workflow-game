@@ -683,6 +683,16 @@ export interface ProfilMonstre {
   corrosionMentale?: number
   /** Sauvegarde des héros au contact quand il tombe. */
   explosion?: AttaqueMonstre
+  /** Membres détachés (Loathsome Limbs) : quand un même tour de héros lui fait subir `seuil` dégâts tranchants ou plus et qu'il finit blessé, un membre devient un monstre de ce `profil`. `fois` membres au plus par combat (4 par jour dans le SRD). */
+  membre?: { profil: string; seuil: number; fois: number }
+  /** Esprit qui se lève (Create Specter) : un héros qui meurt à portée devient un monstre de ce `profil`, au service de celui-ci. `max` au plus à la fois. */
+  leve?: { profil: string; max: number }
+  /** Arbres animés (Animate Trees, une fois par combat) : jusqu'à `nombre` monstres de ce `profil` viennent se battre pour lui. Ils n'ont pas cette capacité. */
+  arbres?: { profil: string; nombre: number }
+  /** Vol de vie (Consume Life, action bonus) : un héros à 0 PV, encore vivant, fait une sauvegarde de Constitution contre `dd` ; raté, il meurt et le monstre regagne `des` dés à `faces` faces de PV. */
+  consomme?: { dd: number; des: number; faces: number }
+  /** Disparition (Vanish, action bonus) : invisible, en se concentrant, jusqu'à sa prochaine attaque ou son vol de vie. */
+  disparition?: true
   description: string
   /** Créé par le joueur (monstre maison) : gardé dans le navigateur, absent du SRD, de la campagne et des rencontres prêtes. */
   maison?: true
@@ -729,7 +739,14 @@ export interface Monstre extends Combattant {
   /** Déviation épuisée : elle se recharge au début d'une manche, sur un 5 ou un 6. Absent : prête. */
   detourneEpuisee?: true
   /** Sort de concentration en cours : Bénédiction (`beni`) ou ténèbres et nuage (`voile`). Absent : aucune concentration. */
-  concentre?: 'beni' | 'voile'
+  concentre?: 'beni' | 'voile' | 'disparition'
+  /** Monstre qui l'a fait venir (un membre, un spectre, un arbre animé). Absent d'un monstre présent dès le départ ou venu d'une phase. */
+  maitre?: string
+  /** Membres déjà détachés, et dégâts tranchants subis pendant le tour de héros en cours. Absents d'un combat enregistré avant : 0. */
+  membres?: number
+  tranchant?: number
+  /** Les arbres sont déjà animés (une fois par combat). */
+  arbresAnimes?: true
   /** Berserk : il est déchaîné jusqu'à ce qu'il remonte au-dessus de la moitié de ses PV. */
   furieux?: true
   /** PV perdus cette manche par les coups d'un héros qu'il a avalé : de quoi le faire recracher. Absent d'un combat enregistré avant l'avalement. */

@@ -25,6 +25,11 @@ if (process.argv.includes('sans-reactions')) {
   for (const m of MONSTRES) { delete m.redirige; delete m.detourne; delete m.carapace }
   process.argv.splice(process.argv.indexOf('sans-reactions'), 1)
 }
+// Argument `sans-invocations` (n'importe où) : ni membres du troll, ni spectres, ni arbres animés, ni vol de vie, ni disparition du feu follet (le jeu d'avant le ticket #229), pour comparer.
+if (process.argv.includes('sans-invocations')) {
+  for (const m of MONSTRES) { delete m.membre; delete m.leve; delete m.arbres; delete m.consomme; delete m.disparition }
+  process.argv.splice(process.argv.indexOf('sans-invocations'), 1)
+}
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')

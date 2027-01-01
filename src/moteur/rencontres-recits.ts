@@ -104,7 +104,8 @@ export const RENCONTRES_MARE: Rencontre[] = [
 
 /** Le combat final de « La mare aux fées » : la guenaude, et les renforts choisis par `Recit.boss.renforts`. */
 export const RENCONTRE_BOSS_MARE: Rencontre = {
-  id: 'mare-guenaude', paliers: [palier(5, 'La cabane de la guenaude', 'Elle cuit sa soupe dans la mare, et vous êtes invités.', [['green-hag']], ['giant-crocodile', 'will-o-wisp', 'giant-toad'])],
+  // Deux feux follets au plus : depuis qu'ils boivent la vie d'un héros tombé (ticket #229), trois font trop pencher le combat.
+  id: 'mare-guenaude', paliers: [{ ...palier(5, 'La cabane de la guenaude', 'Elle cuit sa soupe dans la mare, et vous êtes invités.', [['green-hag']], ['giant-crocodile', 'will-o-wisp', 'giant-toad']), maximum: { 'will-o-wisp': 2 } }],
 }
 
 /** « Le tombeau du soleil » (niveaux 5 à 11) : momies, morts du sable, bêtes du désert, gnolls et statues vivantes. */

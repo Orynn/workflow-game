@@ -502,6 +502,8 @@ export const RAISONS_SANS_USAGE = {
   'Major Image': 'une illusion sans matière qui ne blesse personne et ne change ni un coup ni une défense : le jeu n’a ni décor à tromper ni jet d’enquête pour la percer',
   'Mucus Cloud': 'le nuage de mucus n’existe que sous l’eau : aucun combat du jeu ne s’y joue',
   'Ink Cloud': 'le nuage d’encre n’existe que sous l’eau : aucun combat du jeu ne s’y joue',
+  'Troll Spawn': 'le membre devient un troll après 24 heures, ou se flétrit : un combat ne dure pas ce temps, et le membre est déjà un monstre qui se bat seul',
+  Ephemeral: 'le feu follet ne peut ni porter ni tenir d’objet : cela ne change rien à ses attaques, à sa défense ni à ses déplacements',
   'Deathless Agility': 'se désengager et foncer ne sont pas joués (le jeu n’a pas de déplacement libre, comme pour la fuite agile du ticket #209) : la réaction n’a plus rien à faire',
 }
 
