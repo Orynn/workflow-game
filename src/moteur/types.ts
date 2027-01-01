@@ -521,6 +521,8 @@ export interface AttaqueMonstre {
   fois?: number
   /** Chance d'être disponible à chaque manche une fois utilisée. */
   recharge?: number
+  /** Usages partagés (« Divine Aid, 3/Day ») : les attaques de même réserve comptent leurs `fois` ensemble. */
+  reserve?: string
   /** Sort lancé en action bonus, au début du tour du monstre, sans perdre son attaque : jamais choisi comme attaque principale. */
   actionBonus?: true
   /** Bénédiction (Bless) : jusqu'à trois alliés debout, le monstre compris, reçoivent l'état `beni`, tant que le monstre se concentre. */
@@ -528,7 +530,7 @@ export interface AttaqueMonstre {
   /** Pas brumeux (Misty Step) : le monstre change de rang. */
   rang?: 'change'
   /**
-   * Sort de protection, joué à la place de l'attaque (type `soutien`, sans dégâts), seulement s'il sert :
+   * Sort de protection (type `soutien`, sans dégâts), joué seulement s'il sert, à la place de l'attaque ou en action bonus (`actionBonus`) selon le SRD :
    * `sanctuaire` (allié blessé, les héros ne le visent plus jusqu'à son prochain coup), `mirage` (trois images sur le lanceur),
    * `esprit` (Esprit impénétrable : ni charme ni dégâts psychiques, sur le lanceur).
    */
@@ -682,6 +684,8 @@ export interface Monstre extends Combattant {
   elanPris?: true
   /** Le déchaînement de cette partie est déjà joué. */
   dechaine?: true
+  /** Manche du dernier sort lancé en action bonus (un par manche). */
+  bonusManche?: number
   /** Contresorts déjà lancés ce combat. Absent d'un combat enregistré avant le ticket : aucun. */
   contres?: number
   /** Manche du dernier contresort (une réaction par manche). */

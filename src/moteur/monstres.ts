@@ -143,7 +143,7 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand'],nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: {
       volontes: 3, coups: 3,
       // Regard terrifiant et Poing putréfiant sont les attaques 4 et 0 ci-dessous.

@@ -258,6 +258,7 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['refus.rang.inconnu', undefined, 'Rang inconnu.', 'Unknown rank.'],
     ['refus.carte.absente', undefined, 'Cette carte n’est pas dans la main.', 'This card is not in hand.'],
     ['refus.hors.portee', undefined, 'Cible hors d’atteinte.', 'Target out of reach.'],
+    ['refus.sanctuaire', { c: C(g1) }, 'Un sanctuaire protège Gobelin 1 : visez un autre monstre, ou attendez qu’il attaque.', 'A sanctuary protects Goblin 1: target another monster, or wait until it attacks.'],
     ['refus.emplacement.indisponible', undefined, 'Cet emplacement de sort n’est pas disponible.', 'This spell slot is not available.'],
     ['refus.effort.non', undefined, 'Cette carte n’accepte pas d’effort.', 'This card does not accept effort.'],
     ['refus.effort.max', { n: 2 }, 'Pas plus de 2 cartes d’effort.', 'No more than 2 effort cards.'],

@@ -228,6 +228,7 @@ export const GABARITS: Record<string, string> = {
   'refus.rang.inconnu': 'Rang inconnu.',
   'refus.carte.absente': 'Cette carte n’est pas dans la main.',
   'refus.hors.portee': 'Cible hors d’atteinte.',
+  'refus.sanctuaire': 'Un sanctuaire protège {c} : visez un autre monstre, ou attendez qu’il attaque.',
   'refus.emplacement.indisponible': 'Cet emplacement de sort n’est pas disponible.',
   'refus.effort.non': 'Cette carte n’accepte pas d’effort.',
   'refus.effort.max': 'Pas plus de {n} cartes d’effort.',

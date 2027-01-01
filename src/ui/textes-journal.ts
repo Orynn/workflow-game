@@ -220,6 +220,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'refus.rang.inconnu': 'Unknown rank.',
   'refus.carte.absente': 'This card is not in hand.',
   'refus.hors.portee': 'Target out of reach.',
+  'refus.sanctuaire': 'A sanctuary protects {c}: target another monster, or wait until it attacks.',
   'refus.emplacement.indisponible': 'This spell slot is not available.',
   'refus.effort.non': 'This card does not accept effort.',
   'refus.effort.max': 'No more than {n} effort cards.',

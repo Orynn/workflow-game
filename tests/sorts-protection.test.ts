@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { baseDe } from '../src/moteur/cartes'
-import { agir, attaquesDe, choixDuMeneur, ciblesPossibles, nouvellePartie } from '../src/moteur/combat'
+import { agir, attaquesDe, choixDuMeneur, ciblesPossibles, nouvellePartie, refus } from '../src/moteur/combat'
 import { nouvelleFiche } from '../src/moteur/fiches'
 import { choisir } from '../src/moteur/ia'
 import { MONSTRES, PROFILS } from '../src/moteur/monstres'
@@ -15,19 +15,22 @@ function partie(monstres: string[], jet = 12): Partie {
   const p = nouvellePartie([nouvelleFiche('guerrier', 11)], monstres, 1, {}, true)
   Object.assign(p.heros[0], { main: [], pioche: [], defausse: [], ca: 1, pv: 900, pvMax: 900, traits: [], resistances: [] })
   p.destin = { heros: Array<number>(60).fill(10), monstres: Array<number>(60).fill(jet) }
+  // Le lanceur se concentre déjà : sans cela, sa Bénédiction prendrait son action bonus.
+  p.monstres[0].concentre = 'beni'
   return p
 }
 const numero = (id: string, test: (a: AttaqueMonstre) => boolean) => PROFILS[id].attaques.findIndex(test)
 const cles = (p: Partie, cle: string) => p.journal.filter((e) => e.cle === cle).length
-/** Le monstre m0 lance le sort `i`, les autres monstres jouent seuls, puis la manche se termine. */
+/** Le monstre m0 lance le sort `i` (tout seul, au début de son tour, pour un sort en action bonus), les autres monstres jouent seuls, puis la manche se termine. */
 function lancer(p: Partie, i: number): Partie {
-  let q = agir(p, { type: 'meneur', monstre: 'm0', attaque: i })
+  let q = agir(p, attaquesDe(p.monstres[0])[i].actionBonus ? { type: 'meneur', monstre: 'm0', auto: true } : { type: 'meneur', monstre: 'm0', attaque: i })
   for (const m of q.monstres.slice(1)) q = agir(q, { type: 'meneur', monstre: m.id, auto: true })
   q = agir(q, { type: 'fin' })
   while (q.phase === 'reaction') q = agir(q, { type: 'laisser' })
   return q
 }
-const propose = (p: Partie, id: string, i: number) => choixDuMeneur(p, p.monstres.find((m) => m.profil === id)!).some((o) => o.attaque === i)
+/** Le sort sert : le meneur peut le choisir, ou le monstre le lance en action bonus. */
+const propose = (p: Partie, id: string, i: number) => attaquesDe(p.monstres[0])[i].actionBonus ? !!lancer(p, i).monstres[0].usages[i] : choixDuMeneur(p, p.monstres.find((m) => m.profil === id)!).some((o) => o.attaque === i)
 /** Un monstre qui ne bouge pas : il garde ses états sans attaquer. */
 const fige = (p: Partie, i: number) => { p.monstres[i].etats.interdit = { jusqua: p.manche + 1 } }
 
@@ -75,6 +78,9 @@ describe('Sanctuaire', () => {
     expect(ciblesPossibles(p, p.heros[0], baseDe(p.heros[0])).sort()).toEqual(['m0', 'm1'])
     delete p.monstres[1].etats.sanctuaire
     expect(ciblesPossibles(p, p.heros[0], baseDe(p.heros[0]))).toEqual(['m1'])
+    delete p.meneur
+    delete p.attenteMeneur
+    expect(refus(p, { type: 'base', heros: p.heros[0].id, cible: 'm0' })).toContain('sanctuaire')
   })
   it('le sort n’est pas lancé quand personne n’est blessé, ni quand le lanceur est seul', () => {
     const i = numero('priest-acolyte', (a) => a.protege === 'sanctuaire')
@@ -83,15 +89,39 @@ describe('Sanctuaire', () => {
     seul.monstres[0].pv = 5
     expect(propose(seul, 'priest-acolyte', i)).toBe(false)
   })
-  it('un allié qui attaque ensuite perd son sanctuaire', () => {
+  it('lancé après les coups de la manche, il tient pendant le tour des héros et tombe quand l’allié attaque', () => {
     const p = partie(['priest-acolyte', 'ogre', 'ogre'])
     p.monstres[1].pv = 20
-    const i = numero('priest-acolyte', (a) => a.protege === 'sanctuaire')
-    const q = lancer(p, i)
+    const q = lancer(p, numero('priest-acolyte', (a) => a.protege === 'sanctuaire'))
     expect(cles(q, 'journal.protege.monstre')).toBe(1)
-    // L'ogre protégé a frappé pendant la manche : le sanctuaire est levé.
+    // L'ogre a frappé pendant la manche, puis l'acolyte le protège.
     expect(q.journal.some((e) => e.auteur === 'm1' && e.genre === 'attaque')).toBe(true)
-    expect(q.monstres[1].etats.sanctuaire).toBeUndefined()
+    expect(q.monstres[1].etats.sanctuaire).toBeTruthy()
+    const r = lancer(q, numero('priest-acolyte', (a) => a.protege === 'sanctuaire'))
+    expect(r.monstres[1].etats.sanctuaire).toBeUndefined()
+  })
+})
+
+describe('action bonus et usages partagés', () => {
+  it('un sort en action bonus ne coûte pas l’attaque du monstre', () => {
+    const p = partie(['priest', 'ogre'])
+    p.heros[0].etats.beni = { jusqua: null }
+    const q = lancer(p, numero('priest', (a) => !!a.dissipe))
+    expect(cles(q, 'journal.dissipe')).toBe(1)
+    expect(q.journal.some((e) => e.auteur === 'm0' && e.genre === 'attaque')).toBe(true)
+  })
+  it('« Divine Aid » compte ses usages pour tous ses sorts ensemble', () => {
+    const p = partie(['priest', 'ogre'])
+    p.heros[0].etats.beni = { jusqua: null }
+    const i = numero('priest', (a) => !!a.dissipe)
+    const autre = numero('priest', (a) => a.soutien === 'beni')
+    p.monstres[0].usages[autre] = 2
+    expect(propose(p, 'priest', i)).toBe(true)
+    p.monstres[0].usages[autre] = 3
+    expect(propose(p, 'priest', i)).toBe(false)
+  })
+  it('les images du manteleur ne se lancent qu’une fois par combat (recharge après un repos)', () => {
+    expect(PROFILS.cloaker.attaques.find((a) => a.protege === 'mirage')).toMatchObject({ fois: 1, actionBonus: true })
   })
 })
 
@@ -250,7 +280,7 @@ describe('journal, fiche et infobulle, en français et en anglais', () => {
     expect(detailAttaque(a, pr, 'fr')).toMatch(/Apaisement des émotions \(sort\) : lève sur tous ses alliés/)
     expect(detailAttaque(a, pr, 'en')).toMatch(/Calm Emotions \(spell\): removes from all its allies/)
     const s = PROFILS['priest-acolyte'].attaques.find((x) => x.protege === 'sanctuaire')!
-    expect(detailAttaque(s, PROFILS['priest-acolyte'], 'en')).toMatch(/Sanctuary \(spell\)/)
+    expect(detailAttaque(s, PROFILS['priest-acolyte'], 'en')).toMatch(/Sanctuary \(spell, bonus action\)/)
     const d = PROFILS.priest.attaques.find((x) => x.dissipe)!
     expect(detailAttaque(d, PROFILS.priest, 'fr')).toContain('retire un effet de sort')
   })

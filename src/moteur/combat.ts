@@ -524,7 +524,7 @@ const esquive = (m: Monstre, carac: Carac, moitie: boolean) => carac === 'dex' &
 function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros, coup?: TypeCoup): number {
   const pr = profilDe(m)
   if (absorbe(m, type) || (type === 'psychique' && m.etats.esprit)) return 0
-  const k =type === 'arme' && coup ? pr.coups : undefined
+  const k = type === 'arme' && coup ? pr.coups : undefined
   if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type) && !k?.immunites?.includes(coup!) && !k?.vulnerabilites?.includes(coup!)) return montant
   if (pr.immunites.includes(type) || k?.immunites?.includes(coup!)) return 0
   if (pr.vulnerabilites.includes(type) || k?.vulnerabilites?.includes(coup!)) return montant * 2
@@ -798,7 +798,10 @@ export function motifRefus(p: Partie, a: Action): Message | null {
   const raison = motifRefusCarte(p, h, carte)
   if (raison) return raison
   if (carte.cible === 'ennemi' || carte.cible === 'allie') {
-    if (!a.cible || !ciblesPossibles(p, h, carte).includes(a.cible)) return msg('refus.hors.portee')
+    if (!a.cible || !ciblesPossibles(p, h, carte).includes(a.cible)) {
+      const abrite = carte.cible === 'ennemi' && p.monstres.find((m) => m.id === a.cible && m.etats.sanctuaire)
+      return abrite ? msg('refus.sanctuaire', { c: C(abrite) }) : msg('refus.hors.portee')
+    }
   }
   if (a.type === 'carte' && a.emplacement !== undefined && !niveauxPossibles(h, carte).includes(a.emplacement)) return msg('refus.emplacement.indisponible')
   const effort = a.effort ?? []
@@ -1564,9 +1567,13 @@ export const auContact = (a: AttaqueMonstre) => a.type === 'melee' || !!a.proche
 /** Monstre que ses alliés soigneraient : le plus entamé, s'il a perdu un tiers de ses PV. */
 const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m.pvMax * 0.67).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0] as Monstre | undefined
 
+/** Plus d'usage de ce sort ce combat : les sorts d'une même réserve comptent ensemble. */
+const sansUsage = (m: Monstre, a: AttaqueMonstre, i: number): boolean =>
+  !!a.fois && (a.reserve ? attaquesDe(m).reduce((t, x, j) => t + (x.reserve === a.reserve ? (m.usages[j] ?? 0) : 0), 0) : (m.usages[i] ?? 0)) >= a.fois
+
 /** L'attaque est disponible, et servirait à quelque chose. */
 function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: AttaqueMonstre): boolean {
-  if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
+  if (a.ensuite || m.epuisees.includes(i) || sansUsage(m, a, i) || (a.magie && m.etats.silence)) return false
   // Bénédiction et Pas brumeux se jouent en action bonus au début du tour (`jouerBonus`), jamais comme attaque principale.
   if (a.actionBonus || a.soutien || a.rang) return false
   if (a.zone) return zoneUtile(p, m)
@@ -1701,12 +1708,13 @@ function lancerVoile(p: Partie, m: Monstre, a: AttaqueMonstre) {
 /**
  * Sorts en action bonus, au début du tour du monstre : un seul par tour, sans coûter une attaque.
  * Bénédiction (aucun allié n'est béni), Pas brumeux (en danger), zone en action bonus (le drider).
+ * Sanctuaire attend la fin de la manche (`fin`), une fois les coups donnés : sinon l'allié protégé le perdrait en attaquant aussitôt.
  */
-function jouerBonus(p: Partie, m: Monstre): boolean {
-  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.etats.silence) return false
+function jouerBonus(p: Partie, m: Monstre, fin = false): boolean {
+  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.etats.silence || m.bonusManche === p.manche) return false
   const attaques = attaquesDe(m)
   for (const [i, a] of attaques.entries()) {
-    if (!a.actionBonus || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois)) continue
+    if (!a.actionBonus || m.epuisees.includes(i) || sansUsage(m, a, i) || (a.protege === 'sanctuaire') !== fin) continue
     if (a.soutien) {
       if (m.concentre || p.monstres.some((x) => present(x) && x.etats.beni)) continue
       const allies = [m, ...p.monstres.filter((x) => x !== m && present(x)).sort((x, y) => Number(y.rang === 'avant') - Number(x.rang === 'avant'))].slice(0, 3)
@@ -1714,6 +1722,7 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       m.concentre = 'beni'
       for (const x of allies) poserEtat(p, x, { etat: 'beni', duree: null }, 0, m.id)
       noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.beni', { c: C(m), a: A(m, a), c2: `c:${allies.map((x) => x.id).join(',')}` }) })
+      m.bonusManche = p.manche
       return true
     }
     if (a.rang) {
@@ -1728,6 +1737,15 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       delete m.elanPris
       noter(p, { genre: 'info', auteur: m.id, ...msg(vers === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
       piegeMonstre(p, m)
+      m.bonusManche = p.manche
+      return true
+    }
+    if (a.protege || a.leve || a.dissipe) {
+      if (!protectionUtile(p, m, a)) continue
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      if (a.recharge) m.epuisees.push(i)
+      lancerProtection(p, m, a)
+      m.bonusManche = p.manche
       return true
     }
     if (a.zone) {
@@ -1735,6 +1753,7 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       m.usages[i] = (m.usages[i] ?? 0) + 1
       if (a.recharge) m.epuisees.push(i)
       lancerVoile(p, m, a)
+      m.bonusManche = p.manche
       return true
     }
   }
@@ -2258,7 +2277,10 @@ function derouler(p: Partie, opportunite: boolean) {
   }
   if (!opportunite) {
     finManche(p)
-    if (p.phase === 'heros') debutManche(p)
+    if (p.phase === 'heros') {
+      for (const m of p.monstres) jouerBonus(p, m, true)
+      debutManche(p)
+    }
   }
 }
 

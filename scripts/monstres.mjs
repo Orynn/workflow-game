@@ -344,7 +344,11 @@ function sortsDe(m, omis, p) {
     const dd = Number(texte.match(/save (?:DC )?(\d+)/)?.[1] ?? 8 + Math.floor((m[s.ability] - 10) / 2) + Math.max(2, Math.ceil(fp / 4) + 1))
     const bonus = Number(texte.match(/\+(\d+) to hit/)?.[1] ?? dd - 8)
     const listes = [...(s.will ?? []).map((x) => [x, undefined]), ...Object.entries(s.daily ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])])), ...Object.entries(s.restLong ?? {}).flatMap(([n, l]) => l.map((x) => [x, Number(n[0])])), ...Object.entries(s.recharge ?? {}).flatMap(([n, l]) => l.map((x) => [x, undefined, (7 - Number(n)) / 6]))]
-    for (const [entree, fois, recharge] of listes) {
+    // Un bloc « 3/Day » nommé (Divine Aid) compte ses usages pour tous ses sorts ensemble ; « 1/Day Each » (1e) les compte sort par sort.
+    const reserve = !/^Spellcasting/.test(s.name) && Object.keys(s.daily ?? {}).some((n) => !n.endsWith('e')) && listes.length > 1 ? nomCourt(s.name) : undefined
+    for (const [entree, parJour, recharge] of listes) {
+      // « Recharge after a Short or Long Rest » : une fois par combat.
+      const fois = parJour ?? (/Recharge after a/.test(s.name) ? 1 : undefined)
       const ecrit = clair(typeof entree === 'string' ? entree : entree.entry)
       const nom = ecrit.replace(/ \(.*/, '')
       const niveau = Number(ecrit.match(/level (\d) version/)?.[1] ?? NIVEAUX[nom])
@@ -352,7 +356,7 @@ function sortsDe(m, omis, p) {
       if (nom === 'Counterspell') { p.contresort = { dd, ...(fois && { fois }) }; continue }
       if (!SORTS[nom]) { if (SORTS_OMIS.includes(nom)) omis.add(nom); continue }
       if (!dd) throw new Error(`DD introuvable : ${m.name}, ${texte}`)
-      r.push(formeSort(nom, niveau, dd, bonus, fois, recharge, s.displayAs === 'bonus'))
+      r.push({ ...formeSort(nom, niveau, dd, bonus, fois, recharge, s.displayAs === 'bonus'), ...(reserve && { reserve }) })
     }
   }
   return r
@@ -366,7 +370,7 @@ function formeSort(nom, niveau, dd, bonus, fois, recharge, enBonus = false) {
   if (x.soutien || x.rang || x.zone) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.soutien && { soutien: x.soutien }), ...(x.rang && { rang: x.rang }), ...(x.zone && { zone: x.zone }), ...((x.actionBonus || enBonus) && { actionBonus: true }), ...(recharge && { recharge }) }
   if (x.soin) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: x.soin, plus: 0 }
   // Sorts de protection : un effet sans dégâts, joué par le moteur seulement s'il sert.
-  if (x.protege || x.leve || x.dissipe) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.protege && { protege: x.protege }), ...(x.leve && { leve: x.leve }), ...(x.dissipe && { dissipe: true }), ...(recharge && { recharge }) }
+  if (x.protege || x.leve || x.dissipe) return { ...commun, type: 'soutien', nombre: 1, bonus: 0, des: 0, plus: 0, ...(x.protege && { protege: x.protege }), ...(x.leve && { leve: x.leve }), ...(x.dissipe && { dissipe: true }), ...(enBonus && { actionBonus: true }), ...(recharge && { recharge }) }
   if (x.attaque) return { ...commun, type: 'distance', nombre: x.attaque, bonus, des: x.des, plus: 0, element: { degats: x.degats }, ...(x.etat && { surTouche: { etat: x.etat, duree: 1 } }) }
   return { ...commun, type: 'souffle', nombre: 1, bonus: 0, des: x.des ?? 0, plus: 0, ...(x.degats && { element: { ...(x.part && { des: x.part }), degats: x.degats } }), ...(x.carac && { sauvegarde: { carac: x.carac, dd } }), ...(x.seul && { seul: true }), ...(x.etat && { surTouche: { etat: x.etat, duree: ['aTerre', 'gene'].includes(x.etat) ? null : (x.duree ?? 1), ...(x.charme && { charme: true }) } }), ...(recharge ? { recharge } : !x.des && !fois && { recharge: 1 / 3 }) }
 }
@@ -602,9 +606,9 @@ function profil(m) {
   for (const x of ['Invisibility', 'Greater Invisibility']) if (omis.delete(x)) p.invisible = 'debut'
   if (omis.delete('Shield')) Object.assign(p, { parade: 5, bouclier: true })
   for (const a of simples) if (aUnEffet(a) && !attaques.some((x) => (x.compose ?? [x.srd]).includes(a.srd))) omis.add(a.srd)
-  // Les sorts d'effet (bénédiction, pas brumeux, ténèbres, nuage) viennent en dernier : les numéros d'attaque d'un combat enregistré ne bougent pas.
-  const effet = (a) => !!(a.soutien || a.rang || a.zone)
-  const fortes = [...pouvoirs, ...sorts.filter((a) => !effet(a)), ...sorts.filter(effet)]
+  // Les sorts d'effet (bénédiction, pas brumeux, ténèbres, nuage, puis les sorts de protection) viennent en dernier : les numéros d'attaque d'un combat enregistré ne bougent pas.
+  const effet = (a) => (a.protege || a.leve || a.dissipe ? 2 : a.soutien || a.rang || a.zone ? 1 : 0)
+  const fortes = [...pouvoirs, ...sorts.toSorted((a, b) => effet(a) - effet(b))]
   const max = Math.max(1, ...attaques.map(degatsDe))
   p.attaques = [
     ...attaques.sort((a, b) => Number(a.type !== 'melee') - Number(b.type !== 'melee') || degatsDe(b) - degatsDe(a)).map((a) => ({ ...a, poids: degatsDe(a) >= max * 0.8 ? 3 : 1 })),
