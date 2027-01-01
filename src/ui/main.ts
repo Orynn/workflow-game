@@ -1,4 +1,4 @@
-import '@fontsource-variable/grenze-gotisch/index.css'
+import '@fontsource/metamorphous/latin-400.css'
 import '@fontsource/alegreya-sans/latin-400.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import './style.css'

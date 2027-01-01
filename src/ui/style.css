@@ -1,29 +1,24 @@
 :root {
   color-scheme: dark;
-  --fond: #2b0c18; --table: #4a1529; --pli: #64203a; --os: #f5eee4; --os-2: #e3d6c5; --encre: #230a13; --clair: #f8e9e6; --doux: #dcb3bb;
-  --accent: #66dcbc; --sang: #ff7a83; --teinte: #8d3a55;
-  --titre: 'Grenze Gotisch Variable', 'Grenze Gotisch', 'UnifrakturCook', Georgia, serif;
+  --fond: #1d0d12; --table: #2e121c; --pli: #431b27; --os: #ffe6b8; --os-2: #f5d196; --encre: #1d0d12; --clair: #ffe9c9; --doux: #efc9a0;
+  --accent: #ffb52e; --sang: #ff9a78; --teinte: #b9501f;
+  /* Sur une carte claire : le rouge des menaces. Les fenêtres des cartes : héros, monstre. */
+  --menace: #a3260f; --vitrail: #f6b04e; --vitrail-monstre: #e9853a; --collines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none'%3E%3Cpath fill='%23b9501f' fill-opacity='.38' d='M0 40V26L14 8l13 15L44 2l16 22L78 8l14 17 13-11 15 14v12z'/%3E%3C/svg%3E") 0 100% / 100% 55% no-repeat;
+  --titre: 'Metamorphous', 'Cinzel', Georgia, serif;
   --texte: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif;
 }
-.guerrier { --teinte: #b9401d }
-.roublard { --teinte: #6a48b8 }
-.clerc { --teinte: #8a6a06 }
-.magicien { --teinte: #1f69b3 }
-.barbare { --teinte: #9c2f4a }
-.barde { --teinte: #a83a7d }
-.druide { --teinte: #3f7a35 }
-.ensorceleur { --teinte: #b14a12 }
-.moine { --teinte: #14776f }
-.occultiste { --teinte: #54418f }
-.paladin { --teinte: #5c6670 }
-.rodeur { --teinte: #55701f }
 * { box-sizing: border-box; min-width: 0 }
 html { background: var(--fond) }
-body { margin: 0; background: var(--fond); color: var(--clair); font: 17px/1.45 var(--texte); overflow-x: clip }
+body { margin: 0; color: var(--clair); font: 17px/1.45 var(--texte); overflow-x: clip }
+/* Le théâtre d'ombres : ciel, soleil éteint, crêtes et sol, derrière tous les écrans ; deux rideaux quand la largeur le permet. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cpath fill='%235c1c2b' d='M0 0h1440v900H0z'/%3E%3Ccircle cx='720' cy='380' r='319' fill='%238f3433'/%3E%3Cpath fill='%23451523' d='M0 900V532L18 433 35 532L50 414 68 532L86 457 108 532L130 357 158 532L171 380 191 532L207 410 227 532L240 453 258 532L283 451 312 532L333 390 361 532L374 398 393 532L414 450 438 532L461 413 489 532L501 405 518 532L540 432 566 532L579 445 598 532L611 450 629 532L653 417 681 532L696 451 716 532L736 429 760 532L783 428 811 532L827 451 849 532L867 440 889 532L905 473 925 532L937 415 954 532L976 480 1000 532L1019 456 1042 532L1058 435 1079 532L1094 380 1113 532L1128 435 1147 532L1163 410 1183 532L1205 436 1232 532L1250 436 1274 532L1287 366 1304 532L1320 462 1339 532L1360 376 1385 532L1400 436 1421 532L1439 441 1462 532L1483 457 1509 532V900z'/%3E%3Cpath fill='%2330101b' d='M0 900V638L39 397 79 638L111 434 150 638L169 553 196 638L227 416 263 638L295 505 334 638L364 483 400 638L418 533 444 638L463 519 487 638L522 530 561 638L575 543 597 638L618 577 642 638L666 505 694 638L712 559 736 638L761 496 790 638L807 564 830 638L850 577 875 638L895 507 919 638L945 573 976 638L1010 545 1050 638L1074 555 1105 638L1128 465 1157 638L1182 428 1213 638L1236 526 1265 638L1289 553 1319 638L1351 517 1389 638L1412 417 1443 638L1464 543 1490 638L1510 504 1536 638V900z'/%3E%3Cpath fill='%231d0d12' d='M0 900V760q360-16 720 0t720-4v900z'/%3E%3C/svg%3E") 50% 100% / cover }
+@media (min-width: 1241px) and (min-height: 501px) {
+  body::after { content: ''; position: fixed; inset: 0; z-index: -1; --pli-rideau: repeating-linear-gradient(90deg, #5e0d1e 0 5px, #821a2f 5px 10px); background: var(--pli-rideau) 0 0 / 40px 100% no-repeat, var(--pli-rideau) 100% 0 / 40px 100% no-repeat }
+}
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0 }
 ul, ol { list-style: none }
-h1, h2 { font-family: var(--titre); font-weight: 600; line-height: 1.05; text-wrap: balance }
-h2 { font-size: 34px }
+h1, h2 { font-family: var(--titre); font-weight: 400; line-height: 1.15; text-wrap: balance }
+h2 { font-size: 28px }
 h3 { font-size: 19px }
 svg { display: block; width: 100%; height: 100%; fill: currentColor }
 a { color: inherit }
@@ -33,8 +28,8 @@ button, input { font: inherit; color: inherit }
 button { cursor: pointer; border: 0; background: none; border-radius: 8px; padding: 0 }
 button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-.principal { background: var(--accent); color: #06281f; font-weight: 700; padding: 10px 20px; min-height: 44px }
-.principal:hover:enabled { background: #8debd1 }
+.principal { background: var(--accent); color: #1d0d12; font-weight: 700; padding: 10px 20px; min-height: 44px }
+.principal:hover:enabled { background: #ffc95f }
 .secondaire { box-shadow: inset 0 0 0 2px var(--doux); padding: 8px 16px; min-height: 44px }
 .secondaire:hover:enabled { background: #ffffff1c }
 .lien { text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 6px }
@@ -44,27 +39,28 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 
 /* Accueil */
 .accueil > * { padding-inline: max(16px, calc((100vw - 1180px) / 2)); padding-block: 28px }
-.titre { background: var(--table); display: grid; gap: 12px; justify-items: start }
-.titre h1 { font-size: clamp(44px, 7vw, 76px) }
+.titre { background: #1d0d12b8; display: grid; gap: 12px; justify-items: start }
+.titre h1 { font-size: clamp(34px, 5vw, 60px) }
 .titre p { max-width: 56ch; font-size: 19px }
 .entete { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-bottom: 18px }
 .entete h3 { margin-inline-end: auto }
 .tarots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px }
 .tarot { display: grid; justify-items: center }
-.tarot .face { width: 100%; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; display: grid; justify-items: center; gap: 3px; box-shadow: 0 8px 0 #16040b; transition: transform .15s }
-.tarot .vignette { width: 100%; height: 150px; background: var(--teinte); color: var(--os); border-radius: 8px; padding: 16px; margin-bottom: 8px }
-.tarot strong { font: 600 28px/1.1 var(--titre) }
-.tarot .choix { margin-top: 6px; font-weight: 700; color: var(--teinte) }
-.tarot[data-pris=false] .face { background: #b9a3a0 }
-.tarot[data-pris=false] .vignette { background: #6d4a55 }
+.tarot .face { width: 100%; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; display: grid; justify-items: center; gap: 3px; box-shadow: 0 8px 0 #14070b; transition: transform .15s }
+.vignette { background: var(--collines) var(--vitrail); color: var(--encre) }
+.tarot .vignette { width: 100%; height: 150px; border-radius: 8px; padding: 16px; margin-bottom: 8px }
+.tarot strong { font: 400 23px/1.1 var(--titre) }
+.tarot .choix { margin-top: 6px; font-weight: 700; color: var(--menace) }
+.tarot[data-pris=false] .face { background: #c9a97f }
+.tarot[data-pris=false] .vignette { background-color: #b57c3f }
 .tarot[data-pris=false] .choix { color: var(--encre) }
 .tarot[data-pris=true] .face { transform: translateY(-4px) }
-.ennemis { background: var(--table); display: grid; gap: 18px }
+.ennemis { background: #1d0d12b8; display: grid; gap: 18px }
 .choix-histoire { display: grid; gap: 4px; margin-block: 8px }
-.choix-histoire select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100%; max-width: 420px }
+.choix-histoire select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8a6346; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100%; max-width: 420px }
 .rencontres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px }
 .rencontres button { text-align: start; padding: 14px; background: var(--pli); display: grid; gap: 4px; align-content: start }
-.rencontres button:hover { background: #7a2a48 }
+.rencontres button:hover { background: #5a2534 }
 .rencontres strong { font-size: 19px; line-height: 1.2 }
 [aria-pressed=true]:is(.rencontres button, .segments button) { background: var(--os); color: var(--encre) }
 .segments { display: flex; flex-wrap: wrap; gap: 4px; background: var(--fond); border-radius: 10px; padding: 4px; justify-self: start }
@@ -80,7 +76,7 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .filtres label { flex: 1 1 180px; display: grid; gap: 4px }
 /* Sur téléphone, « Difficulté » et « Trier par » tiennent côte à côte. */
 .filtres-rencontres label { flex-basis: 140px }
-.filtres :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
+.filtres :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8a6346; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
 .compte { margin: 14px 0 8px; color: var(--doux) }
 #trouves > .secondaire { margin-top: 14px }
 .depart { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between }
@@ -90,7 +86,7 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .troupe li { display: flex; align-items: center; gap: 8px }
 .troupe svg { width: 34px; height: 34px }
 .alerte { color: var(--sang); font-weight: 700 }
-footer { font-size: 14px; color: var(--doux) }
+footer { font-size: 14px; color: var(--doux); background: var(--fond) }
 footer p { max-width: 100ch; overflow-wrap: anywhere }
 
 .ajouts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 22px }
@@ -99,24 +95,26 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 
 /* Combat */
 .combat { min-height: 100dvh; display: flex; flex-direction: column }
-.barre-haut { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 6px 16px; background: #1c0610 }
+.barre-haut { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 6px 16px; background: var(--fond) }
 .pioche { font-size: 15px; display: grid; gap: 3px }
 .crans { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; width: 260px; max-width: 100% }
-.crans i { height: 9px; background: var(--os); border-radius: 1px }
+.crans i { height: 9px; background: #b98a72; border-radius: 1px }
 .crans i:nth-child(n+11) { background: var(--accent) }
-.crans i[data-reste=false] { background: #5a2a3b }
+.crans i[data-reste=false] { background: #55303a }
 .outils { margin-inline-start: auto; display: flex; flex-wrap: wrap }
-.plateau {
-  flex: 1; display: grid; gap: 10px; padding: 16px; align-items: center; overflow-x: clip;
-  grid-template-columns: 180px 180px minmax(230px, 1fr) 372px 186px;
-  background: var(--table) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 400' preserveAspectRatio='xMidYMin slice'%3E%3Cpath fill='%2338101f' d='M0 0h480v400H0z'/%3E%3Cpath fill='%23270a15' d='M40 400V170a80 80 0 0 1 160 0v230zM280 400V170a80 80 0 0 1 160 0v230z'/%3E%3Cpath fill='%23431528' d='M200 0h80v400h-80zM0 0h40v400H0zM440 0h40v400h-40z'/%3E%3Cpath fill='%23531b33' d='M190 150h100v18H190zM0 150h50v18H0zM430 150h50v18h-50zM200 0h10v400h-10zM440 0h10v400h-10zM0 0h4v400H0z'/%3E%3Cpath fill='%234d1a2f' d='M106 92h28l-4 22h-20zM346 92h28l-4 22h-20z'/%3E%3C/svg%3E") 50% 0 / auto 100%;
-}
-.rang { display: grid; gap: 6px; align-content: center }
-.rang > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-start }
-.nom-rang { text-align: center; font-size: 15px; color: var(--doux) }
-.couvert { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed var(--accent); border-radius: 999px; font-size: 14px; color: var(--accent); cursor: help }
+/* La pioche du destin, face cachée : rideau rouge pour les monstres, soleil pour le groupe. Sur petit écran, seuls les vingt crans restent. */
+.pile { display: none }
+.pile.monstres { background: repeating-linear-gradient(90deg, #5e0d1e 0 8px, #821a2f 8px 16px); color: var(--os) }
+.pile.heros { background: radial-gradient(circle, #ffd98a 0 42%, var(--vitrail) 43%); color: var(--encre) }
+.plateau { flex: 1; display: grid; gap: 10px; padding: 12px 16px; align-items: center; overflow-x: clip }
+.rang { display: grid; gap: 6px; align-content: center; justify-items: center }
+/* `--n` : combattants du rang ; `--p` : ceux d'une même ligne sur un écran étroit. */
+.rang > div { --ligne: var(--n); --e: 8px; display: flex; flex-wrap: wrap; gap: 12px var(--e); justify-content: center; align-items: stretch; width: 100% }
+.nom-rang { text-align: center; font-size: 14px; font-weight: 700; background: var(--fond); color: var(--clair); border-radius: 20px; padding: 2px 12px }
+.couvert, .zone { background: var(--fond) }
+.couvert { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed var(--accent); border-radius: 14px; font-size: 14px; color: var(--accent); cursor: help }
 .couvert svg, .zone svg { width: 1.1em; height: 1.1em; flex: none }
-.zone { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed #e5593c; border-radius: 999px; font-size: 14px; color: #ff8a6b; cursor: help }
+.zone { justify-self: center; display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px dashed #e5593c; border-radius: 14px; font-size: 14px; color: #ff8a6b; cursor: help }
 .zone.voile { border-color: var(--doux); color: var(--doux) }
 .rang[data-danger="true"] > div { box-shadow: inset 0 -10px 18px -12px #e5593c }
 .terrain-accueil { margin: 6px 0 0; color: var(--doux) }
@@ -127,62 +125,76 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .terrain-menus .case-terrain { display: flex; align-items: center; gap: 8px; min-height: 44px }
 .terrain-menus .case-terrain input { width: 24px; height: 24px; flex: none; min-height: 0 }
 @media (max-width: 480px) { .terrain-menus label { flex-basis: 100% } }
-.figure { width: 180px; flex: 0 1 180px; display: grid; grid-template-columns: 58px 1fr; gap: 0 14px; padding: 6px; text-align: start; line-height: 1.2; border-radius: 12px; transition: transform .15s, background .15s; align-items: start }
-.figure:hover { background: #ffffff14 }
-.figure .dessin { position: relative; width: 58px; height: 58px; border-radius: 50% 50% 10px 10px; padding: 7px; background: var(--teinte); color: var(--os); box-shadow: 0 4px 0 #16040b }
-.figure.monstre .dessin { background: var(--os-2); color: var(--encre) }
-.ca { position: absolute; right: -12px; bottom: -6px; width: 30px; height: 30px; color: #16040b; display: grid; place-items: center }
+/* Un combattant est une carte claire posée sur le décor sombre : sa silhouette dans une fenêtre, son nom, ses PV, puis ce qu'il annonce ou ce qui le menace. */
+.figure { position: relative; flex: none; width: clamp(var(--mini, 64px), calc((100% - (var(--ligne) - 1) * var(--e)) / var(--ligne)), var(--maxi, 140px)); display: flex; flex-direction: column; padding: 4px; background: var(--os); color: var(--encre); text-align: start; line-height: 1.2; border-radius: 12px; box-shadow: 0 6px 0 #14070b; transition: transform .15s, filter .15s }
+.figure:hover { transform: translateY(-3px) }
+.figure .dessin { position: relative; flex: none; height: var(--fenetre, 84px); border-radius: 8px; padding: 5px; background: var(--collines) var(--vitrail) }
+.figure.monstre .dessin { background-color: var(--vitrail-monstre) }
+.ca { position: absolute; right: 2px; bottom: -9px; width: 30px; height: 30px; color: var(--encre); display: grid; place-items: center }
 .ca svg { position: absolute; inset: 0 }
-.ca::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #16040b }
-.ca b { position: relative; color: var(--clair); font-size: 15px }
-.infos { display: grid; gap: 2px }
-.infos strong { overflow-wrap: anywhere }
-.phase { font-size: 14px; font-weight: 700; color: var(--sang); background: #1c0610; border-radius: 6px; padding: 1px 6px; justify-self: start; overflow-wrap: anywhere }
+.ca::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--encre) }
+.ca b { position: relative; color: var(--os); font-size: 15px }
+.infos { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 5px 3px }
+.infos strong { overflow-wrap: anywhere; padding-inline-end: 22px; line-height: 1.1 }
+.phase { font-size: 13px; font-weight: 700; color: var(--os); background: var(--menace); border-radius: 6px; padding: 1px 6px; align-self: flex-start; overflow-wrap: anywhere }
 .vie { display: flex; align-items: center; gap: 6px }
-.barre { flex: 1; height: 8px; border-radius: 4px; background: #16040b; overflow: hidden }
-.barre i { display: block; height: 100%; background: var(--sang); transition: width .3s }
-.pv { font-size: 15px }
-.annonce, .chances { font-size: 15px; background: #1c0610; border-radius: 6px; padding: 2px 6px; justify-self: start }
-.annonce { display: flex; gap: 5px; align-items: center }
-.annonce svg { flex: none; width: 18px; height: 18px; color: var(--sang) }
-.chances { display: grid; justify-self: stretch; background: var(--accent); color: #06281f }
-.chances b { font-size: 18px }
+.barre { flex: 1; height: 8px; border-radius: 4px; background: #c59a66; overflow: hidden }
+.barre i { display: block; height: 100%; background: #b3301a; transition: width .3s }
+.pv { font-size: 15px; white-space: nowrap }
+.annonce, .chances, .menace { font-size: 14px; line-height: 1.15 }
+.annonce { display: flex; gap: 5px; align-items: center; color: var(--menace); font-weight: 700 }
+.annonce .coup { font-size: 18px; line-height: 1; white-space: nowrap }
+.annonce svg { flex: none; width: 18px; height: 18px }
+.vise { flex: none; margin-inline-start: auto; width: 24px; height: 24px; border-radius: 50%; background: var(--encre); color: var(--os); padding: 4px; overflow: hidden }
+.vise svg { width: 100%; height: 100% }
+.vise:has(> .visage) { padding: 0 }
+.menace { font-weight: 700; color: #6b3a2c }
+.menace[data-vise=true] { color: var(--menace) }
+.chances { display: grid; font-weight: 700 }
+.chances small { font-size: 13px; font-weight: 400 }
+/* La chance de toucher, en pastille au coin de la carte. */
+.chances b { position: absolute; top: -9px; right: -5px; z-index: 1; background: var(--accent); border: 2px solid var(--encre); border-radius: 20px; padding: 2px 8px; font-size: 16px; line-height: 1.1; white-space: nowrap }
 .etats { display: flex; flex-wrap: wrap; gap: 3px }
-.etat { font-size: 14px; background: var(--os); color: var(--encre); border-radius: 4px; padding: 0 6px }
-.figure[data-cible=true] { background: #66dcbc33; box-shadow: inset 0 0 0 2px var(--accent) }
-.figure[data-zone] { background: #66dcbc77 }
-.figure[data-actif=true] .dessin { outline: 3px solid var(--os); outline-offset: 2px }
-.figure[data-tombe=true] .dessin { background: #35111f; color: var(--doux); box-shadow: none }
-.figure[data-touche=true] .dessin { background: var(--sang); color: var(--encre) }
-.chiffre { position: absolute; inset: 0; display: grid; place-items: center; font: 700 46px/1 var(--titre); color: #fff; text-shadow: 0 0 8px #000, 0 2px 0 #000; animation: monte .5s ease-out }
-.chiffre.soin { color: var(--accent) }
+.etat { font-size: 13px; background: var(--encre); color: var(--os); border-radius: 4px; padding: 0 6px }
+.figure[data-cible=true] { box-shadow: 0 0 0 3px var(--encre), 0 0 0 6px var(--accent) }
+.figure[data-zone] { background: #ffc95f }
+.plateau[data-vise=monstres] .monstres .figure[data-cible=false], .plateau[data-vise=heros] .heros .figure[data-cible=false] { filter: brightness(.74) saturate(.75) }
+.figure[data-actif=true] { box-shadow: 0 0 0 3px var(--encre), 0 0 0 6px #fff }
+.figure[data-actif=true][data-cible=true] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent) }
+.figure[data-tombe=true] { background: #b99674 }
+.figure[data-tombe=true] .annonce { color: var(--encre) }
+.figure[data-tombe=true] .dessin { background: #6b3a35; color: var(--os) }
+.figure[data-touche=true] .dessin { background: #d2391c }
+.chiffre { position: absolute; inset: 0; display: grid; place-items: center; font: 400 46px/1 var(--titre); color: #fff; text-shadow: 0 0 8px #000, 0 2px 0 #000; animation: monte .5s ease-out }
+.chiffre.soin { color: #ffe08a }
 @keyframes monte { from { transform: translateY(16px) scale(.6); opacity: 0 } }
 
 .scene { min-height: 270px; display: grid; gap: 10px; align-content: center; justify-items: center; text-align: center }
-.scene h2 { font-size: 38px }
+.scene h2 { font-size: 30px }
 .tirage { display: flex; gap: 10px }
-.carte-destin { width: 104px; height: 144px; border-radius: 10px; display: grid; place-items: center; background: var(--os); color: var(--encre); font: 700 74px/1 var(--titre); box-shadow: inset 0 0 0 5px var(--os), inset 0 0 0 7px var(--encre), 0 6px 0 #16040b; animation: retourne .28s ease-out }
+.carte-destin { width: 104px; height: 144px; border-radius: 10px; display: grid; place-items: center; background: var(--os); color: var(--encre); font: 400 74px/1 var(--titre); box-shadow: inset 0 0 0 5px var(--os), inset 0 0 0 7px var(--encre), 0 6px 0 #14070b; animation: retourne .28s ease-out }
+.carte-destin.dos { animation: none }
 .carte-destin[data-perdue=true] { opacity: .45; transform: scale(.8) }
 @keyframes retourne { from { transform: rotateY(90deg) } }
-.verdict { font: 700 32px/1 var(--titre) }
+.verdict { font: 400 32px/1 var(--titre) }
 .scene:is([data-res=critique], [data-res=touche], [data-res=reussie]) .verdict { color: var(--accent) }
 .scene:is([data-res=rate], [data-res=manquee]) .verdict { color: var(--sang) }
-.manche { font: 600 44px/1 var(--titre) }
+.manche { font: 400 30px/1.1 var(--titre) }
 .option { width: 100%; display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; text-align: start; background: var(--os); color: var(--encre); padding: 8px; line-height: 1.2 }
-.option svg { background: var(--teinte); color: var(--os); border-radius: 6px; padding: 5px; height: 44px }
+.option svg { background: var(--vitrail); color: var(--encre); border-radius: 6px; padding: 5px; height: 44px }
 .option small { display: block; margin-top: 2px }
 .option[aria-pressed=true] { box-shadow: 0 0 0 4px var(--accent) }
 .meneur-choix { display: grid; gap: 2px; flex: 1 1 280px }
 .meneur-choix label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
 .meneur-choix input { width: 24px; height: 24px; flex: none }
-.meneur { display: grid; gap: 10px; background: #1c0610; border-radius: 12px; border: 3px solid var(--accent); padding: 12px 16px; margin: 0 0 10px }
-.meneur h2 { font-size: 30px; overflow-wrap: anywhere }
+.meneur { display: grid; gap: 10px; background: #1d0d12; border-radius: 12px; border: 3px solid var(--accent); padding: 12px 16px; margin: 0 0 10px }
+.meneur h2 { font-size: 26px; overflow-wrap: anywhere }
 .meneur h2:focus { outline: none }
 .meneur-etat { margin: 0 }
 .meneur ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)) }
 .meneur-cibles, .meneur-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .meneur-cibles button, .meneur-actions button { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere }
-.reagir, .examen { background: #1c0610; border-radius: 14px; padding: 16px }
+.reagir, .examen { background: #1d0d12; border-radius: 14px; padding: 16px }
 .examen ul { text-align: start; display: grid; gap: 6px }
 
 .combat > div:last-child { position: sticky; bottom: 0; z-index: 2 }
@@ -190,7 +202,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .commandes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center }
 .heros-onglets { display: flex; flex-wrap: wrap; gap: 6px }
 .heros-onglets button { background: var(--table); padding: 4px 12px; min-height: 44px; display: grid; text-align: start; line-height: 1.15; font-weight: 700 }
-.heros-onglets button[aria-pressed=true] { background: var(--teinte); color: #fff }
+.heros-onglets button[aria-pressed=true] { background: var(--vitrail); color: var(--encre) }
 .heros-onglets small { font-weight: 400 }
 .commandes .fin { margin-inline-start: auto }
 .etat-heros { font-size: 16px; display: flex; align-items: center; gap: 12px }
@@ -198,36 +210,38 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .detail { display: none }
 .niveaux { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px }
 .niveaux button { min-width: 44px; min-height: 40px; padding: 2px 10px; background: var(--table); font-weight: 700 }
-.niveaux button[aria-pressed=true] { background: var(--accent); color: #06281f }
+.niveaux button[aria-pressed=true] { background: var(--accent); color: #1d0d12 }
 .niveaux small { margin-inline-start: 3px; font-weight: 400 }
 .jetons { display: flex; flex-wrap: wrap; gap: 5px }
-.jetons li { background: var(--os); color: var(--encre); border-radius: 20px; padding: 2px 12px; font-size: 15px; font-weight: 700 }
-.jetons li[data-reste=false] { background: none; color: var(--doux); box-shadow: inset 0 0 0 1px var(--teinte); text-decoration: line-through; font-weight: 400 }
+.jetons li { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700 }
+.jetons svg { flex: none; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--vitrail); color: var(--encre) }
+.jetons li[data-reste=false] { color: var(--doux); text-decoration: line-through; font-weight: 400 }
+.jetons li[data-reste=false] svg { background: none; color: var(--doux); box-shadow: inset 0 0 0 1px var(--teinte) }
 .boutons { display: flex; gap: 8px }
 .boutons button { display: flex; align-items: center; gap: 8px; line-height: 1.1 }
 .boutons svg { width: 24px; height: 24px; flex: none }
 .main { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px 6px; scroll-snap-type: x proximity }
 .main .vide { padding: 40px 0 }
 .carte { flex: none; width: 178px; position: relative; scroll-snap-align: start; transition: transform .15s }
-.carte .face { width: 100%; height: 214px; background: var(--os); color: var(--encre); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 5px; text-align: start; line-height: 1.2; box-shadow: 0 5px 0 #16040b }
+.carte .face { width: 100%; height: 214px; background: var(--os); color: var(--encre); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 5px; text-align: start; line-height: 1.2; box-shadow: 0 5px 0 #14070b }
 .carte .ruban { display: flex; justify-content: space-between; gap: 6px; font-size: 14px }
 .carte .repere-combo { font-size: 12px; font-weight: bold; padding: 0 6px; border: 1px solid currentColor; border-radius: 8px }
-.carte .vignette { height: 50px; flex: none; background: var(--teinte); color: var(--os); border-radius: 7px; padding: 5px }
+.carte .vignette { height: 50px; flex: none; background: #c65c26; border-radius: 7px; padding: 5px }
 .carte .vignette[data-court] { height: 26px; padding: 2px }
 .carte strong { font-size: 18px; line-height: 1.1 }
 .carte .texte { font-size: 15px }
 .carte .vignette[data-court] ~ .texte { font-size: 14px }
 .carte:hover { transform: translateY(-4px) }
-.carte[data-bloquee=true] .face { background: #a8908f }
-.carte[data-bloquee=true] .vignette { background: #6d4a55 }
+.carte[data-bloquee=true] .face { background: #bd9a70 }
+.carte[data-bloquee=true] .vignette { background: #94663f }
 .carte[data-choisie=true] { transform: translateY(-10px) }
-.carte[data-choisie=true] .face { box-shadow: 0 0 0 4px var(--accent) }
+.carte[data-choisie=true] .face { box-shadow: 0 0 0 3px var(--encre), 0 0 0 7px var(--accent) }
 .carte[data-effort=true] .face { background: var(--accent) }
 .pose { position: absolute; left: 10px; right: 10px; min-height: 48px; font-weight: 700; background: var(--encre); color: var(--clair); box-shadow: 0 2px 8px #0008 }
-.pose.principal { background: var(--accent); color: #06281f }
+.pose.principal { background: var(--accent); color: #1d0d12 }
 
-dialog { border: 0; border-radius: 16px; padding: 22px; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--os); color: var(--encre); color-scheme: light; accent-color: #0b6b55 }
-dialog::backdrop { background: #16040bcc }
+dialog { border: 0; border-radius: 16px; padding: 22px; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--os); color: var(--encre); color-scheme: light; accent-color: #9c2f12 }
+dialog::backdrop { background: #12070be0 }
 dialog h2 { margin-bottom: 10px }
 dialog h3 { margin: 16px 0 4px }
 dialog p { margin-bottom: 8px }
@@ -244,7 +258,7 @@ dialog:has(.srd) { width: min(860px, calc(100vw - 24px)) }
 .srd .compte { color: inherit }
 .articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 6px; margin-bottom: 12px }
 .articles button { width: 100%; height: 100%; min-height: 44px; text-align: start; padding: 8px 12px; border-radius: 8px; background: var(--os-2) }
-.articles button:hover { background: #d6c4b0 }
+.articles button:hover { background: #ecc07c }
 .articles small { display: block }
 .srd article { line-height: 1.45; overflow-wrap: break-word }
 .srd article h2:focus { outline: none }
@@ -254,27 +268,27 @@ dialog:has(.srd) { width: min(860px, calc(100vw - 24px)) }
 .srd .jeu :is(p, ul) { margin: 4px 0 0 }
 .srd .jeu li + li { margin-top: 6px }
 .srd .jeu summary { font-weight: 700; min-height: 28px; cursor: pointer }
-.renvoi { font: inherit; color: #0b6b55; text-decoration: underline; text-underline-offset: 2px; padding: 0; min-height: 0; display: inline }
+.renvoi { font: inherit; color: #9c2f12; text-decoration: underline; text-underline-offset: 2px; padding: 0; min-height: 0; display: inline }
 .tableau { overflow-x: auto; margin: 8px 0 14px }
 .tableau table { border-collapse: collapse; min-width: 60% }
 .tableau :is(th, td) { text-align: start; vertical-align: top; padding: 5px 10px 5px 8px }
-.tableau th { border-bottom: 2px solid #8b6f6c }
+.tableau th { border-bottom: 2px solid #8a6346 }
 .tableau tbody tr:nth-child(odd) { background: var(--os-2) }
 .tableau th[colspan] { text-align: center }
 .tableau thead td { padding: 0 }
-.srd aside { border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 14px 4px; margin-block: 12px }
+.srd aside { border: 2px solid #8a6346; border-radius: 8px; padding: 8px 14px 4px; margin-block: 12px }
 .srd aside h4 { margin-top: 0 }
-.source { overflow-wrap: anywhere; font-size: .85em; border-top: 1px solid #8b6f6c; margin-top: 18px; padding-top: 10px }
+.source { overflow-wrap: anywhere; font-size: .85em; border-top: 1px solid #8a6346; margin-top: 18px; padding-top: 10px }
 dialog .secondaire { box-shadow: inset 0 0 0 2px var(--encre) }
-dialog .principal { background: #0b6b55; color: #fff }
-dialog .principal:hover:enabled { background: #0d8267 }
-dialog :focus-visible { outline-color: #0b6b55 }
+dialog .principal { background: #9c2f12; color: #fff }
+dialog .principal:hover:enabled { background: #b53a18 }
+dialog :focus-visible { outline-color: #9c2f12 }
 .champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-block: 8px 12px }
 .champs label { display: grid; gap: 3px; align-content: start }
 .champs .large { grid-column: 1 / -1 }
 .puces { list-style: disc; padding-inline-start: 22px }
-.absent { color: #a3202c; font-weight: 700 }
-.champs :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
+.absent { color: #a3260f; font-weight: 700 }
+.champs :is(input, select) { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8a6346; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px }
 .journal li { padding: 5px 0; border-bottom: 1px solid var(--os-2) }
 .journal .manche { font-size: 26px; padding-top: 14px }
@@ -282,25 +296,43 @@ dialog :focus-visible { outline-color: #0b6b55 }
 /* Infobulles */
 #bulle { position: fixed; inset: 0 auto auto 0; z-index: 10; pointer-events: none; width: max-content; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: hidden; background: var(--os); color: var(--encre); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.3; box-shadow: 0 0 0 2px var(--encre), 0 8px 24px #000a }
 #bulle:not([hidden]) { display: grid; gap: 5px }
-.titre-bulle { font: 600 23px/1.1 var(--titre) }
-.sous { color: #6b3a49 }
-.alerte-bulle { color: #a3202c; font-weight: 700 }
+.titre-bulle { font: 400 19px/1.1 var(--titre) }
+.sous { color: #6b3a2c }
+.alerte-bulle { color: #a3260f; font-weight: 700 }
 
-/* Téléphone, debout ou couché. Une tablette garde le plateau face à face (section « Tablette »). */
+/* Téléphone, debout ou couché : les monstres en haut, la consigne en bandeau, les héros dessous. */
 @media (max-width: 700px), (max-width: 1240px) and (max-height: 500px) {
-  .plateau { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 8px; background-size: cover }
+  .plateau { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 8px }
   .rang.monstres.arriere { order: 0 }
   .rang.monstres.avant { order: 1 }
   .scene { order: 2; min-height: 0; padding-inline: 8px }
+  .scene.repos { grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; justify-items: start; text-align: start; background: var(--fond); border-radius: 12px; padding: 8px 10px }
+  .scene.repos .dos { grid-row: 1 / span 3; width: 38px; height: 50px; font-size: 26px; box-shadow: none }
+  .scene.repos > :not(.dos) { grid-column: 2 }
+  .scene.repos .manche { font-size: 20px }
   /* Pendant une scène ou une réaction, le panneau du bas remplace la main. */
   .combat:not([data-phase=heros]) .pupitre { display: none }
   .combat:not([data-phase=heros]) .plateau { padding-bottom: 350px }
-  .combat:not([data-phase=heros]) .scene { position: fixed; inset: auto 0 0; z-index: 3; min-height: 330px; max-height: 70dvh; overflow-y: auto; border-radius: 0; background: #1c0610; border-top: 6px solid var(--teinte); padding: 14px 16px }
+  .combat:not([data-phase=heros]) .scene { position: fixed; inset: auto 0 0; z-index: 3; min-height: 330px; max-height: 70dvh; overflow-y: auto; border-radius: 0; background: var(--fond); border-top: 6px solid var(--teinte); padding: 14px 16px }
   .scene.examen { scroll-margin-bottom: 330px }
   .rang.heros.avant { order: 3 }
   .rang.heros.arriere { order: 4 }
-  .rang > div { gap: 4px }
-  .manche { font-size: 30px }
+  .rang { gap: 5px }
+  .rang > div { --ligne: var(--p); --e: 6px; gap: 12px var(--e) }
+  .figure { --fenetre: 52px; --maxi: 118px; padding: 3px }
+  .infos { padding: 3px 3px 2px }
+  .infos strong { font-size: 14px; padding-inline-end: 0 }
+  .ca { right: -3px; bottom: auto; top: -3px; width: 25px; height: 25px }
+  .ca b { font-size: 13px }
+  .vie { flex-wrap: wrap; gap: 0 4px }
+  .vie .barre { flex: 1 1 26px; height: 6px }
+  .pv { font-size: 13px }
+  .annonce, .chances, .menace { font-size: 13px }
+  .annonce { display: block }
+  .annonce .coup { font-size: 15px }
+  .annonce > svg { display: inline-block; vertical-align: -2px; width: 14px; height: 14px; margin-inline-end: 3px }
+  .vise { position: absolute; top: calc(var(--fenetre) - 12px); right: 1px; width: 22px; height: 22px; padding: 3px; box-shadow: 0 0 0 2px var(--os) }
+  .chances b { left: -4px; right: auto; font-size: 13px; padding: 1px 6px }
 }
 @media (max-width: 1240px) and (max-height: 1000px), (max-width: 700px) {
   .carte { width: 128px }
@@ -313,7 +345,6 @@ dialog :focus-visible { outline-color: #0b6b55 }
   .etat-heros { font-size: 15px; line-height: 1.25 }
 }
 @media (max-width: 700px) {
-  .figure { width: calc(50% - 2px); flex: none; gap: 0 12px }
   .outils { margin-inline-start: 0 }
   .pioche { flex: 1 1 100% }
   .crans { width: 100% }
@@ -336,7 +367,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
 
 /* Choix des sorts */
 .seul { display: grid; gap: 3px; margin-block: 12px 4px }
-.seul select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
+.seul select { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8a6346; border-radius: 8px; padding: 8px 10px; min-height: 44px; width: 100% }
 .objets { list-style: none; padding: 0; margin: 4px 0 12px }
 .objets li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid #0003; padding: 8px 0 }
 .objets span { min-width: 0 }
@@ -346,7 +377,7 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .sorts summary { cursor: pointer; padding: 8px 0; font-weight: 700 }
 .sorts summary small { font-weight: 400 }
 .sort { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0 }
-.sort input { color-scheme: light; accent-color: #0f6b5b; flex: none; width: 22px; height: 22px; margin: 2px 0 0 }
+.sort input { color-scheme: light; accent-color: #9c2f12; flex: none; width: 22px; height: 22px; margin: 2px 0 0 }
 .sort small { display: block }
 .sort:has(input:disabled) { opacity: .55 }
 
@@ -356,31 +387,31 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .campagne-carte .actions { justify-content: flex-start; margin-top: 4px }
 .campagne-carte .chemins { width: 100% }
 .campagne-carte h3, .campagne-carte h4 { margin: 0 }
-.campagne-carte h4 { font: 600 24px/1.1 var(--titre) }
+.campagne-carte h4 { font: 400 20px/1.1 var(--titre) }
 .chemin .refus { color: #ffc76b }
-.campagne .lieu { font: 600 26px/1.2 var(--titre) }
+.campagne .lieu { font: 400 22px/1.2 var(--titre) }
 .reperes { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; justify-content: space-between }
 .recit { max-width: 62ch; font-size: 20px; line-height: 1.5 }
 /* La scène du lieu : deux ou trois phrases au-dessus du choix, pleine largeur et à la ligne dès 360 px. */
 .scene-lieu .recit { font-size: 18px; margin: 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--accent); overflow-wrap: break-word }
 .campagne .titre { grid-template-columns: minmax(0, 1fr); }
 .campagne .lectures { margin-top: 4px }
-.etapes { display: flex; flex-wrap: wrap; gap: 10px 14px; background: var(--fond) }
+.etapes { display: flex; flex-wrap: wrap; gap: 10px 14px; background: #1d0d12b8 }
 .etapes li { display: grid; justify-items: center; align-content: start; gap: 6px; width: 64px; text-align: center }
 .etapes .numero { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 20px/1 var(--texte); box-shadow: inset 0 0 0 2px var(--doux); color: var(--doux) }
 .etapes .numero svg { width: 26px; height: 26px }
 .etapes .legende { font-size: 14px; line-height: 1.1; color: var(--doux) }
-.etapes li[data-etat=faite] .numero { background: var(--accent); color: #06281f; box-shadow: none }
+.etapes li[data-etat=faite] .numero { background: var(--accent); color: #1d0d12; box-shadow: none }
 .etapes li[data-etat=encours] .numero { background: var(--os); color: var(--encre); box-shadow: 0 0 0 4px var(--accent) }
 .etapes li[data-etat=encours] .legende { color: var(--clair); font-weight: 700 }
 .etapes li[data-boss] .numero { border-radius: 12px }
 .equipe, .chemins, .butin, .porteurs, ul.repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px }
-.heros-campagne { display: flex; gap: 12px; align-items: flex-start; background: var(--table); border-radius: 12px; padding: 12px }
-.heros-campagne .vignette { flex: none; width: 56px; height: 56px; padding: 8px; border-radius: 8px; background: var(--teinte); color: var(--os) }
+.heros-campagne { display: flex; gap: 12px; align-items: flex-start; background: var(--os); color: var(--encre); box-shadow: 0 6px 0 #14070b; border-radius: 12px; padding: 12px }
+.heros-campagne .vignette { flex: none; width: 56px; height: 56px; padding: 6px; border-radius: 8px }
 .heros-campagne > span:last-child { display: grid; gap: 2px }
-.heros-campagne strong { font: 600 24px/1.1 var(--titre) }
+.heros-campagne strong { font: 400 20px/1.1 var(--titre) }
 .heros-campagne[data-mort=true] { opacity: .75 }
-.heros-campagne .mort { color: var(--sang); font-weight: 700 }
+.heros-campagne .mort { color: var(--menace); font-weight: 700 }
 .chemin, .butin li, .repos li { display: grid; gap: 8px; align-content: start; background: var(--pli); border-radius: 12px; padding: 14px }
 .chemin .difficulte { color: var(--accent) }
 .chemin .principal, .butin .principal { justify-self: start }
@@ -427,21 +458,21 @@ dialog :focus-visible { outline-color: #0b6b55 }
 .raccourcis { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 12px 0 }
 .raccourcis dd { margin: 0 }
 .touche { min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center start; background: none; color: inherit }
-.touche kbd { background: #0b6b55; color: #fff; padding: 6px 12px; min-width: 40px; text-align: center }
-.touche:hover kbd { background: #0d8267 }
+.touche kbd { background: #9c2f12; color: #fff; padding: 6px 12px; min-width: 40px; text-align: center }
+.touche:hover kbd { background: #b53a18 }
 .touche[data-attente] kbd { background: var(--encre) }
 .raccourcis { align-items: center }
-.etat-touches { min-height: 2.6em; font-weight: 700; color: #0b6b55; position: sticky; top: -22px; background: var(--os); padding: 6px 0; z-index: 1 }
+.etat-touches { min-height: 2.6em; font-weight: 700; color: #9c2f12; position: sticky; top: -22px; background: var(--os); padding: 6px 0; z-index: 1 }
 kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px currentColor; white-space: nowrap }
 .case-raccourcis { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 700 }
 .case-raccourcis input { width: 24px; height: 24px; flex: none }
 @media (max-width: 700px) { .raccourcis { grid-template-columns: minmax(0, 1fr) } .raccourcis dt { margin-top: 6px } }
 
 /* Tutoriel : la bulle reste en haut de l'écran (le pupitre est en bas) ; `main.ts` mesure sa hauteur dans `--tuto` pour que rien ne passe dessous. */
-#tuto { position: fixed; inset: 0 0 auto 0; z-index: 8; max-height: 42dvh; overflow-y: auto; display: grid; gap: 4px; padding: 8px max(12px, calc((100vw - 1180px) / 2)); background: #0d4d3f; color: #fff; border-bottom: 3px solid var(--accent); box-shadow: 0 6px 16px #0008 }
+#tuto { position: fixed; inset: 0 0 auto 0; z-index: 8; max-height: 42dvh; overflow-y: auto; display: grid; gap: 4px; padding: 8px max(12px, calc((100vw - 1180px) / 2)); background: #1d0d12; color: #fff; border-bottom: 3px solid var(--accent); box-shadow: 0 6px 16px #0008 }
 #tuto[hidden] { display: none }
 #tuto .tuto-tete { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; font-size: 14px }
-#tuto .tuto-tete strong { font: 600 20px/1.1 var(--titre) }
+#tuto .tuto-tete strong { font: 400 18px/1.1 var(--titre) }
 #tuto #tuto-texte { font-size: 18px; line-height: 1.3; max-width: 70ch }
 #tuto #tuto-refus { color: #ffe08a; font-weight: 700 }
 #tuto #tuto-refus:empty { display: none }
@@ -450,7 +481,7 @@ kbd { font: 700 15px/1.2 var(--texte); padding: 2px 8px; border-radius: 6px; box
 #tuto .lien { min-height: 36px }
 #tuto :focus-visible { outline-color: #fff }
 body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
-[data-tuto] { outline: 4px solid #ffd166; outline-offset: 3px; box-shadow: 0 0 0 8px #ffd16655; scroll-margin-top: calc(var(--tuto, 0px) + 12px) }
+[data-tuto] { outline: 4px solid #ffffff; outline-offset: 3px; box-shadow: 0 0 0 8px #ffffff55; scroll-margin-top: calc(var(--tuto, 0px) + 12px) }
 /* Cachés sur petit écran, les jetons se montrent pour la leçon qui en parle. */
 @media (max-width: 700px) { .jetons[data-tuto] { display: flex; flex: 1 0 100% } }
 .tuto-fin .decouvrir { display: grid; gap: 18px }
@@ -464,24 +495,93 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
   #tuto :is(.principal, .secondaire, .lien) { min-height: 32px; padding: 2px 10px; font-size: 15px }
 }
 
-/* Menu d'accueil et écrans par activité : « Menu » et la langue sur une ligne, puis une liste d'entrées larges et lisibles au doigt. */
+/* Menu d'accueil : chaque entrée est une carte. Sur téléphone, le dessin est à gauche du texte. */
 .barre-menu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; width: 100% }
 .titre .barre-menu .langues { justify-self: auto }
-.entrees { list-style: none; display: grid; gap: 22px 24px; align-items: start }
-.entrees ul { display: grid; gap: 10px }
-.entrees h2 { font-size: 28px; margin-bottom: 10px }
-.entree { display: grid; gap: 2px; width: 100%; min-width: 0; min-height: 64px; padding: 10px 18px; text-align: start; background: var(--table); box-shadow: inset 0 0 0 2px var(--doux); overflow-wrap: anywhere }
-.entree:hover:enabled { background: #ffffff1c }
-.entree strong { font: 600 26px/1.15 var(--titre) }
-.entree span { font-size: 17px; line-height: 1.3 }
-.entree.principal { background: var(--accent); color: #06281f; box-shadow: none }
-.entree.principal:hover:enabled { background: #8debd1 }
+.menu .titre { background: none }
+.entrees { list-style: none; display: grid; gap: 20px 24px; align-items: start }
+.entrees ul { display: grid; gap: 12px }
+.entrees h2, .table h2 { font-size: 24px; margin-bottom: 10px }
+.entree { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px 14px; align-content: center; width: 100%; min-width: 0; min-height: 76px; padding: 6px 14px 6px 6px; text-align: start; background: var(--os); color: var(--encre); border-radius: 12px; box-shadow: 0 5px 0 #14070b; overflow-wrap: break-word; transition: transform .15s }
+.entree .vignette { grid-row: 1 / span 2; height: 100%; min-height: 64px; border-radius: 8px; padding: 8px; display: grid; place-items: center }
+.entree .vignette svg { width: 100%; height: auto; max-height: 100% }
+.entree:hover:enabled { transform: translateY(-4px) }
+.entree strong { align-self: end; font: 400 21px/1.15 var(--titre); hyphens: auto }
+.entree > span:last-child { font-size: 16px; line-height: 1.25 }
+.entree.principal { padding: 6px 14px 6px 6px; background: var(--os); font-weight: 400; box-shadow: 0 0 0 3px var(--encre), 0 0 0 7px var(--accent) }
+.entree.principal:hover:enabled { background: var(--os) }
+.table ul { display: flex; flex-wrap: wrap; gap: 12px }
+.convive { flex: 0 1 142px; display: grid; align-content: start; background: var(--os); color: var(--encre); border-radius: 12px; padding: 4px 4px 8px; box-shadow: 0 5px 0 #14070b; line-height: 1.2 }
+.convive .vignette { height: 84px; border-radius: 8px; padding: 6px; margin-bottom: 6px }
+.convive > :not(.vignette) { padding-inline: 8px; overflow-wrap: anywhere }
+.convive span:last-child { font-size: 15px }
 .menu nav { padding-block: 8px 28px }
-/* Assez large : un groupe par colonne, et toutes les entrées se voient sans défiler. */
-@media (min-width: 901px) {
-  .entrees { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .entrees .vedette { grid-column: 1 / -1 }
+@media (min-width: 701px) {
+  /* Les entrées deviennent de vraies cartes, debout : le dessin en haut, le texte dessous. */
+  :is(.groupe-jouer, .groupe-creer) ul { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 640px; gap: 14px }
+  :is(.groupe-jouer, .groupe-creer) li { display: grid }
+  :is(.groupe-jouer, .groupe-creer) .entree { grid-template-columns: minmax(0, 1fr); grid-template-rows: 112px auto 1fr; align-content: start; padding: 6px 6px 12px; box-shadow: 3px 3px 0 var(--encre), 6px 6px 0 #d9a866, 8px 10px 0 #14070b }
+  :is(.groupe-jouer, .groupe-creer) .entree .vignette { grid-row: 1; margin-bottom: 8px; padding: 12px }
+  :is(.groupe-jouer, .groupe-creer) .entree .vignette svg { height: 88px }
+  :is(.groupe-jouer, .groupe-creer) .entree > :not(.vignette) { padding-inline: 8px }
+  :is(.groupe-jouer, .groupe-creer) .entree strong { font-size: 17px }
+  :is(.groupe-jouer, .groupe-creer) .entree > span:last-child { font-size: 15px }
+  .groupe-jouer li:nth-child(odd) .entree, .groupe-creer li:nth-child(even) .entree { rotate: -.8deg }
+  .groupe-jouer li:nth-child(even) .entree, .groupe-creer li:nth-child(odd) .entree { rotate: .8deg }
+  .groupe-regler ul { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+@media (min-width: 1100px) {
+  /* Assez large : la grande carte à gauche, la table et les autres cartes à droite, sans défiler. */
+  .menu { display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); gap: 20px 34px; align-content: start; min-height: 100dvh; grid-template-rows: auto auto auto auto 1fr; padding-inline: max(64px, calc((100vw - 1260px) / 2)) }
+  .menu > *, .menu nav { padding: 0 }
+  .menu > .titre { grid-column: 1 / -1; padding-block: 24px 4px; grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  .menu .titre .langues { grid-area: 1 / 2 }
+  .menu .titre h1 { grid-area: 1 / 1 }
+  .menu .titre p { grid-column: 1 / -1 }
+  .menu nav, .menu:not(:has(.vedette)) > .titre { display: contents }
+  .menu > .table { grid-area: 2 / 2 / auto / -1 }
+  .menu .vedette { grid-area: 2 / 1 / span 3 / 2 }
+  .menu .vedette li { height: 100% }
+  .menu .vedette .entree { height: 100%; max-height: 520px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; padding: 10px 10px 20px; rotate: -1.2deg; box-shadow: 4px 4px 0 var(--encre), 9px 9px 0 #d9a866, 12px 15px 0 #14070b }
+  .menu .vedette .vignette { grid-row: 1; margin-bottom: 12px; padding: 30px }
+  .menu .vedette .vignette svg { max-height: 250px }
+  .menu .vedette .entree > :not(.vignette) { padding-inline: 14px }
+  .menu .vedette strong { font-size: 34px }
+  .menu .vedette .entree > span:last-child { font-size: 18px }
+  .menu .groupe-jouer { grid-area: 3 / 2 }
+  .menu .groupe-creer { grid-area: 3 / 3 }
+  .menu .groupe-regler { grid-area: 4 / 2 / auto / -1 }
+  .menu .groupe-regler h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .menu > footer { grid-column: 1 / -1; align-self: end; margin-inline: calc(50% - 50vw); padding: 14px max(64px, calc((100vw - 1260px) / 2)); margin-top: 12px }
+  /* Ni campagne en cours ni nouveau joueur : pas de grande carte, les autres prennent toute la largeur. */
+  .menu:not(:has(.vedette)) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .menu:not(:has(.vedette)) > .titre { display: grid }
+  .menu:not(:has(.vedette)) :is(.table, .groupe-regler) { grid-column: 1 / -1 }
+  .menu:not(:has(.vedette)) .groupe-jouer { grid-column: 1 }
+  .menu:not(:has(.vedette)) .groupe-creer { grid-column: 2 }
+}
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .menu { grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; padding-inline: 58px }
+  :is(.groupe-jouer, .groupe-creer) ul { gap: 11px }
+  :is(.groupe-jouer, .groupe-creer) .entree { padding: 5px 5px 10px }
+  :is(.groupe-jouer, .groupe-creer) .entree > :not(.vignette) { padding-inline: 4px }
+  :is(.groupe-jouer, .groupe-creer) .entree strong { font-size: 16px }
+  :is(.groupe-jouer, .groupe-creer) .entree > span:last-child { font-size: 14px; line-height: 1.2 }
+}
+@media (min-width: 1100px) and (max-height: 820px) {
+  .menu { row-gap: 12px }
+  .menu > .titre { padding-block: 10px 0 }
+  .menu .titre h1 { font-size: 42px }
+  .menu .titre p { font-size: 17px; max-width: none }
+  .entrees h2, .table h2 { font-size: 20px; margin-bottom: 7px }
+  .convive .vignette { height: 56px }
+  :is(.groupe-jouer, .groupe-creer) .entree { grid-template-rows: 76px auto 1fr }
+  :is(.groupe-jouer, .groupe-creer) .entree .vignette { padding: 8px; margin-bottom: 5px }
+  :is(.groupe-jouer, .groupe-creer) .entree .vignette svg { height: 60px }
+  .groupe-regler .entree { min-height: 62px }
+  .groupe-regler .vignette { min-height: 50px }
+}
+@media (max-height: 500px) { .menu .table { display: none } }
 .lectures-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px }
 .lectures-liste p { max-width: 62ch; margin-top: 6px }
 .ecran .alerte { margin-top: 12px }
@@ -493,20 +593,25 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .etat-fichier p { max-width: 62ch; overflow-wrap: anywhere }
 @media (max-width: 700px) {
   .menu .titre, .ecran .titre { padding-block: 14px; gap: 8px }
-  .menu .titre h1, .ecran .titre h1 { font-size: 40px }
+  .menu .titre h1, .ecran .titre h1 { font-size: 32px }
   .menu .titre p { font-size: 16px }
   .menu nav { padding-block: 4px 20px }
-  .entree { padding: 8px 14px }
-  .entree strong { font-size: 23px }
-  .entree span { font-size: 16px }
+  .entree strong { font-size: 19px }
+  .entree > span:last-child { font-size: 15px }
   .entrees { gap: 16px }
-  .entrees ul { gap: 8px }
-  .entrees h2 { font-size: 24px; margin-bottom: 6px }
+  .entrees ul { gap: 11px }
+  .entrees h2, .table h2 { font-size: 21px; margin-bottom: 6px }
+  .menu .table { padding-block: 4px 14px }
+  .table ul { flex-wrap: nowrap; gap: 8px }
+  .convive { flex: 1 1 0; font-size: 15px }
+  .convive .vignette { height: 54px }
+  .convive > :not(.vignette) { padding-inline: 4px }
+  .convive span:last-child { font-size: 13px }
   /* Choisir son groupe ne doit pas repousser la suite de quatre écrans : deux cartes par ligne. */
   .tarots.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px }
   .compact .face { height: 100%; padding: 8px; align-content: start }
   .compact .vignette { height: 84px; padding: 10px; margin-bottom: 4px }
-  .compact strong { font-size: 22px }
+  .compact strong { font-size: 17px }
   .compact .face > span { font-size: 15px; line-height: 1.25 }
 }
 
@@ -519,14 +624,14 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .troupe .visage { flex: none; width: 34px; height: 34px; border-radius: 6px }
 .meneur h2 .visage, .examen h2 .visage { display: inline-block; width: 40px; height: 40px; border-radius: 8px; vertical-align: middle; margin-inline-end: 8px }
 .zone-image { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; margin: 6px 0 12px }
-.apercu-image { flex: none; width: 84px; height: 84px; border-radius: 12px; padding: 14px; background: #6d4a55; color: #fff; overflow: hidden }
+.apercu-image { flex: none; width: 84px; height: 84px; border-radius: 12px; padding: 14px; background: #7a4a34; color: #fff; overflow: hidden }
 .apercu-image:has(> .visage) { padding: 0 }
 .zone-image-corps { flex: 1 1 200px; min-width: 0 }
 .boutons-image { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px }
 .aide-image { font-size: 15px }
 .statut-image:empty { display: none }
 .cadrage { display: grid; gap: 8px; justify-items: start; flex: 1 1 100% }
-.cadrage-apercu { width: min(100%, 260px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #16040b; touch-action: none; cursor: grab }
+.cadrage-apercu { width: min(100%, 260px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #14070b; touch-action: none; cursor: grab }
 .cadrage-apercu canvas { display: block; width: 100%; height: 100% }
 .cadrage-zoom { display: flex; gap: 8px; align-items: center; width: min(100%, 260px) }
 .cadrage-zoom input { flex: 1; min-width: 0; min-height: 44px }
@@ -544,24 +649,24 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .liste-rencontres strong, .liste-rencontres small { overflow-wrap: anywhere }
 .mes-rencontres { margin-top: 22px }
 .mes-rencontres .aide-groupe { margin: 8px 0 }
-.editeur-monstre :is(fieldset) { border: 1px solid #8b6f6c; border-radius: 8px; padding: 8px 12px; margin-block: 10px; min-width: 0 }
+.editeur-monstre :is(fieldset) { border: 1px solid #8a6346; border-radius: 8px; padding: 8px 12px; margin-block: 10px; min-width: 0 }
 .editeur-monstre legend { font-weight: 700; padding-inline: 4px }
-.editeur-monstre .champs textarea { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8b6f6c; border-radius: 8px; padding: 8px 10px; width: 100%; resize: vertical }
-.editeur-monstre [aria-invalid=true] { border-color: #a3202c; outline: 2px solid #a3202c }
+.editeur-monstre .champs textarea { background: #fff; color: var(--encre); font: inherit; border: 2px solid #8a6346; border-radius: 8px; padding: 8px 10px; width: 100%; resize: vertical }
+.editeur-monstre [aria-invalid=true] { border-color: #a3260f; outline: 2px solid #a3260f }
 .editeur-monstre .case { display: flex; gap: 10px; align-items: center; min-height: 44px }
 .editeur-monstre .case input { width: 24px; height: 24px; flex: none }
 /* Le formulaire est sur fond clair : les couleurs claires de la page y seraient illisibles. */
-.editeur-monstre .alerte { color: #a3202c }
-.editeur-monstre .aide-champ { color: #6d4a55; font-size: 16px; margin: 0 }
-.erreur-champ { color: #a3202c; font-weight: 700 }
+.editeur-monstre .alerte { color: #a3260f }
+.editeur-monstre .aide-champ { color: #7a4a34; font-size: 16px; margin: 0 }
+.erreur-champ { color: #a3260f; font-weight: 700 }
 .listes-degats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 10px }
 .icones-maison { display: flex; flex-wrap: wrap; gap: 6px }
 .icones-maison legend, .icones-maison .erreur-champ { flex: 1 0 100% }
-.choix-icone { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid #8b6f6c; border-radius: 8px; background: #fff; color: var(--encre); cursor: pointer }
+.choix-icone { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid #8a6346; border-radius: 8px; background: #fff; color: var(--encre); cursor: pointer }
 .choix-icone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer }
 .choix-icone svg { width: 32px; height: 32px }
-.choix-icone:has(:checked) { background: #0b6b55; color: #fff; border-color: #0b6b55 }
-.choix-icone:has(:focus-visible) { outline: 3px solid #0b6b55; outline-offset: 2px }
+.choix-icone:has(:checked) { background: #9c2f12; color: #fff; border-color: #9c2f12 }
+.choix-icone:has(:focus-visible) { outline: 3px solid #9c2f12; outline-offset: 2px }
 @media (max-width: 700px) {
   .editeur-monstre .champs { grid-template-columns: minmax(0, 1fr) }
   .editeur-monstre .actions button { flex: 1 1 100% }
@@ -581,7 +686,7 @@ body:has(#tuto:not([hidden])) #jeu { padding-top: var(--tuto, 0px) }
 .figure.monstre[data-chute=true] { animation: efface calc(.7s * var(--vitesse)) ease-in forwards }
 @keyframes bond { 40% { transform: translateY(var(--bond, 10px)) scale(1.08) } }
 @keyframes tremble { 0%, 100% { transform: none } 15%, 55% { transform: translateX(-5px) } 35%, 75% { transform: translateX(5px) } }
-@keyframes eclat { 40% { box-shadow: 0 0 0 6px #66dcbc, 0 0 18px 8px #66dcbc99; transform: scale(1.08) } }
+@keyframes eclat { 40% { box-shadow: 0 0 0 6px #ffb52e, 0 0 18px 8px #ffb52e99; transform: scale(1.08) } }
 @keyframes chute { to { transform: rotate(-14deg) translateY(6px); opacity: .55 } }
 @keyframes efface { to { opacity: .15; transform: scale(.92) } }
 /* Sans animation, l'auteur du coup reste agrandi, comme repère fixe. */
@@ -612,9 +717,6 @@ button, label, summary, select { touch-action: manipulation }
   .outils .lien { flex: none; font-size: 16px }
   .plateau { gap: 8px }
   .nom-rang { font-size: 14px; line-height: 1.2 }
-  .figure { grid-template-columns: 48px 1fr; gap: 0 14px; padding: 4px 6px }
-  .figure .dessin { width: 48px; height: 48px; padding: 6px }
-  .annonce, .chances { font-size: 14px; line-height: 1.15 }
   /* Le dessin au-dessus du mot : les quatre actions tiennent sur une ligne, à côté de « Finir la manche ». */
   .boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: auto }
   .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 52px; font-size: 13px; line-height: 1.05; text-align: center }
@@ -660,7 +762,7 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
 /* Téléphone couché : le plateau à gauche, la main ou la scène à droite, chacun avec son défilement. */
 @media (max-height: 500px) and (min-width: 560px) {
   .menu .titre, .ecran .titre, .campagne .titre { padding-block: 10px; gap: 4px }
-  .menu .titre h1, .ecran .titre h1, .campagne .titre h1 { font-size: 34px }
+  .menu .titre h1, .ecran .titre h1, .campagne .titre h1 { font-size: 28px }
   .titre p { font-size: 16px }
   .combat { --cote: clamp(300px, 46vw, 420px); display: grid; grid-template-columns: minmax(0, 1fr) var(--cote); grid-template-rows: auto minmax(0, 1fr); min-height: 0; height: calc(100dvh - var(--tuto, 0px)) }
   .barre-haut { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 4px 10px 0; grid-area: 1 / 1 }
@@ -671,9 +773,6 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .outils .lien { flex: none; font-size: 15px; min-height: 40px }
   .plateau { grid-area: 2 / 1; overflow-y: auto; overscroll-behavior: contain; align-content: start; grid-auto-rows: max-content; gap: 6px }
   .combat:not([data-phase=heros]) .plateau { padding-bottom: 10px }
-  .figure { width: calc(50% - 2px); flex: none; grid-template-columns: 44px 1fr; gap: 0 14px; padding: 4px 6px }
-  .figure .dessin { width: 44px; height: 44px; padding: 6px }
-  .annonce, .chances { font-size: 14px; line-height: 1.15 }
   .combat > div:last-child { grid-area: 1 / 2 / -1 / 2; position: static; overflow-y: auto; background: var(--fond) }
   .pupitre { min-height: 100%; align-content: start; border-top: 0; border-inline-start: 5px solid var(--teinte); padding: 6px 8px }
   .commandes { gap: 6px }
@@ -688,7 +787,7 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
   .combat > .meneur { grid-area: 1 / 2 / -1 / 2; z-index: 2; margin: 0; border-radius: 0; overflow-y: auto; align-content: start; padding: 8px 12px }
   .meneur h2 { font-size: 24px }
-  .combat .scene:is(.examen, .fin), .combat:not([data-phase=heros]) .scene { position: fixed; inset: var(--tuto, 0px) 0 0 auto; width: var(--cote); z-index: 3; min-height: 0; max-height: none; overflow-y: auto; border-radius: 0; background: #1c0610; border-top: 0; border-inline-start: 5px solid var(--teinte); padding: 10px 12px; align-content: safe center }
+  .combat .scene:is(.examen, .fin), .combat:not([data-phase=heros]) .scene { position: fixed; inset: var(--tuto, 0px) 0 0 auto; width: var(--cote); z-index: 3; min-height: 0; max-height: none; overflow-y: auto; border-radius: 0; background: #1d0d12; border-top: 0; border-inline-start: 5px solid var(--teinte); padding: 10px 12px; align-content: safe center }
   .fermer-examen { display: block; justify-self: stretch }
   .carte-destin { width: 72px; height: 96px; font-size: 52px }
   .scene h2 { font-size: 28px }
@@ -713,19 +812,19 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
 .ecran .aide-groupe { margin-bottom: 12px }
 @media (min-width: 701px) and (min-height: 501px) {
   :is(.ecran, .campagne) .titre { padding-block: 14px 16px; gap: 4px }
-  :is(.ecran, .campagne) .titre h1 { font-size: 44px }
+  :is(.ecran, .campagne) .titre h1 { font-size: 36px }
   .menu .titre { padding-block: 20px }
-  .menu .titre h1 { font-size: 60px }
+  .menu .titre h1 { font-size: 56px }
   .ecran > :not(.titre) { padding-block: 22px }
 
   /* Choisir son groupe : le dessin à côté du nom, pour que la rencontre se voie en même temps. */
   .compact .face { grid-template-columns: 72px minmax(0, 1fr); justify-items: start; text-align: start; column-gap: 12px; align-content: center }
   .compact .vignette { grid-row: 1 / span 6; height: 100%; min-height: 84px; margin: 0; padding: 10px }
-  .compact strong { font-size: 24px }
+  .compact strong { font-size: 20px }
   .compact .choix { margin-top: 0 }
 
   /* Composer un combat : la troupe et « Lancer » suivent en bas pendant qu'on choisit. */
-  .depart { position: sticky; bottom: 0; z-index: 2; gap: 8px 24px; background: #1c0610; border-top: 4px solid var(--accent); border-radius: 12px 12px 0 0; padding: 12px 18px }
+  .depart { position: sticky; bottom: 0; z-index: 2; gap: 8px 24px; background: #1d0d12; border-top: 4px solid var(--accent); border-radius: 12px 12px 0 0; padding: 12px 18px }
   .depart .principal { font-size: 20px; padding: 12px 28px }
   .depart > div:first-child { flex: 2 1 440px }
   .depart .meneur-choix { flex: 1 1 240px }
@@ -740,63 +839,129 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .campagne > .etapes { padding-block: 16px 8px }
   .campagne > footer { padding-block: 22px }
 
-  /* Combat : « Finir la manche » garde sa place, quel que soit le nombre de boutons. */
+  /* Combat : une table. À gauche les deux pioches, chacune à côté de son camp ; au milieu les monstres face aux héros ; à droite le tirage ; en bas la main. */
+  .plateau[data-tuto] { outline-offset: -6px; box-shadow: none }
+  .combat { min-height: calc(100dvh - var(--tuto, 0px)); display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto }
+  .barre-haut { display: contents }
+  .outils { grid-area: 1 / 1 / auto / -1; justify-self: end; gap: 6px; padding: 8px 16px 0; z-index: 1 }
+  .outils .lien { background: var(--fond); text-decoration: none; font-weight: 700; padding-inline: 12px; min-height: 40px }
+  .outils .lien:hover { background: var(--pli) }
+  .pioche { grid-area: 2 / 1; margin: 12px 0 16px 16px; align-self: end; line-height: 1.2; gap: 6px }
+  .pioche:nth-child(2) { align-self: start }
+  .crans { width: 100%; gap: 1px }
+  .pile { display: grid; place-items: center; width: 84px; height: 112px; border: 4px solid var(--os); border-radius: 10px; box-shadow: 3px 3px 0 var(--encre), 5px 5px 0 var(--os); margin-bottom: 4px }
+  .pile svg { width: 40px; height: 40px }
+  .plateau { grid-area: 2 / 2; grid-template-columns: minmax(0, var(--avant, 1fr)) minmax(0, var(--arriere, 1fr)) 250px; grid-template-rows: auto auto auto; align-content: space-evenly; gap: 14px 12px; padding: 10px 16px 14px }
+  .rang.monstres.arriere { grid-area: 1 / 1 / auto / span 2 }
+  .rang.monstres.avant { grid-area: 2 / 1 / auto / span 2 }
+  .rang.heros.avant { grid-area: 3 / 1 }
+  .rang.heros.arriere { grid-area: 3 / 2 }
+  .scene { align-content: safe center }
+  .scene.examen h2 { font-size: 22px }
+  .scene { grid-area: 1 / 3 / span 3 / auto; min-height: 0; max-height: calc(100dvh - var(--pupitre, 0px) - var(--tuto, 0px) - 70px); overflow-y: auto }
+  /* Le nom du rang et ses dangers à gauche de ses cartes. */
+  .rang { grid-template-columns: minmax(0, 92px) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; gap: 4px 8px }
+  .rang > :not(div) { grid-column: 1; justify-self: end; text-align: center; line-height: 1.2 }
+  .rang > .nom-rang { grid-row: 2 }
+  .rang > div { grid-area: 1 / 2 / -1 / 3; min-height: 30px; align-self: center }
+  .rang > div:empty { border: 2px dashed #ffe9c955; border-radius: 12px; width: min(100%, 220px); justify-self: center }
+  .combat > .meneur { grid-area: 3 / 1 / auto / -1; margin: 0 16px 10px }
+  .combat > div:last-child { grid-area: 4 / 1 / auto / -1 }
+  /* Le meneur choisit : la main des héros, inactive, laisse la place au plateau. */
+  .combat:has(> .meneur) > div:last-child { display: none }
+
+  /* Le pupitre : « Finir la manche » garde sa place, quel que soit le nombre de boutons. */
   .pupitre { position: relative; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }
   .commandes { display: contents }
   .commandes .fin { position: absolute; inset: 8px 16px auto auto; width: 182px; min-height: 48px; padding-inline: 10px }
   .heros-onglets { max-width: calc(100% - 196px) }
-  .jetons { margin-inline-end: 196px }
+  .jetons { margin-inline-end: 196px; gap: 5px 14px }
   .etat-heros { flex: 1 1 340px }
   .pupitre > :is(.detail, .main) { flex: 1 0 100% }
+}
+/* Assez large : les boutons à gauche de la main, « Finir la manche » en gros jeton à droite. */
+@media (min-width: 900px) and (min-height: 501px) {
+  .pupitre { display: grid; grid-template-columns: 246px auto minmax(0, 1fr) 132px; grid-template-rows: auto minmax(0, 1fr); gap: 4px 16px }
+  .heros-onglets { grid-area: 1 / 1 / auto / 3; max-width: none; flex-wrap: nowrap }
+  .jetons { grid-area: 2 / 1; align-self: start; display: grid; grid-template-columns: 1fr 1fr; margin: 4px 0 0 }
+  .boutons { grid-area: 2 / 1; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px }
+  .boutons button { min-height: 44px; padding: 4px 9px; font-size: 15px; white-space: normal }
+  .boutons svg { width: 20px; height: 20px }
+  .boutons small { display: none }
+  .pupitre > .etat-heros { grid-area: 1 / 3; justify-self: end }
+  .pupitre > .detail { grid-area: 3 / 1 / auto / -1 }
+  .pupitre > .main { grid-area: 2 / 2 / auto / 4 }
+  .commandes .fin { position: static; grid-area: 1 / 4 / span 2 / auto; align-self: center; width: 132px; height: 132px; border-radius: 50%; font-size: 18px; font-weight: 700; line-height: 1.15; padding: 12px }
+  .commandes .fin.principal { box-shadow: inset 0 0 0 6px var(--teinte) }
+  /* Des cartes posées à la main, pas tout à fait droites. */
+  .main { justify-content: safe center; padding: 18px 14px 8px; scroll-padding-inline: 14px }
+  .carte[data-choisie=true] { transform: translateY(-6px) }
+  .carte:nth-child(4n + 1) { rotate: -1.2deg }
+  .carte:nth-child(4n + 2) { rotate: .5deg }
+  .carte:nth-child(4n + 3) { rotate: -.4deg }
+  .carte:nth-child(4n) { rotate: 1deg }
+  .carte:is(:hover, :focus-within, [data-choisie=true]) { rotate: none }
 }
 @media (min-width: 901px) {
   .rencontres { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
-/* Grand écran : les intentions des monstres tiennent sur une ou deux lignes. */
-@media (min-width: 1400px) {
-  .plateau { grid-template-columns: 200px 200px minmax(230px, 1fr) 446px 220px }
-  .figure { width: 200px; flex-basis: 200px }
-  .monstres .figure { width: 218px; flex-basis: 218px }
+@media (min-width: 1241px) and (min-height: 821px) {
+  .carte { width: 156px }
+  .carte .face { height: 208px }
+  .carte .vignette { height: 54px }
+  .figure { --fenetre: 76px }
 }
-@media (min-width: 1700px) {
-  .plateau { grid-template-columns: 220px 220px minmax(230px, 1fr) 546px 270px }
-  .figure { width: 220px; flex-basis: 220px }
-  .monstres .figure { width: 268px; flex-basis: 268px }
+@media (min-width: 1241px) and (min-height: 501px) {
+  .barre-haut .pioche { margin-inline-start: 52px }
+  .combat { grid-template-columns: 196px minmax(0, 1fr) }
+  .outils, .plateau { padding-inline-end: 56px }
+  .rang { grid-template-columns: minmax(0, 112px) minmax(0, 1fr) }
+}
+@media (min-width: 1600px) and (min-height: 950px) {
+  .figure { --maxi: 170px; --fenetre: 104px }
+  .plateau { grid-template-columns: minmax(0, var(--avant, 1fr)) minmax(0, var(--arriere, 1fr)) 340px }
 }
 /* ---------- Tablette ----------
-   De 701 à 1240 px de large, plus de 500 px de haut, debout ou couchée : la place d'un ordinateur, mais au doigt.
-   Les héros à gauche, la scène au milieu, les monstres à droite : les deux camps se voient sans défiler. */
+   De 701 à 1240 px de large, plus de 500 px de haut : la même table, au doigt. */
 @media (min-width: 701px) and (max-width: 1240px) and (min-height: 501px) {
-  .plateau { grid-template-columns: minmax(150px, 172px) minmax(180px, 1fr) minmax(0, 50%); grid-template-rows: auto auto; align-content: center; gap: 8px; padding: 8px }
-  .rang.heros.avant { grid-area: 1 / 1 }
-  .rang.heros.arriere { grid-area: 2 / 1 }
-  .scene { grid-area: 1 / 2 / span 2 / 2; min-height: 0 }
-  .rang.monstres.avant { grid-area: 1 / 3 }
-  .rang.monstres.arriere { grid-area: 2 / 3 }
-  .rang > div { gap: 2px }
-  .figure { width: 100%; flex: 0 1 172px; grid-template-columns: 48px 1fr; padding: 4px }
-  .monstres .figure { flex-basis: calc((100% - 4px) / 3) }
-  .figure .dessin { width: 48px; height: 48px; padding: 6px }
-  .pioche { flex: 0 1 210px; font-size: 14px; line-height: 1.2 }
-  .crans { width: 100% }
-  .manche { font-size: 34px }
-  .boutons { flex-wrap: wrap }
-  .boutons small { display: none }
-  /* Le meneur choisit : la main des héros, inactive, laisse la place au plateau. */
-  .combat:has(> .meneur) > div:last-child { display: none }
-  .boutons button { white-space: nowrap; padding-inline: 12px }
-  #aide-meneur { display: none }
+  .combat { grid-template-columns: 124px minmax(0, 1fr) }
+  .plateau { grid-template-columns: minmax(0, var(--avant, 1fr)) minmax(0, var(--arriere, 1fr)) 196px; padding: 8px 10px 10px 4px }
+  .pioche { margin-inline-start: 10px; font-size: 14px }
+  .jetons { display: flex; gap: 8px }
+  .jetons .nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .jetons svg { width: 32px; height: 32px }
+  .pile { width: 66px; height: 88px }
+  .rang { grid-template-columns: minmax(0, 74px) minmax(0, 1fr) }
+  .rang > :not(div) { padding-inline: 8px; font-size: 13px }
+  .infos strong { padding-inline-end: 0 }
+  .ca { bottom: 2px }
+  /* Le visage visé passe dans la fenêtre : le texte garde toute la largeur d'une carte étroite. */
+  .vise { position: absolute; top: calc(var(--fenetre, 84px) - 23px); left: 6px }
   .depart > div:first-child { flex-basis: 280px }
   .depart .meneur-choix { flex: 0 1 auto }
+  #aide-meneur { display: none }
+}
+/* Debout : la consigne passe entre les deux camps, et les cartes prennent toute la largeur. */
+@media (min-width: 701px) and (max-width: 899px) and (min-height: 501px) {
+  .plateau { grid-template-columns: minmax(0, var(--avant, 1fr)) minmax(0, var(--arriere, 1fr)); grid-template-rows: auto auto minmax(104px, auto) auto }
+  .scene { grid-area: 3 / 1 / auto / span 2; align-content: center }
+  .scene.repos { grid-template-columns: auto minmax(0, 1fr); gap: 2px 18px; justify-items: start; text-align: start; background: var(--fond); border-radius: 12px; padding: 10px 16px }
+  .scene.repos .dos { grid-row: 1 / span 3 }
+  .scene.repos > :not(.dos) { grid-column: 2 }
+  .carte-destin { width: 62px; height: 84px; font-size: 44px }
+  .carte .face { height: 170px }
+  .figure { --fenetre: 54px }
+  .pupitre .jetons { margin: 0 }
+  .scene.examen { max-height: 40dvh }
+  .rang.heros.avant { grid-area: 4 / 1 }
+  .rang.heros.arriere { grid-area: 4 / 2 }
+  .rang.heros { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto }
+  .rang.heros > :is(div, :not(div)) { grid-area: auto; justify-self: center }
+  .depart > div:first-child { flex-basis: 100% }
 }
 @media (min-width: 701px) and (max-width: 1000px) and (min-height: 501px) {
   .tarots.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px }
   .repos li { grid-template-columns: minmax(0, 1fr) }
-}
-/* Debout : deux monstres par ligne. */
-@media (min-width: 701px) and (max-width: 899px) and (min-height: 501px) {
-  .monstres .figure { flex-basis: calc((100% - 2px) / 2) }
-  .depart > div:first-child { flex-basis: 100% }
 }
 /* Petite tablette couchée : des cartes plus basses, sans dessin. */
 @media (min-width: 701px) and (max-width: 1240px) and (min-height: 501px) and (max-height: 700px) {
@@ -817,11 +982,28 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   #aide-meneur { display: none }
 }
 @media (min-width: 1241px) and (min-height: 501px) and (max-height: 820px) {
+  .carte { width: 164px }
   .carte .vignette { display: none }
   .carte .face { height: 164px }
-  .plateau { padding-block: 6px }
-  /* Le meneur choisit : la main des héros, inactive, laisse la place au plateau. */
-  .combat:has(> .meneur) > div:last-child { display: none }
-  .scene { min-height: 0 }
-  .rang > div { row-gap: 2px }
+}
+/* Écran bas : des fenêtres plus courtes, pour garder les deux camps et la main à l'écran. */
+@media (min-width: 701px) and (min-height: 501px) and (max-height: 820px) {
+  .figure { --fenetre: 42px; --maxi: 150px }
+  .infos strong { padding-inline-end: 0 }
+  .ca { bottom: 2px }
+  .monstres .chances b { top: -11px }
+  .outils { padding-top: 4px }
+  .outils .lien { min-height: 36px }
+  body:has(#tuto:not([hidden])) .pile { display: none }
+  .plateau { row-gap: 10px; padding-block: 4px 10px }
+  .pile { width: 50px; height: 64px; border-width: 3px }
+  .pile svg { width: 26px; height: 26px }
+  .rang > div { row-gap: 10px }
+}
+@media (min-width: 701px) and (min-height: 501px) and (max-height: 640px) {
+  .figure { --fenetre: 30px }
+  .pile, .jetons { display: none }
+  .chances b { left: -5px; right: auto }
+  .plateau { row-gap: 8px; padding-block: 2px 8px }
+  .boutons { align-self: center; margin: 12px 0 0 }
 }

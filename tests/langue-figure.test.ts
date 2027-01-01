@@ -11,6 +11,8 @@ const REFERENCE: Record<string, string> = JSON.parse(readFileSync(new URL('./lan
 const marques = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
 const sansSvg = (h: string) => h.replace(/<svg.*?<\/svg>/g, '')
 /** Le texte sous la figure : de `annonce` jusqu'aux états. */
+/** Ce qu'un lecteur d'écran lirait : sans balises. */
+const lu = (h: string) => h.replace(/<[^>]*>/g, '')
 const bas = (h: string) => sansSvg(h.match(/<span class="annonce".*?(?=<span class="etats">)/s)?.[0] ?? '')
 const aria = (h: string) => h.match(/aria-label="([^"]*)"/)![1]
 const heros = (cas: string, langue: 'fr' | 'en' | undefined) => {
@@ -45,12 +47,12 @@ describe('figures du combat : langue', () => {
   it('3. intention : attaque, cible, rang, avantage, confus, légendaire', () => {
     const simple = bas(monstre('simple', 'en'))
     // Le héros d'exemple prend son nom anglais, sans `lang="fr"`.
-    expect(simple).toMatch(/<span lang="en">\d+ on Brunhild<\/span>/)
+    expect(simple).toMatch(/<span lang="en"><span class="coup">\d+<\/span><span class="sr"> on Brunhild<\/span><\/span>/)
     expect(bas(monstre('souffle-rang', 'en'))).toContain(' on the front rank')
     expect(bas(monstre('souffle-rang-arriere', 'en'))).toContain(' on the back rank')
     expect(bas(monstre('souffle-seul', 'en'))).toContain(' on Brunhild')
-    expect(bas(monstre('multiple', 'en'))).toMatch(/\d+ × \d+ on /)
-    expect(bas(monstre('ralenti', 'en'))).toMatch(/<span lang="en">\d+ on /)
+    expect(lu(bas(monstre('multiple', 'en')))).toMatch(/\d+ × \d+ on /)
+    expect(lu(bas(monstre('ralenti', 'en')))).toMatch(/^\d+ on /)
     expect(bas(monstre('confus', 'en'))).toContain(', lost half the time')
     expect(bas(monstre('legendaire-un', 'en'))).toContain(', then 1 legendary hit<')
     expect(bas(monstre('legendaire-plusieurs', 'en'))).toContain(', then 3 legendary hits<')
@@ -60,9 +62,9 @@ describe('figures du combat : langue', () => {
   it('attaque à 0 dégât : le nom seul, dans la langue', () => {
     const x = attaque((a) => a.type === 'souffle' && a.des + a.plus <= 0)
     const a = PROFILS[x.id].attaques[x.i]
-    expect(bas(monstre('zero-degat', 'en'))).toContain(`${nomAttaque(a, PROFILS[x.id], 'en')} on `)
+    expect(lu(bas(monstre('zero-degat', 'en')))).toContain(`${nomAttaque(a, PROFILS[x.id], 'en')} on `)
     expect(bas(monstre('zero-degat', 'en'))).not.toContain('lang="fr"')
-    expect(bas(monstre('zero-degat', 'fr'))).toContain(`${a.nom} sur `)
+    expect(lu(bas(monstre('zero-degat', 'fr')))).toContain(`${a.nom} sur `)
   })
   it('attaque de soutien : « for its allies »', () => {
     const x = attaque(() => true)
@@ -161,7 +163,7 @@ describe('figures du combat : langue', () => {
   })
   it('7. clés FR et EN identiques, mêmes marques', () => {
     const c = CLES.filter((x) => x.startsWith('combat.figure.'))
-    expect(c).toHaveLength(30)
+    expect(c).toHaveLength(32)
     for (const k of c) {
       expect(dictionnaire('en')[k], k).toBeTruthy()
       expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))

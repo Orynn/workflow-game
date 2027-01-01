@@ -53,7 +53,7 @@ describe('pupitre du combat', () => {
   })
   it('3. jetons libres et utilisés, avec le mot pour lecteur d’écran', () => {
     const f: Modif = (v) => { const h = actif(v); h.action = false; h.reaction = false }
-    const jetons = (h: string) => [...h.matchAll(/<li tabindex="-?\d" data-bulle="aide\|(\w+)" data-reste="(\w+)"[^>]*>([^<]*)<span class="sr"> ([^<]*)<\/span>/g)].map((m) => m.slice(1))
+    const jetons = (h: string) => [...h.matchAll(/<li tabindex="-?\d" data-bulle="aide\|(\w+)" data-reste="(\w+)"[^>]*><svg.*?<\/svg><span class="nom">([^<]*)<\/span><span class="sr"> ([^<]*)<\/span>/g)].map((m) => m.slice(1))
     expect(jetons(deux(0, f).en)).toEqual([['action', 'false', 'Action', 'used'], ['bonus', 'true', 'Bonus', 'available'], ['mouvement', 'true', 'Move', 'available'], ['reaction', 'false', 'Reaction', 'used']])
     expect(jetons(deux(0, f).fr)).toEqual([['action', 'false', 'Action', 'utilisé'], ['bonus', 'true', 'Bonus', 'disponible'], ['mouvement', 'true', 'Déplacement', 'disponible'], ['reaction', 'false', 'Réaction', 'utilisé']])
   })
@@ -123,7 +123,7 @@ describe('pupitre du combat', () => {
     expect(fr).toContain('Fouiller l’avant</button>')
     expect(fr).toContain('Fouiller l’arrière</button>')
     expect(fr).toContain('Finir la manche</button>')
-    expect(fr).toContain('Déplacement<span class="sr"> disponible</span>')
+    expect(fr).toContain('Déplacement</span><span class="sr"> disponible</span>')
     expect(statut(fr)).toBe('<div class="etat-heros"><button class="secondaire bascule" data-a="auto" data-id="guerrier" data-cle="auto" data-bulle="aide|auto" aria-pressed="false">Réactions auto : non</button><p>Attaque +5, DD 13. Pioche 6, défausse 0.</p></div>')
     expect(statut(vuePupitre(vue('fr', 2)))).toContain('<p>Attaque +5, DD 13. Sorts : niv. 1 ×2. Pioche 4, défausse 0.</p>')
     expect(fr).not.toContain('lang=')

@@ -1701,13 +1701,22 @@ Portrait (700 px de large au plus) et paysage (500 px de haut au plus). Presque 
 
 Tests : `tests/telephone.test.ts`.
 
+## La table en ombres
+L'habillage du jeu : un théâtre d'ombres (décor de nuit tombante, soleil éteint, rideaux, silhouettes noires) et une table de cartes. Couleurs et décor en tête de `style.css`.
+1. Le décor est toujours sombre, et tout ce qui se joue ou se choisit est une carte claire : un combattant, une carte de la main, une entrée du menu.
+2. Combat : les monstres en haut (fenêtre orange), les héros dessous (fenêtre jaune), la main en bas. Chaque monstre montre ses dégâts annoncés et le visage du héros visé ; chaque héros montre la somme des dégâts annoncés contre lui (`menaceSur`).
+3. Une carte choisie : contour doré sur les cibles possibles, la chance de toucher en pastille à leur coin, les autres cartes du camp assombries. Le héros actif a un contour blanc.
+4. Accueil : la partie en cours (ou le tutoriel, pour un nouveau joueur) est la grande carte, avec le groupe « Autour de la table ».
+
+Tests : `tests/ordinateur.test.ts`, `tests/menu.test.ts`.
+
 ## Jouer sur ordinateur
 Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`), tablettes comprises. La règle : l'action suivante reste à l'écran et ne change pas de place.
 1. Combat : « Finir la manche » garde sa place à droite. Il est discret tant qu'un héros a encore son action, puis mis en avant.
 2. Une carte à sacrifier ou à jouer porte son bouton en bas ; son nom et son texte restent lisibles.
 3. Après un clic, aucune infobulle ne s'ouvre tant que la souris n'a pas bougé (`bulles.ts`).
-4. À partir de 1400 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes perdent leur dessin pour laisser voir le plateau.
-5. La main disparaît quand le combat est fini, et sur un écran bas pendant que le meneur choisit.
+4. À partir de 1600 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes de la main perdent leur dessin et les fenêtres des combattants raccourcissent, pour garder les deux camps à l'écran.
+5. La main disparaît quand le combat est fini, et pendant que le meneur choisit.
 6. « Combat libre » : la troupe, la difficulté obtenue et « Lancer le combat » suivent en bas pendant qu'on choisit.
 7. Le menu range ses entrées en trois groupes (`GROUPES_MENU`) ; l'entrée mise en avant passe au-dessus.
 8. Un nouveau personnage s'ouvre sans nom : l'exemple de la classe se lit en gris et sert si le champ reste vide.
@@ -1716,8 +1725,8 @@ Tests : `tests/ordinateur.test.ts`.
 
 ## Jouer sur tablette
 De 701 à 1240 px de large et plus de 500 px de haut (section « Tablette » de `style.css`). La mise en page s'adapte seule : rien à choisir.
-1. Combat : les héros à gauche, la scène au milieu, les monstres à droite. Les deux camps se voient en même temps, et la main reste en place pendant les scènes et les réactions.
-2. Couchée, trois monstres par ligne ; debout, deux. Jusqu'à 700 px de haut, les cartes perdent leur dessin.
+1. Combat : la même table que sur ordinateur. Couchée, le tirage est à droite ; debout, il passe entre les deux camps. La main reste en place pendant les scènes et les réactions.
+2. Les monstres d'un rang tiennent sur une ligne. Jusqu'à 700 px de haut, les cartes perdent leur dessin.
 3. Rien à toucher de moins de 44 px au doigt (`pointer: coarse`), et rien qui dépende du survol : un appui long montre l'infobulle.
 4. Une tablette plus étroite que 701 px suit la mise en page du téléphone ; plus large que 1240 px, celle de l'ordinateur.
 

@@ -72,9 +72,15 @@ describe('1. les entrées du menu selon l’état', () => {
     expect(html.match(/data-cle="menu-continuer"/g)).toHaveLength(1)
     expect(html).toContain('<h1>Lames et destin</h1>')
     expect(html.match(/<button class="entree/g)).toHaveLength(9)
-    expect(html.match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(9)
+    expect(html.slice(html.indexOf('<nav')).match(/<strong>[^<]*<\/strong><span>[^<]+<\/span>/g)).toHaveLength(9)
     expect(html).toContain('étape 1 sur 8')
     expect(vueMenu(reglages({ langue: 'en' }))).toContain('<h1>Blades and Destiny</h1>')
+  })
+  it('« Autour de la table » montre le groupe, ou les héros de la campagne en cours, et disparaît sans héros prêt', () => {
+    const noms = (r: Reglages) => [...vueMenu(r).matchAll(/class="convive">.*?<strong>([^<]*)<\/strong>/g)].map((m) => m[1])
+    expect(noms(reglages())).toEqual(charger().fiches.filter((f) => charger().groupe.includes(f.id)).map((f) => f.nom))
+    expect(noms(reglages({ campagne: campagne('givre') }))).toHaveLength(DEPART.length)
+    expect(vueMenu(sansHeros())).not.toContain('menu-table')
   })
   it('l’entrée mise en avant est le bouton principal, les autres non', () => {
     const html = vueMenu(reglages({ campagne: campagne('givre') }))
