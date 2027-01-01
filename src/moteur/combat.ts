@@ -1089,7 +1089,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     // Animate Trees : les arbres ne tiennent que tant que le tréant est debout.
     const { arbres } = profilDe(m)
     const tombes = arbres ? tenusDe(p, m, arbres.profil) : []
-    for (const x of tombes) x.pv = 0
+    for (const x of tombes) Object.assign(x, { pv: 0, etats: {}, intention: null })
     if (tombes.length) noter(p, { genre: 'chute', cible: m.id, ...msg('journal.arbres.tombent', { c: C(m), liste: `c:${tombes.map((x) => x.id).join(',')}` }) })
     const { explosion } = profilDe(m)
     if (explosion && m.rang === 'avant') {
@@ -1670,6 +1670,8 @@ function sauvegardeDeZone(p: Partie, h: Heros, carte: Carte, cibleId: string | u
   const dd = ddSorts(h) + effort * EFFORT
   const cible = cibleId ? monstreDe(p, cibleId) : undefined
   for (const m of ciblesDeZone(p, carte, cible)) {
+    // Un arbre animé tombe avec son tréant, touché juste avant par la même zone.
+    if (!debout(m)) continue
     const effets = effetsPossibles(m, s.effets ?? [])
     if (s.effets && !s.des && !effets.length) {
       noter(p, { genre: 'info', cible: m.id, ...msg('journal.insensible', { c: C(m) }) })
@@ -1694,6 +1696,7 @@ function frapper(p: Partie, h: Heros, carte: Carte, cible: string | undefined, e
   if (carte.attaque) attaquer(p, h, carte, cible!, effort)
   if (carte.sauvegarde) sauvegardeDeZone(p, h, carte, cible, effort)
   if (carte.auto && carte.zone) for (const m of ciblesDeZone(p, carte, cible ? monstreDe(p, cible) : undefined)) {
+    if (!debout(m)) continue
     blesserMonstre(p, m, Math.floor(carte.auto.des), carte.auto.degats)
     if (m.etats.invisible?.fragile) delete m.etats.invisible
   } else if (carte.auto) {
@@ -1874,11 +1877,13 @@ function protectionUtile(p: Partie, m: Monstre, a: AttaqueMonstre): boolean {
 
 /** Un monstre qui attaque ne reste pas à l'abri de son sanctuaire (ni invisible, si c'était par un sort fragile). */
 function rompreFragiles(m: Monstre, p?: Partie) {
+  const cache = !!m.etats.invisible
   for (const e of Object.keys(m.etats) as Etat[]) if (m.etats[e]!.fragile) delete m.etats[e]
   // Disparition : l'invisibilité tombe avec l'attaque, la concentration aussi.
   if (m.concentre === 'disparition') {
     delete m.concentre
-    if (p) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.disparition.fin', { c: C(m) }) })
+    // Une zone l'a peut-être déjà révélé.
+    if (p && cache) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.disparition.fin', { c: C(m) }) })
   }
 }
 

@@ -180,6 +180,19 @@ describe('Animate Trees (tréant)', () => {
     expect(r.monstres.filter(debout)).toHaveLength(0)
     expect(cles(r, 'journal.arbres.tombent')).toBe(1)
   })
+  it('une boule de feu qui abat le tréant d’abord ne frappe pas ses arbres déjà tombés', () => {
+    const q = finir(partie(['treant'], ['magicien']))
+    q.monstres[0].pv = 1
+    q.journal = []
+    q.heros[0].main = [{ uid: 'c1', carte: 'boule-feu' }]
+    q.heros[0].action = true
+    const r = agir(q, { type: 'carte', heros: q.heros[0].id, uid: 'c1', cible: 'm0' })
+    expect(r.monstres.filter(debout)).toHaveLength(0)
+    const fin = r.journal.findIndex((e) => e.cle === 'journal.arbres.tombent')
+    expect(fin).toBeGreaterThan(-1)
+    expect(r.journal.slice(fin + 1).filter((e) => e.cible && e.cible !== 'm0' && e.genre !== 'fin')).toEqual([])
+    expect(cles(r, 'journal.immunise')).toBe(0)
+  })
   it('un arbre animé n’en anime pas d’autres', () => {
     const p = partie(['treant'])
     p.monstres[0].maitre = 'ailleurs'
