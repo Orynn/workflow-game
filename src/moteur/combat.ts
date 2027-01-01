@@ -376,7 +376,9 @@ function contexteHeros(p: Partie, h: Heros, a: Attaque, melee: boolean, cible: M
   // Ténèbres ou nuage : on voit mal ce qui se trouve sur le rang voilé.
   if (voileSur(p, cible.rang)) contre.push('cible dans le voile')
   // Forme floue : désavantage, sauf si le monstre ne peut pas agir.
-  if (profilDe(cible).flou && !agitPas(cible)) contre.push('forme floue')
+  // « Incapacitated » du SRD : endormi, paralysé, étourdi, fasciné, interdit ou banni (effrayé ne neutralise pas).
+  const neutralise = !!(cible.etats.endormi || cible.etats.paralyse || cible.etats.etourdi || cible.etats.fascine || cible.etats.interdit || cible.etats.banni)
+  if (profilDe(cible).flou && !neutralise) contre.push('forme floue')
   const arme = a.genre === 'arme'
   if (h.etats.effraye) contre.push('effrayé')
   // Affaibli : désavantage aux jets de Force, donc aux attaques d'arme qui se font avec la Force.
@@ -1087,7 +1089,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   delete m.etats.fascine
   if (type === 'feu' || type === 'acide') m.brule = true
   // Aversion au feu : des dégâts de feu subis (après résistance : un coup à 0 dégât ne compte pas) donnent le désavantage jusqu'à la fin de son prochain tour.
-  if (profilDe(m).aversionFeu && (type === 'feu' || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) && !m.aversion && m.pv > 0) {
+  if (profilDe(m).aversionFeu && ((type === 'feu' && selonType(m, brut, type, h, coup) > 0) || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) && !m.aversion && m.pv > 0) {
     m.aversion = true
     noter(p, { genre: 'info', cible: m.id, ...msg('journal.aversion', { c: C(m) }) })
   }
