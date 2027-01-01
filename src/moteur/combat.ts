@@ -7,7 +7,7 @@ import { equipementDe, modsPortes } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, L, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
-import type { Action, Attaque, AttaqueMonstre, Attente, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeCoup, TypeDegats } from './types'
+import type { Action, Attaque, AttaqueMonstre, Attente, AuraMonstre, Carac, Carte, Combattant, Combo, Coup, Effet, Etat, EtatActif, Evenement, Fiche, Heros, Message, Monstre, Partie, PriseMonstre, Rang, Resultat, TypeCoup, TypeDegats } from './types'
 
 export const MAIN_MAX = 7
 export const EFFORT = 3
@@ -299,6 +299,21 @@ export function resultatPour(naturel: number, total: number, ca: number, critiqu
 interface Contexte { mode: Mode; pour: string[]; contre: string[]; bonus: number; critique: number; melee: boolean }
 
 const modeDe = (pour: string[], contre: string[]): Mode => (pour.length && !contre.length ? 1 : contre.length && !pour.length ? -1 : 0)
+
+/** Un avantage de plus : il annule un désavantage, et ne s'ajoute pas à un avantage. */
+const modeAvecAvantage = (mode: Mode): Mode => (mode < 0 ? 0 : 1)
+
+/**
+ * Portée d'une aura : le jeu n'a que deux rangs, et pas de mètres. 30 pieds et moins : le rang du monstre et le rang voisin ;
+ * au-delà (jusqu'à 60 pieds) : deux rangs. Avec deux rangs, tout ce qui est à 30 pieds ou moins est donc toujours à portée ; la règle est écrite pour les rangs à venir.
+ */
+export const RANGS_ORDRE: Rang[] = ['avant', 'arriere']
+export const rangsDePortee = (pieds: number) => (pieds <= 30 ? 1 : 2)
+export const auraAPortee = (a: Rang, b: Rang, pieds: number) => Math.abs(RANGS_ORDRE.indexOf(a) - RANGS_ORDRE.indexOf(b)) <= rangsDePortee(pieds)
+
+/** L'aura d'autorité d'un allié (ou du monstre lui-même) couvre ce monstre : le porteur est debout, capable d'agir, et assez proche. */
+export const autoriteSur = (p: Pick<Partie, 'monstres'>, m: Monstre) =>
+  p.monstres.some((c) => { const x = profilDe(c).autorite; return !!x && present(c) && !agitPas(c) && auraAPortee(c.rang, m.rang, x.pieds) })
 
 /** Avantages et désavantages communs aux deux camps. */
 function contexteCommun(att: Combattant, def: Combattant, melee: boolean, ennemisDevant: boolean) {
@@ -600,8 +615,10 @@ export function apercu(p: Partie, h: Heros, base: Carte, cible: Monstre, effort 
     if (s.effets && !s.des && !effetsPossibles(cible, s.effets).length) return { ...vide, contre: ['cible insensible'], sauvegarde: s.carac }
     let echec = 0
     const volonte = !!s.effets && effetsPossibles(cible, s.effets).length > 0 && cible.volontes > 0
-    const mode = modeSauvegarde(cible, estMagique(h, carte))
-    const contre = [...(volonte ? ['volonté légendaire'] : []), ...(mode ? ['résiste à la magie'] : [])]
+    const base = modeSauvegarde(cible, estMagique(h, carte))
+    const autorite = autoriteSur(p, cible)
+    const mode = autorite ? modeAvecAvantage(base) : base
+    const contre = [...(volonte ? ['volonté légendaire'] : []), ...(base ? ['résiste à la magie'] : []), ...(autorite ? ['aura d’autorité'] : [])]
     if (!volonte) for (const [v, pr] of distribution(p.destin.monstres, mode)) if (v + sauvegardeDe(cible, s.carac) < dd) echec += pr
     const plein = Math.max(0, Math.floor(s.des) - malusDegats(h))
     // Esquive : une sauvegarde réussie ne coûte rien, une ratée coûte la moitié.
@@ -846,7 +863,8 @@ function tirer(p: Partie, camp: 'heros' | 'monstres', mode: Mode = 0, h?: Heros)
 /** `contre` : ce contre quoi on résiste, en valeur de message (`E(c, état)`, `K(carte)`, `A(m, attaque)` ou `W(mot)`). */
 function sauver(p: Partie, c: Heros | Monstre, carac: Carac, dd: number, contre: string, magie = false, etat?: Etat, souffle = false): boolean {
   const chanceux = c.camp === 'heros' ? c : undefined
-  const t = tirer(p, c.camp, modeSauvegarde(c, magie, carac, etat, souffle), chanceux)
+  const base = modeSauvegarde(c, magie, carac, etat, souffle)
+  const t = tirer(p, c.camp, c.camp === 'monstres' && autoriteSur(p, c) ? modeAvecAvantage(base) : base, chanceux)
   const bonus = sauvegardeDe(c, carac) + (c.camp === 'heros' ? auraDe(p) + Math.floor(c.etats.inspire?.valeur ?? 0) : 0)
   if (c.camp === 'heros') delete c.etats.inspire
   const reussie = t.gardee + bonus >= dd
@@ -995,6 +1013,7 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     m.etats = {}
     m.intention = null
     noter(p, { genre: 'chute', cible: m.id, ...msg('journal.vaincu', { c: C(m) }) })
+    finirCharmes(p, m)
     const { explosion } = profilDe(m)
     if (explosion && m.rang === 'avant') {
       noter(p, { genre: 'info', auteur: m.id, ...msg('journal.explose', { c: C(m) }) })
@@ -1237,6 +1256,62 @@ function puanteur(p: Partie) {
         continue
       }
       poserEtat(p, h, { etat: 'empoisonne', duree: 0 }, 0)
+    }
+  }
+}
+
+/** Le charme d'un monstre qui tombe prend fin : les états qui l'avaient pour source (le charme du vampire) sont levés. */
+function finirCharmes(p: Partie, m: Monstre) {
+  for (const h of p.heros) {
+    for (const e of Object.keys(h.etats) as Etat[]) {
+      if (e !== 'gene' || h.etats[e]!.source !== m.id) continue
+      delete h.etats[e]
+      noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.charme.fin', { c: C(h), c2: C(m) }) })
+    }
+  }
+}
+
+/** Ce héros est-il concerné par cette aura, avant même la sauvegarde ? Debout, à portée, et qui voit le monstre si l'aura l'exige. */
+function sousAura(m: Monstre, a: AuraMonstre, h: Heros): boolean {
+  if (!debout(h) || h.etats.avale || !auraAPortee(m.rang, h.rang, a.pieds)) return false
+  if (a.vue && (h.etats.aveugle || m.etats.invisible || profilDe(m).invisible === 'toujours')) return false
+  // Un héros protégé de la peur par un objet n'a pas de jet à faire.
+  return !(a.genre === 'peur' && h.equipement.insensible.includes('effraye'))
+}
+
+/**
+ * Auras et regards des monstres : au début de la manche (le début du tour de chaque héros), chaque héros à portée fait la sauvegarde de chaque aura des monstres debout et capables d'agir.
+ * Échec : effrayé jusqu'à la fin de la manche (`peur`), ou entravé (`babil`). Réussite d'une aura `unique` : le héros n'a plus rien à craindre d'elle pour le combat.
+ * Une aura de réaction (le regard) ne joue qu'une fois par manche, sur le premier héros concerné.
+ */
+function auras(p: Partie) {
+  for (const m of p.monstres) {
+    if (!present(m) || agitPas(m)) continue
+    for (const a of profilDe(m).auras ?? []) {
+      let reagi = false
+      for (const h of p.heros) {
+        const cle = `aura:${a.nom}:${h.id}`
+        if (reagi || !sousAura(m, a, h) || m.epargnes?.includes(cle)) continue
+        if (a.reaction) reagi = true
+        if (sauver(p, h, a.carac, a.dd, A(m, a), false, a.genre === 'peur' ? 'effraye' : undefined)) {
+          if (a.unique) {
+            ;(m.epargnes ??= []).push(cle)
+            noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.aura.epargne', { c: C(h), c2: C(m), a: A(m, a) }) })
+          }
+          continue
+        }
+        if (a.genre === 'babil') {
+          // Un héros ne perd jamais son tour : comme les autres effets qui empêchent d'agir, le babillage l'entrave.
+          const avant = !!h.etats.entrave
+          if (!avant) poserEtat(p, h, { etat: 'entrave', duree: 0 }, 0)
+          if (!avant && h.etats.entrave) noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.aura.babil', { c: C(h), c2: C(m), a: A(m, a) }) })
+          continue
+        }
+        // Deux auras de peur : un seul état, deux jets ; le journal dit la peur seulement si elle prend.
+        const deja = !!h.etats.effraye
+        if (!deja) poserEtat(p, h, { etat: 'effraye', duree: 0 }, 0)
+        if (!deja && h.etats.effraye) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.aura.peur', { c: C(h), c2: C(m), a: A(m, a) }) })
+      }
     }
   }
 }
@@ -1756,6 +1831,17 @@ function jouerBonus(p: Partie, m: Monstre, fin = false): boolean {
       m.bonusManche = p.manche
       return true
     }
+    // Charme (le vampire) : un héros visable qui n'est pas déjà charmé, sauvegarde puis charme, sans coûter l'attaque du monstre.
+    if (a.surTouche?.charme) {
+      const cibles = visables(p, false).filter((h) => !h.etats[a.surTouche!.etat])
+      if (!cibles.length) continue
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      if (a.recharge) m.epuisees.push(i)
+      noter(p, { genre: 'info', auteur: m.id, ...msg('journal.sort.bonus', { c: C(m), a: A(m, a) }) })
+      subir(p, m, auSort(p, cibles), a, 0)
+      m.bonusManche = p.manche
+      return true
+    }
   }
   return false
 }
@@ -1811,6 +1897,7 @@ function contexteMonstre(p: Partie, m: Monstre, a: AttaqueMonstre, h: Heros) {
   const { pour, contre } = contexteCommun(m, h, melee, p.heros.some((x) => debout(x) && x.rang === 'avant'))
   if (profilDe(m).trait === 'meute' && p.monstres.some((x) => x !== m && debout(x) && x.rang === 'avant' && !agitPas(x))) pour.push('meute')
   if (h.etats.rempart && SURNATURELS.includes(profilDe(m).type)) contre.push('protection')
+  if (autoriteSur(p, m)) pour.push('aura d’autorité')
   // Dans le voile, le monstre voit mal lui aussi, sauf s'il voit à travers (vision lucide du glabrezu).
   const voile = voileSur(p, m.rang)
   if (voile && !(voile.voitTout && voile.source === m.id)) contre.push('attaquant dans le voile')
@@ -2038,7 +2125,7 @@ function infliger(p: Partie, h: Heros, a: AttaqueMonstre, m: Monstre, subis = 0)
   drainer(p, h, a, m, subis)
   if (!debout(h)) return
   if (s?.charme && h.etats.esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.esprit', { c: C(h) }) })
-  if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac, ...(s.valeur !== undefined && { valeur: s.valeur }), ...(s.repete && a.sauvegarde && { repete: a.sauvegarde.carac }) }, s.sauvegarde?.dd ?? a.sauvegarde?.dd ?? 0, undefined, a.magie)
+  if (s) poserEtat(p, h, { etat: s.etat, duree: s.duree, sauvegarde: s.sauvegarde?.carac, ...(s.valeur !== undefined && { valeur: s.valeur }), ...(s.repete && a.sauvegarde && { repete: a.sauvegarde.carac }) }, s.sauvegarde?.dd ?? a.sauvegarde?.dd ?? 0, s.jusquaMort ? m.id : undefined, a.magie)
   // Un second état, posé seulement si le premier a pris (le nuage du dretch : « tant qu'il est empoisonné »).
   const b = a.aussi
   if (b && (!s || h.etats[s.etat])) poserEtat(p, h, { etat: b.etat, duree: b.duree, ...(b.valeur !== undefined && { valeur: b.valeur }), ...(b.repete && a.sauvegarde && { repete: a.sauvegarde.carac }) }, a.sauvegarde?.dd ?? 0, undefined, a.magie)
@@ -2538,6 +2625,7 @@ function debutManche(p: Partie) {
     piocher(p, h, p.manche === 1 ? 6 + Number(EVEILLES.some((x) => possede(h, x))) : 2)
   }
   puanteur(p)
+  auras(p)
   for (const h of p.heros) {
     if (!debout(h)) continue
     const sorts = [...(h.concentration && CARTES[h.concentration].repete ? [{ carte: h.concentration, niveau: h.concentrationNiveau }] : []), ...h.presences]

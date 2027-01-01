@@ -457,6 +457,8 @@ export interface EffetMonstre {
   sauvegarde?: { carac: Carac; dd: number }
   /** Vient d'un charme. */
   charme?: boolean
+  /** Le charme prend fin à la mort du monstre (le charme du vampire) : l'état garde le monstre pour source. */
+  jusquaMort?: true
   /** Puissance de l'état (`affaibli` : dégâts retirés à chaque coup). */
   valeur?: number
   /** Le héros retente la sauvegarde du souffle à la fin de chacun de ses tours : une réussite met fin à l'état. */
@@ -586,6 +588,26 @@ export interface ActionLegendaire {
   unParTour?: true
 }
 
+/**
+ * Une aura ou un regard d'un monstre (peur, babillage), joué au début du tour de chaque héros à portée : le héros fait la sauvegarde, et en cas d'échec subit l'effet.
+ * La portée est en pieds, comme le SRD ; le jeu la lit en rangs (voir `auraAPortee` dans combat.ts).
+ */
+export interface AuraMonstre {
+  /** Nom français, traduit comme celui d'une attaque. */
+  nom: string
+  /** `peur` : le héros est effrayé. `babil` : le héros est entravé jusqu'à la fin de la manche (un héros ne perd jamais son tour). */
+  genre: 'peur' | 'babil'
+  pieds: number
+  carac: Carac
+  dd: number
+  /** Réaction du monstre : une seule fois par manche, sur le premier héros qui la subit (le regard du diable enchaîné). */
+  reaction?: true
+  /** Le héros doit voir le monstre : ni aveuglé ni avalé, et le monstre n'est pas invisible. */
+  vue?: true
+  /** Une réussite protège le héros contre cette aura jusqu'à la fin du combat (les 24 heures du SRD). */
+  unique?: true
+}
+
 export interface ProfilMonstre {
   id: string
   /** Nom dans le SRD. */
@@ -645,6 +667,10 @@ export interface ProfilMonstre {
   puanteur?: { carac: Carac; dd: number; unique?: true }
   /** Forme corrosive (Corrosive Form) : chaque touche de mêlée d'une arme non magique retire 1 à ses jets pour toucher, jusqu'à 4 (l'arme n'est jamais détruite). */
   rongeArmes?: true
+  /** Auras et regards (Fear Aura, Unnerving Gaze, Vile Appearance, Gibbering) : une sauvegarde au début du tour de chaque héros à portée, tant que le monstre est debout et capable d'agir. */
+  auras?: AuraMonstre[]
+  /** Aura d'autorité (Aura of Authority) : le monstre et ses alliés à portée (en pieds) ont l'avantage aux attaques et aux sauvegardes, tant qu'il est debout et capable d'agir. */
+  autorite?: { pieds: number }
   /** Corrosion mentale (Mind Corrosion) : un héros dont le sort ou l'effet magique est raté par la sauvegarde du monstre subit ces dégâts psychiques. */
   corrosionMentale?: number
   /** Sauvegarde des héros au contact quand il tombe. */
@@ -696,7 +722,7 @@ export interface Monstre extends Combattant {
   furieux?: true
   /** PV perdus cette manche par les coups d'un héros qu'il a avalé : de quoi le faire recracher. Absent d'un combat enregistré avant l'avalement. */
   dedans?: number
-  /** Héros qui ont résisté à sa puanteur ou à sa malédiction (`puanteur:<héros>`, `lycanthropie:<héros>`) : ils n'ont plus rien à craindre de cet effet pour le combat. */
+  /** Héros qui ont résisté à sa puanteur, à sa malédiction ou à son aura (`puanteur:<héros>`, `lycanthropie:<héros>`, `aura:<nom>:<héros>`) : ils n'ont plus rien à craindre de cet effet pour le combat. */
   epargnes?: string[]
 }
 

@@ -106,6 +106,7 @@ export const MOTIFS: Record<string, Cle> = {
   'cible insensible': 'combat.motif.insensible',
   'volonté légendaire': 'combat.motif.volonte',
   'résiste à la magie': 'combat.motif.resiste',
+  'aura d’autorité': 'combat.motif.autorite',
 }
 
 /** Un motif du moteur dans la langue ; un motif inconnu reste en français, marqué `lang="fr"` en anglais. */
@@ -344,6 +345,12 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.riposte ? [t(l, 'monstre.part.riposte', { nom: nomAttaque({ nom: pr.riposte.nom }, pr, l), bonus: signe(pr.riposte.bonus), degats: Math.floor(pr.riposte.des + pr.riposte.plus) })] : []),
     ...(epines ? [t(l, 'monstre.part.epines', { n: Math.floor(epines.des), type: nomDegats(epines.degats, l) })] : []),
     ...(pr.puanteur ? [t(l, pr.puanteur.unique ? 'monstre.part.puanteur.unique' : 'monstre.part.puanteur', { carac: nomCarac(pr.puanteur.carac, l), dd: pr.puanteur.dd })] : []),
+    ...(pr.auras ?? []).map((a) => t(l, a.genre === 'peur' ? 'monstre.part.aura.peur' : 'monstre.part.aura.babil', {
+      nom: nomAttaque(a, pr, l), carac: nomCarac(a.carac, l), dd: a.dd,
+      portee: a.vue ? t(l, 'monstre.part.aura.portee.vue') : '',
+      reaction: a.reaction ? t(l, 'monstre.part.aura.reaction') : '', unique: a.unique ? t(l, 'monstre.part.aura.unique') : '',
+    })),
+    ...(pr.autorite ? [t(l, 'monstre.part.autorite')] : []),
     ...(pr.rongeArmes ? [t(l, 'monstre.part.rongeArmes')] : []),
     ...(pr.corrosionMentale ? [t(l, 'monstre.part.corrosionMentale', { n: Math.floor(pr.corrosionMentale) })] : []),
     ...(explosion ? [t(l, 'monstre.part.explosion', { n: Math.floor(explosion.des), dd: explosion.sauvegarde!.dd })] : []),
