@@ -15,9 +15,12 @@ commentaires) est en français simple.
   contient les règles, pures et rejouables ; `src/ui/`, l'affichage ; `src/import/`, la
   lecture des feuilles. Les cartes et monstres sont des données.
 - `docs/combat-cartes.md` décrit les règles, les critères d'acceptation et
-  l'architecture : lis-le avant de commencer, et tiens-le à jour.
+  l'architecture. Il est très long : ne le lis jamais en entier. Cherche d'abord ses titres
+  (outil Grep, motif `^#`, avec les numéros de ligne), puis lis seulement « Critères
+  d'acceptation », « Architecture » et les sections qui touchent au ticket. Tiens-le à jour.
 - `docs/evolutions.md` liste la suite envisagée : coche un point quand ta PR le termine, sans inventer de reste à faire.
-- Tests Vitest dans `tests/`. La CI lance `npm test` et `npm run build` à chaque PR.
+- Tests Vitest dans `tests/`. Pendant l'écriture, lance seulement les fichiers concernés
+  (`npx vitest run tests/<fichier>.test.ts`) ; la suite complète attend l'étape « Test ». La CI lance `npm test` et `npm run build` à chaque PR.
 - Pas de nouvelle dépendance sans raison écrite dans la conception.
 
 ## Règles à ne pas enfreindre
@@ -68,8 +71,11 @@ utilisable à la souris, au doigt et au clavier, dès 360 px de large.
 
 Lance `npm test` puis `npm run build`. Note le nombre de tests passés et échoués. Si le
 changement touche l'équilibre des combats ou ajoute une rencontre, lance aussi
-`npm run equilibrage` et compare avec les rencontres existantes. Pour comparer,
-lance-le aussi AVANT d'écrire le code (la machine n'a pas de copie de `main`), avec le
+`npm run equilibrage` et compare avec les rencontres existantes. Une mesure occupe déjà
+tous les cœurs : lance-les l'une après l'autre. Commence par 40 parties par ligne, puis refais
+sur 300 parties les seules lignes qui bougent de plus de 2 points (arguments niveaux,
+difficultés et rencontres). Pour comparer, lance-le aussi AVANT d'écrire le code (la
+machine n'a pas de copie de `main`), ou ajoute un argument `sans-…` qui rejoue sans la nouveauté, avec le
 groupe de départ (`guerrier,roublard,clerc,magicien`) et un groupe qui a la nouveauté : une
 carte neuve ne doit pas faire baisser les victoires de plus de 2 points en moyenne. Pour une nouvelle
 rencontre, vérifie aussi où se placent les monstres : il en faut à l'avant.
@@ -86,8 +92,8 @@ fin du tour, et ce qui n'est pas poussé est perdu.
 
 Lance un sous-agent (outil Agent ou Task) qui n'a pas vu ton travail, et attends sa
 réponse. Ne termine jamais ton tour tant qu'il travaille : rien ne te réveillerait. Donne-lui
-seulement : le texte du ticket, le chemin de la documentation, et la liste des
-fichiers modifiés. Ne lui donne pas ton avis. Demande-lui de relire le code et les
+seulement : le texte du ticket, le chemin de la documentation avec les titres des sections
+à lire (pas le document entier), et la liste des fichiers modifiés. Ne lui donne pas ton avis. Demande-lui de relire le code et les
 tests contre les critères d'acceptation, de chercher les bugs, les cas oubliés et les
 tests manquants, et de répondre par une liste de problèmes classés « bloquant » ou
 « mineur », ou par « RAS ».
@@ -97,7 +103,9 @@ tests manquants, et de répondre par une liste de problèmes classés « bloquan
 Décide :
 - si des tests échouent ou si la qualité signale un problème bloquant : corrige
   (retour à la réalisation, ou à la conception si c'est la conception qui est
-  fausse), puis refais le test et la qualité. C'est une boucle ;
+  fausse), puis refais le test et la qualité. C'est une boucle. Après une correction, la
+  qualité ne relit que ce qui a changé, et l'équilibrage n'est refait que si la correction
+  touche aux combats ;
 - au plus **5 boucles**. Après la 5e, arrête et ouvre quand même la PR en brouillon,
   en écrivant clairement ce qui ne va pas encore ;
 - sinon, valide et passe à la livraison. Les remarques mineures non corrigées vont
