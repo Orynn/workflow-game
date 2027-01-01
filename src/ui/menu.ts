@@ -1,12 +1,13 @@
 // Le menu d'accueil : le premier écran, les entrées rangées en trois groupes (jouer, créer, consulter et régler). Chaque entrée ouvre un écran (ou reprend la campagne, ou lance le tutoriel).
 // La liste est calculée par `entrees`, une fonction pure ; le branchement sur la page est dans `main.ts`.
-import { GROUPE_MAX } from '../moteur/fiches'
+import { GROUPE_MAX, INFOS } from '../moteur/fiches'
 import { REGLES } from '../moteur/campagne'
 import { choixLangue, groupePret, pied, vueCombatLibre, vueHeros, vueLectures, vueOptions, type EtatFichier } from './accueil'
 import { vueCampagnes } from './campagne-carte'
 import { vueMonstres } from './monstres-maison'
 import { vueCartes } from './cartes-maison'
-import { esc } from './html'
+import { esc, icone, visage } from './html'
+import { nomHeros } from './noms'
 import type { Reglages } from './stockage'
 import { t, type Cle } from './textes'
 
@@ -83,15 +84,26 @@ export function cleDepart(ecran: Ecran, r: Reglages): string {
   }
 }
 
+/** La silhouette de chaque entrée, dans la fenêtre de sa carte. */
+const ICONES_ENTREE: Record<IdEntree, string> = { continuer: 'dragon-head', campagnes: 'mountain-climbing', libre: 'crossed-swords', tutoriel: 'sword-brandish', heros: 'visored-helm', monstres: 'troll', cartes: 'card-draw', lectures: 'spell-book', options: 'musical-notes' }
+
+/** « Autour de la table » : les héros du groupe, en cartes. Rien sans héros prêt. */
+function autourDeLaTable(r: Reglages): string {
+  const l = r.langue
+  const groupe = r.campagne ? r.campagne.heros : groupePret(r)
+  if (!groupe.length) return ''
+  return `<section class="table" aria-labelledby="menu-table"><h2 id="menu-table">${t(l, 'menu.table')}</h2><ul>${groupe.map((f) => `<li class="convive"><span class="vignette">${visage('heros', f.id, INFOS[f.classe].icone)}</span><strong>${esc(nomHeros(f, l))}</strong><span>${t(l, 'groupe.chiffres', { pv: f.pv, pvMax: f.pvMax, ca: f.ca })}</span></li>`).join('')}</ul></section>`
+}
+
 /** Le menu : le titre du jeu, la langue, l'entrée mise en avant, puis les groupes. */
 export function vueMenu(r: Reglages): string {
   const l = r.langue
-  const ligne = (e: Entree) => `<li><button class="${e.vedette ? 'entree principal' : 'entree'}" data-a="${e.action}"${e.ecran ? ` data-id="${e.ecran}"` : ''} data-cle="${cleEntree(e.id)}"><strong>${esc(e.titre)}</strong><span>${esc(e.texte)}</span></button></li>`
+  const ligne = (e: Entree) => `<li><button class="${e.vedette ? 'entree principal' : 'entree'}" data-a="${e.action}"${e.ecran ? ` data-id="${e.ecran}"` : ''} data-cle="${cleEntree(e.id)}"><span class="vignette" aria-hidden="true">${icone(ICONES_ENTREE[e.id])}</span><strong>${esc(e.titre)}</strong><span>${esc(e.texte)}</span></button></li>`
   const toutes = entrees(r)
   const vedette = toutes.filter((e) => e.vedette)
   const groupe = (id: keyof typeof GROUPES_MENU) => {
     const ids: readonly IdEntree[] = GROUPES_MENU[id]
-    return `<section aria-labelledby="menu-groupe-${id}"><h2 id="menu-groupe-${id}">${t(l, `menu.groupe.${id}`)}</h2><ul>${toutes.filter((e) => !e.vedette && ids.includes(e.id)).map(ligne).join('')}</ul></section>`
+    return `<section class="groupe-${id}" aria-labelledby="menu-groupe-${id}"><h2 id="menu-groupe-${id}">${t(l, `menu.groupe.${id}`)}</h2><ul>${toutes.filter((e) => !e.vedette && ids.includes(e.id)).map(ligne).join('')}</ul></section>`
   }
   return `<main class="accueil menu" lang="${l}">
   <header class="titre">
@@ -99,6 +111,7 @@ export function vueMenu(r: Reglages): string {
     <h1>${t(l, 'accueil.titre')}</h1>
     <p>${t(l, 'accueil.consigne')}</p>
   </header>
+  ${autourDeLaTable(r)}
   <nav class="entrees" aria-label="${t(l, 'menu.aria')}">${vedette.length ? `<ul class="vedette">${vedette.map(ligne).join('')}</ul>` : ''}${(Object.keys(GROUPES_MENU) as (keyof typeof GROUPES_MENU)[]).map(groupe).join('')}</nav>
   ${pied(l)}
   </main>`
