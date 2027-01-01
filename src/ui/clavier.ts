@@ -44,13 +44,13 @@ export interface Contexte {
 export type Commande =
   | { c: 'carte' | 'option' | 'meneur-attaque' | 'meneur-cible'; n: number }
   | { c: 'carte-fleche' | 'cible-fleche' | 'niveau' | 'groupe' | 'heros'; sens: 1 | -1 }
-  | { c: 'rendre' | 'menu' | 'esquiver' | 'mouvement' | 'fouiller' | 'laisser' | 'auto' | 'fin' | 'passer' | 'vitesse' | 'journal' | 'regles' | 'srd' | 'bulle' | 'aide' }
+  | { c: 'rendre' | 'menu' | 'esquiver' | 'mouvement' | 'fouiller' | 'laisser' | 'auto' | 'tour' | 'fin' | 'passer' | 'vitesse' | 'journal' | 'regles' | 'srd' | 'bulle' | 'aide' }
 
 export type IdCommande = Commande['c']
 
 /** Les actions dont le joueur peut changer la touche, avec leur touche d'origine. Chiffres, flèches, Entrée, Échap et Tab ne changent pas. */
 export const TOUCHES_ORIGINE = {
-  heros: 'h', esquiver: 'e', mouvement: 'm', fouiller: 'f', laisser: 'l', auto: 'o', fin: 't', passer: ' ',
+  heros: 'h', esquiver: 'e', mouvement: 'm', fouiller: 'f', laisser: 'l', auto: 'o', tour: 't', fin: 'n', passer: ' ',
   vitesse: 'v', journal: 'j', regles: 'r', srd: 's', bulle: 'i', aide: '?',
 } satisfies Partial<Record<IdCommande, string>>
 export type ActionTouche = keyof typeof TOUCHES_ORIGINE
@@ -78,6 +78,12 @@ export function lireTouches(lu: unknown): TouchesChoisies {
   for (const a of ACTIONS_TOUCHES) {
     const k = Object.hasOwn(x, a) ? x[a] : undefined
     if (typeof k === 'string' && k === k.toLowerCase() && k !== TOUCHES_ORIGINE[a] && convient(a, k)) choisies[a] = k
+  }
+  // « Finir le tour » et « Finir la manche » ont changé de touche d'origine : si un ancien choix l'occupe déjà, elles en prennent une libre et les choix du joueur restent.
+  for (const a of ['tour', 'fin'] as const) {
+    const prises = new Set(Object.values({ ...TOUCHES_ORIGINE, ...choisies, [a]: '' }))
+    const choisie = (k: string) => Object.values(choisies).includes(k)
+    if (!choisies[a] && choisie(TOUCHES_ORIGINE[a])) choisies[a] = [...'tngkbwxyz'].find((k) => !prises.has(k))
   }
   return new Set(Object.values({ ...TOUCHES_ORIGINE, ...choisies })).size === ACTIONS_TOUCHES.length ? choisies : {}
 }
@@ -119,6 +125,7 @@ export const RACCOURCIS: Raccourci[] = [
   { boutons: ['fouiller'], cmds: ['fouiller'], texte: 'clavier.fouiller' },
   { boutons: ['laisser'], cmds: ['laisser'], texte: 'clavier.laisser' },
   { boutons: ['meneur-auto'], cmds: ['auto'], texte: 'clavier.auto' },
+  { boutons: ['tour'], cmds: ['tour'], texte: 'clavier.tour' },
   { boutons: ['fin'], cmds: ['fin'], texte: 'clavier.fin' },
   { boutons: ['passer'], cmds: ['passer'], texte: 'clavier.passer' },
   { boutons: ['vitesse'], cmds: ['vitesse'], texte: 'clavier.vitesse' },

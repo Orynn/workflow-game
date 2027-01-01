@@ -193,6 +193,7 @@ function bulleAide(nom: string, v: VueCombat, l: Langue): Bulle | null {
       const rang = nom === 'fouiller-avant' ? 'avant' : 'arriere'
       return { titre: t(l, rang === 'avant' ? 'bulle.aide.fouiller.avant' : 'bulle.aide.fouiller.arriere'), sous: action, alerte: alerteDe(motifRefus(p, { type: 'fouiller', heros: h.id, rang }), p, l), lignes: [t(l, 'bulle.aide.fouiller.texte1'), t(l, 'bulle.aide.fouiller.texte2')] }
     }
+    case 'tour': return { titre: t(l, 'combat.pupitre.tour'), lignes: [t(l, 'bulle.aide.tour.texte')] }
     case 'fin': {
       const libres = p.heros.filter((x) => debout(x) && x.action).map((x) => nomCombattant(x, l))
       return { titre: t(l, 'combat.fin.finir'), lignes: [t(l, 'bulle.aide.fin.texte'), ...(libres.length ? [t(l, 'bulle.aide.fin.action', { noms: libres.join(', ') })] : [])] }

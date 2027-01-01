@@ -126,7 +126,7 @@ export const LECONS: Lecon[] = [
     lire: false,
     etapes: [''],
     montre: () => ({ etape: '', cle: 'fin' }),
-    admet: (c) => c.nom === 'fin' || c.nom === 'fin-confirmee',
+    admet: (c) => c.nom === 'tour' || c.nom === 'fin' || c.nom === 'fin-confirmee',
     // La manche est finie quand les monstres ont agi et que la suivante a commencé ; un coup qui attend une réaction n'est pas fini.
     reussie: (_, avant, apres) => apres.manche > avant.manche && apres.phase === 'heros',
     passer: () => ({ type: 'fin' }),

@@ -204,7 +204,7 @@ footer p { max-width: 100ch; overflow-wrap: anywhere }
 .heros-onglets button { background: var(--table); padding: 4px 12px; min-height: 44px; display: grid; text-align: start; line-height: 1.15; font-weight: 700 }
 .heros-onglets button[aria-pressed=true] { background: var(--vitrail); color: var(--encre) }
 .heros-onglets small { font-weight: 400 }
-.commandes .fin { margin-inline-start: auto }
+.commandes .fin { margin-inline-start: auto; font-size: 15px }
 .etat-heros { font-size: 16px; display: flex; align-items: center; gap: 12px }
 .bascule { flex: none; min-height: 40px; padding: 4px 12px }
 .detail { display: none }
@@ -360,7 +360,6 @@ dialog :focus-visible { outline-color: #9c2f12 }
   .boutons button { justify-content: center; padding: 4px 6px; gap: 6px; min-width: 0 }
   .boutons svg { width: 20px; height: 20px }
   .boutons small { display: none }
-  .commandes .fin { padding: 8px 12px; line-height: 1.1 }
 }
 @media (max-width: 350px) { .boutons svg { display: none } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
@@ -721,7 +720,14 @@ button, label, summary, select { touch-action: manipulation }
   .boutons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: auto }
   .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 52px; font-size: 13px; line-height: 1.05; text-align: center }
   .boutons svg { width: 18px; height: 18px }
-  .commandes .fin { width: 92px; min-height: 52px; padding: 4px 6px }
+  /* « Finir la manche » en petit au-dessus de « Finir le tour », à droite des héros et de leurs boutons. */
+  .commandes { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 6px }
+  .commandes > .heros-onglets { grid-area: 1 / 1 }
+  .heros-onglets:has(:nth-child(4)) button { padding: 3px 4px; font-size: 13px; overflow: hidden }
+  .heros-onglets:has(:nth-child(4)) small { font-size: 12px }
+  .commandes > .boutons { grid-area: 2 / 1; align-self: start }
+  .commandes .fin { grid-area: 1 / 2; margin: 0; padding: 2px 4px; min-height: 44px; font-size: 13px; line-height: 1.05 }
+  .commandes .tour { grid-area: 2 / 2; min-height: 52px; padding: 4px 6px; font-weight: 700; line-height: 1.1 }
   .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
   /* La description d'un monstre passe devant la main, avec son bouton pour la fermer. */
   .combat .scene.examen { position: fixed; inset: auto 0 0; z-index: 3; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px 16px 0 0; border-top: 4px solid var(--doux); padding: 14px 16px; align-content: start; box-shadow: 0 -8px 24px #000a }
@@ -783,7 +789,14 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .boutons { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
   .boutons button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 1px; min-height: 50px; font-size: 13px; line-height: 1.05; text-align: center }
   .boutons svg { width: 18px; height: 18px }
-  .commandes .fin { width: 88px; min-height: 50px; padding: 4px 6px; line-height: 1.1 }
+  /* « Finir la manche » en petit au-dessus de « Finir le tour », à droite des héros et de leurs boutons. */
+  .commandes { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 6px }
+  .commandes > .heros-onglets { grid-area: 1 / 1 }
+  .heros-onglets:has(:nth-child(4)) button { padding: 3px 4px; font-size: 13px; overflow: hidden }
+  .heros-onglets:has(:nth-child(4)) small { font-size: 12px }
+  .commandes > .boutons { grid-area: 2 / 1; align-self: start }
+  .commandes .fin { grid-area: 1 / 2; margin: 0; padding: 2px 4px; min-height: 44px; font-size: 13px; line-height: 1.05 }
+  .commandes .tour { grid-area: 2 / 2; min-height: 50px; padding: 4px 6px; font-weight: 700; line-height: 1.1 }
   .main { padding-block: 14px 6px; scroll-padding-inline: 4px }
   .combat > .meneur { grid-area: 1 / 2 / -1 / 2; z-index: 2; margin: 0; border-radius: 0; overflow-y: auto; align-content: start; padding: 8px 12px }
   .meneur h2 { font-size: 24px }
@@ -870,29 +883,36 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   /* Le meneur choisit : la main des héros, inactive, laisse la place au plateau. */
   .combat:has(> .meneur) > div:last-child { display: none }
 
-  /* Le pupitre : « Finir la manche » garde sa place, quel que soit le nombre de boutons. */
+  /* Le pupitre : « Finir la manche », en petit, et « Finir le tour » dessous gardent leur place, quel que soit le nombre de boutons. */
   .pupitre { position: relative; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center }
   .commandes { display: contents }
-  .commandes .fin { position: absolute; inset: 8px 16px auto auto; width: 182px; min-height: 48px; padding-inline: 10px }
+  .commandes :is(.fin, .tour) { position: absolute; inset: 8px 16px auto auto; width: 182px; padding: 4px 10px }
+  .commandes .fin { min-height: 44px }
+  .commandes .tour { top: 58px; min-height: 52px; font-size: 18px; font-weight: 700 }
   .heros-onglets { max-width: calc(100% - 196px) }
   .jetons { margin-inline-end: 196px; gap: 5px 14px }
+  .boutons { flex: 1 0 100%; padding-inline-end: 196px; min-height: 52px; align-items: center; flex-wrap: nowrap; gap: 6px }
+  .boutons button { padding-inline: 10px }
+  .boutons small { display: none }
   .etat-heros { flex: 1 1 340px }
   .pupitre > :is(.detail, .main) { flex: 1 0 100% }
 }
-/* Assez large : les boutons à gauche de la main, « Finir la manche » en gros jeton à droite. */
+/* Assez large : les boutons à gauche de la main, « Finir le tour » en gros jeton à droite, « Finir la manche » en petit au-dessus. */
 @media (min-width: 900px) and (min-height: 501px) {
   .pupitre { display: grid; grid-template-columns: 246px auto minmax(0, 1fr) 132px; grid-template-rows: auto minmax(0, 1fr); gap: 4px 16px }
   .heros-onglets { grid-area: 1 / 1 / auto / 3; max-width: none; flex-wrap: nowrap }
   .jetons { grid-area: 2 / 1; align-self: start; display: grid; grid-template-columns: 1fr 1fr; margin: 4px 0 0 }
-  .boutons { grid-area: 2 / 1; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px }
+  .boutons { grid-area: 2 / 1; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; margin-bottom: 6px }
   .boutons button { min-height: 44px; padding: 4px 9px; font-size: 15px; white-space: normal }
   .boutons svg { width: 20px; height: 20px }
   .boutons small { display: none }
   .pupitre > .etat-heros { grid-area: 1 / 3; justify-self: end }
   .pupitre > .detail { grid-area: 3 / 1 / auto / -1 }
   .pupitre > .main { grid-area: 2 / 2 / auto / 4 }
-  .commandes .fin { position: static; grid-area: 1 / 4 / span 2 / auto; align-self: center; width: 132px; height: 132px; border-radius: 50%; font-size: 18px; font-weight: 700; line-height: 1.15; padding: 12px }
-  .commandes .fin.principal { box-shadow: inset 0 0 0 6px var(--teinte) }
+  .commandes :is(.fin, .tour) { position: static; width: 132px }
+  .commandes .fin { grid-area: 1 / 4; align-self: center; padding: 4px 6px }
+  .commandes .tour { grid-area: 2 / 4; align-self: center; height: 132px; border-radius: 50%; line-height: 1.15; padding: 12px }
+  .commandes .tour.principal { box-shadow: inset 0 0 0 6px var(--teinte) }
   /* Des cartes posées à la main, pas tout à fait droites. */
   .main { justify-content: safe center; padding: 18px 14px 8px; scroll-padding-inline: 14px }
   .carte[data-choisie=true] { transform: translateY(-6px) }
