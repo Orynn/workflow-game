@@ -668,7 +668,10 @@ Trois capacités qui changent un coup reçu se jouent : **Redirect Attack** (che
 
 **Limites connues.** La déviation vise le tireur (le SRD dit « une créature que le géant voit à 60 pieds » : le tireur est toujours la plus naturelle). Projectile magique gratuit, ou lancé avec un emplacement plus haut, renvoie les dés de base du sort. Une carte à plusieurs attaques de sort (Rayon ardent) ne lance le d6 de la carapace qu'une fois pour tout le sort. Le tarrasque n'est ni Petit ni Moyen : la redirection ne le vise jamais.
 
-**Équilibrage** : voir le rapport de la PR (mesures avant et après, `sans-reactions`).
+**Équilibrage** (`npm run equilibrage`, l'argument `sans-reactions` rejoue le jeu d'avant le ticket, mêmes graines). Aucune composition n'a dû changer : aucune rencontre prête ni histoire ne bouge de plus de 8 points.
+- Groupe de départ (guerrier, roublard, clerc, magicien), tous niveaux et difficultés, 40 parties : seules bougent les lignes qui contiennent un chef gobelin ou un géant de pierre. Sur 40 parties le hasard seul fait bouger de 10 points ; les six lignes les plus touchées (géant de pierre, niveaux 5 à 14, élevée et extrême) refaites sur 300 parties : au plus 6 points de moins (« Pont » niveau 5 extrême 71 % → 65 %, niveau 14 extrême 83 % → 77 %), les autres de 0 à 4 points.
+- Groupe de haut niveau (paladin, barbare, druide, magicien), niveaux 11, 14, 17 et 20, élevée et extrême, 100 parties : aucune ligne ne bouge de plus de 1 point.
+- Campagnes (`npm run equilibrage campagne 30 recits`) : « givre » 70 % → 67 % (modérée) et 67 % → 63 % (élevée) ; les autres lignes sont identiques.
 
 **Tests** : `tests/reactions-monstres.test.ts` (chaque capacité : réaction qui se joue, qui ne se joue pas faute de condition, recharge ; échange de rang du chef ; réduction et renvoi du géant ; tarrasque sur 1–5 et sur 6 ; noms retirés de `simplifie`, chaque retrait a sa raison ; mode meneur ; journal, fiche et infobulle en français et en anglais ; combat enregistré et monstre maison sans les champs ; un combat automatique par monstre touché), `tests/monstres.test.ts` (compte du tableau : 26), `tests/langue-*.test.ts` (clés du journal, copies de référence).
 
