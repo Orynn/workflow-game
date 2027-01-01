@@ -16,7 +16,7 @@ import type { Action, Carac, Classe, Evenement, Fiche, Partie, Rang } from '../m
 import { majPaquet, choixListe, rechercheListe, triListe, triDuMenu, rencontresTirables, vueListeRencontres, difficulteDuMenu, groupePret, monstresChoisis, rencontresVisibles, vueFormulaireRencontre, vueFormulaireRenommer, vueConfirmerRemplacer, vueConfirmerOrdre, ordreAffiche, terrainChoisi, vueErreurImport, vueFiche, filtre, vueTrouves, phrasesFichier, type EtatFichier, type OptionsFiche } from './accueil'
 import { exporter, fusionner, lirePartage, TAILLE_MAX } from '../moteur/partage'
 import { cleDepart, cleEntree, entreeDe, RETOURS, vueEcran, type Ecran } from './menu'
-import { BASE, carteChoisie, vueCombat, vueFinManche, type VueCombat } from './combat'
+import { BASE, carteChoisie, vueCombat, herosSuivant, tourFini, vueFinManche, type VueCombat } from './combat'
 import { agirCreateur, nouveauCreateur, vueHerosCree, vueObjetsTrouves, type EtatCreateur } from './createur'
 import { confirmation, vueJournal } from './dialogues'
 import { baseDe, CARTES, sortsConseilles } from '../moteur/cartes'
@@ -113,7 +113,7 @@ function poserFocus(el: HTMLElement | null | undefined) {
 }
 
 /** Où mettre le focus quand celui d'avant a disparu : le premier élément utile de l'écran. */
-const DEPART = ['.reagir .option', '.scene [data-a="passer"]', '.scene.fin button', '.meneur-attaques button', '.main .face', '[data-cle="fin"]', 'main h1']
+const DEPART = ['.reagir .option', '.scene [data-a="passer"]', '.scene.fin button', '.meneur-attaques button', '.main .face', '[data-cle="tour"]', 'main h1']
 function focusDeDepart(): HTMLElement | null {
   for (const sel of DEPART) {
     const el = racine.querySelector<HTMLElement>(sel)
@@ -334,7 +334,8 @@ function avancer() {
   if (!e) {
     const { partie } = suite
     suite = null
-    const memeHeros = partie.heros.find((h) => h.id === vue!.actif && debout(h))
+    // Nouvelle manche : on repart du premier héros debout.
+    const memeHeros = partie.manche === vue.partie.manche && partie.heros.find((h) => h.id === vue!.actif && debout(h))
     vue = { ...vue, partie, scene: null, actif: memeHeros ? vue.actif : (partie.heros.find(debout) ?? partie.heros[0]).id }
     // La scène est finie : dans le tutoriel, la bulle remet le focus sur l'élément de la leçon (voir `majTuto`) ; sinon sur la première chose à faire.
     montreAvant = ''
@@ -1112,6 +1113,15 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   esquive: () => faire({ type: 'esquive', heros: vue!.actif }),
   rang: () => faire({ type: 'rang', heros: vue!.actif }),
   fouiller: ({ id }) => faire({ type: 'fouiller', heros: vue!.actif, rang: id as Rang }),
+  /** Passe au héros suivant ; après le dernier, la manche se finit. Rien n'est perdu : on peut revenir à un héros tant que la manche dure. */
+  tour: () => {
+    if (!vue || suite) return
+    const suivant = herosSuivant(vue)
+    if (!suivant) return executer('fin')
+    const ids = vue.partie.heros.filter((h) => tourFini(vue!, h.id) || h.id === vue!.actif).map((h) => h.id)
+    vue.finis = { manche: vue.partie.manche, ids }
+    toucherActif(suivant)
+  },
   fin: () => {
     if (!vue || suite) return
     const demande = vueFinManche(vue.partie, r.langue)
@@ -1147,7 +1157,7 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     let partie = vue.partie
     for (const monstre of partie.attenteMeneur!) partie = agir(partie, { type: 'meneur', monstre, auto: true })
     poursuivre(partie)
-    focaliser('[data-cle="fin"]')
+    focaliser('[data-cle="tour"]')
   },
   reagir: ({ id, uid }) => faire({ type: 'reagir', heros: id!, uid: uid! }),
   laisser: () => faire({ type: 'laisser' }),
@@ -1159,10 +1169,10 @@ const monstreDuMeneur = () => vue?.partie.monstres.find((m) => m.id === vue!.par
 /** Met le focus sur le premier bouton qui correspond : le bouton cliqué a disparu avec le choix. */
 const focaliser = (sel: string) => poserFocus(racine.querySelector<HTMLElement>(sel))
 
-/** Un choix du meneur ; le focus passe au monstre suivant, ou au bouton de fin de manche quand tout est choisi. */
+/** Un choix du meneur ; le focus passe au monstre suivant, ou à « Finir le tour » quand tout est choisi. */
 function meneurFaire(a: Action) {
   faire(a)
-  focaliser('[data-a="meneur-attaque"], [data-cle="fin"]')
+  focaliser('[data-a="meneur-attaque"], [data-cle="tour"]')
 }
 
 function toucherActif(id: string) {
@@ -2149,6 +2159,7 @@ function lancerRaccourci(cmd: Commande): boolean {
     case 'mouvement': return bouton('rang')
     case 'laisser': return bouton('laisser')
     case 'auto': return bouton('meneur-auto')
+    case 'tour': return bouton('tour')
     case 'fin': return bouton('fin')
     case 'passer': return bouton('passer')
     case 'vitesse': return bouton('vitesse')

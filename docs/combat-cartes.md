@@ -1177,7 +1177,7 @@ Ticket #104. Demande du propriétaire : jouer sans jamais toucher la souris, du 
 **Cadrage.** Dix critères :
 1. Tout est faisable sans souris : accueil, groupe, fiche et import, rencontre, combat, réactions, mode meneur, campagne entière, SRD, règles, journal.
 2. Le focus n'est jamais perdu : après chaque changement d'écran ou action, il est sur un élément utile, visible, avec son contour, jamais caché par le pupitre. Un clic ne fait pas défiler la page plus qu'avant.
-3. Raccourcis du combat, les mêmes en français et en anglais : `1`…`9`, `0` (carte n ; option n pendant une réaction ; attaque n puis cible n pour le meneur), `←` `→` (carte ou cible précédente ou suivante), `↑` `↓` (niveau du sort), `Entrée`, `Échap` (rendre la carte ; revenir au choix de l'attaque), `H` / `Maj+H` (héros), `E`, `M`, `F` (premier rang, puis l'autre), `L`, `O`, `T`, `Espace`, `V`, `J`, `R`, `S`, `I` (infobulle), `?` (la liste). Un raccourci passe par la même commande que le bouton : mêmes refus, mêmes confirmations. Prendre une carte met le focus sur la première cible, ou sur le bouton qui la joue.
+3. Raccourcis du combat, les mêmes en français et en anglais : `1`…`9`, `0` (carte n ; option n pendant une réaction ; attaque n puis cible n pour le meneur), `←` `→` (carte ou cible précédente ou suivante), `↑` `↓` (niveau du sort), `Entrée`, `Échap` (rendre la carte ; revenir au choix de l'attaque), `H` / `Maj+H` (héros), `E`, `M`, `F` (premier rang, puis l'autre), `L`, `O`, `T` (finir le tour), `N` (finir la manche), `Espace`, `V`, `J`, `R`, `S`, `I` (infobulle), `?` (la liste). Un raccourci passe par la même commande que le bouton : mêmes refus, mêmes confirmations. Prendre une carte met le focus sur la première cible, ou sur le bouton qui la joue.
 4. AZERTY et QWERTY : les chiffres se lisent avec `event.code` (`Digit1`, `Numpad1`), sans `Maj` sur un clavier français ; les lettres et `?` avec `event.key`.
 5. Aucun raccourci ne gêne : rien avec `Ctrl`, `Alt` ou `Cmd`, rien dans un champ de saisie ou une liste, un dialogue ouvert garde ses touches, une touche tenue ne joue pas deux fois (sauf les flèches).
 6. Désactivables : case « Raccourcis à une touche », cochée au départ, dans la liste des raccourcis, sauvegardée (WCAG 2.1.4). Tab, Entrée, Échap et les flèches marchent toujours.
@@ -1199,7 +1199,7 @@ Hors périmètre : manette.
 - Infobulles : `tabindex="0"` sur le nom d'un rang et sur la pioche, un seul arrêt de `Tab` pour les quatre jetons (les flèches passent de l'un à l'autre), et sur le terrain de l'accueil. Les pastilles d'état sont dans le bouton de leur figure, dont l'infobulle les décrit.
 - Tests : `tests/clavier.test.ts` (chaque ligne du tableau, AZERTY, champ, dialogue, `Ctrl`, répétition, raccourcis coupés, réaction, meneur, animation, sauvegarde sans le réglage, table et liste affichée).
 
-**Changer les touches.** Demande du propriétaire. Les quatorze actions à une touche peuvent en changer ; chiffres, flèches, `Tab`, `Entrée` et `Échap` sont fixes.
+**Changer les touches.** Demande du propriétaire. Les quinze actions à une touche peuvent en changer ; chiffres, flèches, `Tab`, `Entrée` et `Échap` sont fixes.
 - Dans la liste des raccourcis, la touche d'une action est un bouton : on le choisit, puis on appuie sur la nouvelle touche. `Échap`, `Tab` ou un clic ailleurs annulent.
 - Une touche déjà prise s'échange : l'autre action reçoit l'ancienne touche, et un message le dit. Aucune action n'est jamais sans touche.
 - Refusés : chiffres, touches nommées (`F1`…), `Ctrl`, `Alt`, `Cmd`. `Espace` ne sert qu'à « Passer », car elle appuie sur les boutons. Le héros suivant veut une lettre, car `Maj` donne le précédent. Un échange qui casserait ces règles est refusé.
@@ -1774,7 +1774,7 @@ Tests : `tests/ordinateur.test.ts`, `tests/menu.test.ts`.
 
 ## Jouer sur ordinateur
 Dès 701 px de large et 501 px de haut (section « Ordinateur » de `style.css`), tablettes comprises. La règle : l'action suivante reste à l'écran et ne change pas de place.
-1. Combat : « Finir la manche » garde sa place à droite. Il est discret tant qu'un héros a encore son action, puis mis en avant.
+1. Combat : « Finir le tour » garde sa place à droite, avec « Finir la manche » en petit au-dessus (à toutes les tailles). « Finir le tour » est mis en avant quand le héros actif a joué son action. Il passe au héros debout suivant dont le tour n'est pas fini ; après le dernier, il finit la manche, avec la confirmation habituelle. Les règles ne changent pas : les héros jouent dans l'ordre voulu, et on peut revenir à un héros tant que la manche dure (`VueCombat.finis`, gardé par l'écran, pas par la partie). Une nouvelle manche repart du premier héros debout.
 2. Une carte à sacrifier ou à jouer porte son bouton en bas ; son nom et son texte restent lisibles.
 3. Après un clic, aucune infobulle ne s'ouvre tant que la souris n'a pas bougé (`bulles.ts`).
 4. À partir de 1600 px, les combattants sont plus larges ; jusqu'à 820 px de haut, les cartes de la main perdent leur dessin et les fenêtres des combattants raccourcissent, pour garder les deux camps à l'écran.

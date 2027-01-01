@@ -61,11 +61,12 @@ describe('1. le tableau, ligne par ligne', () => {
     expect(cmd(touche('h'))).toEqual({ c: 'heros', sens: 1 })
     expect(cmd(touche('H', { shift: true }))).toEqual({ c: 'heros', sens: -1 })
   })
-  it('E, M, F, T : esquiver, avancer ou reculer, fouiller, finir la manche', () => {
+  it('E, M, F, T, N : esquiver, avancer ou reculer, fouiller, finir le tour, finir la manche', () => {
     expect(cmd(touche('e'))).toEqual({ c: 'esquiver' })
     expect(cmd(touche('m'))).toEqual({ c: 'mouvement' })
     expect(cmd(touche('f'))).toEqual({ c: 'fouiller' })
-    expect(cmd(touche('t'))).toEqual({ c: 'fin' })
+    expect(cmd(touche('t'))).toEqual({ c: 'tour' })
+    expect(cmd(touche('n'))).toEqual({ c: 'fin' })
   })
   it('L : laisser passer, seulement pendant une réaction', () => {
     expect(cmd(touche('l'), ctx({ phase: 'reaction' }))).toEqual({ c: 'laisser' })
@@ -259,7 +260,7 @@ describe('7. on les voit', () => {
   })
   it('les boutons du combat portent leur touche', () => {
     const html = vueCombat(vue(partie()))
-    for (const [b, k] of [['esquive', 'E'], ['rang', 'M'], ['fouiller-avant', 'F'], ['fin', 'T'], ['vitesse', 'V'], ['journal', 'J'], ['regles', 'R'], ['srd', 'S'], ['raccourcis', '?']]) {
+    for (const [b, k] of [['esquive', 'E'], ['rang', 'M'], ['fouiller-avant', 'F'], ['tour', 'T'], ['fin', 'N'], ['vitesse', 'V'], ['journal', 'J'], ['regles', 'R'], ['srd', 'S'], ['raccourcis', '?']]) {
       expect(html, b).toMatch(new RegExp(`data-cle="${b}"[^>]*aria-keyshortcuts="${k}"`))
     }
   })
@@ -348,15 +349,15 @@ describe('10. changer les touches', () => {
     reglerTouches({ fin: 'g' })
     expect(cmd(touche('g'))).toEqual({ c: 'fin' })
     expect(cmd(touche('G'))).toEqual({ c: 'fin' })
-    expect(cmd(touche('t'))).toBeNull()
+    expect(cmd(touche('n'))).toBeNull()
   })
   it('une touche déjà prise : les deux actions échangent, et l’échange inverse revient à l’origine', () => {
     const x = change('fin', 'e')
-    expect(x).toEqual({ ok: true, choisies: { fin: 'e', esquiver: 't' }, echange: 'esquiver' })
-    expect(change('fin', 't', x.ok ? x.choisies : {})).toEqual({ ok: true, choisies: {}, echange: 'esquiver' })
+    expect(x).toEqual({ ok: true, choisies: { fin: 'e', esquiver: 'n' }, echange: 'esquiver' })
+    expect(change('fin', 'n', x.ok ? x.choisies : {})).toEqual({ ok: true, choisies: {}, echange: 'esquiver' })
   })
   it('la même touche : rien ne change', () => {
-    expect(change('fin', 't')).toEqual({ ok: true, choisies: {} })
+    expect(change('fin', 'n')).toEqual({ ok: true, choisies: {} })
   })
   it('refuse les chiffres (AZERTY compris), les touches nommées, et Ctrl, Alt ou Cmd', () => {
     for (const x of [change('fin', 'é', {}, { code: 'Digit2' }), change('fin', '1', {}, { code: 'Numpad1' }), change('fin', 'F1'), change('fin', 'Enter'), change('fin', 'ArrowUp'), change('fin', 'g', {}, { ctrl: true }), change('fin', 'g', {}, { alt: true }), change('fin', 'g', {}, { meta: true })]) expect(x).toEqual({ ok: false, raison: 'touche' })
@@ -364,7 +365,7 @@ describe('10. changer les touches', () => {
   it('Espace ne sert qu’à « Passer » ; un échange qui la donnerait à une autre action est refusé', () => {
     expect(convient('fin', ' ')).toBe(false)
     expect(change('fin', ' ')).toEqual({ ok: false, raison: 'touche' })
-    expect(change('passer', 't')).toEqual({ ok: false, raison: 'prise', par: 'fin' })
+    expect(change('passer', 't')).toEqual({ ok: false, raison: 'prise', par: 'tour' })
     expect(change('passer', 'p')).toEqual({ ok: true, choisies: { passer: 'p' } })
   })
   it('« Passer » sur une lettre marche même si le focus est sur un bouton', () => {
@@ -382,6 +383,11 @@ describe('10. changer les touches', () => {
     expect(lireTouches({ fin: 'g', esquiver: 3, journal: 'F1', inconnue: 'x', vitesse: 'W' })).toEqual({ fin: 'g' })
     expect(lireTouches({ fin: 'e' })).toEqual({})
     for (const x of [null, undefined, 'x', 4, []]) expect(lireTouches(x)).toEqual({})
+  })
+  it('des touches choisies avant « Finir le tour » restent : les deux boutons de fin prennent une touche libre', () => {
+    expect(lireTouches({ fin: 'e', esquiver: 't' })).toEqual({ fin: 'e', esquiver: 't', tour: 'n' })
+    expect(lireTouches({ vitesse: 'n' })).toEqual({ vitesse: 'n', fin: 'g' })
+    expect(lireTouches({ vitesse: 't', journal: 'n' })).toEqual({ vitesse: 't', journal: 'n', tour: 'g', fin: 'k' })
   })
   it('le choix est sauvegardé ; une sauvegarde sans lui a les touches d’origine', () => {
     expect(charger().touches).toEqual({})

@@ -145,7 +145,7 @@ describe('pupitre du combat', () => {
     expect(en).toContain('lang="en"')
     expect(vuePupitre(vue('fr', 2, f))).not.toContain('lang=')
     for (const b of en.match(/<button class="face"[^>]*>/g)!) expect(b).not.toContain('lang=')
-    for (const s of ['data-cle="esquive" data-bulle="aide|esquive" aria-disabled="false" aria-keyshortcuts="E" lang="en">', 'data-cle="fin" data-bulle="aide|fin" aria-keyshortcuts="T" lang="en">End the round</button>', 'lang="en">Auto reactions: on</button>']) expect(en.includes(s), s).toBe(true)
+    for (const s of ['data-cle="esquive" data-bulle="aide|esquive" aria-disabled="false" aria-keyshortcuts="E" lang="en">', 'data-cle="fin" data-bulle="aide|fin" aria-keyshortcuts="N" lang="en">End the round</button>', 'aria-keyshortcuts="T" lang="en">End the turn<span', 'lang="en">Auto reactions: on</button>']) expect(en.includes(s), s).toBe(true)
   })
   it('10. attributs, classes et ordre des boutons identiques dans les deux langues', () => {
     for (const [i, f, n] of [[0, () => {}, 1], [1, soins, 5], [2, (v: VueCombat) => { v.auto = [actif(v).id] }, 1], [0, (v: VueCombat) => { actif(v).rang = 'avant' }, 1]] as [number, Modif, number][]) {

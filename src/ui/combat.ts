@@ -40,6 +40,8 @@ export interface VueCombat {
   animations?: boolean
   /** Héros dont les réactions sont automatiques. */
   auto: string[]
+  /** Héros dont le joueur a fini le tour, pendant cette manche. Gardé ici : les règles laissent les héros jouer dans l'ordre voulu. */
+  finis?: { manche: number; ids: string[] }
   /** Langue des éléments fixes du combat (barre du haut, fenêtres) ; absente : français. */
   langue?: Langue
   /** Combat d'une campagne : pas de « Rejouer », « Continuer » rend la main à la campagne, et « Abandonner » compte comme une défaite. */
@@ -219,6 +221,16 @@ function rang(v: VueCombat, camp: 'heros' | 'monstres', r: Rang, cibles: string[
   // Pas de `lang` sur le groupe : il contient les figures, qui restent en français.
   const aria = `${t(l, camp === 'heros' ? 'combat.camp.heros' : 'combat.camp.monstres')}, ${rangBas(r, l)}${couvert ? t(l, 'combat.couvert.aria', { nom: nomCouvert(couvert, l).toLowerCase(), bonus: BONUS_COUVERT }) : ''}${zone ? t(l, 'combat.zone.aria', { nom: nomZone(zone, l).toLowerCase(), degats: degatsZone(zone, l) }) : ''}${voile ? t(l, 'combat.voile.aria', { nom: nomVoile(v.partie, voile, l).toLowerCase() }) : ''}`
   return `<div class="rang ${camp} ${r}" data-couvert="${!!couvert}" data-danger="${!!zone}" role="group" aria-label="${aria}"><span class="nom-rang" tabindex="0" data-bulle="aide|${r}|${camp}"${a}>${t(l, r === 'avant' ? 'combat.rang.avant' : 'combat.rang.arriere')}</span>${etiquette}${etiquetteZone}${etiquetteVoile}<div style="--n:${Math.max(1, occupants.length)};--p:${occupants.length > 5 ? Math.ceil(occupants.length / 2) : Math.max(1, occupants.length)}">${occupants.map((c) => figure(v, c, cibles, carte)).join('')}</div></div>`
+}
+
+/** Le joueur a-t-il fini le tour de ce héros, dans la manche en cours ? */
+export const tourFini = (v: VueCombat, id: string) => v.finis?.manche === v.partie.manche && v.finis.ids.includes(id)
+
+/** Le prochain héros debout dont le tour n'est pas fini, après le héros actif ; `null` s'il n'en reste pas : la manche peut finir. */
+export function herosSuivant(v: VueCombat): string | null {
+  const { heros } = v.partie
+  const i = heros.findIndex((h) => h.id === v.actif)
+  return [...heros.slice(i + 1), ...heros.slice(0, i)].find((h) => debout(h) && !tourFini(v, h.id))?.id ?? null
 }
 
 /** Demande avant de finir la manche s'il reste une action à un héros debout. Une action bonus, un déplacement ou une réaction ne comptent pas. */
@@ -502,12 +514,13 @@ export function vuePupitre(v: VueCombat): string {
   const detail = message || (selection ? texteCarte(selection, langue) : '')
   const risque = h.rang === 'avant' && menace(p)
   return `<section class="pupitre ${h.classe}" aria-label="${t(langue, 'combat.pupitre.main', { nom: esc(nomCombattant(h, langue)) })}">
-    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
+    <div class="commandes"><div class="heros-onglets" role="group" aria-label="${t(langue, 'combat.pupitre.heros')}"${l}>${p.heros.map((x) => `<button class="${x.classe}" data-a="actif" data-id="${x.id}" data-cle="onglet-${x.id}" data-bulle="onglet|${x.id}" aria-pressed="${x.id === h.id}">${esc(nomCombattant(x, langue))}<small>${t(langue, !debout(x) ? 'combat.pupitre.etat.hors' : tourFini(v, x.id) ? 'combat.pupitre.etat.fini' : x.action ? 'combat.pupitre.etat.action' : x.bonus ? 'combat.pupitre.etat.bonus' : 'combat.pupitre.etat.joue')}</small></button>`).join('')}</div>
       <ul class="jetons" data-cle="jetons">${jeton(t(langue, 'combat.pupitre.jeton.action'), h.action, 'action', langue)}${jeton(t(langue, 'combat.pupitre.jeton.bonus'), h.bonus, 'bonus', langue)}${jeton(t(langue, 'combat.pupitre.jeton.deplacement'), h.mouvement, 'mouvement', langue)}${jeton(t(langue, 'combat.pupitre.jeton.reaction'), h.reaction, 'reaction', langue)}</ul>
       <div class="boutons"><button class="secondaire" data-a="esquive" data-cle="esquive" data-bulle="aide|esquive" aria-disabled="${!h.action}"${aks('esquive')}${l}>${icone('dodging')}${t(langue, 'combat.pupitre.esquiver')}</button>
       <button class="secondaire" data-a="rang" data-cle="rang" data-bulle="aide|rang" aria-disabled="${!h.mouvement}"${aks('rang')}${l}>${icone('run')}${t(langue, h.rang === 'avant' ? 'combat.pupitre.reculer' : 'combat.pupitre.avancer')}${risque && h.mouvement ? `<small>${t(langue, 'combat.pupitre.expose')}</small>` : ''}</button>
       ${(['avant', 'arriere'] as const).map((r) => `<button class="secondaire" data-a="fouiller" data-id="${r}" data-cle="fouiller-${r}" data-bulle="aide|fouiller-${r}" aria-disabled="${!h.action}"${aks('fouiller')}${l}>${icone('torch')}${t(langue, r === 'avant' ? 'combat.pupitre.fouiller.avant' : 'combat.pupitre.fouiller.arriere')}</button>`).join('')}</div>
-      <button class="${p.heros.some((x) => debout(x) && x.action) ? 'secondaire' : 'principal'} fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${aks('fin')}${l}>${t(langue, 'combat.fin.finir')}</button></div>
+      <button class="secondaire fin" data-a="fin" data-cle="fin" data-bulle="aide|fin"${aks('fin')}${l}>${t(langue, 'combat.fin.finir')}</button>
+      <button class="${h.action && debout(h) ? 'secondaire' : 'principal'} tour" data-a="tour" data-cle="tour" data-bulle="aide|tour"${aks('tour')}${l}>${t(langue, 'combat.pupitre.tour')}<span class="sr"> (${esc(nomCombattant(h, langue))})</span></button></div>
     <div class="etat-heros">${[...h.main, ...h.pioche, ...h.defausse].some((c) => CARTES[c.carte].reaction) ? `<button class="secondaire bascule" data-a="auto" data-id="${h.id}" data-cle="auto" data-bulle="aide|auto" aria-pressed="${v.auto.includes(h.id)}"${l}>${t(langue, v.auto.includes(h.id) ? 'combat.pupitre.auto.oui' : 'combat.pupitre.auto.non')}</button>` : ''}${choixNiveau(v, h, selection, langue) || `<p${l}>${t(langue, 'combat.pupitre.statut', { attaque: signe(bonusAttaque(h) + (h.etats.beni ? 2 : 0)), dd: ddSorts(h) })}${i.progression ? `. ${sortsRestants(h.emplacements, langue)}` : ''}${h.concentration ? `. ${t(langue, 'combat.pupitre.concentre', { carte: balisesFr(esc(nomCarteMarque(CARTES[h.concentration], langue)), langue) })}` : ''}. ${t(langue, 'combat.pupitre.pioche', { pioche: h.pioche.length, defausse: h.defausse.length })}</p>`}</div>
     ${detail ? `<p class="detail"${message || !selection ? l : texteTraduit(selection, langue) ? l : langue === 'en' ? ' lang="fr"' : ''}>${balisesFr(esc(detail), langue)}</p>` : ''}
     <ul class="main">${debout(h) ? carteHtml(v, h, BASE, baseDe(h), langue, 1) + h.main.map((c, i) => carteHtml(v, h, c.uid, CARTES[c.carte], langue, i + 2)).join('') : `<li class="vide"${l}>${t(langue, 'combat.pupitre.terre', { nom: esc(nomCombattant(h, langue)) })}</li>`}</ul>
