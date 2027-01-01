@@ -967,7 +967,9 @@ function finConcentrationMonstre(p: Partie, m: Monstre, dire = true) {
   const sort = attaquesDe(m).find((a) => (m.concentre === 'beni' ? a.soutien : a.zone))
   if (m.concentre === 'voile' && p.voile?.source === m.id) delete p.voile
   for (const c of p.monstres) for (const e of Object.keys(c.etats) as Etat[]) if (c.etats[e]!.source === m.id) delete c.etats[e]
+  const visible = m.concentre === 'disparition'
   delete m.concentre
+  if (dire && visible) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.disparition.fin', { c: C(m) }) })
   if (dire && sort) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.concentration.monstre', { c: C(m), a: A(m, sort) }) })
 }
 
@@ -1068,6 +1070,8 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
     return 0
   }
   m.pv -= montant
+  // Membres détachés : les dégâts tranchants d'un tour de héros s'additionnent (voir `detacherMembres`).
+  if (coup === 'tranchant' && type === 'arme' && profilDe(m).membre) m.tranchant = (m.tranchant ?? 0) + montant
   // Les coups d'un héros avalé comptent pour le faire recracher.
   if (h?.etats.avale?.monstre === m.id) m.dedans = (m.dedans ?? 0) + montant
   noter(p, { genre: 'degats', cible: m.id, montant, ...msg('journal.degats', { c: C(m), n: montant }) })
@@ -1174,18 +1178,97 @@ function numeroter(p: Partie, profil: string) {
  * Des monstres rejoignent le combat, dans la limite de `MONSTRES_MAX` monstres debout. Ils arrivent sur le rang de leur profil,
  * n'agissent pas cette manche-ci (`arrivee`) et ne tirent aucune carte du destin. Les lignes de journal déjà écrites reprennent le nom actuel.
  */
-function invoquer(p: Partie, { profil, nombre }: { profil: string; nombre: number }) {
+function invoquer(p: Partie, { profil, nombre }: { profil: string; nombre: number }, maitre?: Monstre): Monstre[] {
   const place = Math.max(0, MONSTRES_MAX - p.monstres.filter(debout).length)
   const arrives = Math.min(nombre, place)
+  // Un monstre venu par une capacité (`maitre`) écrit son propre message.
   if (!arrives) {
-    noter(p, { genre: 'info', ...msg('journal.invoque.aucun') })
-    return
+    if (!maitre) noter(p, { genre: 'info', ...msg('journal.invoque.aucun') })
+    return []
   }
-  const neufs = Array.from({ length: arrives }, (_, i) => ({ ...creerMonstre(`m${p.monstres.length + i}`, profil, PROFILS[profil].nom), arrivee: p.manche }))
+  const neufs = Array.from({ length: arrives }, (_, i) => ({ ...creerMonstre(`m${p.monstres.length + i}`, profil, PROFILS[profil].nom), arrivee: p.manche, ...(maitre && { maitre: maitre.id }) }))
   p.monstres.push(...neufs)
   numeroter(p, profil)
   for (const e of p.journal) if (e.cle) e.texte = texteFrancais(p, { cle: e.cle, params: e.params })
-  noter(p, { genre: 'info', ...msg('journal.invoque', { n: arrives, liste: `c:${neufs.map((x) => x.id).join(',')}` }) })
+  if (!maitre) noter(p, { genre: 'info', ...msg('journal.invoque', { n: arrives, liste: `c:${neufs.map((x) => x.id).join(',')}` }) })
+  return neufs
+}
+
+/** Monstres debout que ce maître tient, d'un profil (ses spectres, ses arbres). */
+const tenusDe = (p: Partie, maitre: Monstre, profil: string) => p.monstres.filter((x) => x.maitre === maitre.id && x.profil === profil && debout(x))
+
+/**
+ * Membres détachés (Loathsome Limbs) : à la fin d'un tour de héros, un monstre blessé qui a subi le seuil de dégâts tranchants pendant ce tour perd un membre,
+ * qui devient un monstre de son profil (il agira à la manche suivante). Un membre n'en perd pas d'autre : son profil n'a pas cette capacité.
+ */
+function detacherMembres(p: Partie) {
+  for (const m of p.monstres) {
+    const d = profilDe(m).membre
+    const coup = m.tranchant ?? 0
+    delete m.tranchant
+    if (!d || !debout(m) || !blesse(m) || coup < d.seuil || (m.membres ?? 0) >= d.fois) continue
+    const [membre] = invoquer(p, { profil: d.profil, nombre: 1 }, m)
+    if (!membre) {
+      noter(p, { genre: 'info', cible: m.id, ...msg('journal.membre.plein', { c: C(m) }) })
+      continue
+    }
+    m.membres = (m.membres ?? 0) + 1
+    noter(p, { genre: 'info', cible: m.id, ...msg('journal.membre', { c: C(m), d: C(membre) }) })
+  }
+}
+
+/** Le héros meurt : son esprit se lève si un monstre qui en a le pouvoir le tient à portée (Create Specter : 10 pieds, un seul rang de distance, et jamais plus de `max` à la fois). Tous les héros sont humanoïdes. */
+function leverEsprit(p: Partie, h: Heros) {
+  const maitre = p.monstres.find((m) => present(m) && !agitPas(m) && profilDe(m).leve && auraAPortee(m.rang, h.rang, 10))
+  const d = maitre && profilDe(maitre).leve
+  if (!maitre || !d || tenusDe(p, maitre, d.profil).length >= d.max) return
+  const [esprit] = invoquer(p, { profil: d.profil, nombre: 1 }, maitre)
+  if (!esprit) return noter(p, { genre: 'info', cible: h.id, ...msg('journal.specter.plein',{ c: C(maitre), c2: C(h) }) })
+  noter(p, { genre: 'info', auteur: maitre.id, cible: h.id, ...msg('journal.specter', { c: C(maitre), c2: C(h), d: C(esprit) }) })
+}
+
+/**
+ * Capacités que le monstre joue tout seul au début de son tour, sans coûter son attaque (mode meneur compris) : ses arbres (Animate Trees), puis le vol de vie (Consume Life).
+ * Les deux sont une action ou une action bonus du SRD ; le jeu ne joue qu'une de ces capacités par tour (`bonusManche`). Vrai s'il en a joué une.
+ */
+function capaciteAutomatique(p: Partie, m: Monstre): boolean {
+  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.bonusManche === p.manche) return false
+  const pr = profilDe(m)
+  // Les arbres : une seule fois, s'il y a de la place, et jamais par un arbre animé.
+  if (pr.arbres && !m.maitre && !m.arbresAnimes && tenusDe(p, m, pr.arbres.profil).length < pr.arbres.nombre && p.monstres.filter(debout).length < MONSTRES_MAX) {
+    const nombre = pr.arbres.nombre - tenusDe(p, m, pr.arbres.profil).length
+    const arbres = invoquer(p, { profil: pr.arbres.profil, nombre }, m)
+    m.arbresAnimes = true
+    m.bonusManche = p.manche
+    noter(p, { genre: 'info', auteur: m.id, ...msg('journal.arbres', { c: C(m), n: arbres.length, liste: `c:${arbres.map((x) => x.id).join(',')}` }) })
+    return true
+  }
+  const vol = pr.consomme
+  const victime = vol && !m.etats.silence && p.heros.find((h) => !debout(h) && !h.mort && auraAPortee(m.rang, h.rang, 5))
+  if (vol && victime) {
+    m.bonusManche = p.manche
+    rompreFragiles(m, p)
+    if (sauver(p, victime, 'con', vol.dd, W('volDeVie'))) return true
+    victime.mort = true
+    const gain = Math.min(Array.from({ length: vol.des }, () => Math.floor(alea(p) * vol.faces) + 1).reduce((a, b) => a + b, 0), m.pvMax - m.pv)
+    m.pv += gain
+    noter(p, { genre: 'soin', auteur: m.id, cible: victime.id, montant: gain, ...msg('journal.consomme', { c: C(m), c2: C(victime), n: gain }) })
+    leverEsprit(p, victime)
+    return true
+  }
+  return false
+}
+
+/**
+ * Disparition (Vanish) : à la fin de la manche, un monstre blessé de plus d'un tiers qui n'a pas servi son action bonus disparaît (comme les sorts de protection, il s'en sert quand il est menacé) ;
+ * il reste invisible jusqu'à sa prochaine attaque, ou tant qu'il se concentre.
+ */
+function disparaitre(p: Partie, m: Monstre) {
+  if (!debout(m) || agitPas(m) || !profilDe(m).disparition || !blesseAuTiers(m) || m.concentre || m.etats.invisible || m.bonusManche === p.manche) return
+  m.bonusManche = p.manche
+  m.concentre = 'disparition'
+  m.etats.invisible = { jusqua: null, fragile: true, source: m.id }
+  noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.disparait', { c: C(m) }) })
 }
 
 /** Dégâts que le héros a subis (ceux que ses PV temporaires ont absorbés comptent aussi) : ce que la vie drainée prend en PV maximum. */
@@ -1784,8 +1867,13 @@ function protectionUtile(p: Partie, m: Monstre, a: AttaqueMonstre): boolean {
 }
 
 /** Un monstre qui attaque ne reste pas à l'abri de son sanctuaire (ni invisible, si c'était par un sort fragile). */
-function rompreFragiles(m: Monstre) {
+function rompreFragiles(m: Monstre, p?: Partie) {
   for (const e of Object.keys(m.etats) as Etat[]) if (m.etats[e]!.fragile) delete m.etats[e]
+  // Disparition : l'invisibilité tombe avec l'attaque, la concentration aussi.
+  if (m.concentre === 'disparition') {
+    delete m.concentre
+    if (p) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.disparition.fin', { c: C(m) }) })
+  }
 }
 
 /** Le monstre lance son sort de protection : les états sont posés ou levés, le journal nomme le lanceur et le sort. */
@@ -2391,7 +2479,7 @@ function derouler(p: Partie, opportunite: boolean) {
     }
     if (a.type === 'souffle') {
       if (!coup.legendaire) m.epuisees.push(coup.attaque)
-      rompreFragiles(m)
+      rompreFragiles(m, p)
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...(a.seul ? msg('journal.vise.heros', { c: C(m), a: A(m, a), c2: C(h) }) : msg('journal.vise.rang', { c: C(m), a: A(m, a), r: R(h.rang) })) })
       for (const x of visesPar(p, a, h)) subir(p, m, x, a, m.etats.affaibli?.valeur ?? 0)
       if (verifierFin(p)) return
@@ -2417,7 +2505,7 @@ function derouler(p: Partie, opportunite: boolean) {
     if (resultat === 'critique' && possede(h, 'adamantine-armor')) resultat = 'touche'
     delete m.etats.gene
     delete h.etats.vise
-    rompreFragiles(m)
+    rompreFragiles(m, p)
     noter(p, {
       genre: 'attaque', auteur: m.id, cible: h.id, resultat, ...msg(coup.opportunite ? 'journal.monstre.opportunite' : coup.legendaire ? 'journal.monstre.legendaire' : 'journal.monstre', { c: C(m), a: A(m, a), c2: C(h), w: W(resultat) }),
       destin: { ...t, bonus, total, contre: ca, camp: 'monstres' },
@@ -2442,7 +2530,7 @@ function derouler(p: Partie, opportunite: boolean) {
   if (!opportunite) {
     finManche(p)
     if (p.phase === 'heros') {
-      for (const m of p.monstres) jouerBonus(p, m, true)
+      for (const m of [...p.monstres]) { jouerBonus(p, m, true); disparaitre(p, m) }
       debutManche(p)
     }
   }
@@ -2719,7 +2807,9 @@ function debutManche(p: Partie) {
       if (verifierFin(p)) return
     }
   }
-  for (const m of p.monstres) {
+  // Les sorts qui se répètent comptent pour un tour : leurs coups tranchants détachent un membre comme les autres.
+  detacherMembres(p)
+  for (const m of [...p.monstres]) {
     // Invoqué pendant ce début de manche : il annoncera son intention à la manche suivante.
     if (m.arrivee === p.manche) continue
     if (present(m) && m.etats.ronge) {
@@ -2776,6 +2866,7 @@ function destinee(p: Partie, h: Heros) {
   const suite = releve ? msg('journal.mourant.releve', { c: C(h) }) : h.mort ? msg('journal.mourant.meurt', { c: C(h) }) : h.succes >= 3 ? msg('journal.mourant.stable', { c: C(h) }) : msg('journal.mourant.lutte', { c: C(h), succes: h.succes, echecs: h.echecs })
   if (releve) h.succes = h.echecs = 0
   noter(p, { genre: 'sauvegarde', cible: h.id, resultat: v >= 10 || possede(h, 'periapt-of-wound-closure') ? 'reussie' : 'manquee', ...suite, destin: { ...t, bonus: 0, total: v, contre: 10, camp: 'heros' } })
+  if (h.mort) leverEsprit(p, h)
 }
 
 /** Protections permanentes : résistance à un élément du druide, de l'ensorceleur et de l'occultiste. */
@@ -2851,7 +2942,8 @@ function agirBrut(avant: Partie, a: Action): Partie {
     finTourHeros(p)
     relacher(p)
     // Un sort en action bonus peut tuer (la fosse de Pas brumeux) : la fin du combat est alors à vérifier.
-    if (p.monstres.map((m) => jouerBonus(p, m)).some(Boolean) && verifierFin(p)) return p
+    // Les capacités automatiques (arbres, vol de vie) passent avant les sorts en action bonus ; une copie de la liste, car elles font venir des monstres.
+    if ([...p.monstres].map((m) => capaciteAutomatique(p, m) || jouerBonus(p, m)).some(Boolean) && verifierFin(p)) return p
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { legendaire } = profilDe(m)
       const attaques = attaquesDe(m)
@@ -2906,6 +2998,8 @@ function agirBrut(avant: Partie, a: Action): Partie {
       return p
     }
     enTenant(h, base, () => jouer(p, h, carte, a.cible, a.effort?.length ?? 0))
+    // Fin du tour du héros : les membres détachés par ses coups.
+    detacherMembres(p)
     // Un héros tombé pendant sa propre action n'a plus de concentration.
     if (h.concentration === carte.id && !maintien) h.concentrationNiveau = depense + 1
     const presence = h.presences.find((x) => x.carte === carte.id)

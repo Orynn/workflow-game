@@ -179,7 +179,8 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
     if (a.siAvantage || a.proche || a.magie || a.si || a.puis || a.ensuite || a.dechainement || a.lycanthropie || a.rongeArmure || a.aussi) laisse.add('trait')
   }
   if (profil.phases?.length) laisse.add('phases')
-  if (profil.phases?.some((f) => f.invoque)) laisse.add('invocation')
+  if (profil.phases?.some((f) => f.invoque) || profil.membre || profil.leve || profil.arbres) laisse.add('invocation')
+  if (profil.consomme || profil.disparition) laisse.add('trait')
   if (profil.legendaire) laisse.add('legendaire')
   if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.cache || profil.esquive || profil.absorbe || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.auras?.length || profil.autorite || profil.rongeArmes || profil.corrosionMentale || profil.redirige || profil.detourne || profil.carapace || profil.divise || profil.coups || profil.immunitesEtats.length) laisse.add('trait')
 

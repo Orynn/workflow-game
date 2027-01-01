@@ -362,6 +362,11 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     ...(pr.cache ? [t(l, 'monstre.part.cache', { bonus: signe(pr.cache.bonus), dd: pr.cache.dd })] : []),
     ...(pr.esquive ? [t(l, 'monstre.part.esquive')] : []),
     ...(pr.contresort ? [t(l, 'monstre.part.contresort', { dd: pr.contresort.dd, fois: pr.contresort.fois ? t(l, 'monstre.part.contresort.fois', { n: pr.contresort.fois }) : '' })] : []),
+    ...(pr.membre ? [t(l, 'monstre.part.membre', { seuil: pr.membre.seuil, fois: pr.membre.fois, monstre: nomMonstre(PROFILS[pr.membre.profil], l) })] : []),
+    ...(pr.leve ? [t(l, 'monstre.part.leve', { max: pr.leve.max, monstre: nomMonstre(PROFILS[pr.leve.profil], l) })] : []),
+    ...(pr.arbres ? [t(l, 'monstre.part.arbres', { n: pr.arbres.nombre })] : []),
+    ...(pr.consomme ? [t(l, 'monstre.part.consomme', { dd: pr.consomme.dd, des: pr.consomme.des, faces: pr.consomme.faces })] : []),
+    ...(pr.disparition ? [t(l, 'monstre.part.disparition')] : []),
     ...(pr.divise ? [t(l, 'monstre.part.divise', { seuil: pr.divise.seuil, fois: pr.divise.fois, coups: pr.divise.types.map((x) => (x === 'foudre' ? nomDegats(x, l) : t(l, `coup.${x}` as Cle))).join(t(l, 'monstre.attaque.ou')) })] : []),
     ...(['immunise', 'resiste', 'vulnerable'] as const).flatMap((k) => {
       const liste = pr.coups?.[k === 'immunise' ? 'immunites' : k === 'resiste' ? 'resistances' : 'vulnerabilites'] ?? []

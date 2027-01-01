@@ -585,6 +585,14 @@ function profil(m) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Arbres animés (1 fois par jour : une fois par combat) : des monstres du même profil, sans cette capacité. Le jeu les joue au début du tour du monstre, sans lui coûter son attaque.
+    const arbres = nom === 'Animate Trees' && texte.match(/animates up to (one|two|three|four) trees? it can see/)
+    if (arbres) { p.arbres = { profil: p.id, nombre: { one: 1, two: 2, three: 3, four: 4 }[arbres[1]] }; continue }
+    // Vol de vie : un héros à 0 PV que le monstre voit, sauvegarde de Constitution ; raté, il meurt et le monstre regagne des PV.
+    const vol = nom === 'Consume Life' && genre === 'bonus' && texte.match(/SAVE:con (?:DC )?(\d+),[^.]*that has 0 Hit Points\. FAIL: The target dies, and the \w+ regains \d+ \((\d+)d(\d+)\) Hit Points/)
+    if (vol) { p.consomme = { dd: Number(vol[1]), des: Number(vol[2]), faces: Number(vol[3]) }; continue }
+    // Disparition : invisible tant que la concentration dure, jusqu'à une attaque ou au vol de vie.
+    if (nom === 'Vanish' && genre === 'bonus' && /Invisible condition until the \w+'s Concentration ends on this effect, which ends early immediately after the \w+ makes an attack roll or uses Consume Life/.test(texte)) { p.disparition = true; continue }
     // Fuite agile : se cacher (action bonus, DD 15 de l'action Se cacher). Se désengager et foncer ne servent pas : le jeu n'a pas de déplacement libre.
     if (genre === 'bonus' && /^(Nimble Escape|Cunning Action)$/.test(nom) && /\bHide\b/.test(texte)) { p.cache = { dd: 15, bonus: m.skill?.stealth ? Number(m.skill.stealth) : mod('dex') }; continue }
     // Aura de ténèbres (1 fois par jour) : les Ténèbres du jeu, une fois par combat. Le monstre y voit s'il a la vision aveugle (la mante obscure, « Blindsight 60 ft. » dans le SRD), pas les héros.
