@@ -633,7 +633,10 @@ Les monstres jouent leurs auras et leurs regards : peur (Unnerving Gaze, Fear Au
 
 **Limites connues.** Le regard du diable est une réaction : le jeu n'a qu'un héros à la fois au début de la manche, le premier de la liste. Le charme du vampire ne peut pas être contré par un héros (comme les autres sorts en action bonus). La durée « 24 heures » est un combat.
 
-**Équilibrage** (`npm run equilibrage`, l'argument `sans-auras` rejoue le jeu d'avant le ticket, mêmes dés). EQUILIBRAGE
+**Équilibrage** (`npm run equilibrage`, l'argument `sans-auras` rejoue le jeu d'avant le ticket, mêmes graines). Aucune composition n'a dû changer.
+- Groupe de départ (guerrier, roublard, clerc, magicien), niveaux 1, 5, 8 (60 parties) puis 11 et 17 (100 parties), toutes difficultés : seule la « Crypte » contient un monstre touché (le vampire, niveau 11). Les autres lignes sont identiques. « Crypte » niveau 11 extrême : 56 % → 66 % sur 100 parties, 64 % → 69 % sur 400 parties (l'écart de la première mesure est du hasard) ; élevée : 99 % → 99 %.
+- Groupe de haut niveau (paladin, barbare, druide, magicien), niveaux 14 et 20, élevée et extrême, 80 parties : aucune ligne ne bouge de plus de 1 point.
+- Campagnes (`npm run equilibrage campagne 30 recits`, puis 120 parties pour les deux histoires de niveau 11) : « gouffre » chemin élevé 75 % → 76 %, « forge » (le diable à chaînes) chemin élevé 72 % → 64 % ; toutes les autres lignes bougent de 4 points au plus sur 30 parties, sauf « gouffre » et « forge » chemin élevé (73 % → 63 % et 70 % → 57 % sur 30 parties, du hasard pour « gouffre » ; 1 et 8 points sur 120). Aucune ne dépasse 8 points sur la mesure la plus fiable.
 
 **Tests** : `tests/auras.test.ts` (chaque capacité : sauvegarde ratée, réussie, immunité gardée ; héros protégé ; monstre étourdi, paralysé, endormi ou mort sans aura ; deux auras ; portée par rang ; avantage du capitaine aux attaques et aux sauvegardes ; charme posé, jamais sur un héros déjà charmé, levé à la mort du vampire ; mode meneur ; journal, fiche et noms en français et en anglais ; monstre sans ces champs ; copie dans l'éditeur ; noms retirés de `simplifie`, chaque retrait a sa raison ; un combat automatique par monstre touché), `tests/monstres.test.ts` (compte du tableau : 50), `tests/langue-*.test.ts` (noms et clés du journal, copies de référence).
 
