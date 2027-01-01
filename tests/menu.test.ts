@@ -22,7 +22,7 @@ beforeEach(() => {
 const DEPART: Classe[] = ['guerrier', 'roublard', 'clerc', 'magicien']
 const campagne = (id?: 'givre') => commencer(nouvelleCampagne(DEPART.map((c) => nouvelleFiche(c, 3)), 7, id))
 const reglages = (plus: Partial<Reglages> = {}): Reglages => ({ ...charger(), ...plus })
-const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options']
+const ECRANS: Ecran[] = ['menu', 'campagnes', 'libre', 'heros', 'monstres', 'cartes', 'lectures', 'options', 'createur']
 const ids = (r: Reglages) => entrees(r).map((e) => e.id)
 const sansHeros = () => reglages({ fiches: charger().fiches.map((f) => ({ ...f, pv: 0 })) })
 /** Texte visible d'une vue : sans balises. */

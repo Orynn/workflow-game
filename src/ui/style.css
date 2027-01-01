@@ -1007,3 +1007,187 @@ dialog form > .actions, dialog > .actions { position: sticky; bottom: -22px; z-i
   .plateau { row-gap: 8px; padding-block: 2px 8px }
   .boutons { align-self: center; margin: 12px 0 0 }
 }
+
+/* Créateur de héros : un écran fixe (la fiche à gauche, les étapes et les choix au milieu, le paquet en bas) ; seuls les choix défilent. */
+.createur.createur { height: 100dvh; min-height: 620px; display: grid; gap: 12px 20px; padding: 12px max(16px, calc((100vw - 1340px) / 2)) 16px; grid-template-columns: 270px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "tete tete" "heros etapes" "heros choix" "actions paquet" }
+@media (min-width: 1241px) { .createur.createur { padding-inline: max(60px, calc((100vw - 1340px) / 2)) } }
+.createur > * { padding: 0 }
+.createur h1, .createur h2, .createur h3, .createur p { margin: 0 }
+.createur h2 { font-size: 24px }
+.createur h2:focus { outline: none }
+.createur h3 { margin-top: 6px }
+.createur > .titre { grid-area: tete; background: none; display: flex; align-items: center; gap: 8px 18px; padding: 0 }
+.createur .barre-menu { width: auto }
+.createur > .titre h1 { font-size: 30px; flex: 1 }
+.cr-vitre { display: block; background: var(--collines) var(--vitrail); color: var(--encre); border-radius: 8px }
+.cr-ligne { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between }
+
+.cr-heros { grid-area: heros; align-self: start; max-height: 100%; overflow-y: auto; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; box-shadow: 0 8px 0 #14070b; display: grid; gap: 10px; align-content: start }
+.createur > .cr-heros { padding: 12px }
+.cr-heros > .cr-vitre { height: 150px; padding: 14px }
+.cr-heros :focus-visible, .cr-carte:focus-visible { outline-color: #9c2f12 }
+.cr-ident { text-align: center; display: grid; gap: 3px; line-height: 1.25 }
+.cr-ident input { width: 100%; text-align: center; font: 400 22px/1.1 var(--titre); background: #fff6e2; color: var(--encre); border: 2px solid #8a6346; border-radius: 8px; min-height: 46px; padding: 4px 8px }
+.cr-ident input::placeholder { color: #6b4a35; opacity: 1 }
+.cr-plus { font-size: 15px }
+.cr-niveau { display: flex; align-items: center; justify-content: space-between }
+.cr-niveau > span { white-space: nowrap }
+.cr-niveau button { width: 44px; height: 44px; background: var(--encre); color: var(--os); font-size: 22px }
+.cr-heros dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center }
+.cr-heros dl div { background: var(--os-2); border-radius: 8px; padding: 5px 2px; display: flex; flex-direction: column-reverse }
+.cr-heros dd { margin: 0; font: 400 24px/1.1 var(--titre) }
+.cr-heros dt { font-size: 14px }
+
+.cr-etapes { grid-area: etapes; display: flex; gap: 6px; background: var(--fond); border-radius: 12px }
+.createur > .cr-etapes { padding: 5px }
+.cr-etapes button { flex: 1; min-height: 44px; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 4px 8px }
+.cr-etapes button:hover { background: var(--pli) }
+.cr-etapes b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; box-shadow: inset 0 0 0 2px var(--doux) }
+.cr-etapes [data-vu=true] b { background: var(--doux); color: var(--encre) }
+.cr-etapes [aria-current=step], .cr-etapes [aria-current=step]:hover { background: var(--os); color: var(--encre); font-weight: 700 }
+.cr-etapes [aria-current=step] b { background: var(--encre); color: var(--os); box-shadow: none }
+
+.cr-choix { grid-area: choix; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-color: var(--doux) var(--fond) }
+.createur > .cr-choix { padding: 7px 10px 14px 8px }
+.cr-choix > * { flex: none }
+.cr-choix :is(button, h2, input) { scroll-margin-block: 12px }
+.cr-choix footer { margin-top: 12px; padding: 12px 14px; border-radius: 12px }
+.cr-grille { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--l, 196px)), 1fr)) }
+.cr-especes { --l: 104px; gap: 10px }
+.cr-classes { --l: 125px; gap: 12px }
+.cr-larges { --l: 270px }
+.cr-jeu { --l: 170px }
+.cr-forces { --l: 250px }
+.cr-carte { background: var(--os); color: var(--encre); border-radius: 12px; padding: 8px; box-shadow: 0 5px 0 #14070b; display: flex; flex-direction: column; gap: 3px; text-align: start; line-height: 1.25 }
+.cr-carte:hover { background: #fff3da }
+.cr-carte strong { font: 400 19px/1.15 var(--titre); overflow-wrap: anywhere }
+.cr-carte small { color: #6b3417; font-weight: 700 }
+.cr-carte[aria-pressed=true] { box-shadow: 0 0 0 3px var(--encre), 0 0 0 7px var(--accent) }
+.cr-carte.cr-petit { text-align: center; padding: 6px }
+.cr-carte.cr-petit strong { font-size: 16px; white-space: nowrap }
+.cr-especes .cr-carte.cr-petit strong { font-size: 14px; letter-spacing: -.3px }
+.cr-carte.cr-petit .cr-vitre { height: 52px; padding: 5px; margin-bottom: 3px }
+.cr-carte.cr-rang { display: grid; grid-template-columns: 60px 1fr; column-gap: 10px; align-content: start }
+.cr-carte.cr-rang .cr-vitre { grid-row: 1 / span 3; height: 60px; padding: 6px }
+.cr-carte.cr-force { display: grid; grid-template-columns: 1fr auto; align-content: start; padding: 12px }
+.cr-carte.cr-force .cr-mod { grid-area: 1 / 2 / span 2; font: 400 40px/1 var(--titre) }
+.cr-carte.cr-force > span { grid-column: 1 / -1 }
+.cr-carte.cr-sort strong { font-size: 17px }
+.cr-carte.cr-sort .cr-vitre { height: 44px; padding: 4px }
+.cr-carte.cr-sort > span:not(.cr-vitre) { font-size: 15px; flex: 1 }
+.cr-carte.cr-sort[aria-pressed=false] { background: #d9b98a }
+.cr-carte.cr-sort[aria-pressed=false]:hover { background: #e6cba0 }
+.cr-carte.cr-sort[aria-pressed=true] { box-shadow: 0 0 0 3px var(--accent), 0 6px 0 3px #14070b }
+.cr-carte.cr-sort[aria-disabled=true] { opacity: 1 }
+.cr-carte.cr-sort[aria-disabled=true][aria-pressed=false] .cr-vitre { background-color: #b57c3f }
+.cr-etat { font-size: 15px; color: #8a1f0c }
+.cr-carte[aria-pressed=false] .cr-etat { color: var(--encre) }
+.cr-puces { display: flex; flex-wrap: wrap; gap: 8px }
+.cr-puces button { min-height: 44px; padding: 6px 14px; background: var(--fond); box-shadow: inset 0 0 0 1px #b98a72 }
+.cr-puces button:hover { background: var(--pli) }
+.cr-puces [aria-pressed=true], .cr-puces [aria-pressed=true]:hover, .cr-puces .cr-porte, .cr-puces .cr-porte:hover { background: var(--os); color: var(--encre); box-shadow: 0 0 0 2px var(--accent) }
+.cr-puces .cr-porte { box-shadow: none }
+.cr-volet { background: #1d0d12d9; border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px }
+.cr-volet h3 { margin: 0 }
+.cr-volet em { font-style: normal; color: var(--accent) }
+.cr-bonus { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px }
+.cr-sous { padding-top: 6px }
+.cr-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.cr-trio button { text-align: start; padding: 8px 12px; min-height: 44px; background: var(--pli); box-shadow: inset 0 0 0 1px #b98a72; display: grid; gap: 1px; align-content: start; line-height: 1.25 }
+.cr-trio button:hover { background: #5a2534 }
+.cr-trio [aria-pressed=true], .cr-trio [aria-pressed=true]:hover { background: var(--os); color: var(--encre); box-shadow: 0 0 0 2px var(--accent) }
+.cr-trio b { font-size: 18px }
+.cr-quete { display: grid; gap: 4px; max-width: 460px }
+.cr-quete input { background: #fff; color: var(--encre); border: 2px solid #8a6346; border-radius: 8px; min-height: 44px; padding: 6px 10px }
+
+.cr-paquet { grid-area: paquet; background: #1d0d12e0; border-radius: 14px; display: grid; gap: 8px }
+.createur > .cr-paquet { padding: 8px 14px 12px }
+.cr-paquet h2 { font-size: 20px }
+.cr-paquet h2 b { font: 700 16px/1 var(--texte); color: var(--accent); margin-inline-start: 6px }
+.cr-paquet .cr-ligne p { flex: 1; text-align: end; font-size: 16px }
+.cr-paquet .lien { display: none }
+.cr-paquet ul { display: flex; gap: 8px; overflow-x: auto; padding: 7px 7px 9px; margin: -4px -7px; scrollbar-color: var(--doux) var(--fond) }
+.cr-mini { flex: none; width: 112px; background: var(--os); color: var(--encre); border-radius: 9px; padding: 5px; display: grid; gap: 3px; align-content: start; line-height: 1.1 }
+.cr-mini .cr-vitre { height: 36px; padding: 3px; border-radius: 6px }
+.cr-mini strong { font-size: 15px; overflow-wrap: anywhere }
+.cr-mini small { font-size: 13px }
+.cr-mini:first-child { background: var(--os-2) }
+.cr-mini[data-neuve=true] { box-shadow: 0 0 0 2px var(--encre), 0 0 0 5px var(--accent) }
+.cr-actions { grid-area: actions; display: flex; flex-direction: column; gap: 10px; justify-content: flex-end }
+.cr-actions .principal { min-height: 48px; font-size: 19px }
+.cr-fin { text-align: center }
+.cr-fin .cr-vitre { height: 170px; padding: 18px; margin-bottom: 14px }
+.cr-fin .actions { justify-content: center }
+
+@media (min-width: 1241px) { .cr-especes { grid-template-columns: repeat(9, minmax(0, 1fr)) } }
+@media (max-width: 1100px) and (min-width: 701px) {
+  .createur.createur { grid-template-columns: 220px minmax(0, 1fr); column-gap: 14px }
+  .cr-etapes { gap: 2px }
+  .cr-etapes button { gap: 5px; padding: 4px }
+}
+@media (max-width: 860px) and (min-width: 701px) { .cr-etapes b { display: none } }
+@media (max-height: 700px) and (min-width: 701px) { .cr-heros > .cr-vitre { height: 84px; padding: 8px } }
+/* Téléphone debout : toute la page défile ; les étapes restent en haut, le paquet replié et la suite restent en bas. */
+@media (max-width: 700px) {
+  .createur.createur { height: auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 8px 12px 0; gap: 8px }
+  .cr-etapes { position: sticky; top: 0; z-index: 2 }
+  .cr-choix { overflow: visible; flex: 1 }
+  .cr-choix :is(button, h2, input) { scroll-margin-block: 70px 150px }
+  .cr-paquet { position: sticky; bottom: 62px; z-index: 2 }
+  .cr-actions { position: sticky; bottom: 0; z-index: 2; background: var(--fond); margin: -8px -12px 0 }
+  .createur > .cr-actions { padding: 8px 12px }
+  .createur > .titre { gap: 8px }
+  .createur > .titre h1 { font-size: 19px }
+  .createur > .titre .secondaire { padding: 6px 10px; font-size: 15px }
+  .createur > .cr-heros { padding: 8px; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 6px 10px; box-shadow: 0 5px 0 #14070b; align-items: center }
+  .cr-heros > .cr-vitre { height: 56px; padding: 6px }
+  .cr-ident { text-align: start; grid-column: 2 / -1 }
+  .cr-ident input { text-align: start; font-size: 18px; min-height: 44px }
+  .cr-ident p { font-size: 15px; line-height: 1.15 }
+  .cr-ident .cr-plus { display: none }
+  .cr-niveau { grid-column: 1 / 3; gap: 6px; justify-content: flex-start; font-size: 15px }
+  .cr-heros dl { gap: 5px }
+  .cr-heros dl div { padding: 3px 5px }
+  .cr-heros dd { font-size: 19px }
+  .cr-heros dt { font-size: 13px }
+  .cr-etapes { gap: 2px }
+  .createur > .cr-etapes { padding: 4px }
+  .cr-etapes button { flex: 1 1 44px; padding: 2px }
+  .cr-etapes [aria-current=step] { flex: 3 1 auto }
+  .cr-etapes button:not([aria-current=step]) span { display: none }
+  .createur > .cr-choix { padding: 7px 7px 12px }
+  .createur h2 { font-size: 21px }
+  .cr-grille { gap: 12px; --l: 150px }
+  .cr-especes, .cr-classes { --l: 84px; gap: 10px }
+  .cr-carte.cr-petit .cr-vitre { height: 42px }
+  .cr-carte.cr-petit strong { font-size: 13.5px; letter-spacing: -.4px }
+  .cr-especes .cr-carte.cr-petit strong { font-size: 13px; letter-spacing: -.5px }
+  .cr-larges { --l: 280px }
+  .cr-carte.cr-force { padding: 10px; column-gap: 2px }
+  .cr-carte.cr-force strong { font-size: 16px; grid-column: 1 / -1 }
+  .cr-carte.cr-force .cr-mod { grid-area: 2 / 2; font-size: 25px }
+  .cr-carte.cr-force small { align-self: center }
+  .cr-trio { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .createur > .cr-paquet { padding: 2px 12px; background: var(--fond); box-shadow: 0 0 0 1px #b98a72 }
+  .cr-paquet .cr-ligne { flex-wrap: nowrap; gap: 8px }
+  .createur .cr-paquet h2 { font-size: 16px; flex: none }
+  .cr-paquet h2 b { display: block; margin: 2px 0 0; font-size: 15px }
+  .cr-paquet .cr-ligne p { font-size: 14px; line-height: 1.2; text-align: start; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  .cr-paquet .lien { display: block; min-width: 44px }
+  .cr-paquet[data-ouvert=false] ul { display: none }
+  .cr-actions { flex-direction: row }
+  .cr-actions .principal { flex: 1; font-size: 17px; padding: 8px 10px }
+  .cr-actions .secondaire { padding: 8px 12px }
+}
+/* Téléphone couché : pas la place d'une colonne qui défile, toute la page défile et la suite reste en bas. */
+@media (max-height: 560px) {
+  .createur.createur { height: auto; min-height: 0; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: "tete tete" "heros etapes" "heros choix" "paquet paquet" "actions actions"; padding-bottom: 0 }
+  .cr-etapes b { display: none }
+  .cr-heros { position: sticky; top: 8px; max-height: none }
+  .cr-heros > .cr-vitre, .cr-ident .cr-plus { display: none }
+  .cr-choix { overflow: visible }
+  .cr-actions { position: sticky; bottom: 0; z-index: 2; flex-direction: row; background: var(--fond); margin-inline: -16px }
+  .createur > .cr-actions { padding: 6px 16px }
+  .cr-actions .principal { flex: 1 }
+  .cr-choix :is(button, h2, input) { scroll-margin-bottom: 72px }
+}

@@ -12,6 +12,7 @@
  * Le texte venu des règles du jeu (monstres, cartes, objets, journal…) n'est pas ici : il suivra dans les tickets suivants.
  */
 import { EN_CAMPAGNE, FR_CAMPAGNE } from './textes-campagne'
+import { EN_CREATEUR, FR_CREATEUR } from './textes-createur'
 import { EN_IMAGES, FR_IMAGES } from './textes-images'
 import { EN_MAISON, FR_MAISON } from './textes-maison'
 import { EN_RENCONTRE_MAISON, FR_RENCONTRE_MAISON } from './textes-rencontre-maison'
@@ -906,6 +907,7 @@ const FR = {
   ...FR_CAMPAGNE,
   ...FR_RECITS,
   ...FR_TUTORIEL,
+  ...FR_CREATEUR,
   ...FR_IMAGES,
   ...FR_MENU,
   ...FR_PARTAGE,
@@ -1794,6 +1796,7 @@ const EN: Record<Cle, string> = {
   ...EN_CAMPAGNE,
   ...EN_RECITS,
   ...EN_TUTORIEL,
+  ...EN_CREATEUR,
   ...EN_IMAGES,
   ...EN_MENU,
   ...EN_PARTAGE,

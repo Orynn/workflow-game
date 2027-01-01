@@ -11,7 +11,7 @@ Choix faits faute de précision, faciles à revoir :
 ## Règles
 
 ### Ce qui vient de la fiche
-On recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
+Le créateur de héros la remplit, ou on recopie la classe, le niveau, l'espèce, l'historique, les dons, l'équipement, la classe d'armure (CA), les points de vie (PV), les modificateurs et les emplacements de sorts restants. Le bonus de maîtrise (+2 à +6), les sauvegardes maîtrisées et le nombre maximal d'emplacements se déduisent de la classe et du niveau. À la fin du combat, les PV et emplacements restants reviennent sur la fiche.
 
 ### Import d'une feuille PDF
 Le jeu lit les champs remplis d'un PDF, sur l'appareil et sans rien envoyer : export D&D Beyond d'abord, et les feuilles 5.5 remplissables dont les champs ont un nom reconnu (anglais ou français). Une feuille scannée, imprimée ou aplatie est refusée avec la raison.
@@ -1251,6 +1251,24 @@ Hors périmètre : musique, sons, sauvegardes multiples, comptes, éditeur de mo
 - Le tutoriel ne dépend plus de l'accueil : son entrée est dans le menu, et l'écran de fin envoie vers « Campagne », « Mes héros » (créer, importer) ou « Combat libre » (meneur).
 - Tests : `tests/menu.test.ts` (entrées selon l'état, actions retrouvées dans chaque écran, groupe partagé, retours, focus de départ et de retour, textes dans les deux langues, ancienne sauvegarde) ; `tests/tous-ecrans.ts` rend le menu et tous les écrans ensemble pour les anciens tests de l'accueil.
 - **Essais dans un navigateur** (Chromium, 360 et 1280 px, français et anglais, au clavier et à la souris) : chaque écran et son retour, `Échap`, flèches, focus, rechargement en combat libre, en campagne et en tutoriel, fin et abandon, groupe vide. Corrigés : le bouton « Menu » et le choix de langue étaient écrasés, car la classe `.barre` était déjà celle des points de vie (elle s'appelle maintenant `.barre-menu`) ; l'écran « Règles » touchait le bord ; l'aide du groupe passait sous les cartes ; « Options » s'ouvrait toujours sur « Français ». Sur téléphone, les héros à choisir tiennent à deux par ligne (`.compact`). Pas essayé : un lecteur d'écran.
+
+## Créateur de héros
+« Créer un personnage » (écran « Mes héros ») ouvre un écran en cinq étapes : Classe, Origine, Forces, Équipement, Paquet. Il remplace le long formulaire à recopier, qui reste là pour modifier une fiche, vérifier une feuille importée ou tout saisir soi-même (« Saisir la fiche à la main », qui part de ce qui est déjà réglé).
+
+**Ce que le joueur voit.** Tout est prérempli : « Terminer tel quel » donne un héros jouable à tout moment, et les étapes s'ouvrent dans n'importe quel ordre. La fiche (nom, niveau, PV, CA, attaque) et le paquet restent visibles ; les cartes qu'un choix fait entrer passent devant, entourées d'or, et une phrase dit ce qui entre et ce qui sort. Quitter l'écran garde le héros en cours jusqu'à ce qu'il soit ajouté ou la page rechargée. Image, arme magique et cartes maison se règlent ensuite sur la fiche.
+
+**Règles.**
+- Les PV, la CA, les modificateurs et la caractéristique d'attaque sont calculés, jamais saisis. La tenue de la classe suit la Dextérité (et la Constitution du barbare, la Sagesse du moine), sauf pour les classes en armure lourde.
+- Valeurs : la répartition standard du SRD (15, 14, 13, 12, 10, 8), placée au mieux pour la classe ; le joueur échange deux valeurs. Les améliorations des niveaux sont celles du personnage type.
+- Historique : +2 et +1 parmi ses trois caractéristiques. « Sur mesure » (caractéristiques et don d'origine libres) est une règle maison, l'écran le dit.
+- Style de jeu : trois par classe, l'équilibré (les conseils du jeu) et deux autres, qui règlent arme, armure, sorts et parfois la caractéristique principale. Le nombre de sorts ne change pas.
+- Une arme à deux mains fait poser le bouclier. Les limites du paquet, des sorts et des objets sont celles de la fiche.
+
+**Conception.** `src/moteur/createur.ts` : `Choix`, `STYLES`, `repartitionDe`, et `ficheDe(choix)`, seul passage des choix à la fiche du jeu (par `normaliser`). `src/ui/createur.ts` : `agirCreateur(etat, q, id)`, fonction pure appelée par le bouton `data-a="cr"`, et `vueCreateur`. `scores`, `bonus` et `sorts` à `null` suivent les conseils ; ils ne se figent que si le joueur y touche. Textes : `textes-createur.ts`. L'écran `createur` n'a pas d'entrée au menu.
+
+**Clavier.** Chaque groupe de choix est un seul arrêt de Tab, puis les flèches vont d'un choix à l'autre. Changer d'étape met le focus sur sa question.
+
+**Tests** : `tests/createur.test.ts`.
 
 ## Monstres maison
 
