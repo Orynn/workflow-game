@@ -43,6 +43,7 @@ const FR = {
   'groupe.creer': 'Créer un personnage',
   'groupe.aide': 'Export PDF de D&amp;D Beyond ou feuille 5.5 remplissable. Le fichier reste sur votre appareil. Quatre héros au plus dans le groupe.',
   'groupe.modifier': 'Modifier la fiche',
+  'groupe.supprimer.nom': 'Supprimer {nom}',
   'groupe.classeNiveau': '{classe} de niveau {niveau}',
   'groupe.chiffres': '{pv}/{pvMax} PV, CA {ca}',
   'groupe.pvmaxPerdus': ' (vie drainée : −{n} PV max jusqu’au repos long)',
@@ -388,7 +389,7 @@ const FR = {
   'retirer.nom': 'Retirer : {nom}',
 
   'dialogue.supprimer.titre': 'Supprimer {nom} ?',
-  'dialogue.supprimer.texte': 'La fiche sera effacée de cet appareil.',
+  'dialogue.supprimer.texte': 'La fiche sera effacée de cet appareil. On ne peut pas revenir en arrière.',
   'dialogue.garder': 'Garder',
   'dialogue.complet.titre': 'Camp complet',
   'dialogue.complet.texte': 'Le jeu garde {max} personnages au plus. Supprimez-en un depuis sa fiche pour faire de la place.',
@@ -932,6 +933,7 @@ const EN: Record<Cle, string> = {
   'groupe.creer': 'Create a character',
   'groupe.aide': 'PDF export from D&amp;D Beyond or the fillable 5.5 sheet. The file stays on your device. Up to four heroes in the party.',
   'groupe.modifier': 'Edit the sheet',
+  'groupe.supprimer.nom': 'Delete {nom}',
   'groupe.classeNiveau': '{classe}, level {niveau}',
   'groupe.chiffres': '{pv}/{pvMax} HP, AC {ca}',
   'groupe.pvmaxPerdus': ' (life drained: −{n} max HP until a long rest)',
@@ -1277,7 +1279,7 @@ const EN: Record<Cle, string> = {
   'retirer.nom': 'Remove: {nom}',
 
   'dialogue.supprimer.titre': 'Delete {nom}?',
-  'dialogue.supprimer.texte': 'The sheet will be erased from this device.',
+  'dialogue.supprimer.texte': 'The sheet will be erased from this device. This cannot be undone.',
   'dialogue.garder': 'Keep',
   'dialogue.complet.titre': 'Camp full',
   'dialogue.complet.texte': 'The game keeps {max} characters at most. Delete one from its sheet to make room.',

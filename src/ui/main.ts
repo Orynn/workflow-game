@@ -34,7 +34,7 @@ import { BORNES as BORNES_RENCONTRES, copierRencontre, departDeRencontre, depart
 import { BORNES as BORNES_CARTES, carteVide, copierCarte, CARTES_MAISON_PAR_HEROS, enregistrerCartesMaison, nouvelIdentifiant as nouvelIdCarte, utiliseParPartie as carteUtilisee, validerCarte, type DefCarte } from '../moteur/cartes-maison'
 import { defDeSaisie as carteDeSaisie, vueEditeurCarte } from './cartes-maison'
 import { cle as cleImage, enlever as enleverImage, charger as chargerImages, copiesDeHeros, copier, heroisUtilises, menage as menageImages, suivre as suivreImages } from './images'
-import { descriptionDe, nomAttaque, nomMonstre } from './noms'
+import { descriptionDe, nomAttaque, nomMonstre, nomHeros } from './noms'
 import { vueDialogueImage } from './zone-image'
 import { MONSTRES_MAX, PROFILS } from '../moteur/monstres'
 import { vueRegles } from './regles'
@@ -1045,9 +1045,10 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
   supprimer: ({ id }) => {
     const f = r.fiches.find((x) => x.id === id)!
     ouverte = null
-    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.supprimer.titre', { nom: esc(f.nom) })}</h2><p>${t(r.langue, 'dialogue.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="effacer" data-id="${f.id}">${t(r.langue, 'fiche.supprimer')}</button></div>`)
+    montrer(`<h2 id="titre-dialogue">${t(r.langue, 'dialogue.supprimer.titre', { nom: esc(nomHeros(f, r.langue)) })}</h2><p>${t(r.langue, 'dialogue.supprimer.texte')}</p><div class="actions"><button class="secondaire" data-a="fermer">${t(r.langue, 'dialogue.garder')}</button><button class="principal" data-a="effacer" data-id="${f.id}">${t(r.langue, 'fiche.supprimer')}</button></div>`)
   },
   effacer: ({ id }) => {
+    const rang = r.fiches.findIndex((f) => f.id === id)
     r.fiches = r.fiches.filter((f) => f.id !== id)
     r.groupe = r.groupe.filter((x) => x !== id)
     r.auto = r.auto.filter((x) => x !== id)
@@ -1055,6 +1056,9 @@ const directes: Record<string, (d: DOMStringMap) => void> = {
     sauver(r)
     dialogue.close()
     afficher()
+    // Le bouton d'où l'on venait n'existe plus : le focus va sur le héros qui prend sa place.
+    const voisin = r.fiches[Math.min(rang, r.fiches.length - 1)]
+    poserFocus(racine.querySelector<HTMLElement>(`[data-cle="fiche-${CSS.escape(voisin?.id ?? '')}"]`) ?? racine.querySelector<HTMLElement>('main h1'))
   },
   'retirer-objet': ({ id }) => {
     const caches = [...dialogue.querySelectorAll<HTMLInputElement>('input[name=objet]')].filter((x) => x.value === id)

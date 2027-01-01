@@ -157,6 +157,12 @@ describe('3. rien de l’ancien accueil ne disparaît', () => {
       for (const a of attendues) if (a !== 'tous-monstres') expect(trouvees, a).toContain(a)
     })
   }
+  it('chaque héros se supprime depuis « Mes héros », sauf le dernier', () => {
+    const html = vueHeros(r)
+    for (const f of r.fiches) expect(html).toContain(`data-a="supprimer" data-id="${f.id}"`)
+    expect(actions(vueHeros({ ...r, fiches: r.fiches.slice(0, 1) }))).not.toContain('supprimer')
+    expect(actions(vueCombatLibre(r))).not.toContain('supprimer')
+  })
   it('la rencontre prête a ses difficultés, la campagne en cours son bouton pour continuer et abandonner', () => {
     expect(actions(vueCombatLibre(reglages({ rencontre: 'embuscade' })))).toContain('difficulte')
     const encours = actions(vueCampagnes(reglages({ campagne: campagne('givre') })))

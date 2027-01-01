@@ -46,6 +46,7 @@ button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .45 }
 .entete h3 { margin-inline-end: auto }
 .tarots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px }
 .tarot { display: grid; justify-items: center }
+.tarot .gestes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 8px }
 .tarot .face { width: 100%; background: var(--os); color: var(--encre); border-radius: 14px; padding: 12px; display: grid; justify-items: center; gap: 3px; box-shadow: 0 8px 0 #14070b; transition: transform .15s }
 .vignette { background: var(--collines) var(--vitrail); color: var(--encre) }
 .tarot .vignette { width: 100%; height: 150px; border-radius: 8px; padding: 16px; margin-bottom: 8px }

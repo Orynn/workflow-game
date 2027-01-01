@@ -1270,6 +1270,8 @@ Hors périmètre : musique, sons, sauvegardes multiples, comptes, éditeur de mo
 
 **Tests** : `tests/createur.test.ts`.
 
+**Supprimer un héros.** Sur « Mes héros », « Supprimer » est à côté de « Modifier la fiche », et reste aussi dans la fiche. Une boîte demande confirmation, le focus sur « Garder ». Le dernier héros n'a pas ce bouton : le jeu en garde toujours un. Un combat ou une campagne en cours n'est pas touché : il joue sur ses copies. Ensuite, le focus va sur le héros suivant. Test : `tests/menu.test.ts`.
+
 ## Monstres maison
 
 Ticket #102. Le joueur invente ses monstres, les garde dans son navigateur et les met dans ses combats libres comme les autres.
