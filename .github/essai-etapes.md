@@ -16,3 +16,6 @@ travail et les mêmes vérifications, en moins d'étapes. En cas de doute, la qu
   et après toute correction du code.
 - **Commentaire de suivi** : une mise à jour à la fin de chaque rôle, pas davantage.
 - **Qualité** : la relecture indépendante reste obligatoire.
+- **Pas de limite de temps** : moins d'étapes ne veut pas dire moins de travail. Traite tous les
+  critères du ticket et mesure l'équilibrage quand les combats changent. Ne coupe le ticket que si
+  le reste ne tient vraiment pas dans une PR, jamais « faute de temps ».
