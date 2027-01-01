@@ -60,7 +60,7 @@ describe('les cinq noms quittent simplifie', () => {
 describe('numéros d’attaque d’un combat enregistré', () => {
   it('les sorts d’effet viennent après toutes les autres attaques : les numéros d’avant ne bougent pas', () => {
     for (const m of MONSTRES) {
-      const effet = m.attaques.map((a) => !!(a.soutien || a.rang || a.zone))
+      const effet = m.attaques.map((a) => !!(a.soutien || a.rang || a.zone || a.protege || a.leve || a.dissipe))
       expect(effet.lastIndexOf(false), m.srd).toBeLessThan(effet.indexOf(true) < 0 ? Infinity : effet.indexOf(true))
     }
   })

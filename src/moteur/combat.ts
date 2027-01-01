@@ -523,7 +523,7 @@ const esquive = (m: Monstre, carac: Carac, moitie: boolean) => carac === 'dex' &
  */
 function selonType(m: Monstre, montant: number, type: TypeDegats, h?: Heros, coup?: TypeCoup): number {
   const pr = profilDe(m)
-  if (absorbe(m, type)) return 0
+  if (absorbe(m, type) || (type === 'psychique' && m.etats.esprit)) return 0
   const k = type === 'arme' && coup ? pr.coups : undefined
   if (h && (type === 'arme' || type === 'contondant') && possede(h, 'irresistible') && !pr.immunites.includes(type) && !pr.vulnerabilites.includes(type) && !k?.immunites?.includes(coup!) && !k?.vulnerabilites?.includes(coup!)) return montant
   if (pr.immunites.includes(type) || k?.immunites?.includes(coup!)) return 0
@@ -680,6 +680,12 @@ export function ciblesDeZone(p: Partie, carte: Carte, cible?: Monstre): Monstre[
     .slice(0, carte.zone === 'voisins' ? VOISINS_MAX : carte.cibles)
 }
 
+/** Un monstre sous sanctuaire n'est pas visé par les héros, sauf si tous les monstres visables le sont (le dernier reste visable, comme pour les héros). */
+const sansSanctuaire = (l: Monstre[]): Monstre[] => {
+  const exposes = l.filter((m) => !m.etats.sanctuaire)
+  return exposes.length ? exposes : l
+}
+
 export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
   if (carte.cible === 'ennemi') {
     // Avalé, le héros ne peut frapper que celui qui l'a avalé, quelle que soit la portée : il a toujours au moins sa carte de base.
@@ -688,8 +694,8 @@ export function ciblesPossibles(p: Partie, h: Heros, carte: Carte): string[] {
     // Un banni revient dès qu'il est le dernier ennemi : le sort serait perdu.
     if (bannit(carte) && p.monstres.filter(present).length < 2) return []
     if (carte.special === 'defi') return p.monstres.filter((m) => debout(m) && m.intention && m.intention.cible !== h.id && (attaquesDe(m)[m.intention.attaque].type === 'distance' || h.rang === 'avant' || enMelee(p.heros).includes(h))).map((m) => m.id)
-    if (estMelee(h, carte)) return h.rang === 'avant' ? enMelee(p.monstres).filter((m) => vise(carte, m)).map((m) => m.id) : []
-    return p.monstres.filter((m) => present(m) && vise(carte, m) && !(marques(carte) && m.etats.marque && m.etats.marque.auteur !== h.id)).map((m) => m.id)
+    if (estMelee(h, carte)) return h.rang === 'avant' ? enMelee(sansSanctuaire(p.monstres.filter(present))).filter((m) => vise(carte, m)).map((m) => m.id) : []
+    return sansSanctuaire(p.monstres.filter((m) => present(m) && vise(carte, m) && !(marques(carte) && m.etats.marque && m.etats.marque.auteur !== h.id))).map((m) => m.id)
   }
   if (carte.cible === 'allie') {
     if (carte.special === 'ranimer') return p.heros.filter((x) => x.mort).map((x) => x.id)
@@ -792,7 +798,10 @@ export function motifRefus(p: Partie, a: Action): Message | null {
   const raison = motifRefusCarte(p, h, carte)
   if (raison) return raison
   if (carte.cible === 'ennemi' || carte.cible === 'allie') {
-    if (!a.cible || !ciblesPossibles(p, h, carte).includes(a.cible)) return msg('refus.hors.portee')
+    if (!a.cible || !ciblesPossibles(p, h, carte).includes(a.cible)) {
+      const abrite = carte.cible === 'ennemi' && p.monstres.find((m) => m.id === a.cible && m.etats.sanctuaire)
+      return abrite ? msg('refus.sanctuaire', { c: C(abrite) }) : msg('refus.hors.portee')
+    }
   }
   if (a.type === 'carte' && a.emplacement !== undefined && !niveauxPossibles(h, carte).includes(a.emplacement)) return msg('refus.emplacement.indisponible')
   const effort = a.effort ?? []
@@ -892,6 +901,11 @@ function poserEtat(p: Partie, c: Heros | Monstre, e: Effet, dd: number, source?:
   // Protection de la nature.
   if (c.camp === 'heros' && c.classe === 'druide' && c.niveau >= 10 && e.etat === 'empoisonne') {
     noter(p, { genre: 'info', cible: c.id, ...msg('journal.poison', { c: C(c) }) })
+    return
+  }
+  // Esprit impénétrable : ni charme ni domination.
+  if (c.camp === 'monstres' && c.etats.esprit && [e.etat, e.comme].some((x) => x === 'fascine' || x === 'domine')) {
+    noter(p, { genre: 'info', cible: c.id, ...msg('journal.esprit', { c: C(c) }) })
     return
   }
   if (c.camp === 'monstres' && insensible(c, e)) {
@@ -1291,6 +1305,13 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
       r = 'touche'
       h.prouesse = true
     }
+    // Images miroir : une touche détruit une image et ne blesse pas.
+    const image = cible.etats.mirage
+    if (image && (r === 'touche' || r === 'critique') && !carte.zone) {
+      r = 'rate'
+      if (!--image.valeur!) delete cible.etats.mirage
+      noter(p, { genre: 'info', cible: cible.id, ...msg('journal.image', { c: C(cible) }) })
+    }
     const net = r === 'touche' || r === 'critique'
     if (r === 'rate' && a.demi) r = 'effleure'
     const extra = net ? sournoise(p, h, a, c.mode, cible) : 0
@@ -1546,12 +1567,17 @@ export const auContact = (a: AttaqueMonstre) => a.type === 'melee' || !!a.proche
 /** Monstre que ses alliés soigneraient : le plus entamé, s'il a perdu un tiers de ses PV. */
 const aSoigner = (p: Partie) => p.monstres.filter((m) => present(m) && m.pv <= m.pvMax * 0.67).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0] as Monstre | undefined
 
+/** Plus d'usage de ce sort ce combat : les sorts d'une même réserve comptent ensemble. */
+const sansUsage = (m: Monstre, a: AttaqueMonstre, i: number): boolean =>
+  !!a.fois && (a.reserve ? attaquesDe(m).reduce((t, x, j) => t + (x.reserve === a.reserve ? (m.usages[j] ?? 0) : 0), 0) : (m.usages[i] ?? 0)) >= a.fois
+
 /** L'attaque est disponible, et servirait à quelque chose. */
 function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: AttaqueMonstre): boolean {
-  if (a.ensuite || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois) || (a.magie && m.etats.silence)) return false
+  if (a.ensuite || m.epuisees.includes(i) || sansUsage(m, a, i) || (a.magie && m.etats.silence)) return false
   // Bénédiction et Pas brumeux se jouent en action bonus au début du tour (`jouerBonus`), jamais comme attaque principale.
   if (a.actionBonus || a.soutien || a.rang) return false
   if (a.zone) return zoneUtile(p, m)
+  if (a.protege || a.leve || a.dissipe) return protectionUtile(p, m, a)
   if (a.type === 'soutien') return !!aSoigner(p)
   // Avaler ou rouer de coups ne vaut que contre un héros déjà tenu ; un monstre n'avale qu'un héros à la fois.
   if (a.type === 'melee' && a.prise?.genre === 'etreinte' && avalesPar(p, m).length && attaquesDe(m).some((x) => x.prise?.sansMorsure)) return false
@@ -1563,6 +1589,78 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: Atta
   if (a.surTouche && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[a.surTouche!.etat])
   if (a.prise && a.prise.genre !== 'avalement' && a.des + a.plus <= 0) return visables(p, auContact(a)).some((h) => !h.etats[ETAT_PRISE[a.prise!.genre]])
   return true
+}
+
+/** Un monstre blessé de plus d'un tiers : le sort de protection le vise. */
+const blesseAuTiers = (x: Monstre) => x.pv <= x.pvMax * 0.67
+
+/** Effets de sort qu'une Dissipation de la magie peut retirer à un héros (les états de classe et d'équipement n'en sont pas). */
+const EFFETS_DE_SORT: Etat[] = ['beni', 'foi', 'armure', 'hate', 'vol', 'mirage', 'sanctuaire', 'invisible', 'heroisme', 'espoir', 'resistance', 'isole', 'lien', 'sursis', 'libre', 'globe', 'antimagie', 'esprit', 'rempart', 'armeMagique', 'epines', 'peau', 'auraVie']
+
+/** Héros debout et effet de sort à lui retirer : le plus récent du premier héros qui en porte un. */
+function aDissiper(p: Partie): { h: Heros; etat: Etat } | undefined {
+  for (const h of p.heros.filter(debout)) {
+    const etat = (Object.keys(h.etats) as Etat[]).filter((e) => EFFETS_DE_SORT.includes(e)).pop()
+    if (etat) return { h, etat }
+  }
+  return undefined
+}
+
+/** Monstre que Sanctuaire protège : l'allié debout le plus blessé qui n'est pas déjà protégé, s'il en reste un autre visable. */
+function aProteger(p: Partie): Monstre | undefined {
+  const exposes = p.monstres.filter((x) => present(x) && !x.etats.sanctuaire)
+  return exposes.length < 2 ? undefined : exposes.filter(blesseAuTiers).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]
+}
+
+/** Monstres (le lanceur d'abord) qui portent un état que ce sort lève : un seul, ou tous pour Calme des émotions. */
+function aLever(p: Partie, m: Monstre, a: AttaqueMonstre): Monstre[] {
+  const portent = [m, ...p.monstres.filter((x) => x !== m && present(x))].filter((x) => debout(x) && a.leve!.etats.some((e) => x.etats[e]))
+  return a.leve!.tous ? portent : portent.slice(0, 1)
+}
+
+/** Un héros a une carte qui attaque l'esprit : dégâts psychiques, charme ou domination. */
+const visentEsprit = (p: Partie) => p.heros.some((h) => [...h.main, ...h.pioche, ...h.defausse].some((c) => {
+  const k = CARTES[c.carte]
+  const effets = [...(k.sauvegarde?.effets ?? []), ...(k.impose ?? []), ...(k.attaque?.surTouche ?? [])]
+  return k.attaque?.degats === 'psychique' || (k.sauvegarde?.degats === 'psychique' && k.sauvegarde.des > 0) || effets.some((e) => e.etat === 'fascine' || e.comme === 'fascine' || e.etat === 'domine')
+}))
+
+/** Le sort de protection du monstre sert à quelque chose : une cible, un état à lever, un effet à retirer. */
+function protectionUtile(p: Partie, m: Monstre, a: AttaqueMonstre): boolean {
+  if (a.dissipe) return !!aDissiper(p)
+  if (a.leve) return aLever(p, m, a).length > 0
+  if (a.protege === 'sanctuaire') return !!aProteger(p)
+  if (a.protege === 'mirage') return !m.etats.mirage && m.pv < m.pvMax && p.heros.some(debout)
+  return !m.etats.esprit && visentEsprit(p)
+}
+
+/** Un monstre qui attaque ne reste pas à l'abri de son sanctuaire (ni invisible, si c'était par un sort fragile). */
+function rompreFragiles(m: Monstre) {
+  for (const e of Object.keys(m.etats) as Etat[]) if (m.etats[e]!.fragile) delete m.etats[e]
+}
+
+/** Le monstre lance son sort de protection : les états sont posés ou levés, le journal nomme le lanceur et le sort. */
+function lancerProtection(p: Partie, m: Monstre, a: AttaqueMonstre) {
+  if (a.dissipe) {
+    const x = aDissiper(p)
+    if (!x) return
+    noter(p, { genre: 'info', auteur: m.id, cible: x.h.id, ...msg('journal.dissipe', { c: C(m), a: A(m, a), c2: C(x.h), e: E(x.h, x.etat) }) })
+    delete x.h.etats[x.etat]
+    return
+  }
+  if (a.leve) {
+    for (const x of aLever(p, m, a)) {
+      const etats = a.leve.etats.filter((e) => x.etats[e])
+      noter(p, { genre: 'info', auteur: m.id, cible: x.id, ...msg('journal.leve', { c: C(m), a: A(m, a), c2: C(x), e: etats.map((e) => E(x, e)).join(', ') }) })
+      for (const e of etats) delete x.etats[e]
+    }
+    return
+  }
+  const x = a.protege === 'sanctuaire' ? aProteger(p) : m
+  if (!x) return
+  noter(p, { genre: 'info', auteur: m.id, cible: x.id, ...msg('journal.protege.monstre', { c: C(m), a: A(m, a), c2: C(x) }) })
+  const etat: Etat = a.protege === 'sanctuaire' ? 'sanctuaire' : a.protege === 'mirage' ? 'mirage' : 'esprit'
+  poserEtat(p, x, { etat, duree: null, ...(etat === 'sanctuaire' && { fragile: true }), ...(etat === 'mirage' && { valeur: 3 }) }, 0)
 }
 
 /** Une zone de ténèbres ou de nuage a un sens : aucune autre n'est active, le monstre ne se concentre pas déjà sur un autre sort, et il n'est pas seul à y perdre la vue (sauf vision lucide). */
@@ -1610,12 +1708,13 @@ function lancerVoile(p: Partie, m: Monstre, a: AttaqueMonstre) {
 /**
  * Sorts en action bonus, au début du tour du monstre : un seul par tour, sans coûter une attaque.
  * Bénédiction (aucun allié n'est béni), Pas brumeux (en danger), zone en action bonus (le drider).
+ * Sanctuaire attend la fin de la manche (`fin`), une fois les coups donnés : sinon l'allié protégé le perdrait en attaquant aussitôt.
  */
-function jouerBonus(p: Partie, m: Monstre): boolean {
-  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.etats.silence) return false
+function jouerBonus(p: Partie, m: Monstre, fin = false): boolean {
+  if (!debout(m) || agitPas(m) || m.arrivee === p.manche || m.etats.silence || m.bonusManche === p.manche) return false
   const attaques = attaquesDe(m)
   for (const [i, a] of attaques.entries()) {
-    if (!a.actionBonus || m.epuisees.includes(i) || (a.fois && (m.usages[i] ?? 0) >= a.fois)) continue
+    if (!a.actionBonus || m.epuisees.includes(i) || sansUsage(m, a, i) || (a.protege === 'sanctuaire') !== fin) continue
     if (a.soutien) {
       if (m.concentre || p.monstres.some((x) => present(x) && x.etats.beni)) continue
       const allies = [m, ...p.monstres.filter((x) => x !== m && present(x)).sort((x, y) => Number(y.rang === 'avant') - Number(x.rang === 'avant'))].slice(0, 3)
@@ -1623,6 +1722,7 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       m.concentre = 'beni'
       for (const x of allies) poserEtat(p, x, { etat: 'beni', duree: null }, 0, m.id)
       noter(p, { genre: 'etat', auteur: m.id, ...msg('journal.beni', { c: C(m), a: A(m, a), c2: `c:${allies.map((x) => x.id).join(',')}` }) })
+      m.bonusManche = p.manche
       return true
     }
     if (a.rang) {
@@ -1637,6 +1737,15 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       delete m.elanPris
       noter(p, { genre: 'info', auteur: m.id, ...msg(vers === 'avant' ? 'journal.passe.avant' : 'journal.passe.arriere', { c: C(m) }) })
       piegeMonstre(p, m)
+      m.bonusManche = p.manche
+      return true
+    }
+    if (a.protege || a.leve || a.dissipe) {
+      if (!protectionUtile(p, m, a)) continue
+      m.usages[i] = (m.usages[i] ?? 0) + 1
+      if (a.recharge) m.epuisees.push(i)
+      lancerProtection(p, m, a)
+      m.bonusManche = p.manche
       return true
     }
     if (a.zone) {
@@ -1644,6 +1753,7 @@ function jouerBonus(p: Partie, m: Monstre): boolean {
       m.usages[i] = (m.usages[i] ?? 0) + 1
       if (a.recharge) m.epuisees.push(i)
       lancerVoile(p, m, a)
+      m.bonusManche = p.manche
       return true
     }
   }
@@ -2101,6 +2211,12 @@ function derouler(p: Partie, opportunite: boolean) {
       finTourMonstre(p, m, false)
       continue
     }
+    if (a.protege || a.leve || a.dissipe) {
+      if (a.recharge && !coup.legendaire) m.epuisees.push(coup.attaque)
+      lancerProtection(p, m, a)
+      finTourMonstre(p, m, false)
+      continue
+    }
     if (a.type === 'soutien') {
       const x = aSoigner(p) ?? m
       const gain = Math.min(Math.floor(a.des + a.plus), x.pvMax - x.pv)
@@ -2111,7 +2227,7 @@ function derouler(p: Partie, opportunite: boolean) {
     }
     if (a.type === 'souffle') {
       if (!coup.legendaire) m.epuisees.push(coup.attaque)
-      if (m.etats.invisible?.fragile) delete m.etats.invisible
+      rompreFragiles(m)
       noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...(a.seul ? msg('journal.vise.heros', { c: C(m), a: A(m, a), c2: C(h) }) : msg('journal.vise.rang', { c: C(m), a: A(m, a), r: R(h.rang) })) })
       for (const x of visesPar(p, a, h)) subir(p, m, x, a, m.etats.affaibli?.valeur ?? 0)
       if (verifierFin(p)) return
@@ -2137,7 +2253,7 @@ function derouler(p: Partie, opportunite: boolean) {
     if (resultat === 'critique' && possede(h, 'adamantine-armor')) resultat = 'touche'
     delete m.etats.gene
     delete h.etats.vise
-    if (m.etats.invisible?.fragile) delete m.etats.invisible
+    rompreFragiles(m)
     noter(p, {
       genre: 'attaque', auteur: m.id, cible: h.id, resultat, ...msg(coup.opportunite ? 'journal.monstre.opportunite' : coup.legendaire ? 'journal.monstre.legendaire' : 'journal.monstre', { c: C(m), a: A(m, a), c2: C(h), w: W(resultat) }),
       destin: { ...t, bonus, total, contre: ca, camp: 'monstres' },
@@ -2161,7 +2277,10 @@ function derouler(p: Partie, opportunite: boolean) {
   }
   if (!opportunite) {
     finManche(p)
-    if (p.phase === 'heros') debutManche(p)
+    if (p.phase === 'heros') {
+      for (const m of p.monstres) jouerBonus(p, m, true)
+      debutManche(p)
+    }
   }
 }
 

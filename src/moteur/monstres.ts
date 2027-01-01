@@ -143,7 +143,7 @@ const ECRITS: ProfilMonstre[] = [
     phases: [{ sous: 0.5, id: 'brume', nom: 'Forme de brume', regeneration: 20 }],
   },
   {
-    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand', 'Dispel Magic', 'Animate Dead'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
+    id: 'seigneur-momie', srd: 'Mummy Lord', fp: '15', simplifie: ['Drain', 'Whirlwind of Sand'], nom: 'Seigneur momie', icone: 'pharoah', ca: 17, pv: 187, xp: 13000, rang: 'avant', type: 'mort-vivant', sauvegardes: mods(4, 0, 3, 5, 9, 3),
     immunites: ['necrotique', 'poison'], vulnerabilites: ['feu'], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], resistanceMagie: true, legendaire: {
       volontes: 3, coups: 3,
       // Regard terrifiant et Poing putréfiant sont les attaques 4 et 0 ci-dessous.
@@ -156,11 +156,12 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Contamination', icone: 'death-zone', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 49, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Fléau d’insectes', icone: 'bee', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 33, plus: 0, sauvegarde: { carac: 'con', dd: 17 }, fois: 1, poids: 1 },
       { nom: 'Regard terrifiant', icone: 'evil-eyes', type: 'souffle', seul: true, nombre: 1, bonus: 0, des: 25, plus: 0, sauvegarde: { carac: 'sag', dd: 17 }, toutOuRien: true, element: { degats: 'psychique' }, surTouche: { etat: 'entrave', duree: 1 }, ensuite: true, poids: 1 },
+      { nom: 'Dissipation de la magie', icone: 'cancel', type: 'soutien', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, dissipe: true, poids: 1 },
     ],
     phases: [{ sous: 0.5, id: 'sarcophages', nom: 'Sarcophages ouverts', invoque: { profil: 'momie', nombre: 2 } }],
   },
   {
-    id: 'liche', srd: 'Lich', fp: '21', simplifie: ['Dispel Magic', 'Animate Dead', 'Dimension Door'], contresort: { dd: 20 }, nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
+    id: 'liche', srd: 'Lich', fp: '21', contresort: { dd: 20 }, nom: 'Liche', icone: 'crowned-skull', ca: 20, pv: 315, xp: 33000, rang: 'arriere', type: 'mort-vivant', sauvegardes: mods(0, 10, 10, 12, 9, 3),
     immunites: ['necrotique', 'poison'], resistances: ['foudre', 'froid'], vulnerabilites: [], immunitesEtats: [...mortVivant, 'fascine', 'paralyse'], legendaire: {
       volontes: 4, coups: 1,
       // Rupture vitale (Disrupt Life) est l'attaque 1 ci-dessous. Téléportation mortelle : les héros proches de l'endroit quitté, sans sauvegarde.
@@ -176,6 +177,7 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Chaîne d’éclairs', icone: 'lightning-tree', type: 'souffle', magie: true, niveau: 6, nombre: 1, bonus: 0, des: 45, plus: 0, sauvegarde: { carac: 'dex', dd: 20 }, element: { degats: 'foudre' }, fois: 1, poids: 1 },
       { nom: 'Doigt de mort', icone: 'death-zone', type: 'souffle', magie: true, niveau: 7, nombre: 1, bonus: 0, des: 61.5, plus: 0, sauvegarde: { carac: 'con', dd: 20 }, element: { degats: 'necrotique' }, fois: 1, seul: true, poids: 1 },
       { nom: 'Mot de pouvoir mortel', icone: 'death-skull', type: 'souffle', magie: true, niveau: 9, nombre: 1, bonus: 0, des: 78, plus: 0, element: { degats: 'psychique' }, fois: 1, seul: true, poids: 1 },
+      { nom: 'Dissipation de la magie', icone: 'cancel', type: 'soutien', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, dissipe: true, poids: 1 },
     ],
     phases: [{
       sous: 0.65, id: 'releve', nom: 'Les morts se relèvent', invoque: { profil: 'ame-en-peine', nombre: 2 },
@@ -344,7 +346,7 @@ const ECRITS: ProfilMonstre[] = [
     ],
   },
   {
-    id: 'glabrezu', srd: 'Glabrezu', fp: '9', simplifie: ['Dispel Magic', 'Fly'], nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
+    id: 'glabrezu', srd: 'Glabrezu', fp: '9', nom: 'Glabrezu', icone: 'crab-claw', ca: 17, pv: 189, xp: 5000, rang: 'avant', type: 'fielon', sauvegardes: mods(9, 2, 9, 4, 7, 7),
     immunites: ['poison'], resistances: ['feu', 'foudre', 'froid'], vulnerabilites: [], immunitesEtats: ['empoisonne'], resistanceMagie: true, description: 'Démon aux grandes pinces, protégé contre la magie.',
     attaques: [
       // Deux pinces agrippent (DD 15), puis le martèlement d'un héros tenu : sauvegarde de Dextérité DD 17, la moitié si elle est réussie.
@@ -353,6 +355,7 @@ const ECRITS: ProfilMonstre[] = [
       { nom: 'Mot de pouvoir étourdissant', icone: 'psychic-waves', type: 'souffle', magie: true, niveau: 8, seul: true, nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'con', dd: 16 }, fois: 1, surTouche: { etat: 'entrave', duree: 2 }, poids: 1 },
       { nom: 'Martèlement', icone: 'fist', type: 'souffle', nombre: 1, bonus: 0, des: 10.5, plus: 5, sauvegarde: { carac: 'dex', dd: 17 }, seul: true, proche: true, tenu: true, ensuite: true, poids: 1 },
       // Ténèbres (Darkness), à volonté : le glabrezu voit à travers (vision lucide), pas les héros.
+      { nom: 'Dissipation de la magie', icone: 'cancel', type: 'soutien', magie: true, niveau: 3, nombre: 1, bonus: 0, des: 0, plus: 0, dissipe: true, poids: 1 },
       { nom: 'Ténèbres', icone: 'moon-bats', type: 'soutien', magie: true, niveau: 2, nombre: 1, bonus: 0, des: 0, plus: 0, zone: 'voile', voitTout: true, poids: 1 },
     ],
   },
