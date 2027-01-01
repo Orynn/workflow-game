@@ -269,9 +269,21 @@ describe('Pursuit : le nalfeshnee', () => {
   it('le coup au passage vient du monstre qui menaçait le héros, pas du nalfeshnee qui vient d’arriver', () => {
     const p = partie(['gobelin', 'nalfeshnee'], ['guerrier'])
     p.monstres[1].rang = 'arriere'
+    p.heros[0].rang = 'arriere'
     const q = agir(p, { type: 'rang', heros: 'guerrier' })
+    expect(q.heros[0].rang).toBe('avant')
     expect(q.monstres[1].rang).toBe('avant')
     expect(q.journal.filter((e) => e.genre === 'attaque').every((e) => e.auteur === 'm0')).toBe(true)
+  })
+  it('un héros qui recule à l’arrière : le nalfeshnee ne s’éloigne pas et garde sa réaction', () => {
+    const p = partie(['nalfeshnee'], ['magicien'])
+    p.monstres[0].rang = 'arriere'
+    p.heros[0].rang = 'avant'
+    const q = agir(p, { type: 'rang', heros: 'magicien' })
+    expect(q.heros[0].rang).toBe('arriere')
+    expect(q.monstres[0].rang).toBe('arriere')
+    expect(cles(q, 'journal.poursuite')).toBe(0)
+    expect(q.monstres[0].reagiManche).toBeUndefined()
   })
 })
 

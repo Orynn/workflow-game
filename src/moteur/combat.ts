@@ -1097,11 +1097,11 @@ function tourbillon(p: Partie, m: Monstre, h: Heros): boolean {
 }
 
 /**
- * Poursuite (Pursuit, réaction) : un héros finit un changement de rang ; un monstre qui est à l'arrière se téléporte à l'avant, pour se rapprocher de lui.
- * Le monstre déjà à l'avant ne fait rien et ne dépense pas sa réaction. Un héros invisible n'est pas vu.
+ * Poursuite (Pursuit, réaction) : un héros finit un changement de rang et arrive à l'avant ; un monstre qui est à l'arrière se téléporte à l'avant, pour se rapprocher de lui.
+ * Le monstre déjà à l'avant, ou un héros qui arrive à l'arrière, ne font rien et ne dépensent pas la réaction. Un héros invisible n'est pas vu.
  */
 function poursuivre(p: Partie, h: Heros) {
-  if (!debout(h) || h.etats.invisible) return
+  if (!debout(h) || h.etats.invisible || h.rang !== 'avant') return
   const m = p.monstres.find((x) => profilDe(x).poursuite && x.rang === 'arriere' && peutReagir(p, x) && !x.etats.aveugle && rangLibre(p, x, 'avant'))
   if (!m) return
   m.reagiManche = p.manche
