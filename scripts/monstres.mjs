@@ -100,7 +100,7 @@ const noterSuites = (texte, omis, prise, faible) => {
 
 /**
  * Une aura ou un regard qui demande une sauvegarde au début du tour d'un héros : « Wisdom Saving Throw: DC 21, any enemy that starts its turn in the aura. Failure: The target has the Frightened condition… ».
- * `peur` : l'état effrayé ; `babil` (Gibbering) : le héros perd son tour. `unique` : « The target is immune to … for 24 hours » (une réussite protège pour le combat).
+ * `peur` : l'état effrayé ; `babil` (Gibbering) : le héros est entravé (il ne perd jamais son tour). `unique` : « The target is immune to … for 24 hours » (une réussite protège pour le combat).
  */
 function auraDe(nom, texte, reaction) {
   const jet = texte.match(/SAVE:(\w+) (\d+)/)

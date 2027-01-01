@@ -139,7 +139,7 @@ export const GABARITS: Record<string, string> = {
   'journal.soin.bloque': 'Le soin ne rend rien à {c} : ses soins sont bloqués.',
   'journal.etat.fin': '{c} : {e} prend fin.',
   'journal.aura.peur': '{c2} effraie {c} ({a}).',
-  'journal.aura.babil': '{c2} fait perdre son tour à {c} ({a}) : ni action, ni action bonus, ni déplacement.',
+  'journal.aura.babil': '{c2} égare {c} ({a}) : {c} est entravé jusqu’à la fin de la manche.',
   'journal.aura.epargne': '{c} ne craint plus {c2} ({a}) : cela n’aura plus d’effet sur lui pendant ce combat.',
   'journal.charme.fin': 'Le charme de {c2} sur {c} prend fin.',
   'journal.puanteur.epargne': '{c} ne sent plus la puanteur de {c2} : elle n’aura plus d’effet sur lui pendant ce combat.',

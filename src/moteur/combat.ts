@@ -1281,7 +1281,7 @@ function sousAura(m: Monstre, a: AuraMonstre, h: Heros): boolean {
 
 /**
  * Auras et regards des monstres : au début de la manche (le début du tour de chaque héros), chaque héros à portée fait la sauvegarde de chaque aura des monstres debout et capables d'agir.
- * Échec : effrayé jusqu'à la fin de la manche (`peur`), ou tour perdu (`babil`). Réussite d'une aura `unique` : le héros n'a plus rien à craindre d'elle pour le combat.
+ * Échec : effrayé jusqu'à la fin de la manche (`peur`), ou entravé (`babil`). Réussite d'une aura `unique` : le héros n'a plus rien à craindre d'elle pour le combat.
  * Une aura de réaction (le regard) ne joue qu'une fois par manche, sur le premier héros concerné.
  */
 function auras(p: Partie) {
@@ -1301,8 +1301,10 @@ function auras(p: Partie) {
           continue
         }
         if (a.genre === 'babil') {
-          h.action = h.bonus = h.mouvement = false
-          noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.aura.babil', { c: C(h), c2: C(m), a: A(m, a) }) })
+          // Un héros ne perd jamais son tour : comme les autres effets qui empêchent d'agir, le babillage l'entrave.
+          const avant = !!h.etats.entrave
+          if (!avant) poserEtat(p, h, { etat: 'entrave', duree: 0 }, 0)
+          if (!avant && h.etats.entrave) noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.aura.babil', { c: C(h), c2: C(m), a: A(m, a) }) })
           continue
         }
         // Deux auras de peur : un seul état, deux jets ; le journal dit la peur seulement si elle prend.

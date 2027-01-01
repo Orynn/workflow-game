@@ -595,7 +595,7 @@ export interface ActionLegendaire {
 export interface AuraMonstre {
   /** Nom français, traduit comme celui d'une attaque. */
   nom: string
-  /** `peur` : le héros est effrayé. `babil` : le héros perd son tour (action, action bonus et déplacement). */
+  /** `peur` : le héros est effrayé. `babil` : le héros est entravé jusqu'à la fin de la manche (un héros ne perd jamais son tour). */
   genre: 'peur' | 'babil'
   pieds: number
   carac: Carac

@@ -131,7 +131,7 @@ export const JOURNAL_EN: Record<string, string> = {
   'journal.soin.bloque': 'The healing does nothing for {c}: healing is blocked.',
   'journal.etat.fin': '{c}: {e} ends.',
   'journal.aura.peur': '{c2} frightens {c} ({a}).',
-  'journal.aura.babil': '{c2} makes {c} lose their turn ({a}): no action, no bonus action, no movement.',
+  'journal.aura.babil': '{c2} bewilders {c} ({a}): {c} is restrained until the end of the round.',
   'journal.aura.epargne': '{c} no longer fears {c2} ({a}): it has no more effect on them for this combat.',
   'journal.charme.fin': '{c2}’s charm on {c} ends.',
   'journal.puanteur.epargne': '{c} no longer smells the stench of {c2}: it has no more effect on them for this combat.',

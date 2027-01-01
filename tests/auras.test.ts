@@ -228,19 +228,20 @@ describe('Gibbering : le babilleur', () => {
     expect(note('Gibbering Mouther')).not.toContain('Gibbering')
     expect(note('Gibbering Mouther')).not.toContain('Aberrant Ground')
   })
-  it('un héros qui rate perd son tour ; qui réussit joue', () => {
+  it('un héros qui rate est entravé jusqu’à la fin de la manche, sans perdre son tour ; qui réussit ne l’est pas', () => {
     const rate = manche2(partie(['gibbering-mouther'], ['guerrier']))
-    expect(rate.heros[0]).toMatchObject({ action: false, bonus: false, mouvement: false })
+    expect(rate.heros[0]).toMatchObject({ action: true, bonus: true, mouvement: true })
+    expect(rate.heros[0].etats.entrave?.jusqua).toBe(rate.manche)
     expect(cles(rate, 'journal.aura.babil')).toBe(1)
     const ok = manche2(partie(['gibbering-mouther'], ['clerc'], 20))
-    expect(ok.heros[0]).toMatchObject({ action: true, bonus: true, mouvement: true })
+    expect(ok.heros[0].etats.entrave).toBeUndefined()
     // Pas d’immunité de 24 heures pour le babillage : un jet à chaque manche.
     expect(ok.monstres[0].epargnes).toBeUndefined()
   })
   it('un babilleur étourdi ne babille plus', () => {
     const p = partie(['gibbering-mouther'])
     p.monstres[0].etats.etourdi = { jusqua: 5 }
-    expect(manche2(p).heros[0].action).toBe(true)
+    expect(manche2(p).heros[0].etats.entrave).toBeUndefined()
   })
 })
 
@@ -321,9 +322,9 @@ describe('textes : journal, fiche et infobulle, en français et en anglais', () 
     const en = particularites(PROFILS['pit-fiend'], undefined, 'en').join(' | ')
     expect(en).toContain('Fear Aura')
     expect(en).toContain('DC 21')
-    expect(en).toContain('within 20 feet')
+    expect(en).toContain('every hero makes')
     expect(particularites(PROFILS['chain-devil'], undefined, 'fr').join(' ')).toContain('réaction, une fois par manche')
-    expect(particularites(PROFILS['gibbering-mouther'], undefined, 'en').join(' ')).toContain('loses their turn')
+    expect(particularites(PROFILS['gibbering-mouther'], undefined, 'en').join(' ')).toContain('is restrained')
     expect(particularites(PROFILS['hobgoblin-captain'], undefined, 'fr').join(' ')).toContain('Aura d’autorité')
     expect(particularites(PROFILS['hobgoblin-captain'], undefined, 'en').join(' ')).toContain('Aura of Authority')
   })
@@ -336,8 +337,8 @@ describe('textes : journal, fiche et infobulle, en français et en anglais', () 
   })
   it('les messages ont leur gabarit français', () => {
     for (const k of ['journal.aura.peur', 'journal.aura.babil', 'journal.aura.epargne', 'journal.charme.fin']) expect(GABARITS[k], k).toBeTruthy()
-    expect(t('fr', 'monstre.part.autorite', { pieds: 10 })).toContain('10 pieds')
-    expect(t('en', 'monstre.part.autorite', { pieds: 10 })).toContain('10 feet')
+    expect(t('fr', 'monstre.part.autorite')).toContain('ses alliés')
+    expect(t('en', 'monstre.part.autorite')).toContain('its allies')
   })
 })
 
