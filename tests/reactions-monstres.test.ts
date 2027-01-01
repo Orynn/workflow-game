@@ -113,17 +113,28 @@ describe('Redirect Attack : le chef gobelin', () => {
     const ogre = partie(['chef-gobelin', 'ogre'], ['guerrier'])
     expect(cles(tirer(ogre, 'guerrier', 'm0'), 'journal.redirige')).toBe(0)
   })
-  it.each(['etourdi', 'paralyse', 'endormi', 'aveugle'] as const)('chef %s : pas de réaction', (etat) => {
+  it.each(['etourdi', 'paralyse', 'aveugle'] as const)('chef %s : pas de réaction, les rangs ne bougent pas', (etat) => {
     const p = partie(['chef-gobelin', 'gobelin'], ['guerrier'])
+    p.monstres[0].rang = 'avant'
+    p.monstres[1].rang = 'arriere'
     p.monstres[0].etats[etat] = { jusqua: 9 }
     const q = tirer(p, 'guerrier', 'm0')
-    // Le premier coup vise bien le chef (un coup qui le blesse peut le réveiller : le suivant, oui, peut être redirigé).
+    expect(cles(q, 'journal.redirige')).toBe(0)
+    expect(q.journal.filter((x) => x.genre === 'attaque').every((x) => x.cible === 'm0')).toBe(true)
+    expect([q.monstres[0].rang, q.monstres[1].rang]).toEqual(['avant', 'arriere'])
+  })
+  it('chef endormi : le premier coup le vise ; un coup qui le blesse le réveille, il peut alors réagir', () => {
+    const p = partie(['chef-gobelin', 'gobelin'], ['guerrier'])
+    p.monstres[0].etats.endormi = { jusqua: 9 }
+    const q = tirer(p, 'guerrier', 'm0')
     expect(q.journal.find((x) => x.genre === 'attaque')!.cible).toBe('m0')
   })
-  it('chef mort : rien (il n’est plus une cible)', () => {
+  it('chef à 0 PV : il ne réagit plus, l’allié est attaqué normalement', () => {
     const p = partie(['chef-gobelin', 'gobelin'], ['guerrier'])
     p.monstres[0].pv = 0
-    expect(cles(tirer(p, 'guerrier', 'm1'), 'journal.redirige')).toBe(0)
+    const q = tirer(p, 'guerrier', 'm1')
+    expect(cles(q, 'journal.redirige')).toBe(0)
+    expect(q.journal.find((x) => x.genre === 'attaque')!.cible).toBe('m1')
   })
   it('une seule réaction par manche : la seconde attaque touche le chef', () => {
     const p = partie(['chef-gobelin', 'gobelin', 'gobelin'], ['guerrier', 'barbare'])
@@ -174,19 +185,22 @@ describe('Deflect Missile : le géant de pierre', () => {
   })
   it('un tir plus fort que 11 : réduit de 11, pas de force renvoyée', () => {
     const p = partie(['geant-pierre'], ['barbare'])
-    p.heros[0].main.push({ uid: 'x', carte: 'hachette' })
-    p.destin.heros = Array<number>(200).fill(20)
-    const sans = partie(['chef-gobelin'], ['barbare'])
-    sans.destin.heros = Array<number>(200).fill(20)
-    const reference = 5000 - jouerCarte(sans, 'barbare', 'hachette', 'm0').monstres[0].pv
+    // Une Force démesurée : le tir fait bien plus de 11 dégâts.
+    p.heros[0].mods.for = 30
     const q = jouerCarte(p, 'barbare', 'hachette', 'm0')
-    const tir = q.journal.find((x) => x.cle === 'journal.devie.tir')
-    // Le géant n'a pas les mêmes résistances : on vérifie seulement la logique de réduction.
-    if (reference > 11) {
-      expect(Number(tir?.params?.n)).toBe(11)
-      expect(cles(q, 'journal.devie.force')).toBe(0)
-    }
-    expect(cles(q, 'journal.devie.force') + cles(q, 'journal.devie.evite')).toBeLessThanOrEqual(1)
+    const tir = q.journal.find((x) => x.cle === 'journal.devie.tir')!
+    expect(Number(tir.params!.n)).toBe(11)
+    expect(cles(q, 'journal.devie.force') + cles(q, 'journal.devie.evite')).toBe(0)
+    expect(q.monstres[0].pv).toBeLessThan(5000)
+  })
+  it('un tireur invisible n’est pas vu : la force n’est pas renvoyée sur lui', () => {
+    const p = partie(['geant-pierre'], ['barbare'])
+    p.heros[0].mods.dex = -5
+    p.heros[0].etats.invisible = { jusqua: 9 }
+    const q = jouerCarte(p, 'barbare', 'hachette', 'm0')
+    expect(cles(q, 'journal.devie.tir')).toBe(1)
+    expect(cles(q, 'journal.devie.force') + cles(q, 'journal.devie.evite')).toBe(0)
+    expect(q.heros[0].pv).toBe(999)
   })
   it('à distance seulement : un coup de mêlée n’est pas dévié', () => {
     const q = tirer(partie(['geant-pierre'], ['guerrier']), 'guerrier', 'm0')

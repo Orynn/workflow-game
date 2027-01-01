@@ -1001,7 +1001,8 @@ function devierTir(p: Partie, m: Monstre, h: Heros, total: number): number {
   m.detourneEpuisee = true
   const retire = Math.min(total, d.reduit)
   noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.devie.tir', { c: C(m), c2: C(h), a: W('deviation'), n: retire }) })
-  if (total - retire === 0 && debout(h)) {
+  // Le géant renvoie la force sur un héros qu'il voit : un tireur invisible n'est pas visé.
+  if (total - retire === 0 && debout(h) && !h.etats.invisible) {
     if (sauver(p, h, 'dex', d.dd, W('deviation'))) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.devie.evite', { c: C(m), c2: C(h), a: W('deviation') }) })
     else {
       const n = Math.floor(d.force * facteurDe(h, 'force'))
