@@ -72,7 +72,6 @@ jobs:
             npm ci, lance directement npm test, npm run build, npx tsc --noEmit et
             npm run equilibrage, npm run monstres, qui sont autorisés. Tiens ton commentaire de suivi à jour, rôle par rôle,
             en français, et termine-le par le lien de la pull request.
-            ${{ github.event.issue.number == 235 && 'Ce tour est un essai : lis aussi .github/essai-etapes.md au départ et suis-le.' || '' }}
           claude_args: |
             --max-turns 400
             --permission-mode acceptEdits
