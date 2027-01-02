@@ -1,5 +1,5 @@
 import { baseDe, CARTES, comboDe } from '../moteur/cartes'
-import { accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe, voileSur } from '../moteur/combat'
+import { tetesDe, accepteEffort, aElan, agitPas, apercu, attaqueDuCoup, attaquesDe, auContact, blesse, bonusAttaque, caActuelle, choixDuMeneur, cibleReelle, ciblesDeZone, ciblesPossibles, ddSorts, debout, emplacementUtilise, EFFORT, EFFORT_MAX, menace, modeContre, modeIntention, motifRefusCarte, niveauxPossibles, NOMS_ETATS, phasesCommencees, profilDe, refusCarte, suiteDe, texteAttaque, typeDe, voileSur } from '../moteur/combat'
 import { INFOS } from '../moteur/fiches'
 import { PROFILS } from '../moteur/monstres'
 import { BORNES as BORNES_RENCONTRES } from '../moteur/rencontres-maison'
@@ -193,7 +193,7 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const ariaPhase = (phase ? t(l, 'combat.figure.ariaPhase', { n: (c as Monstre).phase! + 1, nom: nomPhase(phase, l) }) : '') + (divise ? t(l, 'combat.figure.ariaDivise') : invoque ? t(l, 'combat.figure.ariaInvoque') : '')
   return `<button class="figure ${heros ? c.classe : 'monstre'}" data-a="figure" data-id="${c.id}" data-cle="fig-${c.id}" data-bulle="figure|${c.id}" data-cible="${cible}" data-tombe="${pv === 0}" data-actif="${heros && c.id === v.actif}" data-frappe="${s?.auteur === c.id}" data-touche="${s?.cible === c.id && s.genre === 'degats'}"${s?.cible === c.id && s.genre === 'soin' ? ' data-soigne="true"' : ''}${s?.cible === c.id && s.genre === 'chute' ? ' data-chute="true"' : ''} aria-label="${esc(`${t(l, 'combat.figure.aria', { nom: nomCombattant(c, l), pv, max: c.pvMax, ca: caActuelle(c) })}${ariaPhase}${cible ? t(l, 'combat.figure.ariaCible') : ''}`)}">
     <span class="dessin">${pv === 0 ? icone('death-skull') : visage(heros ? 'heros' : 'monstre', heros ? c.id : (c as Monstre).profil, nomIcone, heros && !!v.tutoriel)}<span class="ca">${icone('round-shield')}<b>${caActuelle(c)}</b></span>${effet}</span>
-    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${divise || invoque ? `<span class="phase invoque"${lg}>${t(l, divise ? 'monstre.divise.etiquette' : 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
+    <span class="infos"><strong${nomTraduit(c, l) ? lg : ''}>${esc(nomCombattant(c, l))}</strong>${etiquettePhase ? `<span class="phase"${lg}>${esc(etiquettePhase)}</span>` : ''}${!heros && tetesDe(c as Monstre) !== undefined ? `<span class="phase"${lg}>${t(l, 'monstre.tetes.etiquette', { n: tetesDe(c as Monstre)! })}</span>` : ''}${divise || invoque ? `<span class="phase invoque"${lg}>${t(l, divise ? 'monstre.divise.etiquette' : 'monstre.invoque.etiquette')}</span>` : ''}<span class="vie">${barre(pv, c.pvMax)}<span class="pv">${pv}/${c.pvMax}${c.temporaires ? ` +${c.temporaires}` : ''}</span></span>${bas}<span class="etats">${etats(c, l)}</span></span>
   </button>`
 }
 
@@ -320,12 +320,14 @@ function conditionsTexte(a: AttaqueMonstre, pr: ProfilMonstre, l: Langue, m?: Mo
   if (e?.repete && a.sauvegarde) r.push(t(l, 'monstre.attaque.repete', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }))
   if (a.lycanthropie) r.push(t(l, 'monstre.attaque.lycanthropie', { carac: nomCarac(a.lycanthropie.carac, l), dd: a.lycanthropie.dd }))
   if (a.rongeArmure) r.push(t(l, 'monstre.attaque.rongeArmure'))
+  if (a.antennes && a.sauvegarde) r.push(t(l, 'monstre.attaque.antennes', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }))
+  if (a.possession && a.sauvegarde) r.push(t(l, 'monstre.attaque.possession', { carac: nomCarac(a.sauvegarde.carac, l), dd: a.sauvegarde.dd }))
   if (a.tenu) r.push(t(l, 'monstre.attaque.tenu'))
   if (a.siEntrave) r.push(t(l, 'monstre.attaque.siEntrave'))
   if (a.drain) r.push(t(l, a.drain.rend ? 'monstre.attaque.drain.rend' : 'monstre.attaque.drain'))
   if (a.sansSoin) r.push(t(l, a.surTouche ? 'monstre.attaque.sansSoin' : 'monstre.attaque.sansSoin.combat'))
   if (a.siFaible) r.push(t(l, a.siFaible.effet === 'chute' ? 'monstre.attaque.siFaible.chute' : 'monstre.attaque.siFaible.entrave', { pv: a.siFaible.pv }))
-  if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }))
+  if (a.puis?.length) r.push(t(l, 'monstre.attaque.puis', { liste: a.puis.map((i) => nomAttaque(pr.attaques[i], pr, l)).join(t(l, 'monstre.attaque.ou')) }) + (a.suiteFois && a.suiteFois > 1 ? ` (${t(l, 'monstre.attaque.suiteFois')})` : ''))
   if (a.ensuite) r.push(t(l, 'monstre.attaque.ensuite'))
   if (a.dechainement) r.push(t(l, 'monstre.attaque.dechainement'))
   return r
@@ -356,6 +358,8 @@ export function particularites(pr: ProfilMonstre, reste = pr.legendaire?.volonte
     })),
     ...(pr.autorite ? [t(l, 'monstre.part.autorite')] : []),
     ...(pr.rongeArmes ? [t(l, 'monstre.part.rongeArmes')] : []),
+    ...(pr.tetes ? [t(l, 'monstre.part.tetes', { n: pr.tetes }), t(l, 'monstre.part.tetesReactives')] : []),
+    ...(pr.antennesReflexes ? [t(l, 'monstre.part.antennesReflexes')] : []),
     ...(pr.corrosionMentale ? [t(l, 'monstre.part.corrosionMentale', { n: Math.floor(pr.corrosionMentale) })] : []),
     ...(pr.redirige ? [t(l, 'monstre.part.redirige')] : []),
     ...(pr.detourne ? [t(l, 'monstre.part.detourne', { n: Math.floor(pr.detourne.reduit), dd: pr.detourne.dd, force: Math.floor(pr.detourne.force), recharge: `${7 - Math.round(pr.detourne.recharge * 6)}-6` })] : []),

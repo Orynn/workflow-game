@@ -3,7 +3,7 @@ import { BASES, baseDe, CARTES, combosDe, paquetDe, paquetsDuGroupe } from './ca
 import { emplacementsMax, INFOS, maitrise } from './fiches'
 import { alea, distribution, melanger, VINGT, type Mode } from './hasard'
 import { ESPECES, traitsDe } from './origines'
-import { equipementDe, modsPortes } from './objets'
+import { equipementDe, modsPortes, OBJETS, placeDe } from './objets'
 import { MONSTRES_MAX, PROFILS } from './monstres'
 import { A, C, E, formater, GABARITS, K, L, MOTS, msg, R, W, Z } from './messages'
 import { bonusCouvert, deplacerZone, FOUILLE, PIEGE, terrainDe, zoneDe, ZONES, type Terrain } from './terrain'
@@ -21,7 +21,7 @@ export const NOMS_ETATS: Record<Etat, string> = {
   interdit: 'perd son tour', etourdi: 'étourdi', banni: 'banni', domine: 'dominé', confus: 'confus', souleve: 'tenu à distance', ralenti: 'ralenti', maudit: 'maudit',
   affaibli: 'affaibli', illumine: 'illuminé', marque: 'marqué', amorce: 'amorce', ronge: 'rongé', sansSoin: 'soins bloqués', arme: 'arme renforcée', armeMagique: 'arme magique', essaim: 'élémentaires', chatiment: 'châtiment prêt',
   armure: 'armure magique', hate: 'hâte', vol: 'en vol', mirage: 'images miroir', sanctuaire: 'sanctuaire', epines: 'bouclier de feu', peau: 'résistance', resistance: 'peau de pierre',
-  armureRongee: 'armure rongée', armeRongee: 'arme rongée', etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
+  armureRongee: 'armure rongée', armeRongee: 'arme rongée', possede: 'possédé', etreint: 'agrippé', avale: 'avalé', isole: 'protégé des souffles', rage: 'enragé', temeraire: 'téméraire', inspire: 'inspiré', sacree: 'arme sacrée', abri: 'à l’abri', innee: 'sorcellerie innée', intensifie: 'sort intensifié', surcharge: 'surcharge', lien: 'lien de protection', sursis: 'protégé de la mort', heroisme: 'héroïsme', auraVie: 'aura de vie', espoir: 'espoir', rempart: 'rempart', geant: 'force des géants', enduit: 'arme enduite', antidote: 'antidote', tenu: 'tenu en respect', libre: 'libre', silence: 'réduit au silence', globe: 'globe', antimagie: 'antimagie', esprit: 'esprit fermé',
 }
 /** Un monstre effrayé s'enfuit ; un héros se bat encore, moins bien. */
 /** Nom d'une amorce selon son combo. */
@@ -171,7 +171,8 @@ function visables(p: Partie, melee: boolean): Heros[] {
 /** Héros qu'une attaque de monstre peut viser : ceux que ce monstre tient pour Swallow et Pummel, sinon ceux qui sont à portée. */
 function ciblesDe(p: Partie, m: Monstre, a: AttaqueMonstre): Heros[] {
   if (a.tenu) return tenusPar(p, m).filter((h) => !h.etats.avale)
-  const l = visables(p, auContact(a))
+  // Le corps qu'un fantôme possède n'est jamais sa cible, et la Possession ne vise ni un héros déjà possédé ni un héros qui l'a repoussée.
+  const l = visables(p, auContact(a)).filter((h) => h.etats.possede?.monstre !== m.id && !(a.possession && (h.etats.possede || m.epargnes?.includes(`possession:${h.id}`))))
   return a.siEntrave ? l.filter(immobilise) : l
 }
 
@@ -986,11 +987,15 @@ function finConcentrationMonstre(p: Partie, m: Monstre, dire = true) {
 function verifierFin(p: Partie): boolean {
   if (p.phase === 'victoire' || p.phase === 'defaite') return true
   relacher(p)
-  if (!p.monstres.some(present) && p.heros.some(debout)) for (const m of p.monstres) if (m.etats.banni) {
+  // Possession : elle finit quand il n'y a plus d'autre héros debout que le possédé.
+  for (const h of p.heros) if (h.etats.possede && !p.heros.some((x) => x !== h && debout(x) && !x.etats.possede)) finirPossession(p, h, 'journal.possession.seul')
+  // Un fantôme qui possède un héros est encore dans le combat : il ne compte pas comme banni.
+  const enCombat = (m: Monstre) => present(m) || possedant(p, m)
+  if (!p.monstres.some(enCombat) && p.heros.some(debout)) for (const m of p.monstres) if (m.etats.banni) {
     delete m.etats.banni
     noter(p, { genre: 'info', cible: m.id, ...msg('journal.revient', { c: C(m) }) })
   }
-  const issue = !p.monstres.some(present) ? 'victoire' : !p.heros.some(debout) ? 'defaite' : null
+  const issue = !p.monstres.some(enCombat) ? 'victoire' : !p.heros.some(debout) ? 'defaite' : null
   if (!issue) return false
   p.phase = issue
   p.file = []
@@ -1181,6 +1186,11 @@ function blesserMonstre(p: Partie, m: Monstre, brut: number, type: TypeDegats, c
   delete m.etats.effraye
   delete m.etats.fascine
   if (type === 'feu' || type === 'acide') m.brule = true
+  // Têtes de l'hydre : du feu, même par une part du coup, bloque la repousse ; 25 dégâts d'un héros en un tour coupent une tête.
+  if (profilDe(m).tetes !== undefined) {
+    if ((type === 'feu' && selonType(m, brut, type, h, coup) > 0) || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) m.feu = true
+    perdreTete(p, m, montant, h)
+  }
   // Aversion au feu : des dégâts de feu subis (après résistance : un coup à 0 dégât ne compte pas) donnent le désavantage jusqu'à la fin de son prochain tour.
   if (profilDe(m).aversionFeu && ((type === 'feu' && selonType(m, brut, type, h, coup) > 0) || plus.some((x) => x.type === 'feu' && selonType(m, x.montant, x.type) > 0)) && m.pv > 0) {
     // Son tour de cette manche est passé ou en cours (riposte d'un héros) : le désavantage vaut aussi pour son tour de la manche suivante.
@@ -1437,6 +1447,8 @@ function blesserHeros(p: Partie, h: Heros, montant: number): number {
 /** Le héros tombe à 0 PV : concentration et états perdus, jet de mort à refaire. */
 function tomber(p: Partie, h: Heros) {
   finConcentration(p, h)
+  // Un héros possédé qui tombe à 0 PV chasse le fantôme.
+  finirPossession(p, h, 'journal.possession.tombe')
   // Ce qui dure jusqu'à la fin du combat ou du repos long ne s'efface pas : l'armure et l'arme rongées, la malédiction de la lycanthropie.
   const { armureRongee, armeRongee } = h.etats
   h.etats = { ...gardes(h), ...(armureRongee && { armureRongee }), ...(armeRongee && { armeRongee }), ...(h.lycanthropie && { maudit: { jusqua: null } }) }
@@ -1492,6 +1504,129 @@ function rongerArmure(p: Partie, h: Heros, m: Monstre) {
   if (avant >= h.ca - 10) return noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.armure.rongee.max', { c: C(h), ca: caActuelle(h) }) })
   h.etats.armureRongee = { jusqua: null, valeur: avant + 1 }
   noter(p, { genre: 'etat', auteur: m.id, cible: h.id, ...msg('journal.armure.rongee', { c: C(h), c2: C(m), n: avant + 1, ca: caActuelle(h) }) })
+}
+
+// ---------- Rouilleur : antennes ----------
+
+/** Armures en métal du SRD : toutes sauf la matelassée, le cuir, le cuir clouté et les peaux. */
+const ARMURES_DE_METAL = ['chemise-mailles', 'ecailles', 'cuirasse', 'demi-plate', 'broigne', 'cotte-mailles', 'clibanion', 'harnois']
+/** Armes sans métal (bois, corde, cuir) : les antennes ne les visent pas. Les autres armes du jeu ont une lame, une pointe ou un canon de métal. */
+const ARMES_SANS_METAL = ['gourdin', 'massue', 'baton', 'fronde', 'sarbacane', 'arc-court', 'arc-long', 'arbalete-legere', 'arbalete-poing', 'arbalete-lourde', 'fouet']
+const armureMagique = (h: Heros) => h.traits.some((t) => !!OBJETS[t] && placeDe(t) === 'armure')
+/** Armure ou arme en métal et non magique : de quoi intéresser les antennes. Un combat enregistré sans `armure` ne connaît que l'arme. */
+const armureDeMetal = (h: Heros) => !!h.armure && ARMURES_DE_METAL.includes(h.armure) && !armureMagique(h)
+const armeDeMetal = (h: Heros) => !!h.arme && !ARMES_SANS_METAL.includes(h.arme) && !armeMagique(h)
+const viseParAntennes = (h: Heros) => debout(h) && !h.etats.avale && (armureDeMetal(h) || armeDeMetal(h))
+
+/** Antennae : sauvegarde de Dextérité ; ratée, l'armure de métal perd 1 de CA, sinon l'arme de métal perd 1 pour toucher. */
+function antennes(p: Partie, m: Monstre, h: Heros, a: AttaqueMonstre) {
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.vise.heros', { c: C(m), a: A(m, a), c2: C(h) }) })
+  if (sauver(p, h, a.sauvegarde!.carac, a.sauvegarde!.dd, A(m, a), false, undefined, true)) return
+  if (armureDeMetal(h)) rongerArmure(p, h, m)
+  else rongerArme(p, h, m)
+}
+
+/** Un coup d'antennes : le héros annoncé s'il est visé, sinon un autre héros au contact ; aucun, et l'antenne est perdue. */
+function jouerAntennes(p: Partie, m: Monstre, h: Heros, a: AttaqueMonstre) {
+  const cibles = visables(p, true).filter(viseParAntennes)
+  const cible = cibles.find((x) => x.id === h.id) ?? auSort(p, cibles)
+  if (cible) antennes(p, m, cible, a)
+  else noter(p, { genre: 'info', auteur: m.id, ...msg('journal.antennes.perdues', { c: C(m), a: A(m, a) }) })
+}
+
+/** Antennes réflexes (réaction, une par manche) : un jet d'attaque touche le monstre, ses antennes visent l'attaquant s'il est au contact. */
+function antennesReflexes(p: Partie, m: Monstre, h: Heros) {
+  const a = attaquesDe(m).find((x) => x.antennes)
+  if (!profilDe(m).antennesReflexes || !a || !debout(h) || !viseParAntennes(h) || !peutReagir(p, m) || !auraAPortee(m.rang, h.rang, 5)) return
+  m.reagiManche = p.manche
+  noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.antennes.reflexes', { c: C(m), c2: C(h) }) })
+  antennes(p, m, h, a)
+}
+
+// ---------- Hydre : les têtes ----------
+
+/** Plafond de têtes : le SRD n'en donne pas, le jeu en garde 10 au plus (hypothèse). */
+export const TETES_MAX = 10
+/** Têtes vivantes d'un monstre qui en a (hydre), sinon rien. Un monstre d'avant les têtes a celles de son profil. */
+export const tetesDe = (m: Monstre): number | undefined => (profilDe(m).tetes === undefined ? undefined : m.tetes ?? profilDe(m).tetes)
+
+/** Un même héros fait 25 dégâts ou plus en un tour (sa manche) : une tête meurt. La dernière tête coupée tue l'hydre. */
+function perdreTete(p: Partie, m: Monstre, montant: number, h?: Heros) {
+  const cle = h?.id ?? 'autre'
+  const avant = m.degatsTour?.[cle] ?? 0
+  m.degatsTour = { ...m.degatsTour, [cle]: avant + montant }
+  if (avant >= 25 || avant + montant < 25) return
+  const restantes = Math.max(0, tetesDe(m)! - 1)
+  m.tetes = restantes
+  m.tetesMortes = (m.tetesMortes ?? 0) + 1
+  if (!restantes) {
+    m.pv = 0
+    noter(p, { genre: 'info', cible: m.id, ...msg('journal.tete.derniere', { c: C(m) }) })
+  } else noter(p, { genre: 'info', cible: m.id, ...msg('journal.tete.perdue', { c: C(m), n: restantes }) })
+}
+
+/** Fin du tour de l'hydre : deux têtes repoussent par tête morte depuis son dernier tour, et 20 PV reviennent, sauf après du feu. */
+function repousserTetes(p: Partie, m: Monstre) {
+  if (profilDe(m).tetes === undefined) return
+  const mortes = m.tetesMortes ?? 0
+  const feu = !!m.feu
+  delete m.tetesMortes
+  delete m.feu
+  if (!mortes) return
+  if (feu) return noter(p, { genre: 'info', cible: m.id, ...msg('journal.tetes.feu', { c: C(m) }) })
+  const avant = tetesDe(m)!
+  m.tetes = Math.min(TETES_MAX, avant + 2 * mortes)
+  const gain = Math.min(20, m.pvMax - m.pv)
+  m.pv += gain
+  noter(p, { genre: 'soin', cible: m.id, montant: gain, ...msg('journal.tetes.repoussent', { c: C(m), n: m.tetes - avant, t: m.tetes, pv: gain }) })
+}
+
+// ---------- Fantôme : la Possession ----------
+
+/** Héros que ce fantôme possède en ce moment. */
+const possedesPar = (p: Partie, m: Monstre) => p.heros.filter((h) => h.etats.possede?.monstre === m.id)
+/** Le fantôme est caché dans un corps : banni, mais encore dans le combat. */
+const possedant = (p: Partie, m: Monstre) => !!m.etats.banni && debout(m) && possedesPar(p, m).length > 0
+/** Il reste un autre héros debout, non possédé, que le corps possédé pourrait frapper. */
+const autreHerosDebout = (p: Partie, h: Heros) => p.heros.some((x) => x !== h && debout(x) && !x.etats.possede)
+
+/** La Possession finit : le héros est libre (et immunisé jusqu'à la fin du combat), le fantôme réapparaît à l'avant avec ses PV d'avant. */
+function finirPossession(p: Partie, h: Heros, cle: string) {
+  const s = h.etats.possede
+  if (!s) return
+  delete h.etats.possede
+  if (h.etats.entrave?.source === 'possession') delete h.etats.entrave
+  const m = monstreDe(p, s.monstre!)
+  if (!m) return
+  ;(m.epargnes ??= []).push(`possession:${h.id}`)
+  if (!debout(m)) return
+  delete m.etats.banni
+  m.rang = 'avant'
+  noter(p, { genre: 'info', cible: m.id, ...msg(cle, { c: C(m), c2: C(h) }) })
+}
+
+/**
+ * Possession : le héros fait une sauvegarde de Charisme. Réussie, il est immunisé jusqu'à la fin du combat (les 24 heures du SRD).
+ * Ratée, le fantôme disparaît dans son corps : le héros garde ses cartes et son tour (un héros ne perd jamais son tour) mais reste entravé,
+ * et au tour du fantôme son corps frappe un autre héros. Elle dure deux tours du fantôme au plus (`valeur` : la manche du début).
+ */
+function posseder(p: Partie, m: Monstre, x: Heros, a: AttaqueMonstre) {
+  const cle = `possession:${x.id}`
+  if (m.epargnes?.includes(cle) || x.etats.possede) return noter(p, { genre: 'info', cible: x.id, ...msg('journal.possession.immunise', { c: C(x), c2: C(m) }) })
+  if (!autreHerosDebout(p, x)) return
+  if (sauver(p, x, a.sauvegarde!.carac, a.sauvegarde!.dd, A(m, a))) {
+    ;(m.epargnes ??= []).push(cle)
+    return noter(p, { genre: 'info', cible: x.id, ...msg('journal.possession.resiste', { c: C(x), c2: C(m) }) })
+  }
+  x.etats.possede = { jusqua: null, monstre: m.id, valeur: p.manche }
+  poserEtat(p, x, { etat: 'entrave', duree: null }, 0, 'possession')
+  m.etats.banni = { jusqua: null }
+  noter(p, { genre: 'etat', auteur: m.id, cible: x.id, ...msg('journal.possession.debut', { c: C(m), c2: C(x) }) })
+}
+
+/** Fin du tour d'un fantôme qui possède : au deuxième tour dans ce corps, il en sort (action bonus). */
+function tourDePossession(p: Partie, m: Monstre) {
+  for (const h of possedesPar(p, m)) if (p.manche - h.etats.possede!.valeur! >= 2) finirPossession(p, h, 'journal.possession.sort')
 }
 
 /** Corrosion mentale : un sort que le monstre rate subit son contre-coup, les dégâts psychiques de sa réaction (un monstre hors d'état d'agir ne réagit pas). */
@@ -1776,6 +1911,8 @@ function attaquer(p: Partie, h: Heros, carte: Carte, cibleId: string, effort: nu
     // Colle (Adhesive) : qui touche la mimique au corps à corps reste collé, une prise à la fois.
     const { colle } = profilDe(touchee)
     if (net && melee && colle && debout(touchee) && debout(h) && !h.etats.etreint) prendre(p, touchee, h, { genre: 'etreinte', libere: colle.dd, agrippe: true, desavLibere: true })
+    // Antennes réflexes (rouilleur) : un jet d'attaque le touche, ses antennes visent l'attaquant.
+    if (net && debout(touchee)) antennesReflexes(p, touchee, h)
   }
 }
 
@@ -1951,6 +2088,10 @@ function utile(p: Partie, m: Monstre, a: AttaqueMonstre, i: number, apres?: Atta
   // Bénédiction et Pas brumeux se jouent en action bonus au début du tour (`jouerBonus`), jamais comme attaque principale.
   if (a.actionBonus || a.soutien || a.rang) return false
   if (a.zone) return zoneUtile(p, m)
+  // Antennes : elles suivent la morsure et servent contre tout héros au contact ; sans métal à ronger, l'antenne se perd (le journal le dit).
+  if (a.antennes) return visables(p, true).length > 0
+  // Possession : un héros au contact qui ne l'a pas repoussée, et un autre héros debout que son corps pourra frapper.
+  if (a.possession) return !possedesPar(p, m).length && ciblesDe(p, m, a).some((h) => autreHerosDebout(p, h))
   if (a.protege || a.leve || a.dissipe) return protectionUtile(p, m, a)
   if (a.type === 'soutien') return !!aSoigner(p)
   // Avaler ou rouer de coups ne vaut que contre un héros déjà tenu ; un monstre n'avale qu'un héros à la fois.
@@ -2204,6 +2345,7 @@ function choisirPourLui(p: Partie, m: Monstre) {
   const { surTouche, des, plus } = attaques[attaque]
   const { prise } = attaques[attaque]
   const cibles = ciblesDe(p, m, attaques[attaque])
+  if (!cibles.length) return
   const neuves = des + plus <= 0 && (surTouche || prise?.genre === 'etreinte') ? cibles.filter((h) => !h.etats[surTouche?.etat ?? 'etreint']) : []
   m.intention = { attaque, cible: auSort(p, neuves.length ? neuves : cibles).id }
 }
@@ -2269,6 +2411,8 @@ function finTourMonstre(p: Partie, m: Monstre, aAttaque = true) {
   degatsQuiDurent(p, 'fin', m)
   // Se cacher suit une attaque : un monstre égaré, ralenti, soulevé, dominé, sans sort (silence) ou qui soigne n'attaque pas.
   if (aAttaque) seCacher(p, m)
+  repousserTetes(p, m)
+  tourDePossession(p, m)
 }
 
 /** Fuite agile : après son attaque, le monstre tente de se cacher (action bonus : elle ne coûte aucun coup). Réussi, il est invisible jusqu'à son prochain coup. */
@@ -2472,6 +2616,7 @@ const horsMagie = (h: Heros, a: AttaqueMonstre) => !!a.magie && !!(h.etats.antim
 
 /** Un héros subit un souffle, un sort ou un pouvoir : sauvegarde, dégâts, puis effet. */
 function subir(p: Partie, m: Monstre, x: Heros, a: AttaqueMonstre, affaibli: number) {
+  if (a.possession) return posseder(p, m, x, a)
   if (horsMagie(x, a)) return noter(p, { genre: 'info', cible: x.id, ...msg('journal.sort.hors', { c: C(x) }) })
   const s = a.sauvegarde
   const ok = !!s && sauver(p, x, s.carac, s.dd, A(m, a), a.magie, a.surTouche?.etat, !a.magie)
@@ -2591,7 +2736,7 @@ function derouler(p: Partie, opportunite: boolean) {
     const m = monstreDe(p, coup.monstre)!
     if (!debout(m)) continue
     if (!coup.opportunite && !coup.legendaire) m.tourManche = p.manche
-    if (!coup.opportunite && agitPas(m)) {
+    if (!coup.opportunite && !coup.corps && agitPas(m)) {
       if (coup.premier && !coup.suite) noter(p, { genre: 'info', auteur: m.id, ...msg('journal.ne.peut.agir', { c: C(m) }) })
       if (coup.dernier) finTourMonstre(p, m)
       continue
@@ -2610,7 +2755,10 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     // Déchaîné, le monstre frappe le héros que le sort a désigné, et non celui qu'il avait annoncé.
-    let h = coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, ciblesDe(p, m, a)) : cibleReelle(p, m)
+    // Le corps d'un héros possédé frappe celui que le fantôme a choisi, ou un autre héros debout s'il est tombé entre-temps.
+    const victime = coup.corps ? herosDe(p, coup.cible) : undefined
+    const corps = coup.corps ? (victime && debout(victime) && !victime.etats.possede ? victime : p.heros.find((x) => debout(x) && !x.etats.possede)) : undefined
+    let h = coup.corps ? corps : coup.opportunite ? herosDe(p, coup.cible) : hasard?.camp === 'heros' ? hasard : coup.legendaire ? auSort(p, ciblesDe(p, m, a)) : cibleReelle(p, m)
     // Avaler ou rouer de coups : seulement un héros que ce monstre tient, celui de l'enchaînement si c'est lui, sinon un autre.
     if ((a.tenu || a.siEntrave) && h) {
       const tenus = ciblesDe(p, m, a)
@@ -2621,6 +2769,13 @@ function derouler(p: Partie, opportunite: boolean) {
       continue
     }
     if (coup.suite && !coup.passe) noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.enchaine', { c: C(m), a: A(m, a) }) })
+    // Antennes du rouilleur : le héros annoncé, ou un autre au contact qui porte du métal ; sinon l'antenne est perdue.
+    if (a.antennes) {
+      jouerAntennes(p, m, h, a)
+      if (verifierFin(p)) return
+      if (coup.dernier) finTourMonstre(p, m)
+      continue
+    }
     if (a.magie && coup.premier && !coup.passe) {
       if (m.etats.silence) {
         noter(p, { genre: 'info', auteur: m.id, ...msg('journal.silence', { c: C(m), a: A(m, a) }) })
@@ -2998,6 +3153,11 @@ function debutManche(p: Partie) {
       if (verifierFin(p)) return
     }
     m.opportunite = true
+    // Têtes réactives : une attaque d'opportunité de plus par tête au-delà de la première.
+    const tetes = tetesDe(m)
+    if (tetes && tetes > 1) m.opportunites = tetes - 1
+    else delete m.opportunites
+    delete m.degatsTour
     m.pare = false
     const regeneration = Math.max(profilDe(m).regeneration ?? 0, ...phasesCommencees(m).map((f) => f.regeneration ?? 0))
     if (debout(m) && regeneration && !m.brule && m.pv < m.pvMax) {
@@ -3073,7 +3233,7 @@ export function nouvellePartie(fiches: Fiche[], monstres: string[], graine: numb
     return {
       camp: 'heros', id: f.id, classe: f.classe, nom: f.nom, niveau: f.niveau, pv: Math.min(f.pv, f.pvMax - perdus), pvMax: f.pvMax - perdus, ...(perdus && { pvMaxPerdus: perdus }), ...(f.lycanthropie && { lycanthropie: true as const }), ca: f.ca, mods: modsPortes(f.mods, f), attaque: f.attaque, rang: INFOS[f.classe].rang,
       traits: [...traitsDe(f), ...new Set(f.objets ?? [])], resistances: [...new Set([...(f.espece ? ESPECES[f.espece].resistances ?? [] : []), ...equipement.resistances])],
-      ...(f.arme && { arme: f.arme }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
+      ...(f.arme && { arme: f.arme }), ...(f.armure && { armure: f.armure }), ...(f.bouclier && { bouclier: true }), equipement, consommes: [], evasion: f.objets?.includes('ring-of-evasion') ? 3 : 0,
       // Endurance de l'orc : une chute évitée par combat.
       etats: { ...gardes(f), ...(f.espece === 'orc' && { sursis: { jusqua: null } }), ...(f.lycanthropie && { maudit: { jusqua: null } }) },
       emplacements: [...f.emplacements], main: paquet.filter(gagnee), pioche: melanger(p, paquet.filter((c) => !gagnee(c))), defausse: [], action: true, bonus: true, reaction: true, mouvement: true,
@@ -3125,17 +3285,32 @@ function agirBrut(avant: Partie, a: Action): Partie {
     // Un sort en action bonus peut tuer (la fosse de Pas brumeux) : la fin du combat est alors à vérifier.
     // Les capacités automatiques (arbres, vol de vie) passent avant les sorts en action bonus ; une copie de la liste, car elles font venir des monstres.
     if ([...p.monstres].map((m) => capaciteAutomatique(p, m) || jouerBonus(p, m)).some(Boolean) && verifierFin(p)) return p
+    // Un fantôme caché dans un corps : son tour, c'est le corps qui frappe un autre héros, avec son attaque au contact.
+    const corps = new Set<string>()
+    for (const m of p.monstres) {
+      if (!possedant(p, m)) continue
+      const contact = attaquesDe(m).findIndex((a) => a.type === 'melee')
+      // Le corps possédé va où il veut : tout autre héros debout, à l'avant comme à l'arrière.
+      const victimes = p.heros.filter((h) => debout(h) && !h.etats.possede)
+      if (contact < 0 || !victimes.length) continue
+      m.intention = { attaque: contact, cible: auSort(p, victimes).id }
+      corps.add(m.id)
+    }
     p.file = p.monstres.filter((m) => debout(m) && m.intention).flatMap((m): Coup[] => {
       const { legendaire } = profilDe(m)
       const attaques = attaquesDe(m)
       const principale = attaques[m.intention!.attaque]
-      const n = principale.nombre
+      // Hydre : autant de morsures que de têtes vivantes.
+      const n = tetesDe(m) !== undefined && principale.type === 'melee' ? tetesDe(m)! : principale.nombre
       // Attaque et pouvoir dans la même manche : le premier pouvoir enchaîné qui est disponible suit le dernier coup.
       const suite = suiteDe(p, m, principale)
       delete m.legendairesPrises
       const legendes = Array.from({ length: agitPas(m) ? 0 : (legendaire?.coups ?? 0) }, (): Coup => ({ monstre: m.id, attaque: 0, cible: m.intention!.cible, premier: false, dernier: false, opportunite: false, legendaire: true }))
-      const coups = Array.from({ length: n }, (_, i): Coup => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1 && suite === undefined, opportunite: false }))
-      if (suite !== undefined) coups.push({ monstre: m.id, attaque: suite, cible: m.intention!.cible, premier: true, dernier: true, opportunite: false, suite: true })
+      const pris = corps.has(m.id) ? { corps: true as const } : {}
+      const coups = Array.from({ length: n }, (_, i): Coup => ({ monstre: m.id, attaque: m.intention!.attaque, cible: m.intention!.cible, premier: i === 0, dernier: i === n - 1 && suite === undefined, opportunite: false, ...pris }))
+      // Rouilleur : la morsure, puis ses antennes deux fois (`suiteFois`).
+      const fois = suite === undefined ? 0 : principale.suiteFois ?? 1
+      for (let k = 0; k < fois; k++) coups.push({ monstre: m.id, attaque: suite!, cible: m.intention!.cible, premier: true, dernier: k === fois - 1, opportunite: false, suite: true })
       return coups.concat(legendes)
     })
     derouler(p, false)
@@ -3159,7 +3334,8 @@ function agirBrut(avant: Partie, a: Action): Partie {
     const m = recule && debout(h) && !possede(h, 'voyage') ? menace(p) : undefined
     poursuivre(p, h)
     if (m) {
-      m.opportunite = false
+      if (m.opportunite) m.opportunite = false
+      else m.opportunites = (m.opportunites ?? 1) - 1
       p.file = [{ monstre: m.id, attaque: attaquesDe(m).findIndex((x) => x.type === 'melee'), cible: h.id, premier: true, dernier: true, opportunite: true }]
       derouler(p, true)
     }
@@ -3193,7 +3369,7 @@ function agirBrut(avant: Partie, a: Action): Partie {
 }
 
 /** Monstre qui frapperait un héros quittant l'avant. */
-export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.arrivee !== p.manche && m.rang === 'avant' && m.opportunite && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
+export const menace = (p: Partie) => p.monstres.find((m) => debout(m) && m.arrivee !== p.manche && m.rang === 'avant' && (m.opportunite || (m.opportunites ?? 0) > 0) && !agitPas(m) && !m.etats.souleve && !m.etats.tenu && attaquesDe(m).some((x) => x.type === 'melee'))
 
 /** Reporte PV et emplacements restants sur les fiches. */
 export function reporter(p: Partie, fiches: Fiche[]): Fiche[] {

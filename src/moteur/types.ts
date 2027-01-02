@@ -57,6 +57,7 @@ export type Etat =
   // États donnés par les monstres qui rongent le matériel d'un héros, jusqu'à la fin du combat (la fiche ne change pas)
   | 'armureRongee' // CA réduite de « valeur », sans passer sous 10
   | 'armeRongee' // « valeur » de moins pour toucher avec une arme non magique
+  | 'possede' // possédé par un fantôme (`monstre`) : entravé, son corps frappe un autre héros au tour du fantôme ; `valeur` : tours du fantôme qui restent
   // États donnés par les sorts aux héros
   | 'arme' // « valeur » de plus à chaque touche d'arme
   | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme
@@ -358,6 +359,8 @@ export interface Heros extends Combattant {
   /** Caractéristique de l'arme en train de frapper, si ce n'est pas celle de la classe. */
   prise?: Carac
   arme?: string
+  /** Armure portée (identifiant dans `armes.ts`), pour savoir si elle est en métal. Absent d'un combat enregistré avant les antennes du rouilleur : aucune armure connue. */
+  armure?: string
   bouclier?: boolean
   equipement: Equipement
   /** Consommables utilisés pendant ce combat. */
@@ -501,6 +504,12 @@ export interface AttaqueMonstre {
   lycanthropie?: { carac: Carac; dd: number }
   /** Corrosion : chaque coup qui touche retire 1 point de CA à l'armure du héros, jusqu'à la fin du combat, sans passer sous 10. */
   rongeArmure?: true
+  /** Antennes (Antennae) : une sauvegarde de Dextérité d'un héros au contact dont l'armure ou l'arme est en métal non magique ; ratée, l'armure perd 1 de CA, sinon l'arme 1 pour toucher. Ne part que derrière la morsure (`puis`). */
+  antennes?: true
+  /** Nombre de fois que l'attaque enchaînée (`puis`) part derrière le dernier coup. Absent : une fois. */
+  suiteFois?: number
+  /** Possession : le fantôme entre dans le corps du héros (voir `posseder` dans combat.ts). */
+  possession?: true
   /** Tenir, avaler ou ronger, quand le coup porte ou que la sauvegarde est ratée. */
   prise?: PriseMonstre
   /** Vie drainée : quand le coup porte (ou la sauvegarde est ratée), les PV maximum du héros baissent des dégâts subis (la part `element` si elle existe). `rend` : le monstre regagne autant de PV. */
@@ -681,6 +690,10 @@ export interface ProfilMonstre {
   puanteur?: { carac: Carac; dd: number; unique?: true }
   /** Forme corrosive (Corrosive Form) : chaque touche de mêlée d'une arme non magique retire 1 à ses jets pour toucher, jusqu'à 4 (l'arme n'est jamais détruite). */
   rongeArmes?: true
+  /** Antennes réflexes (Reflexive Antennae, réaction) : quand un jet d'attaque le touche, une attaque d'antennes sur l'attaquant s'il est au contact. Une réaction par manche. */
+  antennesReflexes?: true
+  /** Têtes au départ (Multiple Heads, Reactive Heads) : autant de morsures, une réaction d'opportunité de plus par tête au-delà de la première, une tête perdue quand un héros lui fait 25 dégâts ou plus en un tour. Absent : pas de têtes à compter. */
+  tetes?: number
   /** Auras et regards (Fear Aura, Unnerving Gaze, Vile Appearance, Gibbering) : une sauvegarde au début du tour de chaque héros à portée, tant que le monstre est debout et capable d'agir. */
   auras?: AuraMonstre[]
   /** Aura d'autorité (Aura of Authority) : le monstre et ses alliés à portée (en pieds) ont l'avantage aux attaques et aux sauvegardes, tant qu'il est debout et capable d'agir. */
@@ -781,6 +794,16 @@ export interface Monstre extends Combattant {
   epargnes?: string[]
   /** Aversion au feu : désavantage à ses attaques jusqu'à la fin de son tour de cette manche. Absent : aucun. */
   aversion?: number
+  /** Têtes vivantes. Absent : celles du profil (`tetes`). */
+  tetes?: number
+  /** Têtes perdues depuis la fin de son dernier tour : elles repoussent à la fin de son tour. */
+  tetesMortes?: number
+  /** Dégâts subis cette manche, par héros : une tête meurt quand un même héros en fait 25 ou plus en un tour. */
+  degatsTour?: Record<string, number>
+  /** Blessé par le feu depuis la fin de son dernier tour : ses têtes ne repoussent pas. */
+  feu?: true
+  /** Attaques d'opportunité de plus cette manche (une réaction de plus par tête au-delà de la première). Absent : aucune. */
+  opportunites?: number
   /** Dernière manche où ce monstre a commencé son tour. */
   tourManche?: number
   /** Cri de guerre : avantage à ses attaques jusqu'au début de son prochain tour. Absent : aucun. */
@@ -813,7 +836,7 @@ export interface Evenement {
 }
 
 /** Un coup de monstre à résoudre. */
-export interface Coup { monstre: string; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Action légendaire tirée (sa place dans `actions`) ; `sort` : l'attaque jouée quand l'action est un sort. */ action?: number; sort?: AttaqueMonstre; /** Sort que personne n'a contré. */ passe?: boolean; /** Attaque enchaînée après la précédente (`puis`). */ suite?: boolean; /** Coup de plus d'un déchaînement. */ deplus?: boolean }
+export interface Coup { monstre: string; /** Le corps d'un héros possédé frappe : le fantôme, caché, joue son tour. */ corps?: true; attaque: number; cible: string; premier: boolean; dernier: boolean; opportunite: boolean; legendaire?: boolean; /** Action légendaire tirée (sa place dans `actions`) ; `sort` : l'attaque jouée quand l'action est un sort. */ action?: number; sort?: AttaqueMonstre; /** Sort que personne n'a contré. */ passe?: boolean; /** Attaque enchaînée après la précédente (`puis`). */ suite?: boolean; /** Coup de plus d'un déchaînement. */ deplus?: boolean }
 
 /** Un coup qui porte, en attente d'une réaction. */
 export interface Attente {

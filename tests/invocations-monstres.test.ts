@@ -313,8 +313,8 @@ describe('retraits avec leur raison', () => {
     for (const [srd, nom] of [['Troll', 'Loathsome Limbs'], ['Wraith', 'Create Specter'], ['Treant', 'Animate Trees'], ['Will-o\'-Wisp', 'Consume Life'], ['Will-o\'-Wisp', 'Vanish'], ['Will-o\'-Wisp', 'Ephemeral'], ['Troll Limb', 'Troll Spawn']]) expect(note(srd), `${srd} : ${nom}`).not.toContain(nom)
     expect(MONSTRES.filter((m) => m.simplifie?.some((x) => ['Loathsome Limbs', 'Create Specter', 'Animate Trees', 'Consume Life', 'Ephemeral', 'Vanish', 'Troll Spawn'].includes(x)))).toEqual([])
   })
-  it('les autres capacités uniques restent notées, rien n’est perdu en silence', () => {
-    expect(note('Hydra')).toEqual(expect.arrayContaining(['Multiple Heads']))
+  it('les têtes de l’hydre sont jouées depuis le ticket #240 : plus rien à noter', () => {
+    expect(note('Hydra')).toEqual([])
   })
 })
 

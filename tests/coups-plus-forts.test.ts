@@ -268,7 +268,7 @@ describe('compte et reprise', () => {
   it('chaque capacité jouée a quitté simplifie ; le reste est expliqué (l’élan de l’allosaure et du sanglier-garou est joué depuis le ticket #235)', () => {
     const reste = (nom: string) => MONSTRES.filter((m) => m.simplifie?.includes(nom)).map((m) => m.id).sort()
     expect(reste('Charge')).toEqual([])
-    expect(reste('Multiattack')).toEqual(['rust-monster'])
+    expect(reste('Multiattack')).toEqual([])
     for (const nom of ['Bloodied', 'Advantage', 'Rampage', 'Berserk']) expect(reste(nom), nom).toEqual([])
   })
   it('un combat enregistré avant le ticket (sans les nouveaux champs) se rejoue sans erreur', () => {
