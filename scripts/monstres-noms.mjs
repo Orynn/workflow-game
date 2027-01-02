@@ -488,7 +488,7 @@ export const LEGENDAIRES = {
   'Blazing Light': 'Lumière embrasée', 'Guiding Light': 'Lumière guide', 'Mind Invasion': 'Intrusion mentale', Chill: 'Frisson', 'Charging Horn': 'Corne chargeante',
   'Frightful Presence': 'Présence terrifiante', 'Tail Swipe': 'Coup de queue', 'Mind Jolt': 'Secousse mentale', 'Storm Bolt': 'Éclair d’orage', 'Necrotic Strike': 'Frappe nécrotique', 'Arcane Prowl': 'Rôde arcanique', Onslaught: 'Assaut', 'Deathless Strike': 'Frappe immortelle',
   'Cloud of Insects': 'Nuage d’insectes', 'Scorching Sands': 'Sables brûlants', Thunderclap: 'Coup de tonnerre', 'Giggling Magic': 'Magie hilarante', Banish: 'Bannissement', 'Noxious Miasma': 'Miasme nocif', 'Cold Gale': 'Bourrasque glaciale',
-  'Toxic Ink': 'Encre toxique', 'Blinding Gaze': 'Regard aveuglant', 'Weight of Years': 'Poids des ans', 'Radiant Teleport': 'Téléportation radieuse', 'World-Shaking Movement': 'Pas qui ébranle le monde', 'Cloaked Flight': 'Vol dissimulé',
+  'Toxic Ink': 'Encre toxique', 'Blinding Gaze': 'Regard aveuglant', 'Weight of Years': 'Poids des ans', 'Radiant Teleport': 'Téléportation radieuse', 'World-Shaking Movement': 'Pas qui ébranle le monde', 'Cloaked Flight': 'Vol dissimulé', 'Shimmering Shield': 'Bouclier scintillant',
 }
 
 /**
@@ -507,6 +507,9 @@ export const RAISONS_SANS_USAGE = {
   'Confer Fire Resistance': 'le cauchemar donne sa résistance au feu à un cavalier qui le monte : aucun héros du jeu ne monte un destrier noir, le monstre se bat seul',
   'Draconic Origin': 'un choix du meneur de jeu (l’élément du dragon parent) qui ne change rien seul : le demi-dragon a déjà son profil, ses résistances et son souffle',
   'Deathless Agility': 'se désengager et foncer ne sont pas joués (le jeu n’a pas de déplacement libre, comme pour la fuite agile du ticket #209) : la réaction n’a plus rien à faire',
+  'Hit Point maximum': 'la maladie (molosse de la mort, otyugh) joue à chaque repos long ou toutes les 24 heures, hors combat : un combat ne dure pas ce temps ; l’état empoisonné du coup reste joué',
+  Drain: 'la malédiction de la momie et du seigneur momie dure 24 heures, et le jeu ne compte pas les heures ; les soins bloqués du coup sont joués',
+  'Fire Form': 'l’élémentaire de feu entre dans l’espace d’une créature et la brûle ; le jeu n’a pas d’espaces où entrer, seulement des rangs',
 }
 
 /** Noms d'attaque qui changent avec l'anatomie du monstre. */

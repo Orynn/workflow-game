@@ -221,15 +221,15 @@ describe('actions légendaires : les données', () => {
     for (const m of legendaires) for (const x of m.legendaire!.actions ?? []) {
       expect(x.nom, m.id).toBeTruthy()
       expect(x.srd, m.id).toMatch(/^[A-Z][A-Za-z' -]+$/)
-      expect([x.attaque !== undefined, !!x.sort, !!x.soin && !x.sort, !!x.etat].filter(Boolean).length, `${m.id} ${x.nom}`).toBe(1)
+      expect([x.attaque !== undefined, !!x.sort, !!x.soin && !x.sort, !!x.etat, !!x.bouclier].filter(Boolean).length, `${m.id} ${x.nom}`).toBe(1)
       if (x.attaque !== undefined) expect(m.attaques[x.attaque], `${m.id} ${x.nom}`).toBeTruthy()
       if (x.sort?.magie) expect(x.unParTour, `${m.id} ${x.nom}`).toBe(true)
     }
   })
   it('« Legendary Actions » ne reste dans « simplifie » que pour un monstre dont une action manque', () => {
     expect(legendaires.filter((m) => !m.legendaire!.actions?.length)).toEqual([])
-    // Le Bouclier chatoyant de la licorne donne des PV temporaires, que les monstres n'ont pas dans ce jeu.
-    expect(legendaires.filter((m) => m.simplifie?.includes('Legendary Actions')).map((m) => m.id)).toEqual(['unicorn'])
+    // Le Bouclier scintillant de la licorne est joué depuis le ticket #235 (PV temporaires des monstres, #231) : plus aucun monstre n'a d'action manquante.
+    expect(legendaires.filter((m) => m.simplifie?.includes('Legendary Actions')).map((m) => m.id)).toEqual([])
     expect(legendaires.length).toBe(30)
   })
   it('la fiche liste les actions, en français et en anglais', () => {

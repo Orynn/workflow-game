@@ -182,7 +182,7 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
   if (profil.phases?.some((f) => f.invoque) || profil.membre || profil.leve || profil.arbres) laisse.add('invocation')
   if (profil.consomme || profil.disparition || profil.flou || profil.aversionFeu || profil.cri || profil.colle || profil.protection) laisse.add('trait')
   if (profil.legendaire) laisse.add('legendaire')
-  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.cache || profil.esquive || profil.absorbe || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.auras?.length || profil.autorite || profil.rongeArmes || profil.corrosionMentale || profil.redirige || profil.detourne || profil.carapace || profil.divise || profil.coups || profil.immunitesEtats.length) laisse.add('trait')
+  if (profil.trait || profil.regeneration || profil.resistanceMagie || profil.invisible || profil.cache || profil.esquive || profil.absorbe || profil.parade || profil.bouclier || profil.fureur || profil.berserk || profil.epines || profil.explosion || profil.puanteur || profil.auras?.length || profil.autorite || profil.rongeArmes || profil.corrosionMentale || profil.redirige || profil.tourbillon || profil.poursuite || profil.ingeniosite || profil.detourne || profil.carapace || profil.divise || profil.coups || profil.immunitesEtats.length) laisse.add('trait')
 
   // La copie n'absorbe pas (capacité laissée de côté) : elle reste au moins immunisée à cet élément, au lieu d'y devenir vulnérable.
   const immunites = [...new Set([...profil.immunites, ...(profil.absorbe ?? [])])]

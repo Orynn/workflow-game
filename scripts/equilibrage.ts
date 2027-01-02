@@ -30,6 +30,17 @@ if (process.argv.includes('sans-invocations')) {
   for (const m of MONSTRES) { delete m.membre; delete m.leve; delete m.arbres; delete m.consomme; delete m.disparition }
   process.argv.splice(process.argv.indexOf('sans-invocations'), 1)
 }
+// Argument `sans-capacites` (n'importe où) : ni tourbillon de sable, ni poursuite, ni ingéniosité, ni discrétion de l'ombre, ni bouclier de la licorne, ni élan de l'allosaure et du sanglier-garou (le jeu d'avant le ticket #235), pour comparer.
+if (process.argv.includes('sans-capacites')) {
+  for (const m of MONSTRES) {
+    delete m.tourbillon; delete m.poursuite; delete m.ingeniosite
+    if (m.cache?.tenebres) delete m.cache
+    if (m.legendaire?.actions) m.legendaire.actions = m.legendaire.actions.filter((x) => !x.bouclier)
+    if (m.id === 'allosaurus') m.attaques = m.attaques.filter((a) => a.nom !== 'Griffes')
+    if (m.id === 'wereboar') m.attaques = m.attaques.filter((a) => a.nom !== 'Javelot et défense')
+  }
+  process.argv.splice(process.argv.indexOf('sans-capacites'), 1)
+}
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')

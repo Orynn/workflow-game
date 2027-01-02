@@ -418,6 +418,8 @@ export interface ConditionAttaque {
   /** Dégâts en plus (en moins si négatif). */
   des: number
   chute?: boolean
+  /** Élan : après un coup qui touche et jette le héros à terre, une autre attaque du monstre (son numéro) part sur lui (l'allosaure : Claws puis Bite). */
+  suite?: number
 }
 
 /**
@@ -586,6 +588,8 @@ export interface ActionLegendaire {
   sort?: AttaqueMonstre
   soin?: { des: number; plus: number }
   etat?: 'invisible'
+  /** Bouclier scintillant (Shimmering Shield) : le monstre ou un allié gagne `pv` PV temporaires et `ca` à la CA jusqu'à la fin du prochain tour du monstre. */
+  bouclier?: { pv: number; ca: number }
   /** Condition : le monstre tient un héros (agrippé ou avalé). */
   sans?: 'charmeOuAgrippe'
   /** « Ne peut pas être reprise avant le début de son prochain tour » : une fois par manche. */
@@ -646,7 +650,13 @@ export interface ProfilMonstre {
   /** `toujours`, ou jusqu'à son premier coup. */
   invisible?: 'toujours' | 'debut'
   /** Fuite agile (Nimble Escape, Cunning Action) : après son attaque, une fois par manche, il tente de se cacher (d20 + `bonus` contre `dd`). Réussi, il est invisible jusqu'à son prochain coup. */
-  cache?: { dd: number; bonus: number }
+  cache?: { dd: number; bonus: number; /** Discrétion de l'ombre (Shadow Stealth) : seulement sur un rang voilé par des ténèbres. */ tenebres?: true }
+  /** Tourbillon de sable (Whirlwind of Sand, réaction) : un jet d'attaque le touche ; sa CA monte de `ca` contre ce coup, il change de rang, et les héros proches de sa nouvelle place sont aveuglés jusqu'à la fin de son prochain tour. Une réaction par manche. */
+  tourbillon?: { ca: number }
+  /** Poursuite (Pursuit, réaction) : un héros finit un changement de rang ; le monstre, à l'arrière, se téléporte à l'avant pour se rapprocher de lui. Une réaction par manche. */
+  poursuite?: true
+  /** Éclair d'ingéniosité (Burst of Ingenuity, réaction) : +`bonus` à une sauvegarde de lui-même ou d'un allié, `fois` fois par combat, seulement si cela change l'échec en réussite. */
+  ingeniosite?: { bonus: number; fois: number }
   /** Contresort (Counterspell, réaction) : quand un héros lance un sort qui coûte un emplacement, le monstre peut le contrer, une fois par manche, `fois` fois par combat (sans `fois` : à volonté). Le héros fait une sauvegarde de Constitution contre `dd` ; ratée, le sort n'a aucun effet et l'action est perdue, mais l'emplacement est gardé. */
   contresort?: { dd: number; fois?: number }
   /** Esquive (Evasion) : une sauvegarde de Dextérité réussie contre des dégâts ne coûte rien, une ratée coûte la moitié. */
@@ -750,6 +760,8 @@ export interface Monstre extends Combattant {
   contreManche?: number
   /** Manche de sa dernière réaction de redirection ou de déviation (une réaction par manche). Absent d'un combat enregistré avant le ticket : aucune. */
   reagiManche?: number
+  /** Éclairs d'ingéniosité déjà dépensés ce combat. Absent d'un combat enregistré avant le ticket : aucun. */
+  ingenieux?: number
   /** Déviation épuisée : elle se recharge au début d'une manche, sur un 5 ou un 6. Absent : prête. */
   detourneEpuisee?: true
   /** Sort de concentration en cours : Bénédiction (`beni`) ou ténèbres et nuage (`voile`). Absent : aucune concentration. */

@@ -41,7 +41,7 @@ describe('monstres du SRD', () => {
   it('tiennent le compte annoncé dans la documentation', () => {
     const parNom = new Map(MONSTRES.map((m) => [m.srd, m]))
     const l = [...parNom.values()]
-    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 14, desarmes: ['Seahorse', 'Shrieker Fungus'] })
+    expect({ simplifies: l.filter((m) => m.simplifie).length, desarmes: l.filter((m) => !m.attaques.length).map((m) => m.srd) }).toEqual({ simplifies: 3, desarmes: ['Seahorse', 'Shrieker Fungus'] })
   })
   it('ont des attaques complètes et cohérentes', () => {
     for (const m of MONSTRES) {
@@ -183,9 +183,11 @@ describe('conversion depuis le SRD', () => {
     expect(des('elephant').si).toEqual([{ quand: 'elan', des: 0, chute: true }])
     expect(des('giant-seahorse').si).toEqual([{ quand: 'elan', des: 2 }])
   })
-  it('laisse noté l’élan qu’aucune attaque du jeu ne porte', () => {
-    expect(PROFILS.allosaurus.simplifie).toContain('Charge')
-    expect(PROFILS.wereboar.simplifie).toContain('Charge')
+  it('joue l’élan de l’allosaure et du sanglier-garou : les attaques qui le portent sont gardées', () => {
+    expect(PROFILS.allosaurus.simplifie ?? []).not.toContain('Charge')
+    expect(PROFILS.wereboar.simplifie ?? []).not.toContain('Charge')
+    expect(PROFILS.allosaurus.attaques.find((a) => a.nom === 'Griffes')?.si).toEqual([{ quand: 'elan', des: 0, chute: true, suite: 0 }])
+    expect(PROFILS.wereboar.attaques.find((a) => a.si)?.si).toEqual([{ quand: 'elan', des: 7, chute: true }])
   })
   it('garde les sorts à recharge et les attaques de remplacement à effet', () => {
     expect(PROFILS['pit-fiend'].attaques.find((a) => a.nom === 'Boule de feu')).toMatchObject({ niveau: 5, des: 35, recharge: 0.5 })

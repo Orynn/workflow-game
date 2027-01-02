@@ -356,10 +356,10 @@ describe('ce que le joueur voit', () => {
     const note = (srd: string) => MONSTRES.find((m) => m.srd === srd)?.simplifie ?? []
     for (const [srd, nom] of [['Vampire Spawn', 'Drain'], ['Vampire', 'Drain'], ['Wraith', 'Drain'], ['Wight', 'Life Drain'], ['Specter', 'Hit Point maximum'], ['Clay Golem', 'Hit Point maximum'],
       ['Bearded Devil', 'No healing'], ['Bone Devil', 'No healing'], ['Pit Fiend', 'No healing'], ['Pit Fiend', 'Drain'], ['Mummy', 'No healing'], ['Mummy Lord', 'No healing']]) expect(note(srd), `${srd} : ${nom}`).not.toContain(nom)
-    // Maladies de 24 heures : pas jouées ici. Le vol de vie du feu follet l'est depuis le ticket #229 (tests/invocations-monstres.test.ts).
-    expect(note('Death Dog')).toContain('Hit Point maximum')
-    expect(note('Otyugh')).toContain('Hit Point maximum')
+    // Maladies de 24 heures : pas jouées ici, retirées avec leur raison depuis le ticket #235 (tests/capacites-restantes.test.ts). Le vol de vie du feu follet est joué depuis le ticket #229.
+    expect(note('Death Dog')).not.toContain('Hit Point maximum')
+    expect(note('Otyugh')).not.toContain('Hit Point maximum')
     expect(note('Will-o\'-Wisp')).not.toContain('Consume Life')
-    expect(note('Mummy')).toContain('Drain')
+    expect(note('Mummy')).not.toContain('Drain')
   })
 })

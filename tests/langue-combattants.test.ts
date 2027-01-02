@@ -142,8 +142,8 @@ describe('3. noms des héros', () => {
 describe('4. noms des attaques', () => {
   const toutes = MONSTRES.flatMap((m) => m.attaques.map((a) => ({ m, a })))
   const noms = new Set(toutes.map(({ a }) => a.nom))
-  it('277 noms français différents, tous traduits', () => {
-    expect(noms.size).toBe(277)
+  it('278 noms français différents, tous traduits', () => {
+    expect(noms.size).toBe(278)
     for (const { m, a } of toutes) {
       const en = nomAttaque(a, m, 'en')
       // Sans correspondance, `nomAttaque` rendrait le nom français entre les bornes de `marquerFr`.
