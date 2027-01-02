@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { agir, attaquesDe, choixDuMeneur, menace, nouvellePartie, tetesDe } from '../src/moteur/combat'
 import { caActuelle } from '../src/moteur/combat'
 import { normaliser, nouvelleFiche } from '../src/moteur/fiches'
+import { choisir } from '../src/moteur/ia'
 import { GABARITS } from '../src/moteur/messages'
 import { defDepuisProfil } from '../src/moteur/monstres-maison'
 import { MONSTRES, PROFILS } from '../src/moteur/monstres'
@@ -87,7 +88,7 @@ describe('rouilleur : antennes', () => {
     expect(q.heros[0].etats.armeRongee!.valeur).toBe(4)
   })
   it('un héros sans métal, ou avec du métal magique, n’est pas visé : l’antenne est perdue et le journal le dit', () => {
-    for (const reglage of [(h: Partie['heros'][0]) => Object.assign(h, { armure: 'cuir', arme: 'baton' }), (h: Partie['heros'][0]) => { Object.assign(h, { armure: 'cuir' }); h.equipement.lame = 'langue-feu' }, (h: Partie['heros'][0]) => Object.assign(h, { armure: undefined, arme: undefined })]) {
+    for (const reglage of [(h: Partie['heros'][0]) => Object.assign(h, { armure: 'cuir', arme: 'baton' }), (h: Partie['heros'][0]) => { Object.assign(h, { armure: 'cuir' }); h.equipement.lame = 'langue-feu' }, (h: Partie['heros'][0]) => Object.assign(h, { armure: 'cuir', arme: undefined, classe: 'magicien' })]) {
       const p = partie(['rust-monster'])
       reglage(p.heros[0])
       forcer(p, 'Morsure')
@@ -96,6 +97,16 @@ describe('rouilleur : antennes', () => {
       expect(q.heros[0].etats.armureRongee).toBeUndefined()
       expect(q.heros[0].etats.armeRongee).toBeUndefined()
     }
+  })
+  it('sans armure ni arme choisies (personnage type, combat ancien), le métal se déduit de la classe', () => {
+    const guerrier = partie(['rust-monster'])
+    Object.assign(guerrier.heros[0], { armure: undefined, arme: undefined })
+    forcer(guerrier, 'Morsure')
+    expect(fin(guerrier).heros[0].etats.armureRongee!.valeur).toBe(2)
+    const magicien = partie(['rust-monster'], ['magicien'])
+    Object.assign(magicien.heros[0], { armure: undefined, arme: undefined })
+    forcer(magicien, 'Morsure')
+    expect(cles(fin(magicien), 'journal.antennes.perdues')).toBe(2)
   })
   it('une armure magique n’est pas visée', () => {
     const p = partie(['rust-monster'])
@@ -453,6 +464,28 @@ describe('journal, fiche et infobulle', () => {
     const q = (() => { const p = partie(['ghost'], ['guerrier', 'clerc']); forcer(p, 'Possession'); return fin(p) })()
     expect(expliquerEtat(q, q.heros[0], 'possede', 'fr')).toMatch(/Possédé/)
     expect(expliquerEtat(q, q.heros[0], 'possede', 'en')).toMatch(/Possessed/)
+  })
+})
+
+describe('l’ordinateur joue ces capacités assez souvent pour qu’on les voie', () => {
+  /** Nombre d'événements de cette clé sur 30 combats automatiques. */
+  function compter(monstres: string[], niveau: number, cle: string): number {
+    let total = 0
+    for (let graine = 1; graine <= 30; graine++) {
+      let p = nouvellePartie(['guerrier', 'clerc', 'roublard', 'magicien'].map((c) => nouvelleFiche(c as Classe, niveau)), monstres, graine)
+      for (let i = 0; i < 200 && (p.phase === 'heros' || p.phase === 'reaction'); i++) p = agir(p, choisir(p))
+      total += cles(p, cle)
+    }
+    return total
+  }
+  it('les antennes : plusieurs fois par combat', () => {
+    expect(compter(['rust-monster', 'rust-monster', 'rust-monster', 'rust-monster'], 3, 'journal.vise.heros')).toBeGreaterThanOrEqual(30)
+  })
+  it('les têtes coupées : dans la plupart des combats contre l’hydre', () => {
+    expect(compter(['hydra'], 11, 'journal.tete.perdue')).toBeGreaterThanOrEqual(15)
+  })
+  it('la Possession : dans plusieurs combats contre le fantôme', () => {
+    expect(compter(['ghost', 'ghost', 'ghost', 'ghost'], 6, 'journal.possession.debut')).toBeGreaterThanOrEqual(5)
   })
 })
 

@@ -41,6 +41,15 @@ if (process.argv.includes('sans-capacites')) {
   }
   process.argv.splice(process.argv.indexOf('sans-capacites'), 1)
 }
+// Argument `sans-dernieres` (n'importe où) : ni antennes du rouilleur, ni têtes de l'hydre (une seule morsure de 5 coups), ni Possession du fantôme (le jeu d'avant le ticket #240), pour comparer.
+if (process.argv.includes('sans-dernieres')) {
+  for (const m of MONSTRES) {
+    delete m.antennesReflexes; delete m.tetes
+    if (m.attaques.some((a) => a.antennes)) for (const a of m.attaques) { delete a.puis; delete a.suiteFois }
+    m.attaques = m.attaques.filter((a) => !a.antennes && !a.possession)
+  }
+  process.argv.splice(process.argv.indexOf('sans-dernieres'), 1)
+}
 // `npm run equilibrage campagne [parties] [niveaux] [classes]` joue des campagnes entières : voir `equilibrage-campagne.ts`.
 const CAMPAGNE = process.argv[2] === 'campagne'
 if (CAMPAGNE) await import('./equilibrage-campagne')

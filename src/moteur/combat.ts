@@ -1513,9 +1513,12 @@ const ARMURES_DE_METAL = ['chemise-mailles', 'ecailles', 'cuirasse', 'demi-plate
 /** Armes sans métal (bois, corde, cuir) : les antennes ne les visent pas. Les autres armes du jeu ont une lame, une pointe ou un canon de métal. */
 const ARMES_SANS_METAL = ['gourdin', 'massue', 'baton', 'fronde', 'sarbacane', 'arc-court', 'arc-long', 'arbalete-legere', 'arbalete-poing', 'arbalete-lourde', 'fouet']
 const armureMagique = (h: Heros) => h.traits.some((t) => !!OBJETS[t] && placeDe(t) === 'armure')
-/** Armure ou arme en métal et non magique : de quoi intéresser les antennes. Un combat enregistré sans `armure` ne connaît que l'arme. */
-const armureDeMetal = (h: Heros) => !!h.armure && ARMURES_DE_METAL.includes(h.armure) && !armureMagique(h)
-const armeDeMetal = (h: Heros) => !!h.arme && !ARMES_SANS_METAL.includes(h.arme) && !armeMagique(h)
+/** Hypothèse : un héros dont la fiche ne choisit ni armure ni arme (personnage type, combat enregistré avant le ticket #240) porte celles de sa classe. */
+const CLASSES_ARMURE_METAL = ['guerrier', 'paladin', 'clerc']
+const CLASSES_ARME_METAL = ['guerrier', 'paladin', 'clerc', 'roublard', 'barbare']
+/** Armure ou arme en métal et non magique : de quoi intéresser les antennes. */
+const armureDeMetal = (h: Heros) => (h.armure ? ARMURES_DE_METAL.includes(h.armure) : h.ca > 10 && CLASSES_ARMURE_METAL.includes(h.classe)) && !armureMagique(h)
+const armeDeMetal = (h: Heros) => (h.arme ? !ARMES_SANS_METAL.includes(h.arme) : CLASSES_ARME_METAL.includes(h.classe)) && !armeMagique(h)
 const viseParAntennes = (h: Heros) => debout(h) && !h.etats.avale && (armureDeMetal(h) || armeDeMetal(h))
 
 /** Antennae : sauvegarde de Dextérité ; ratée, l'armure de métal perd 1 de CA, sinon l'arme de métal perd 1 pour toucher. */
