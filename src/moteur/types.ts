@@ -57,7 +57,7 @@ export type Etat =
   // États donnés par les monstres qui rongent le matériel d'un héros, jusqu'à la fin du combat (la fiche ne change pas)
   | 'armureRongee' // CA réduite de « valeur », sans passer sous 10
   | 'armeRongee' // « valeur » de moins pour toucher avec une arme non magique
-  | 'possede' // possédé par un fantôme (`monstre`) : entravé, son corps frappe un autre héros au tour du fantôme ; `valeur` : tours du fantôme qui restent
+  | 'possede' // possédé par un fantôme (`monstre`) : entravé, son corps frappe un autre héros au tour du fantôme ; `valeur` : manche où la possession a commencé
   // États donnés par les sorts aux héros
   | 'arme' // « valeur » de plus à chaque touche d'arme
   | 'armeMagique' // « valeur » de plus pour toucher et aux dégâts d'arme

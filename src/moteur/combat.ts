@@ -988,7 +988,8 @@ function verifierFin(p: Partie): boolean {
   if (p.phase === 'victoire' || p.phase === 'defaite') return true
   relacher(p)
   // Possession : elle finit quand il n'y a plus d'autre héros debout que le possédé.
-  for (const h of p.heros) if (h.etats.possede && !p.heros.some((x) => x !== h && debout(x) && !x.etats.possede)) finirPossession(p, h, 'journal.possession.seul')
+  // Un fantôme qui tombe pendant qu'il est caché (dégâts qui durent) libère aussi le héros.
+  for (const h of p.heros) if (h.etats.possede && (!p.heros.some((x) => x !== h && debout(x) && !x.etats.possede) || !monstreDe(p, h.etats.possede.monstre!) || !debout(monstreDe(p, h.etats.possede.monstre!)!))) finirPossession(p, h, 'journal.possession.seul')
   // Un fantôme qui possède un héros est encore dans le combat : il ne compte pas comme banni.
   const enCombat = (m: Monstre) => present(m) || possedant(p, m)
   if (!p.monstres.some(enCombat) && p.heros.some(debout)) for (const m of p.monstres) if (m.etats.banni) {
@@ -3295,7 +3296,8 @@ function agirBrut(avant: Partie, a: Action): Partie {
       const contact = attaquesDe(m).findIndex((a) => a.type === 'melee')
       // Le corps possédé va où il veut : tout autre héros debout, à l'avant comme à l'arrière.
       const victimes = p.heros.filter((h) => debout(h) && !h.etats.possede)
-      if (contact < 0 || !victimes.length) continue
+      // Sans attaque au contact, ou sans personne à frapper, le corps ne frappe pas mais le tour compte quand même : la possession finit à temps.
+      if (contact < 0 || !victimes.length) { tourDePossession(p, m); continue }
       m.intention = { attaque: contact, cible: auSort(p, victimes).id }
       corps.add(m.id)
     }

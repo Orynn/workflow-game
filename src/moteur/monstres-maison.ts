@@ -176,7 +176,7 @@ export function defDepuisProfil(profil: ProfilMonstre, autres: DefMonstre[], tex
     if (a.surTouche) laisse.add('etat')
     if (a.recharge) laisse.add('recharge')
     if (a.fois) laisse.add('fois')
-    if (a.siAvantage || a.proche || a.magie || a.si || a.puis || a.ensuite || a.dechainement || a.lycanthropie || a.rongeArmure || a.aussi) laisse.add('trait')
+    if (a.siAvantage || a.proche || a.magie || a.si || a.puis || a.ensuite || a.dechainement || a.lycanthropie || a.rongeArmure || a.aussi || a.antennes || a.possession) laisse.add('trait')
   }
   if (profil.phases?.length) laisse.add('phases')
   if (profil.phases?.some((f) => f.invoque) || profil.membre || profil.leve || profil.arbres) laisse.add('invocation')

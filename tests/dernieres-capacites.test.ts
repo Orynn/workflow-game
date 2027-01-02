@@ -388,6 +388,30 @@ describe('fantôme : Possession', () => {
     h.main.push({ uid: 'x-1', carte: 'fracas' })
     expect(() => agir(q, { type: 'carte', heros: h.id, uid: 'x-1', cible: q.monstres[0].id })).toThrow()
   })
+  it('un fantôme qui tombe pendant qu’il est caché libère le héros', () => {
+    const q = possede(['guerrier', 'clerc'], ['gobelin'])
+    expect(q.heros[0].etats.possede).toBeDefined()
+    q.monstres[0].pv = 0
+    const r = frappe(q, 1, q.monstres[1])
+    expect(r.heros[0].etats.possede).toBeUndefined()
+    expect(r.heros[0].etats.entrave).toBeUndefined()
+  })
+  it('un fantôme sans attaque au contact sort quand même au bout de deux tours', () => {
+    const p = partie(['ghost'], ['guerrier', 'clerc'])
+    p.monstres[0].intention = null
+    forcer(p, 'Possession')
+    let q = fin(p)
+    const base = PROFILS.ghost.attaques
+    const sauvees = base.map((a) => a.type)
+    base.forEach((a) => { if (a.type === 'melee') a.type = 'distance' })
+    try {
+      q = fin(fin(q))
+    } finally {
+      base.forEach((a, i) => { a.type = sauvees[i] })
+    }
+    expect(q.heros[0].etats.possede).toBeUndefined()
+    expect(q.monstres[0].etats.banni).toBeUndefined()
+  })
   it('le héros possédé soigné reste possédé', () => {
     const q = possede()
     q.heros[0].pv = 10
