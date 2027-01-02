@@ -56,9 +56,9 @@ describe('retraits avec leur raison (critère 6)', () => {
   it('chaque nom retiré a sa raison dans la doc', () => {
     for (const nom of Object.keys(RAISONS)) expect(doc, nom).toContain(`**${nom}**`)
   })
-  it('les noms joués quittent simplifie ; il reste trois monstres simplifiés : le rouilleur, l’hydre et le fantôme', () => {
-    for (const nom of ['Pursuit', 'Burst of Ingenuity', 'Shadow Stealth', 'Charge', 'Whirlwind of Sand', 'Legendary Actions']) expect(MONSTRES.filter((m) => m.simplifie?.includes(nom)).map((m) => m.id), nom).toEqual([])
-    expect(MONSTRES.filter((m) => m.simplifie?.length).map((m) => m.id).sort()).toEqual(['ghost', 'hydra', 'rust-monster'])
+  it('les noms joués quittent simplifie ; depuis le ticket #240, plus aucun monstre ne garde une capacité simplifiée', () => {
+    for (const nom of ['Pursuit', 'Burst of Ingenuity', 'Shadow Stealth', 'Charge', 'Whirlwind of Sand', 'Legendary Actions', 'Antennae', 'Reflexive Antennae', 'Multiattack', 'Multiple Heads', 'Reactive Heads', 'Possession']) expect(MONSTRES.filter((m) => m.simplifie?.includes(nom)).map((m) => m.id), nom).toEqual([])
+    expect(MONSTRES.filter((m) => m.simplifie?.length).map((m) => m.id).sort()).toEqual([])
     expect(note('momie')).toEqual([])
     expect(note('seigneur-momie')).toEqual([])
   })

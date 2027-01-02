@@ -448,9 +448,9 @@ describe('corrosion', () => {
     for (const [srd, nom] of [['Copper Dragon Wyrmling', 'Slowing'], ['Young Copper Dragon', 'Slowing'], ['Adult Copper Dragon', 'Slowing'], ['Ancient Copper Dragon', 'Slowing'], ['Ice Devil', 'Slowing'], ['Dretch', 'Slowing'],
       ['Stone Golem', 'Slow'], ['Gold Dragon Wyrmling', 'Weakening'], ['Young Gold Dragon', 'Weakening'], ['Adult Gold Dragon', 'Weakening'], ['Ancient Gold Dragon', 'Weakening'],
       ['Ghast', 'Stench'], ['Hezrou', 'Stench'], ['Black Pudding', 'Corrosion'], ['Gray Ooze', 'Corrosion'], ['Gray Ooze', 'Corrosive Form'], ['Psychic Gray Ooze', 'Mind Corrosion']]) expect(note(srd), `${srd} : ${nom}`).not.toContain(nom)
-    // Ce que le ticket ne joue pas reste noté : les têtes de l'hydre, la rouille du monstre rouilleur.
-    expect(note('Rust Monster')).toContain('Antennae')
-    expect(note('Hydra')).toContain('Multiple Heads')
+    // Les antennes du rouilleur et les têtes de l'hydre sont jouées depuis le ticket #240.
+    expect(note('Rust Monster')).not.toContain('Antennae')
+    expect(note('Hydra')).not.toContain('Multiple Heads')
   })
 })
 

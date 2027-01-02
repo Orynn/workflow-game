@@ -584,6 +584,10 @@ function profil(m) {
     else if (nom === 'Aversion to Fire' && /takes Fire damage, it has Disadvantage on attack rolls and ability checks until the end of its next turn/.test(texte)) p.aversionFeu = true
     // Colle : agrippé (DD de libération), jet de libération avec désavantage ; le jeu n'a que des héros de taille moyenne (« Huge or smaller »).
     else if (/^Adhesive/.test(nom) && /Grappled condition \(escape (?:DC )?(\d+)\)\. Ability checks made to escape this grapple have Disadvantage/.test(texte)) p.colle = { dd: Number(texte.match(/escape (?:DC )?(\d+)/)[1]) }
+    // Têtes de l'hydre : autant de morsures, une tête perdue à 25 dégâts d'un seul tour, deux repoussées par tête morte (voir `blesserMonstre` et `finTourMonstre` dans combat.ts).
+    else if (nom === 'Multiple Heads' && /has five heads\. Whenever the \w+ takes 25 damage or more on a single turn, one of its heads dies\. The \w+ dies if all its heads are dead\..*grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn\. The \w+ regains 20 Hit Points when it grows new heads/.test(texte)) p.tetes = 5
+    // Têtes réactives : une réaction de plus par tête au-delà de la première, pour les attaques d'opportunité seulement.
+    else if (nom === 'Reactive Heads' && /For each head the \w+ has beyond one, it gets an extra Reaction that can be used only for Opportunity Attacks?\./.test(texte)) continue
     else if (Object.hasOwn(RAISONS_SANS_USAGE, nom)) continue
     else if (nom === 'Rampage' && /^Immediately after dealing damage to a creature (?:that was|that is) already Bloodied.*makes one (\w+) attack\.?$/.test(texte)) dechainement = texte.match(/makes one (\w+) attack/)[1]
     else if (!SANS_USAGE.test(nom)) omis.add(nom)
@@ -591,10 +595,14 @@ function profil(m) {
   const simples = []
   const pouvoirs = []
   let multiple
+  let antennes
   for (const [genre, l] of [['action', m.action], ['bonus', m.bonus]]) for (const a of l ?? []) {
     const nom = nomCourt(a.name)
     const texte = clair(a.entries)
     if (nom === 'Multiattack') { multiple = texte; continue }
+    // Antennes du rouilleur : un objet de métal non magique, armure ou arme, d'une créature au contact ; sauvegarde de Dextérité, −1 à la CA de l'armure ou aux jets d'attaque de l'arme.
+    const ant = nom === 'Antennae' && texte.match(/targets one nonmagical metal object.{0,4}armor or a weapon.*SAVE:dex (?:DC )?(\d+).*takes a -1 penalty to the AC it offers \(armor\) or to its attack rolls \(weapon\)/)
+    if (ant) { antennes = { dd: Number(ant[1]) }; continue }
     // Arbres animés (1 fois par jour : une fois par combat) : des monstres du même profil, sans cette capacité. Le jeu les joue au début du tour du monstre, sans lui coûter son attaque.
     const arbres = nom === 'Animate Trees' && texte.match(/animates up to (one|two|three|four) trees? it can see/)
     if (arbres) { p.arbres = { profil: p.id, nombre: { one: 1, two: 2, three: 3, four: 4 }[arbres[1]] }; continue }
@@ -649,6 +657,8 @@ function profil(m) {
     // Éclair d'ingéniosité : +2 à un jet de sauvegarde de lui-même ou d'un allié, 2 fois par jour (deux fois par combat).
     const ingenieux = nomCourt(r.name) === 'Burst of Ingenuity' && clair(r.entries).match(/The \w+ or another creature within 30 feet makes an ability check or a saving throw\..*adds (\d+) to the roll/)
     if (poursuite) { p.poursuite = true; continue }
+    // Antennes réflexes : un jet d'attaque le touche, il utilise Antennae.
+    if (nomCourt(r.name) === 'Reflexive Antennae' && /An attack roll hits the \w+ \w+\..*The \w+ \w+ uses Antennae\.$/.test(clair(r.entries))) { p.antennesReflexes = true; continue }
     if (ingenieux) { p.ingeniosite = { bonus: Number(ingenieux[1]), fois: Number(r.name.match(/\((\d)\/Day\)/)?.[1] ?? 1) }; continue }
     const regard = nomCourt(r.name) === 'Unnerving Gaze' && auraDe('Unnerving Gaze', clair(r.entries), true)
     if (regard) p.auras = [...(p.auras ?? []), regard]
@@ -706,6 +716,22 @@ function profil(m) {
       for (const a of principales) a.puis = suite
       for (const i of suite) p.attaques[i].ensuite = true
     } else omis.add('Multiattack')
+  }
+  // Rouilleur : « une morsure et Antennae deux fois ». Les antennes ne partent que derrière la morsure, deux fois.
+  if (antennes && /makes one Bite attack and uses Antennae twice/.test(multiple ?? '')) {
+    const morsure = p.attaques.find((a) => a.srd === 'Bite' && a.type === 'melee')
+    if (morsure) {
+      p.attaques.push({ srd: 'Antennae', nom: traduire('Antennae'), icone: 'spotted-bug', type: 'souffle', nombre: 1, bonus: 0, des: 0, plus: 0, sauvegarde: { carac: 'dex', dd: antennes.dd }, seul: true, proche: true, antennes: true, ensuite: true, poids: 1 })
+      morsure.puis = [p.attaques.length - 1]
+      morsure.suiteFois = 2
+      omis.delete('Multiattack')
+    } else omis.add('Multiattack')
+  } else if (antennes) omis.add('Antennae')
+  // Possession : le fantôme entre dans le corps du héros, qui reste entravé ; les règles sont dans `posseder` (combat.ts), pas dans un état posé par le coup.
+  for (const a of p.attaques) if (a.srd === 'Possession' && a.type === 'souffle' && a.sauvegarde?.carac === 'cha' && a.recharge) {
+    a.possession = true
+    delete a.surTouche
+    omis.delete('Possession')
   }
   // Déchaînement : un coup de plus de l'attaque nommée.
   if (dechainement) {

@@ -327,6 +327,18 @@ describe('3. chaque clé : français comme avant, anglais sans français', () =>
     ['journal.armure.rongee.max', { c: C(h), ca: 10 }, 'L’armure de Brunehaut ne peut pas être plus rongée : CA 10.', 'Brunhild’s armor cannot be eaten away any further: AC 10.'],
     ['journal.arme.rongee', { c: C(h), c2: C(g1), n: 1 }, 'L’arme de Brunehaut se ronge contre Gobelin 1 : −1 pour toucher jusqu’à la fin du combat.', 'Brunhild’s weapon corrodes against Goblin 1: −1 to hit until the end of the combat.'],
     ['journal.arme.rongee.max', { c: C(h), c2: C(g1), n: 4 }, 'L’arme de Brunehaut est rongée au plus : −4 pour toucher jusqu’à la fin du combat, elle ne se détruit pas.', 'Brunhild’s weapon is as corroded as it gets: −4 to hit until the end of the combat, and it is not destroyed.'],
+    ['journal.antennes.perdues', { c: C(g1), a: 'a:rust-monster|Antennes' }, 'Gobelin 1 : Antennes ne trouvent aucun métal à ronger.', 'Goblin 1: Antennae find no metal to corrode.'],
+    ['journal.antennes.reflexes', { c: C(g1), c2: C(h) }, 'Antennes réflexes : touché, Gobelin 1 vise Brunehaut.', 'Reflexive Antennae: hit, Goblin 1 targets Brunhild.'],
+    ['journal.tete.perdue', { c: C(g1), n: 4 }, 'Une tête de Gobelin 1 meurt : il lui en reste 4.', 'One of Goblin 1’s heads dies: 4 left.'],
+    ['journal.tete.derniere', { c: C(g1) }, 'La dernière tête de Gobelin 1 meurt : il tombe.', 'Goblin 1’s last head dies: it falls.'],
+    ['journal.tetes.feu', { c: C(g1) }, 'Brûlé par le feu, Gobelin 1 ne repousse aucune tête.', 'Burned by fire, Goblin 1 grows no heads back.'],
+    ['journal.tetes.repoussent', { c: C(g1), n: 2, t: 5, pv: 20 }, 'Gobelin 1 repousse 2 têtes, soit 5 en tout, et regagne 20 PV.', 'Goblin 1 grows 2 heads back, 5 in all, and regains 20 HP.'],
+    ['journal.possession.debut', { c: C(g1), c2: C(h) }, 'Gobelin 1 disparaît dans le corps de Brunehaut : il est entravé, et son corps frappera un ami.', 'Goblin 1 vanishes into Brunhild’s body: Brunhild is restrained, and their body will strike a friend.'],
+    ['journal.possession.resiste', { c: C(h), c2: C(g1) }, 'Brunehaut repousse la Possession de Gobelin 1 : il en est protégé jusqu’à la fin du combat.', 'Brunhild fends off the Possession of Goblin 1: immune to it until the end of the combat.'],
+    ['journal.possession.immunise', { c: C(h), c2: C(g1) }, 'Brunehaut est déjà protégé de la Possession de Gobelin 1.', 'Brunhild is already protected from the Possession of Goblin 1.'],
+    ['journal.possession.sort', { c: C(g1), c2: C(h) }, 'Gobelin 1 quitte le corps de Brunehaut et réapparaît à l’avant : Brunehaut est libre, et protégé de la Possession jusqu’à la fin du combat.', 'Goblin 1 leaves Brunhild’s body and reappears in front: Brunhild is free, and immune to the Possession until the end of the combat.'],
+    ['journal.possession.tombe', { c: C(g1), c2: C(h) }, 'Brunehaut tombe à 0 PV : Gobelin 1 est chassé de son corps et réapparaît à l’avant.', 'Brunhild drops to 0 HP: Goblin 1 is driven out of their body and reappears in front.'],
+    ['journal.possession.seul', { c: C(g1), c2: C(h) }, 'Plus personne à frapper : Gobelin 1 quitte le corps de Brunehaut et réapparaît à l’avant.', 'No one left to strike: Goblin 1 leaves Brunhild’s body and reappears in front.'],
     ['journal.corrosion.mentale', { c: C(g1), c2: C(h), n: 3 }, 'Gobelin 1 réagit : Brunehaut subit la corrosion mentale, 3 dégâts psychiques.', 'Goblin 1 reacts: Brunhild suffers mind corrosion, 3 psychic damage.'],
   ]
   it('la liste couvre toutes les clés', () => {

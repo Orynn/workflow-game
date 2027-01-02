@@ -48,8 +48,8 @@ describe('retraits avec leur raison (critère 7)', () => {
     for (const [id, nom] of [['chef-gobelin', 'Redirect Attack'], ['geant-pierre', 'Deflect Missile'], ['tarrasque', 'Reflective Carapace']]) expect(note(id), id).not.toContain(nom)
     expect(MONSTRES.filter((m) => m.simplifie?.some((x) => ['Redirect Attack', 'Deflect Missile', 'Reflective Carapace'].includes(x)))).toEqual([])
   })
-  it('les capacités pas encore jouées restent notées, rien n’est perdu en silence', () => {
-    expect(note('hydra')).toEqual(expect.arrayContaining(['Multiple Heads']))
+  it('les capacités jouées depuis le ticket #240 ne sont plus notées', () => {
+    expect(note('hydra')).toEqual([])
     // Pursuit est joué depuis le ticket #235.
     expect(MONSTRES.some((m) => m.simplifie?.includes('Pursuit'))).toBe(false)
   })

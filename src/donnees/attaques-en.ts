@@ -239,6 +239,7 @@ export const ATTAQUES_EN: Record<string, string> = {
   'Aura de ténèbres': 'Darkness Aura',
   'Aspect répugnant': 'Vile Appearance',
   'Babillage': 'Gibbering',
+  'Antennes': 'Antennae',
   'Charme': 'Charm',
   'Rugissement': 'Roar',
   'Rugissement mental': 'Mind-Rending Roar',
