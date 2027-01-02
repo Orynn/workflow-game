@@ -1077,12 +1077,12 @@ function teleporter(p: Partie, m: Monstre, vers: Rang) {
 /**
  * Tourbillon de sable (Whirlwind of Sand, réaction) : un jet d'attaque touche le monstre. Sa CA monte contre ce coup (le coup peut alors rater),
  * il se téléporte à l'autre rang, et chaque héros qu'il voit près de sa nouvelle place est aveuglé jusqu'à la fin de son prochain tour.
- * Vrai s'il a réagi. Pas de réaction sans rang libre, ou s'il ne peut pas agir, ou si la réaction de la manche est prise.
+ * Vrai s'il a réagi. Pas de réaction sans rang libre qu'il voit (aveuglé), ou s'il ne peut pas agir, ou si la réaction de la manche est prise.
  */
 function tourbillon(p: Partie, m: Monstre, h: Heros): boolean {
   const t = profilDe(m).tourbillon
   const vers: Rang = m.rang === 'avant' ? 'arriere' : 'avant'
-  if (!t || !peutReagir(p, m) || !rangLibre(p, m, vers)) return false
+  if (!t || !peutReagir(p, m) || m.etats.aveugle || !rangLibre(p, m, vers)) return false
   m.reagiManche = p.manche
   noter(p, { genre: 'info', auteur: m.id, cible: h.id, ...msg('journal.tourbillon', { c: C(m), c2: C(h), a: W('tourbillon'), n: t.ca }) })
   teleporter(p, m, vers)
@@ -1097,11 +1097,11 @@ function tourbillon(p: Partie, m: Monstre, h: Heros): boolean {
 }
 
 /**
- * Poursuite (Pursuit, réaction) : un héros finit un changement de rang et arrive à l'avant ; un monstre qui est à l'arrière se téléporte à l'avant, pour se rapprocher de lui.
- * Le monstre déjà à l'avant, ou un héros qui arrive à l'arrière, ne font rien et ne dépensent pas la réaction. Un héros invisible n'est pas vu.
+ * Poursuite (Pursuit, réaction) : un héros finit un changement de rang, vers l'avant ou l'arrière ; un monstre qui est à l'arrière se téléporte à l'avant, plus près de lui dans les deux cas.
+ * Le monstre déjà à l'avant ne fait rien et ne dépense pas la réaction. Un héros invisible n'est pas vu.
  */
 function poursuivre(p: Partie, h: Heros) {
-  if (!debout(h) || h.etats.invisible || h.rang !== 'avant') return
+  if (!debout(h) || h.etats.invisible) return
   const m = p.monstres.find((x) => profilDe(x).poursuite && x.rang === 'arriere' && peutReagir(p, x) && !x.etats.aveugle && rangLibre(p, x, 'avant'))
   if (!m) return
   m.reagiManche = p.manche
@@ -2193,6 +2193,12 @@ function choisirPourLui(p: Partie, m: Monstre) {
   let choix = attaques.flatMap((a, i) => (utile(p, m, a, i) ? Array<number>(a.poids).fill(i) : []))
   // Abrité derrière les siens, un tireur ne va pas à la mêlée.
   if (m.rang === 'arriere' && p.monstres.some((x) => present(x) && x.rang === 'avant') && choix.some((i) => !auContact(attaques[i]))) choix = choix.filter((i) => !auContact(attaques[i]))
+  // Un élan suivi d'un autre coup (l'allosaure) : il charge tant que l'élan est là, puis revient à son meilleur coup.
+  const suivis = choix.filter((i) => attaques[i].si?.some((s) => s.suite !== undefined))
+  if (suivis.length) {
+    const charge = suivis.filter((i) => aElan(m, attaques[i]))
+    choix = charge.length ? charge : choix.filter((i) => !suivis.includes(i))
+  }
   if (!choix.length) return
   const attaque = auSort(p, choix)
   const { surTouche, des, plus } = attaques[attaque]

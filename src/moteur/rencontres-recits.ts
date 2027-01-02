@@ -50,12 +50,12 @@ export const RENCONTRES_GOUFFRE: Rencontre[] = [
   { id: 'gouffre-cloches', paliers: [
     palier(11, 'Les cloches qui sonnent', 'Chaque coup de cloche réveille un spectre.', [['vampire'], ['ame-en-peine', 'vampirien'], ['ame-en-peine', 'specter']], ['ghost', 'ame-en-peine', 'vampirien', 'specter']),
     palier(14, 'Le chœur des spectres', 'Ils chantent faux, et chaque note vous glace.', [['vampire', 'vampirien'], ['ghost', 'ame-en-peine', 'vampirien'], ['ghost', 'ame-en-peine']], ['ghost', 'ame-en-peine', 'vampirien']),
-    { ...palier(17, 'Le glas', 'Un seigneur de la nuit conduit le chœur.', [['vampire', 'vampire'], ['vampire'], ['ame-en-peine', 'ame-en-peine', 'vampirien']], ['vampirien', 'vampire', 'seigneur-momie']), maximum: { 'seigneur-momie': 0 } },
+    palier(17, 'Le glas', 'Un seigneur de la nuit conduit le chœur.', [['vampire', 'vampire'], ['vampire'], ['ame-en-peine', 'ame-en-peine', 'vampirien']], ['vampirien', 'vampire', 'seigneur-momie']),
   ] },
   { id: 'gouffre-garde', paliers: [
     palier(11, 'Les sentinelles', 'Les gardes de pierre de la ville montent toujours la garde.', [['golem-pierre'], ['clay-golem', 'shield-guardian'], ['flesh-golem', 'shield-guardian']], ['shield-guardian', 'clay-golem', 'flesh-golem', 'gargoyle']),
     palier(14, 'La garnison de fer', 'Les gardes de fer n’ont jamais reçu l’ordre de s’arrêter.', [['golem-fer'], ['golem-pierre', 'golem-pierre'], ['clay-golem', 'shield-guardian']], ['golem-pierre', 'clay-golem', 'shield-guardian', 'gargoyle']),
-    { ...palier(17, 'La garde du dernier roi', 'Les gardes du dernier roi n’ont jamais quitté leur poste.', [['seigneur-momie'], ['golem-fer', 'golem-fer'], ['golem-fer']], ['golem-fer', 'seigneur-momie', 'vampirien']), maximum: { 'seigneur-momie': 0, vampirien: 3, 'golem-fer': 1 } },
+    { ...palier(17, 'La garde du dernier roi', 'Les gardes du dernier roi n’ont jamais quitté leur poste.', [['seigneur-momie', 'golem-fer'], ['golem-fer'], ['seigneur-momie']], ['golem-fer', 'seigneur-momie', 'vampirien']), maximum: { 'seigneur-momie': 1 } },
   ] },
   { id: 'gouffre-profondeurs', paliers: [
     palier(11, 'Les galeries du fond', 'Quelque chose creuse sous la ville, et il a faim.', [['roper', 'otyugh'], ['cloaker']], ['grick', 'otyugh', 'roper', 'chuul', 'cloaker', 'gibbering-mouther']),
@@ -134,8 +134,8 @@ export const RENCONTRES_TOMBEAU: Rencontre[] = [
 
 /** Le combat final du « Tombeau du soleil » : le seigneur momie, et les renforts de la rencontre (ou ceux de `Recit.boss.renforts`). */
 export const RENCONTRE_BOSS_TOMBEAU: Rencontre = {
-  // Une momie et une âme en peine au plus, pas de spectre : depuis que le sable tourne autour du seigneur (ticket #235), il aveugle le groupe et se dérobe aux coups.
-  id: 'tombeau-seigneur', paliers: [{ ...palier(11, 'La chambre du soleil noir', 'Il se lève de son sarcophage d’or, et le sable se met à tourner autour de lui.', [['seigneur-momie']], ['momie', 'momie', 'ame-en-peine', 'specter']), maximum: { momie: 1, 'ame-en-peine': 1, specter: 0 } }],
+  // Une momie et une âme en peine au plus : depuis que le sable tourne autour du seigneur (ticket #235), il aveugle le groupe et se dérobe aux coups.
+  id: 'tombeau-seigneur', paliers: [{ ...palier(11, 'La chambre du soleil noir', 'Il se lève de son sarcophage d’or, et le sable se met à tourner autour de lui.', [['seigneur-momie']], ['momie', 'momie', 'ame-en-peine', 'specter']), maximum: { momie: 1, 'ame-en-peine': 1 } }],
 }
 
 /** « La forge du volcan » (niveaux 11 à 20) : créatures de feu, diables, golems de fer, molosses, géants et dragons de la montagne. */

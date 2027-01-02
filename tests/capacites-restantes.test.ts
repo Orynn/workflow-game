@@ -114,6 +114,15 @@ describe('Charge : l’allosaure et le sanglier-garou', () => {
     expect(cles(q, 'journal.elan') + cles(q, 'journal.enchaine')).toBe(0)
     expect(q.journal.filter((e) => e.genre === 'attaque' && e.auteur === 'm0').length).toBe(1)
   })
+  it('allosaure : l’ordinateur charge tant que l’élan est là, puis mord', () => {
+    for (let graine = 1; graine <= 12; graine++) {
+      const p = nouvellePartie([nouvelleFiche('guerrier', 5)], ['allosaurus'], graine, {}, true)
+      const choix = (q: Partie) => agir({ ...q, attenteMeneur: ['m0'] }, { type: 'meneur', monstre: 'm0', auto: true } as never).monstres[0].intention?.attaque
+      expect(choix(p)).toBe(griffes)
+      p.monstres[0].elanPris = true
+      expect(choix(p)).toBe(0)
+    }
+  })
   it('allosaure : une seule fois par combat', () => {
     let p = vise(partie(['allosaurus']), griffes)
     p = fin(p)
@@ -215,6 +224,13 @@ describe('Whirlwind of Sand : le seigneur momie', () => {
     expect(cles(q, 'journal.tourbillon')).toBe(0)
     expect(q.monstres[0].rang).toBe('avant')
   })
+  it('le seigneur aveuglé ne voit pas où aller : pas de réaction', () => {
+    const p = partie(['seigneur-momie'], ['guerrier'], 20)
+    p.monstres[0].etats.aveugle = { jusqua: 9 }
+    const q = tirer(p, 'guerrier', 'm0')
+    expect(cles(q, 'journal.tourbillon')).toBe(0)
+    expect(q.monstres[0].rang).toBe('avant')
+  })
   it('un héros invisible n’est pas aveuglé ; le seigneur garde l’autre rang pour l’élan', () => {
     const p = partie(['seigneur-momie'], ['guerrier', 'magicien'], 20)
     p.heros[1].etats.invisible = { jusqua: null }
@@ -275,15 +291,14 @@ describe('Pursuit : le nalfeshnee', () => {
     expect(q.monstres[1].rang).toBe('avant')
     expect(q.journal.filter((e) => e.genre === 'attaque').every((e) => e.auteur === 'm0')).toBe(true)
   })
-  it('un héros qui recule à l’arrière : le nalfeshnee ne s’éloigne pas et garde sa réaction', () => {
+  it('un héros qui recule à l’arrière : le nalfeshnee se rapproche aussi, à l’avant', () => {
     const p = partie(['nalfeshnee'], ['magicien'])
     p.monstres[0].rang = 'arriere'
     p.heros[0].rang = 'avant'
     const q = agir(p, { type: 'rang', heros: 'magicien' })
     expect(q.heros[0].rang).toBe('arriere')
-    expect(q.monstres[0].rang).toBe('arriere')
-    expect(cles(q, 'journal.poursuite')).toBe(0)
-    expect(q.monstres[0].reagiManche).toBeUndefined()
+    expect(q.monstres[0].rang).toBe('avant')
+    expect(cles(q, 'journal.poursuite')).toBe(1)
   })
 })
 
