@@ -158,12 +158,16 @@ function figure(v: VueCombat, c: Heros | Monstre, cibles: string[], carte: Carte
   const l = v.langue ?? 'fr'
   const lg = attrLang(l)
   let bas = ''
+  const hote = !heros && pv > 0 && c.etats.banni ? p.heros.find((h) => h.etats.possede?.monstre === c.id) : undefined
   if (heros) bas = c.mort ? `<span class="annonce"${lg}>${t(l, 'combat.figure.mort')}</span>` : pv === 0 ? `<span class="annonce"${lg}>${c.succes >= 3 ? t(l, 'combat.figure.stable') : t(l, 'combat.figure.inconscient', { succes: nb(l, c.succes, 'bulle.heros.succes'), echecs: nb(l, c.echecs, 'bulle.heros.echec') })}</span>` : v.scene || p.phase !== 'heros' || p.attenteMeneur?.length ? '' : menaceHtml(menaceSur(p, c), l)
   else if (carte && (cible && (accepteEffort(carte) || carte.auto) || carte.cible === 'aucune' && carte.zone && ciblesDeZone(p, carte).includes(c as Monstre))) {
     const a = apercu(p, p.heros.find((h) => h.id === v.actif)!, carte, c as Monstre, v.effort.length, v.emplacement)
     const motifs = [...a.pour.map((x) => t(l, 'combat.chances.avantage', { motif: motifDe(x, l) })), ...a.contre.map((x) => t(l, 'combat.chances.desavantage', { motif: motifDe(x, l) }))].join(', ')
     const pct = (x: number) => pourcentDe(l, x)
     bas = `<span class="chances"><span${lg}><b>${pct(a.touche)}</b>${a.degats ? sansDeuxPoints(t(l, 'combat.chances.degats', { pv: a.degats })) : ''}${a.absorbe ? sansDeuxPoints(t(l, 'combat.chances.soigne', { pv: a.soigne })) : ''}</span>${a.effleure > 0.005 && a.moitie ? `<small${lg}>${t(l, 'combat.chances.effleure', { pct: pct(a.effleure), pv: a.moitie })}</small>` : ''}${a.nombre > 1 ? `<small${lg}>${nb(l, a.nombre, 'combat.chances.attaques')}${Math.abs(a.suite - a.touche) > 0.005 ? t(l, 'combat.chances.suite', { pct: pct(a.suite) }) : ''}</small>` : ''}${motifs ? `<small${lg}>${motifs}</small>` : ''}${a.couvert ? `<small${lg}>${t(l, 'combat.chances.couvert', { ca: a.couvert })}</small>` : ''}${a.combo ? `<small${lg}>${t(l, 'combat.chances.combo', { n: Math.round(a.combo / 3.5) })}</small>` : ''}</span>`
+  } else if (hote) {
+    // Un fantôme caché dans un héros n'annonce rien lui-même, mais le corps possédé frappera à son tour.
+    bas = `<span class="annonce"${lg}>${t(l, 'combat.figure.possede', { nom: nomHtml(hote, l) })}</span>`
   } else if (!heros && pv > 0 && c.intention && (v.scene || p.phase === 'heros' || p.phase === 'reaction')) {
     const a = attaquesDe(c)[c.intention.attaque]
     const h = cibleReelle(p, c)

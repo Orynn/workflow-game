@@ -9,8 +9,9 @@ import { GABARITS } from '../src/moteur/messages'
 import { defDepuisProfil } from '../src/moteur/monstres-maison'
 import { MONSTRES, PROFILS } from '../src/moteur/monstres'
 import type { Classe, Monstre, Partie } from '../src/moteur/types'
-import { detailAttaque, particularites } from '../src/ui/combat'
+import { detailAttaque, menaceSur, particularites } from '../src/ui/combat'
 import { expliquerEtat } from '../src/ui/bulles'
+import { CLES, t } from '../src/ui/textes'
 import { texteEvenement } from '../src/ui/textes-journal'
 
 /**
@@ -166,6 +167,20 @@ describe('hydre : les têtes', () => {
       forcer(p, 'Morsure')
       expect(cles(fin(p), 'journal.monstre'), String(tetes)).toBe(attendu)
     }
+  })
+  it('la menace et la fiche annoncent autant de morsures que de têtes vivantes', () => {
+    const p = partie(['hydra'])
+    forcer(p, 'Morsure')
+    const cinq = menaceSur(p, p.heros[0])
+    for (const n of [4, 7]) {
+      p.monstres[0].tetes = n
+      expect(menaceSur(p, p.heros[0])).toBe((cinq / 5) * n)
+      expect(detailAttaque(attaquesDe(p.monstres[0])[0], PROFILS.hydra, 'fr', p.monstres[0])).toContain(`${n} × `)
+    }
+  })
+  it('aucun texte d’écran n’utilise l’accord du journal, que `t` ne sait pas écrire', () => {
+    for (const l of ['fr', 'en'] as const) expect(CLES.filter((c) => t(l, c).includes('{n#'))).toEqual([])
+    expect(t('fr', 'monstre.tetes.etiquette', { n: 1 })).toBe('Têtes : 1')
   })
   it('un héros qui fait 25 dégâts ou plus en un tour coupe une tête, une seule, même avec deux coups', () => {
     const p = partie(['hydra'], ['guerrier'], 20)

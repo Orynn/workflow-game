@@ -163,7 +163,7 @@ describe('figures du combat : langue', () => {
   })
   it('7. clés FR et EN identiques, mêmes marques', () => {
     const c = CLES.filter((x) => x.startsWith('combat.figure.'))
-    expect(c).toHaveLength(32)
+    expect(c).toHaveLength(33)
     for (const k of c) {
       expect(dictionnaire('en')[k], k).toBeTruthy()
       expect(marques(dictionnaire('en')[k]), k).toEqual(marques(dictionnaire('fr')[k]))

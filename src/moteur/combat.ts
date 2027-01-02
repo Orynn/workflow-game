@@ -56,7 +56,13 @@ export const profilDe = (m: Monstre) => PROFILS[m.profil]
 /** Phases déjà commencées d'un monstre, dans l'ordre. */
 export const phasesCommencees = (m: Monstre) => profilDe(m).phases?.slice(0, m.phase ?? 0) ?? []
 /** Attaques d'un monstre : celles du profil, puis celles de ses phases commencées. Les numéros d'attaque ne bougent donc jamais. */
-const attaquesBrutes = (m: Monstre) => (m.phase ? [...profilDe(m).attaques, ...phasesCommencees(m).flatMap((f) => f.attaques ?? [])] : profilDe(m).attaques)
+const attaquesDuProfil = (m: Monstre) => (m.phase ? [...profilDe(m).attaques, ...phasesCommencees(m).flatMap((f) => f.attaques ?? [])] : profilDe(m).attaques)
+/** Hydre : autant de morsures que de têtes vivantes, dans le combat comme dans ce que l'écran annonce. */
+const attaquesBrutes = (m: Monstre): AttaqueMonstre[] => {
+  const base = attaquesDuProfil(m)
+  const tetes = profilDe(m).tetes === undefined ? undefined : m.tetes
+  return tetes === undefined ? base : base.map((a) => (a.type === 'melee' ? { ...a, nombre: tetes } : a))
+}
 /** Un monstre qui a perdu la moitié de ses PV ou plus : le SRD dit qu'il est « blessé » (Bloodied). */
 export const blesse = (c: Combattant) => c.pv > 0 && c.pv <= c.pvMax / 2
 /** Attaques de ce monstre, avec les dégâts qu'il fait en ce moment : sous la moitié de ses PV, les attaques à condition `blesse` changent. */
@@ -3305,8 +3311,7 @@ function agirBrut(avant: Partie, a: Action): Partie {
       const { legendaire } = profilDe(m)
       const attaques = attaquesDe(m)
       const principale = attaques[m.intention!.attaque]
-      // Hydre : autant de morsures que de têtes vivantes.
-      const n = tetesDe(m) !== undefined && principale.type === 'melee' ? tetesDe(m)! : principale.nombre
+      const n = principale.nombre
       // Attaque et pouvoir dans la même manche : le premier pouvoir enchaîné qui est disponible suit le dernier coup.
       const suite = suiteDe(p, m, principale)
       delete m.legendairesPrises

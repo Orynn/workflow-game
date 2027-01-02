@@ -17,5 +17,6 @@ const sansWoff: Plugin = {
 export default defineConfig(({ mode }) => ({
   plugins: [sansWoff, ...(mode === 'pages' ? [] : [viteSingleFile()])],
   ...(mode === 'pages' && { base: './', build: { outDir: 'dist-pages', assetsInlineLimit: 100_000, chunkSizeWarningLimit: 2500 } }),
-  test: { include: ['tests/**/*.test.ts'] },
+  // Des tests jouent des dizaines de combats entiers : la limite de 5 s par défaut échoue sur une machine chargée.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
 }))
